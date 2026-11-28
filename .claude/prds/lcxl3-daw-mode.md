@@ -94,7 +94,8 @@ the LC to another page). A switch runs today's
 - FR13 **Persistent settings.** The encoder curve (ch 7 CC 121) and the global MIDI channel (CC 100) persist across
   power cycles. Shift + Mode opens the custom-mode settings menu also in DAW mode (spike 2026-11-28), and both
   values answer a query in DAW mode (today: curve 1 = medium, channel 0 = ch 1). The engine queries both on connect
-  and sets one only if it differs from the expected value (setting from the host is untested; 005 checks it).
+  and sets one only if it differs from the expected value (a set from the host works on both LCs, measured
+  2026-11-28).
 - FR8 **Fallback.** The custom modes and their `.syx` files stay; a device without the app (strudel.cc, another
   program) uses them as today. If DAW mode cannot be enabled (no DAW port, no mode report within a second), the engine
   logs it and uses the custom-mode path.

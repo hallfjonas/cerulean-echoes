@@ -221,7 +221,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			var leds = (), texts = sent.select { |m| m[0] == \sx and: { m[1] == 6 } and: { m[2] == 0x35 } }.collect(~sxText);
 			sent.do { |m| if(m[0] == \cc and: { m[1] == 0 }) { leds[m[2]] = m[3] } };
 			(leds[37] == 25) and: { leds[44] == 25 } and: { leds[45] == 37 } and: { leds[52] == 37 }
-				and: { texts == ["009-house-2", "jojo"] } and: { ~knobSends.(sent).size == 24 }
+				and: { texts == ["009-house-2", "jojo", ""] } and: { ~knobSends.(sent).size == 24 }
 				and: { ~knobSends.(sent)[0] == [\cc, 15, 13, 127] } };
 		s1.clear; ce.midiCC(127, 107, 1, 0);
 		ok and: { s1.select { |m| m[0] == \sx and: { m[2] == 0x35 } }.collect(~sxText).any { |t| t == "jonas" } } });
@@ -244,6 +244,44 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		ce.lcFeedback = false;
 		ce.midiDriverOf("LCXL3 1 / DAW Out").opened(ce, (device: "LCXL3 1", name: "DAW Out", uid: 7));
 		(ce.lcDaw[7].state == \off) and: { ce.lcDaw[7].out.isNil } });
+	~ret = { |sent| sent.select { |m| m == [\cc, 6, 30, 1] }.size };
+	check.("Mode press: a report of another page brings the LC back at once and repaints; its echo is ignored", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], ok;
+		ce.midiPorts[2] = (name: "LCXL3 1 / MIDI Out", kind: \lc, driver: 'lcxl3-custom');
+		sent.clear; ce.midiCC(6, 30, 1, 6);                                  // Mode + top button 1: Custom Mode 1
+		ok = (sent[0] == [\cc, 6, 30, 1]) and: { sent.any { |m| m == [\cc, 0, 37, 25] } }
+			and: { ~knobSends.(sent).size == 24 };
+		ce.midiCC(127, 37, 2, 15);                                           // while away the custom port plays
+		sent.clear; ce.midiCC(1, 30, 1, 6);                                  // the LC's echo of the return
+		ok and: { sent.isEmpty } and: { ce.lcDaw[1].away.isNil } and: { ce.val(37) == 1 } });
+	check.("Mode press: a stream of reports is answered once each, no loop; the wanted page alone sends nothing", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], ok;
+		sent.clear; 3.do { ce.midiCC(1, 30, 1, 6) };
+		ok = sent.isEmpty;
+		5.do { ce.midiCC(23, 30, 1, 6) }; ce.midiCC(1, 30, 1, 6);
+		ok and: { ~ret.(sent) == 5 } });
+	check.("Mode press: the 2 s scan asks every LC its mode (ch 8 CC 30) and corrects it", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1];
+		sent.clear; ce.driverFor(1).watch(ce, 1);
+		(sent == List[[\cc, 7, 30, 0]]) and: { ce.midiCC(7, 30, 1, 6); ~ret.(sent) == 1 } });
+	check.("Mode press: an LC off its page for a bar shows in the device list and on the other LC's screen", {
+		var r1 = ~dawLc.value, ce = r1[0], s2 = ~dawLc.(true, ce, 2)[1], line3, ok;
+		line3 = { s2.select { |m| m[0] == \sx and: { m[1] == 6 } and: { m[2] == 0x35 } and: { m[3] == 2 } }
+			.collect(~sxText).last };
+		ce.midiCC(6, 30, 1, 6); ce.dawAwayCheck(1, ce.lcDaw[1].away);
+		ok = (line3.value == "lc 1 off page") and: { ce.midiPorts[1].note == "off its page" };
+		s2.clear; ce.repaint;
+		ok = ok and: { line3.value == "lc 1 off page" };
+		ce.midiCC(1, 30, 1, 6);
+		ok and: { line3.value == "" } and: { ce.midiPorts[1].note.isNil } });
+	check.("DAW mode: encoder curve and global channel are asked on start and set once only if they differ", {
+		var r = ~dawLc.(false), ce = r[0], sent = r[1], ok;
+		ce.midiCC(1, 30, 1, 6);
+		ok = sent.includesEqual([\cc, 7, 121, 0]) and: { sent.includesEqual([\cc, 7, 100, 0]) };
+		sent.clear; ce.midiCC(1, 121, 1, 6); ok = ok and: { sent.isEmpty };
+		ce.midiCC(3, 100, 1, 6); ok = ok and: { sent == List[[\cc, 6, 100, 0], [\cc, 7, 100, 0]] };
+		sent.clear; ce.midiCC(3, 100, 1, 6);
+		ok and: { sent.isEmpty } and: { ce.lcDaw[1].setting[100] == \failed } });
 
 	// --- stems and stem tracks (sc/lib/stems.scd, addons.scd, stemtrack.scd) ---
 	{

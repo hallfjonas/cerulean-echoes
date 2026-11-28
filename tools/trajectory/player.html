@@ -690,7 +690,7 @@ $('panelSettings').append(document.querySelector('#settings [data-setting=panelN
 const KIND_NAMES = { lc: 'Launch Control', launchkey: 'Launchkey' }
 let scPorts = []
 const showDevices = () => {
-  const lines = !onSc() ? [] : scPorts.length ? scPorts.map(([name, kind]) => (KIND_NAMES[kind] ?? kind) + ' · ' + name)
+  const lines = !onSc() ? [] : scPorts.length ? scPorts.map(([name, kind, note]) => [KIND_NAMES[kind] ?? kind, name, note].filter(Boolean).join(' · '))
     : ['no controller found: mouse only']
   $('devices').replaceChildren(...lines.map(line => Object.assign(document.createElement('div'), { textContent: line })))
 }
