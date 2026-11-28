@@ -142,22 +142,27 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			and: { ce.midiDriverOf("LCXL3 1 / LCXL3 1 DAW Out").name == 'lcxl3-daw' }
 			and: { ce.midiKindOf("LCXL3 1 / LCXL3 1 DAW Out") == \lc } });
 	// a simulated LC on its DAW port (uid 1): what the engine sends it, and the LC's answer to the enable
-	~dawLc = { |answer = true|
-		var ce = loadCe.value.ccBase_(0), sent = List[];
+	// (sysex: [\sx, command, target, field, text …], the bytes after the Novation header)
+	~dawLc = { |answer = true, ce, uid = 1|
+		var sent = List[];
+		ce = ce ?? { loadCe.value.ccBase_(0) };
 		ce.server = (sendMsg: { });
-		ce.midiPorts[1] = (name: "LCXL3 1 / DAW Out", kind: \lc, driver: 'lcxl3-daw');
-		ce.dawStart(1, "LCXL3 1 / DAW Out", (noteOn: { |o, ch, n, v| sent.add([\note, ch, n, v]) },
-			control: { |o, ch, n, v| sent.add([\cc, ch, n, v]) }));
-		if(answer) { ce.midiCC(1, 30, 1, 6) };
+		ce.midiPorts[uid] = (name: "LCXL3 % / DAW Out".format(uid), kind: \lc, driver: 'lcxl3-daw');
+		ce.dawStart(uid, "LCXL3 % / DAW Out".format(uid), (noteOn: { |o, ch, n, v| sent.add([\note, ch, n, v]) },
+			control: { |o, ch, n, v| sent.add([\cc, ch, n, v]) },
+			sysex: { |o, data| sent.add([\sx] ++ data.asArray.drop(6).drop(-1)) }));
+		if(answer) { ce.midiCC(1, 30, uid, 6) };
 		[ce, sent] };
+	~knobSends = { |sent| sent.select { |m| m[0] == \cc and: { m[1] == 15 } } };
+	~sxText = { |m| (m.drop(4).collect(_.asAscii)).join };
 	check.("DAW mode: on connect DAW mode on, Mixer page, device pickup off; the mode report starts it, knobs sent", {
 		var r = ~dawLc.(false), ce = r[0], sent = r[1], first;
 		first = sent.copy;
 		ce.midiCC(100, 13, 1, 15);                                          // before the report: ignored
 		ce.midiCC(1, 30, 1, 6);
-		(first == List[[\note, 15, 12, 127], [\cc, 6, 30, 1], [\cc, 6, 70, 0]])
+		(first == List[[\note, 15, 12, 127], [\cc, 6, 30, 1], [\cc, 6, 70, 0], [\cc, 6, 113, ce.dawTimeout]])
 			and: { ce.val(13) == 0 } and: { ce.lcDaw[1].state == \on }
-			and: { sent.drop(3).collect(_[2]) == (13..36) } and: { sent.drop(3).every { |m| m[1] == 15 } } });
+			and: { ~knobSends.(sent.drop(4)).collect(_[2]) == (13..36) } });
 	check.("DAW mode: Page ▼ = Mode 2 (CC + 48, column 8 through its alias), Page ▲ = Mode 1", {
 		var r = ~dawLc.value, ce = r[0], ok;
 		ce.ccAlias[68] = 20;
@@ -174,7 +179,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		sent.clear; ce.setCC(61, 0.5, { }); ce.setCC(14, 1, { }); m1 = sent.copy;
 		ce.midiCC(127, 107, 1, 0);
 		sent.clear; ce.setCC(61, 0.25, { }); ce.setCC(15, 1, { }); m2 = sent.copy;
-		(m1 == List[[\cc, 15, 14, 127]]) and: { m2 == List[[\cc, 15, 13, 32]] } });
+		(~knobSends.(m1) == [[\cc, 15, 14, 127]]) and: { ~knobSends.(m2) == [[\cc, 15, 13, 32]] } });
 	check.("DAW mode: a mode switch hands the faders over and sends the knobs their new mode's values", {
 		var r = ~dawLc.value, ce = r[0], sent = r[1], resent;
 		ce.setCC(61, 1, { }); ce.setCC(13, 0.5, { });
@@ -183,7 +188,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		ce.midiCC(0, 5, 1, 15); ce.midiCC(38, 5, 1, 15);                     // Mode 2 fader 1 caught at 38 (from 0)
 		ce.midiCC(100, 5, 1, 15);                                            // moved to 100 in Mode 2
 		ce.midiCC(127, 106, 1, 0); ce.midiCC(101, 5, 1, 15);                 // back in Mode 1, the fader sits at 101
-		(resent.size == 24) and: { resent.every { |m| m[1] == 15 } } and: { resent[0] == [\cc, 15, 13, 127] }
+		resent = ~knobSends.(resent);
+		(resent.size == 24) and: { resent[0] == [\cc, 15, 13, 127] }
 			and: { ce.val(53) == (100 / 127) } and: { ce.val(5) == (38 / 127) } });
 	check.("DAW mode: the other buttons reach the UI as named presses and change nothing", {
 		var r = ~dawLc.value, ce = r[0], got = List[], before;
@@ -200,6 +206,39 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		sent2.clear; ce2.dawLeave; ce2.dawLeave;
 		(ce.lcDaw[1].state == \fallback) and: { sent.last == [\note, 15, 12, 0] } and: { ce.val(13) == 0 }
 			and: { sent2 == List[[\note, 15, 12, 0]] } });
+	check.("DAW mode: a knob LED is as bright as its value (its row's colour by RGB), on every LC", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], ok, rgb = { |k| sent.select { |m| m[0] == \sx and: { m[1] == 1 }
+			and: { m[3] == k } }.collect { |m| m.drop(4) }.last };
+		ce.setCC(14, 1, { }); ce.setCC(21, 0.5, { });
+		ok = (rgb.(14) == [127, 0, 0]) and: { rgb.(21)[0] > 10 } and: { rgb.(21)[0] < 127 } and: { rgb.(29) == [10, 10, 0] };
+		ce.midiCC(0, 15, 1, 15); sent.clear; ce.midiCC(127, 15, 1, 15);   // turned on this LC: no feedback, its LED moves
+		ok and: { rgb.(15) == [127, 0, 0] } });
+	check.("DAW mode: a repaint draws every LC: custom-mode colours, track and mode on the screen, knob positions", {
+		var r1 = ~dawLc.value, ce = r1[0], s1 = r1[1], s2 = ~dawLc.(true, ce, 2)[1], ok;
+		ce.track = (name: "009-House-2"); ce.setCC(13, 1, { });
+		s1.clear; s2.clear; ce.repaint;
+		ok = [s1, s2].every { |sent|
+			var leds = (), texts = sent.select { |m| m[0] == \sx and: { m[1] == 6 } and: { m[2] == 0x35 } }.collect(~sxText);
+			sent.do { |m| if(m[0] == \cc and: { m[1] == 0 }) { leds[m[2]] = m[3] } };
+			(leds[37] == 25) and: { leds[44] == 25 } and: { leds[45] == 37 } and: { leds[52] == 37 }
+				and: { texts == ["009-house-2", "jojo"] } and: { ~knobSends.(sent).size == 24 }
+				and: { ~knobSends.(sent)[0] == [\cc, 15, 13, 127] } };
+		s1.clear; ce.midiCC(127, 107, 1, 0);
+		ok and: { s1.select { |m| m[0] == \sx and: { m[2] == 0x35 } }.collect(~sxText).any { |t| t == "jonas" } } });
+	check.("DAW mode: a knob move writes its @ctl name and value on that LC's screen, once per change", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], name, vals, ok;
+		ce.track = (name: "t", tagLines: ["// @ctl 16:1.k1 Brightness | b", "// @ctl 2:1-7.k1 Shine | s",
+			"// @ctl g.k1 Fog | f"]);
+		ce.repaint;
+		name = { |k| sent.select { |m| m[0] == \sx and: { m[1] == 6 } and: { m[2] == k } and: { m[3] == 0 } }
+			.collect(~sxText).last };
+		ok = (name.(13) == "Brightness") and: { name.(20) == "Fog" } and: { name.(5) == "cc 5" };
+		sent.clear;
+		ce.midiCC(0, 13, 1, 15); ce.midiCC(64, 13, 1, 15); ce.midiCC(64, 13, 1, 15);
+		vals = sent.select { |m| m[0] == \sx and: { m[1] == 6 } }.collect { |m| [m[2], m[3], ~sxText.(m)] };
+		ok = ok and: { vals == [[13, 1, (ce.val(13) * 127).round.asInteger.asString]] } and: { ce.val(13) > 0 };
+		ce.midiCC(127, 107, 1, 0);
+		ok and: { name.(14) == "Shine" } and: { name.(20) == "Fog" } });
 	check.("DAW mode: a muted run (lcFeedback false) never switches a device", {
 		var ce = loadCe.value;
 		ce.lcFeedback = false;

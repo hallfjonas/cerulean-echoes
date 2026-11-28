@@ -47,6 +47,11 @@ Novation Components: Track and Page cannot be selected in the custom mode editor
 | Faders | "DAW Fader Pickup" feature control (CC 70) | 17 |
 | LEDs | colour per control (CC to the control's index, or RGB sysex) | 11-12 |
 | Screen | configurable displays, text fields, a 128 × 64 bitmap | 13-15 |
+| LED RGB | `01 53 <index> <R> <G> <B>` (0-127 each) for buttons and knob LEDs; the engine dims a knob LED with its value, as the custom modes do | 12 |
+| Display targets | 05h-24h (5-36) = the temporary display of a fader / knob (its CC index), 35h = stationary display, 36h = global temporary display | 13 |
+| Display config | `04 <target> <config>`: bits 0-4 arrangement (1 = name + text value, 2 = title + name + text value, 4 = name + the device's own number), bit 6 = shown by the device on every change, bit 5 = on touch (Shift + turn); 00h cancels, 7Fh shows | 13-14 |
+| Display text | `06 <target> <field> <ascii>`, ASCII 20h-7Eh | 14 |
+| Display timeout | ch 7 CC 113, 0-99 in tenths of a second (at least 1 s) | 17 |
 | DIN out | no MIDI from the DIN outputs in DAW mode (we use USB only) | 8 |
 
 Button numbers (the device picture on p. 9, confirmed by the tests): Page ▲ / ▼ 106 / 107, Track ◀ / ▶ 103 / 102,
