@@ -282,6 +282,18 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		ce.midiCC(3, 100, 1, 6); ok = ok and: { sent == List[[\cc, 6, 100, 0], [\cc, 7, 100, 0]] };
 		sent.clear; ce.midiCC(3, 100, 1, 6);
 		ok and: { sent.isEmpty } and: { ce.lcDaw[1].setting[100] == \failed } });
+	check.("Device list: an LC once (DAW and MIDI port), with its mode; in its custom mode with the mode it plays", {
+		var r = ~dawLc.value, ce = r[0], got = List[], devs, lc;
+		ce.midiPorts[2] = (name: "LCXL3 1 / MIDI Out", kind: \lc, driver: 'lcxl3-custom');
+		ce.midiPorts[3] = (name: "LCXL3 2 / MIDI Out", kind: \lc, driver: 'lcxl3-custom');
+		ce.midiPorts[4] = (name: "Launchkey MK4 25 / MIDI Out", kind: \launchkey);
+		ce.uiOn = true; ce.uiSend = { |self ... msg| if(msg[0] == '/ce/midi') { got.add(msg[1]) } };
+		ce.midiCC(127, 107, 1, 0);
+		ce.midiCC(10, 61, 3, 0);
+		devs = ce.uiDevices; lc = devs.detect { |d| d.name == "LCXL3 1" };
+		(devs.collect(_.name) == ["LCXL3 1", "LCXL3 2", "Launchkey MK4 25"]) and: { lc.via == "daw" } and: { lc.mode == 2 }
+			and: { devs[1].via == "custom" } and: { devs[1].mode == 2 } and: { devs[2].mode.isNil }
+			and: { got.size == 2 } });
 
 	// --- stems and stem tracks (sc/lib/stems.scd, addons.scd, stemtrack.scd) ---
 	{

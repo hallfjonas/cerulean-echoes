@@ -50,12 +50,17 @@ every controller optional. Edit the `.scd`; a new version goes into a new folder
   both. Same row meaning everywhere; Jojo's button 1 has at most 3 patterns; all knobs at 0 must already sound good.
 - Knobs act at once, also on sounding notes (control buses); faders from the next note, with pickup (a device's fader
   changes nothing until it meets the value); pattern buttons switch at the next bar, Chapter at the next bar or phrase.
-- Every connected LC XL 3 (port name contains `LCXL3`, not `DAW`) gets the full layout; several LCs share every value
-  (SC sends each knob change back to every LC). Launchkey MK4 25 (optional): keys = a pad, drum pads (channel 10) = 16
+- Every connected LC XL 3 (port name contains `LCXL3`) gets the full layout; several LCs share every value (SC sends
+  each knob change back to every LC). SC runs every LC in DAW mode (`sc/lib/lcxl3-daw.scd`): Page ▲ = Mode 1,
+  Page ▼ = Mode 2, per device; SC draws the LEDs (knob LEDs dim with their value) and the screen; quitting leaves the
+  LC in Custom Mode 1. The two custom modes are the fallback (an LC in a custom mode still plays). Launchkey MK4 25 (optional): keys = a pad, drum pads (channel 10) = 16
   one-shots (`lkNote`, names in `lkPadNames`), mod wheel CC 1 = keys level × master, knobs CC 21-28 = sound. A stem
   track's frame may let the keys play one of its columns (`lkKeys`, a knob picks it; 017-lsd-fx-2: knob 1).
 
 ## Controller mapping (LC XL 3)
+- In the player the LC runs in DAW mode and the driver maps it to the same CCs as below (Mode 2 = + 48); the custom
+  modes (`midi-layouts/lcxl3-mode1.syx` / `-mode2.syx`) give the same CCs as the fallback and for other programs.
+  Device facts: `docs/reference/lcxl3-daw-mode.md`.
 - Custom Mode 16 (channel 16): columns 1-7 = stems. Fader CC 5-11, knob rows CC 13-19 / 21-27 / 29-35, buttons CC 37-43 / 45-51.
 - Mode 2 = same layout, every CC + 48 (melodies). Column 8 is global in both modes: its Mode 2 CCs are aliases of
   Mode 1's (an SC track's `aliases`), so the last move wins.

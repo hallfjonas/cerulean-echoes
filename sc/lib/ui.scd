@@ -60,8 +60,22 @@
 			cc: k[\cc])) } ? ())
 };
 ~ce.uiPush = { |self| if(self.uiOn) { self.uiSend('/ce/state', self.toJSON(self.uiState)) } };
-~ce.uiPorts = { |self| self.uiSend('/ce/midi', self.toJSON(self.midiPorts.values.asArray.collect { |p|
-	[p.name, p.kind] ++ (p.note !? { [p.note] } ? []) })) };
+// One entry per device (its ports grouped by the name before " / "): (name, kind, note) and for a Launch Control its
+// mode (1 | 2) and how it plays: via daw (the engine keeps it in DAW mode) or custom (its custom mode; mode unknown
+// until it sends a CC).
+~ce.uiDevices = { |self|
+	var devs = ();
+	self.midiPorts.keysValuesDo { |uid, p|
+		var dev = p.name.asString.split($/)[0].stripWhiteSpace.asSymbol;
+		var e = devs[dev] ?? { var n = (name: dev.asString); devs[dev] = n; n }, st = self.lcDaw[uid];
+		e.kind = e.kind ? p.kind;
+		p.note !? { e.note = p.note };
+		case
+		{ p.kind != \lc } { }
+		{ st.notNil and: { st.state == \on } } { e.via = "daw"; e.mode = st.mode }
+		{ e.via != "daw" } { e.via = "custom"; self.lcMode[uid] !? { |m| e.mode = m } } };
+	devs.keys.asArray.sort.collect { |k| devs[k] } };
+~ce.uiPorts = { |self| self.uiSend('/ce/midi', self.toJSON(self.uiDevices)) };
 
 // Spectrum of the master output for the UI: an analyser at the tail of the server's root group (after every track
 // synth) reads the output bus (mono sum), 48 band-passes, logarithmic 20 Hz-20 kHz, each band's level as 0..1

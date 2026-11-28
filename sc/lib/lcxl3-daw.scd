@@ -44,12 +44,14 @@
 	var st = self.lcDaw[uid];
 	"Launch Control DAW mode not available on % (%): it plays through its custom mode".format(st.name, why).warn;
 	self.dawSend(st, { st.out.noteOn(15, 12, 0) });
-	st.state = \fallback };
+	st.state = \fallback;
+	self.uiPorts };
 ~ce.dawOn = { |self, uid|
 	var st = self.lcDaw[uid];
 	st.state = \on;
 	self.dawSend(st, { self.dawSettings.keysDo { |num| st.out.control(7, num, 0) } });
-	self.dawRepaint(uid) };
+	self.dawRepaint(uid);
+	self.uiPorts };
 ~ce.dawReport = { |self, uid, val|
 	var st = self.lcDaw[uid];
 	if(val == st.page) {

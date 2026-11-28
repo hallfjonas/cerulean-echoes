@@ -144,6 +144,7 @@
 	var m = case { num >= 5 and: { num <= 52 } } { 1 } { num >= 53 and: { num <= 100 } } { 2 } { nil }, was = self.lcMode[uid];
 	if(m.notNil) {
 		self.lcMode[uid] = m;
+		if(was != m) { self.uiPorts };
 		if(was.notNil and: { was != m }) {
 			var cg = self.caught[uid], raw = self.pickRaw[uid];
 			((5..12) + (48 * (m - 1))).do { |f|

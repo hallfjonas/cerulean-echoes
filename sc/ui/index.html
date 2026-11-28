@@ -151,6 +151,7 @@ body.no-lk .lkbox{visibility:hidden}
 .warn{color:var(--accent);font-weight:600}
 /* the player's "Section names" setting (key N) off: the names above the panels go, the lines and what else they hold stay */
 .lab .devwarn{margin-left:auto;white-space:nowrap}
+.lab .devs{margin-left:auto;white-space:nowrap;color:var(--text)}.lab .devs:not(:empty)+.devwarn{margin-left:0}
 body.nonames .lab>span:first-child,body.nonames .duo .lab,body.nonames .lkbox .hint{visibility:hidden}
 /* names off: the knob labels that are the same in every stem column (row 1 Brightness, row 2 Space) go too */
 body.nonames .kl.same{visibility:hidden}
@@ -370,7 +371,7 @@ const build = () => {
   cells.length = 0
   const cols = [1, 2, 3, 4, 5, 6, 7, 8]
   const cell = (page, n, row) => '<div data-cell="' + page + ':' + n + ':' + row + '"></div>'
-  const panels = PAGES.map(page => '<section><p class=lab><span>' + esc(modeLabel(page)) + '</span>' + (page === 'jonas' ? '<span class=devwarn id=ports></span>' : '') + '</p><div class="pn page" data-page=' + page + '><div class=gr>' +
+  const panels = PAGES.map(page => '<section><p class=lab><span>' + esc(modeLabel(page)) + '</span><span class=devs data-page=' + page + '></span>' + (page === 'jonas' ? '<span class=devwarn id=ports></span>' : '') + '</p><div class="pn page" data-page=' + page + '><div class=gr>' +
     cols.map(n => { const name = (tags()[PREFIX[page] + ':' + n] ?? (isGlobal(n) ? 'Global' : '')).replace(/^\d+\s*/, '')
       return '<div class="cl' + (isGlobal(n) ? ' global' : '') + '"><span class=name' +
       (isGlobal(n) || !name ? '' : ' data-col="' + (page === 'jojo' ? 1 : 2) + ':' + n + '"') + '>' + esc(name) + '</span>' +
@@ -459,11 +460,17 @@ const update = () => { timer ??= requestAnimationFrame(() => { timer = null; dra
 const setText = (el, t) => { if (el && el.textContent !== t) el.textContent = t }
 // Devices (user, 2026-11-22): the list is in the player's sidebar (the panel tells it on every change); here only a
 // warning while a device seen since the panel loaded is gone (a loose cable mid-set). Several of a kind: by count.
-const seenPorts = new Map()   // port name → kind, every port SC reported since the panel loaded
+// Each page's label names the Launch Controls on that mode ('lc jojo', 'lc jojo (custom)' in its custom mode).
+const seenPorts = new Map()   // device name → kind, every device SC reported since the panel loaded
 let sentPorts = null
+const lcShort = d => d.name.replace(/LCXL3/i, 'LC').toLowerCase() + (d.via === 'custom' ? ' (custom)' : '')
 const showDevices = () => {
-  for (const [name, kind] of S.midi) seenPorts.set(name, kind)
-  const now = new Set(S.midi.map(p => p[0])), gone = { lc: 0, launchkey: 0 }
+  for (const { name, kind } of S.midi) seenPorts.set(name, kind)
+  for (const el of document.querySelectorAll('.lab .devs')) {
+    const mode = el.dataset.page === 'jojo' ? 1 : 2
+    setText(el, S.midi.filter(d => d.kind === 'lc' && d.mode === mode).map(lcShort).join(' · '))
+  }
+  const now = new Set(S.midi.map(d => d.name)), gone = { lc: 0, launchkey: 0 }
   for (const [name, kind] of seenPorts) if (!now.has(name) && kind in gone) gone[kind]++
   const say = (n, one) => n ? (n > 1 ? n + ' ' + one + 's' : one) + ' missing' : ''
   const warn = [say(gone.lc, 'launch control'), say(gone.launchkey, 'launchkey')].filter(Boolean).join(' · ')
@@ -476,7 +483,7 @@ const showDevices = () => {
 const draw = () => {
   if (!S.layout) return
   // frame on the page last moved: only with at most one Launch Control (with two, each board has its own page)
-  const lcs = S.midi.filter(p => p[1] === 'lc').length
+  const lcs = S.midi.filter(d => d.kind === 'lc').length
   for (const p of document.querySelectorAll('.page')) p.classList.toggle('live', lcs < 2 && p.dataset.page === S.page)
   for (const c of cells) {
     if (!c.on) continue
