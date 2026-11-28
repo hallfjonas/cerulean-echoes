@@ -166,6 +166,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       case '/ce/phys': broadcast('phys', [String(m.args[0]), m.args[1]]); break
       case '/ce/lkcc': (state.lk ??= {})[m.args[0]] = m.args[1]; broadcast('lkcc', [m.args[0], m.args[1]]); break
       case '/ce/lknote': broadcast('lknote', [m.args[0], m.args[1]]); break
+      case '/ce/press': broadcast('press', [String(m.args[0]), m.args[1]]); break
       case '/ce/level': broadcast('level', Math.round(m.args[0] * 1000) / 1000); break
       case '/ce/recorded': recordEnded(); break
       // a column whose code failed and went quiet (sc/lib/stemtrack.scd): [slot, stem, error]; not kept

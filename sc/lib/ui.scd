@@ -6,6 +6,7 @@
 //                  /ce/setsample energy punch tension b1..b64 (every 10 s, for the set view: energy in dB, punch and
 //                  tension 0..1, 64 bands 20 Hz-20 kHz log, 0..1 = -60..0 dB; see uiSetFrame)
 //                  /ce/level peak (the master's peak 0..1 of the last 100 ms, 10 times a second: the recording meter)
+//                  /ce/press name 1|0 (a Launch Control button without a job: page-up, track-left, shift …)
 // bridge → SC: /ce/hello (send everything again) · /ce/cc cc value (a click in the UI: the same as a MIDI message)
 //              /ce/lkcc num value · /ce/lknote note velocity chan (the Launchkey row: as the device would send)
 (

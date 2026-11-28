@@ -77,7 +77,7 @@
 ~ce.status = { |self, label, value| if(self.quiet != true) { "▣ %: %".format(label, value).postln } };
 
 // Live MIDI: controllers are found automatically, also when they are plugged in later (checked every 2 s).
-// A driver per device kind (one file each, loaded after this one: lcxl3-custom.scd, launchkey-mk4.scd) turns the
+// A driver per device kind (one file each, loaded after this one: lcxl3-custom.scd, lcxl3-daw.scd, launchkey-mk4.scd) turns the
 // device's MIDI into the engine's controls and the engine's output into the device's MIDI. A driver is an Event:
 //   name, kind        the driver's name and the kind a port shows in the post window and the web view
 //   portMatch(name)   true for a port this driver plays (midiKinds, first match wins)
@@ -89,9 +89,11 @@
 ~ce.addDriver = { |self, d|
 	self.midiKinds = self.midiKinds.add((opened: { }, inCC: { }, inNote: { [] }, outKnob: { }, outLed: { }, outScreen: { })
 		.putAll(d)) };
-~ce.midiKindOf = { |self, portName| self.midiKinds.detect { |d| d.portMatch(portName) } !? { |d| d.kind } };
-~ce.driverFor = { |self, uid| self.midiPorts[uid] !? { |p| self.midiKinds.detect { |d| d.kind == p.kind } } };
-~ce.midiPorts = ();    // uid → (name, kind)
+~ce.midiDriverOf = { |self, portName| self.midiKinds.detect { |d| d.portMatch(portName) } };
+~ce.midiKindOf = { |self, portName| self.midiDriverOf(portName) !? { |d| d.kind } };
+~ce.driverFor = { |self, uid| self.midiPorts[uid] !? { |p|
+	self.midiKinds.detect { |d| if(p.driver.notNil) { d.name == p.driver } { d.kind == p.kind } } } };
+~ce.midiPorts = ();    // uid → (name, kind, driver: the driver's name)
 ~ce.lkCC = 0 ! 128;
 // The LC XL 3 knobs are endless but each device keeps its own value and sends it absolutely: with two Launch Controls
 // (or a knob moved in the web view), turning a knob on the other device would jump the value to that device's own
@@ -155,6 +157,16 @@
 			cur + ((val - last) * max((1 - cur) / (127 - last), 1 / 127))
 		} { cur - ((last - val) * max(cur / last, 1 / 127)) };
 		self.setCC(num, next.clip(0, 1), { |msg| self.server.sendMsg(*msg) }) } };
+// A knob, fader or button of a Launch Control as the engine numbers it (Mode 2: + 48): knob value scaling, fader
+// pickup, the Mode 1 / 2 fader handover, presses
+~ce.lcControl = { |self, uid, val, num|
+	self.lcModeSwitch(uid, num);
+	case
+	{ self.isKnobCC(num) } { self.knobTurn(uid, num, val) }
+	{ self.isFaderCC(num) } { var c = self.ccAlias[num] ? num;
+		self.pickup(uid, ("c" ++ c).asSymbol, val / 127, self.cc[c],
+			{ self.setCC(num, val / 127, { |msg| self.server.sendMsg(*msg) }) }) }
+	{ self.setCC(num, val / 127, { |msg| self.server.sendMsg(*msg) }) } };
 // One CC message from a port (also usable without hardware, for tests)
 ~ce.midiCC = { |self, val, num, uid, chan| self.driverFor(uid) !? { |d| d.inCC(self, uid, val, num, chan) } };
 // A Launchkey control: kept in lkCC; the track may turn it into state buses (lkCtl: level, room, echo)
@@ -229,9 +241,9 @@
 		var name = e.device ++ " / " ++ e.name;
 		now[e.uid] = name;
 		if(self.midiPorts[e.uid].isNil) {
-			var kind = self.midiKindOf(name);
+			var d = self.midiDriverOf(name), kind = d !? { d.kind };
 			MIDIIn.connect(0, e);
-			self.midiPorts[e.uid] = (name: name, kind: kind);
+			self.midiPorts[e.uid] = (name: name, kind: kind, driver: d !? { d.name });
 			self.driverFor(e.uid) !? { |d| d.opened(self, e) };
 			found.add(name -> kind);
 		}
@@ -240,7 +252,7 @@
 	if(found.notEmpty) { self.uiPorts };
 	self.midiPorts.keys.copy.do { |uid| if(now[uid].isNil) {
 		"MIDI gone: %".format(self.midiPorts[uid].name).postln; self.midiPorts.removeAt(uid); self.lcOuts.removeAt(uid);
-		self.lcRaw.removeAt(uid); self.uiPorts } };
+		self.lcRaw.removeAt(uid); self.lcDaw.removeAt(uid); self.uiPorts } };
 	if(found.notEmpty and: { self.midiPorts.values.any { |p| p.kind == \lc }.not }) {
 		"No Launch Control XL 3 yet: plug one in, it is picked up within 2 s".warn };
 };

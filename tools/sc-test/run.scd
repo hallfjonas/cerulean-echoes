@@ -136,9 +136,75 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		(sent.select { |m| m[0] == 2 and: { m[2] == 13 } }.last[3] == 60)   // LC 2 was told 60, on the learned channel
 			and: { (ce.val(13) - (61 / 127)).abs < 1e-6 }               // 1:1, no jump
 			and: { sent.size >= 96 } });                                // the load sync reached all 48 knobs on both
-	check.("Launch Control ports are found by name, DAW ports are not", {
+	check.("Launch Control ports are found by name: MIDI Out to the custom driver, DAW Out to the DAW driver", {
 		var ce = loadCe.value;
-		(ce.midiKindOf("LCXL3 1 MIDI") == \lc) and: { ce.midiKindOf("LCXL3 1 DAW") != \lc } });
+		(ce.midiDriverOf("LCXL3 1 / LCXL3 1 MIDI Out").name == 'lcxl3-custom')
+			and: { ce.midiDriverOf("LCXL3 1 / LCXL3 1 DAW Out").name == 'lcxl3-daw' }
+			and: { ce.midiKindOf("LCXL3 1 / LCXL3 1 DAW Out") == \lc } });
+	// a simulated LC on its DAW port (uid 1): what the engine sends it, and the LC's answer to the enable
+	~dawLc = { |answer = true|
+		var ce = loadCe.value.ccBase_(0), sent = List[];
+		ce.server = (sendMsg: { });
+		ce.midiPorts[1] = (name: "LCXL3 1 / DAW Out", kind: \lc, driver: 'lcxl3-daw');
+		ce.dawStart(1, "LCXL3 1 / DAW Out", (noteOn: { |o, ch, n, v| sent.add([\note, ch, n, v]) },
+			control: { |o, ch, n, v| sent.add([\cc, ch, n, v]) }));
+		if(answer) { ce.midiCC(1, 30, 1, 6) };
+		[ce, sent] };
+	check.("DAW mode: on connect DAW mode on, Mixer page, device pickup off; the mode report starts it, knobs sent", {
+		var r = ~dawLc.(false), ce = r[0], sent = r[1], first;
+		first = sent.copy;
+		ce.midiCC(100, 13, 1, 15);                                          // before the report: ignored
+		ce.midiCC(1, 30, 1, 6);
+		(first == List[[\note, 15, 12, 127], [\cc, 6, 30, 1], [\cc, 6, 70, 0]])
+			and: { ce.val(13) == 0 } and: { ce.lcDaw[1].state == \on }
+			and: { sent.drop(3).collect(_[2]) == (13..36) } and: { sent.drop(3).every { |m| m[1] == 15 } } });
+	check.("DAW mode: Page ▼ = Mode 2 (CC + 48, column 8 through its alias), Page ▲ = Mode 1", {
+		var r = ~dawLc.value, ce = r[0], ok;
+		ce.ccAlias[68] = 20;
+		ce.midiCC(127, 107, 1, 0); ce.midiCC(0, 107, 1, 0);
+		ce.midiCC(0, 5, 1, 15);                                              // fader 1 at 0 meets Mode 2 fader 1 (0)
+		ce.midiCC(40, 5, 1, 15); ce.midiCC(127, 37, 1, 0); ce.midiCC(0, 37, 1, 0);
+		ce.midiCC(0, 14, 1, 15); ce.midiCC(10, 14, 1, 15); ce.midiCC(10, 20, 1, 15);
+		ok = (ce.val(53) == (40 / 127)) and: { ce.val(5) == 0 } and: { ce.val(62) == (10 / 127) } and: { ce.val(14) == 0 }
+			and: { ce.val(20) == (10 / 127) } and: { ce.lcDaw[1].mode == 2 };
+		ce.midiCC(127, 106, 1, 0); ce.midiCC(0, 13, 1, 15); ce.midiCC(5, 13, 1, 15);
+		ok and: { ce.lcDaw[1].mode == 1 } and: { ce.val(13) == (5 / 127) } and: { ce.val(61) == 0 } });
+	check.("DAW mode: knob feedback on ch 16 with the device's numbers (Mode 2: − 48), never ch 1", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], m1, m2;
+		sent.clear; ce.setCC(61, 0.5, { }); ce.setCC(14, 1, { }); m1 = sent.copy;
+		ce.midiCC(127, 107, 1, 0);
+		sent.clear; ce.setCC(61, 0.25, { }); ce.setCC(15, 1, { }); m2 = sent.copy;
+		(m1 == List[[\cc, 15, 14, 127]]) and: { m2 == List[[\cc, 15, 13, 32]] } });
+	check.("DAW mode: a mode switch hands the faders over and sends the knobs their new mode's values", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], resent;
+		ce.setCC(61, 1, { }); ce.setCC(13, 0.5, { });
+		ce.midiCC(0, 5, 1, 15); ce.midiCC(38, 5, 1, 15);                     // Mode 1 fader 1 caught at 38
+		sent.clear; ce.midiCC(127, 107, 1, 0); resent = sent.copy;           // Mode 2
+		ce.midiCC(0, 5, 1, 15); ce.midiCC(38, 5, 1, 15);                     // Mode 2 fader 1 caught at 38 (from 0)
+		ce.midiCC(100, 5, 1, 15);                                            // moved to 100 in Mode 2
+		ce.midiCC(127, 106, 1, 0); ce.midiCC(101, 5, 1, 15);                 // back in Mode 1, the fader sits at 101
+		(resent.size == 24) and: { resent.every { |m| m[1] == 15 } } and: { resent[0] == [\cc, 15, 13, 127] }
+			and: { ce.val(53) == (100 / 127) } and: { ce.val(5) == (38 / 127) } });
+	check.("DAW mode: the other buttons reach the UI as named presses and change nothing", {
+		var r = ~dawLc.value, ce = r[0], got = List[], before;
+		ce.uiOn = true; ce.uiSend = { |self ... msg| if(msg[0] == '/ce/press') { got.add(msg.drop(1)) } };
+		before = ce.cc.copy;
+		[103, 102, 65, 66, 118, 116, 104].do { |n| ce.midiCC(127, n, 1, 0); ce.midiCC(0, n, 1, 0) };
+		ce.midiCC(127, 63, 1, 6);
+		(got.collect(_[0]) == ['track-left', 'track-left', 'track-right', 'track-right', 'solo', 'solo', 'mute', 'mute',
+			'record', 'record', 'play', 'play', 'small', 'small', 'shift']) and: { got[0][1] == 1 } and: { got[1][1] == 0 }
+			and: { ce.cc == before } });
+	check.("DAW mode: no mode report → DAW mode off again, the custom path plays; leaving switches every LC off", {
+		var r = ~dawLc.(false), ce = r[0], sent = r[1], r2 = ~dawLc.value, ce2 = r2[0], sent2 = r2[1];
+		ce.dawCheck(1); ce.midiCC(100, 13, 1, 15);
+		sent2.clear; ce2.dawLeave; ce2.dawLeave;
+		(ce.lcDaw[1].state == \fallback) and: { sent.last == [\note, 15, 12, 0] } and: { ce.val(13) == 0 }
+			and: { sent2 == List[[\note, 15, 12, 0]] } });
+	check.("DAW mode: a muted run (lcFeedback false) never switches a device", {
+		var ce = loadCe.value;
+		ce.lcFeedback = false;
+		ce.midiDriverOf("LCXL3 1 / DAW Out").opened(ce, (device: "LCXL3 1", name: "DAW Out", uid: 7));
+		(ce.lcDaw[7].state == \off) and: { ce.lcDaw[7].out.isNil } });
 
 	// --- stems and stem tracks (sc/lib/stems.scd, addons.scd, stemtrack.scd) ---
 	{
