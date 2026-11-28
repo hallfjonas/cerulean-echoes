@@ -79,10 +79,42 @@ Driver `sc/lib/lcxl3-daw.scd` (the custom-mode path: `sc/lib/lcxl3-custom.scd`, 
 | Muted runs (`CE_SC_MUTE`, tests) | never switch a device or send it anything |
 | Other programs (strudel.cc, Components) | never open the DAW port: the LC stays in its custom mode |
 
+## Decisions
+Made with the user while the engine moved to DAW mode (epic `lcxl3-daw-mode`, 2026-11-24 to 2026-11-29).
+
+- **Switch first, jobs later** (2026-11-24): the move to DAW mode kept every track playing and feeling as before;
+  jobs for the new buttons, LEDs and the screen were to come with the next plan. The rehearsal (2026-11-29) asked for
+  a first set at once: Page ▲ / ▼ step through the modes and wrap, Play starts / stops, Record arms recording, top
+  buttons as bright as their column's fader (the faders have no motor: after a mode switch the LEDs show where the new
+  mode's faders sit), mode names from the track's `@mode` tags (foundation / colour, not player names), and the
+  column's name and button 2 on the temporary display.
+- **One driver per device kind** (2026-11-28): `lcxl3-daw`, `lcxl3-custom`, `launchkey-mk4` in `sc/lib/`; a driver
+  turns MIDI into the engine's controls and the engine's output (knob positions, LEDs, screen) into MIDI. A new
+  controller is a new driver.
+- **Control ids stay the CC numbers 5-100** for knobs, faders and bottom buttons, so takes, auto-perform scripts, the
+  web view and `@ctl` texts did not change. The other buttons go to the UI as named presses (`page-up`, `play`, …).
+- **Knob value scaling, fader pickup and the mode-switch fader handover** stay as in the custom modes, behind the
+  driver interface. The device's own fader pickup (CC 70) stays off: the engine does its own. Relative encoders: not
+  used (only if a later plan needs them).
+- **Mode per device, kept by the engine:** two LCs can be on different modes. Mode 2 = CC + 48 in the driver, column 8
+  through the track's aliases.
+- **Mode-press defence in layers** (the Mode button cannot be locked, guide pp. 16-17): auto-return on the mode report
+  (measured back within 7 ms, only the press made with Mode is lost; a report equal to the wanted page is the LC's
+  echo and is ignored, so a stream of reports cannot loop), a repaint after the return as a cheap safety net, the
+  custom-mode port kept as the fallback while away, the mode query every 2 s as a watchdog, every custom slot loaded
+  with the two modes, and a cover on the Mode button for gigs. Mode alone (the mode picker) is invisible to the host:
+  that is why the cover and the loaded slots stay.
+- **The engine is the only thing that talks to the LCs;** muted runs (`CE_SC_MUTE`, tests) never enable DAW mode or
+  send anything to a device, so agents never move a user's controller.
+- **Fallback first, deprecation after the rehearsal** (2026-11-28): the custom modes and their `.syx` files stay. After
+  the approved two-LC rehearsal they are fallback only (`DEPRECATION.md`, 2026-11-29).
+- **Screen and LED updates are coalesced** (rehearsal 2026-11-29): the LC falls behind a stream of sysex, so a move's
+  value text and LED brightness go out at most every 30 ms, the latest value only.
+
 ## Risks and fixes
 | Risk | Live impact | Fix |
 |---|---|---|
-| A press of Mode + a bottom button moves the LC to a custom mode | high, on stage | auto-return on the CC 30 report: back within 7 ms, costs only that press (measured 2026-11-28); see the PRD |
+| A press of Mode + a bottom button moves the LC to a custom mode | high, on stage | auto-return on the CC 30 report: back within 7 ms, costs only that press (measured 2026-11-28); see "Decisions" |
 | Player or engine crashes without disabling: the device stays in DAW mode | low: custom modes keep working; the next power-up is standalone | disable on every exit; power cycle as manual reset |
 | Fader pickup in DAW mode changes how faders report after a jump | none while off (default, measured 2026-11-28) | the engine sends CC 70 = 0 on connect |
 | Custom-mode controls do not keep sending on `MIDI Out` in DAW mode | none: measured, they keep sending once a custom mode is selected (CC 30 = 6) | — |
