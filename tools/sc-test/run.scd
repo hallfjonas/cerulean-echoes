@@ -179,7 +179,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		sent.clear; ce.setCC(61, 0.5, { }); ce.setCC(14, 1, { }); m1 = sent.copy;
 		ce.midiCC(127, 107, 1, 0);
 		sent.clear; ce.setCC(61, 0.25, { }); ce.setCC(15, 1, { }); m2 = sent.copy;
-		(m1 == List[[\cc, 15, 14, 127]]) and: { m2 == List[[\cc, 15, 13, 32]] } });
+		(~knobSends.(m1) == [[\cc, 15, 14, 127]]) and: { ~knobSends.(m2) == [[\cc, 15, 13, 32]] } });
 	check.("DAW mode: a mode switch hands the faders over and sends the knobs their new mode's values", {
 		var r = ~dawLc.value, ce = r[0], sent = r[1], resent;
 		ce.setCC(61, 1, { }); ce.setCC(13, 0.5, { });
@@ -206,6 +206,13 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		sent2.clear; ce2.dawLeave; ce2.dawLeave;
 		(ce.lcDaw[1].state == \fallback) and: { sent.last == [\note, 15, 12, 0] } and: { ce.val(13) == 0 }
 			and: { sent2 == List[[\note, 15, 12, 0]] } });
+	check.("DAW mode: a knob LED is as bright as its value (its row's colour by RGB), on every LC", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], ok, rgb = { |k| sent.select { |m| m[0] == \sx and: { m[1] == 1 }
+			and: { m[3] == k } }.collect { |m| m.drop(4) }.last };
+		ce.setCC(14, 1, { }); ce.setCC(21, 0.5, { });
+		ok = (rgb.(14) == [127, 0, 0]) and: { rgb.(21)[0] > 10 } and: { rgb.(21)[0] < 127 } and: { rgb.(29) == [10, 10, 0] };
+		ce.midiCC(0, 15, 1, 15); sent.clear; ce.midiCC(127, 15, 1, 15);   // turned on this LC: no feedback, its LED moves
+		ok and: { rgb.(15) == [127, 0, 0] } });
 	check.("DAW mode: a repaint draws every LC: custom-mode colours, track and mode on the screen, knob positions", {
 		var r1 = ~dawLc.value, ce = r1[0], s1 = r1[1], s2 = ~dawLc.(true, ce, 2)[1], ok;
 		ce.track = (name: "009-House-2"); ce.setCC(13, 1, { });
@@ -213,7 +220,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		ok = [s1, s2].every { |sent|
 			var leds = (), texts = sent.select { |m| m[0] == \sx and: { m[1] == 6 } and: { m[2] == 0x35 } }.collect(~sxText);
 			sent.do { |m| if(m[0] == \cc and: { m[1] == 0 }) { leds[m[2]] = m[3] } };
-			(leds[13] == 5) and: { leds[21] == 9 } and: { leds[36] == 13 } and: { leds[37] == 25 } and: { leds[52] == 37 }
+			(leds[37] == 25) and: { leds[44] == 25 } and: { leds[45] == 37 } and: { leds[52] == 37 }
 				and: { texts == ["009-house-2", "jojo"] } and: { ~knobSends.(sent).size == 24 }
 				and: { ~knobSends.(sent)[0] == [\cc, 15, 13, 127] } };
 		s1.clear; ce.midiCC(127, 107, 1, 0);
@@ -228,7 +235,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		ok = (name.(13) == "Brightness") and: { name.(20) == "Fog" } and: { name.(5) == "cc 5" };
 		sent.clear;
 		ce.midiCC(0, 13, 1, 15); ce.midiCC(64, 13, 1, 15); ce.midiCC(64, 13, 1, 15);
-		vals = sent.select { |m| m[0] == \sx }.collect { |m| [m[2], m[3], ~sxText.(m)] };
+		vals = sent.select { |m| m[0] == \sx and: { m[1] == 6 } }.collect { |m| [m[2], m[3], ~sxText.(m)] };
 		ok = ok and: { vals == [[13, 1, (ce.val(13) * 127).round.asInteger.asString]] } and: { ce.val(13) > 0 };
 		ce.midiCC(127, 107, 1, 0);
 		ok and: { name.(14) == "Shine" } and: { name.(20) == "Fog" } });

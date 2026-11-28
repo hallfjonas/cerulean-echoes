@@ -8,7 +8,8 @@
 // numbers (Mode 2: − 48), never ch 1 (there CC 13-36 colour the knob LEDs). The other buttons go to the UI as presses
 // (/ce/press name 1|0) and do nothing else.
 // Repaint (~ce.dawRepaint, on enable, mode switch and track load): the LEDs in the custom modes' colours (knob rows
-// 5 / 9 / 13, top buttons 25, bottom buttons 37, the same in both modes), the stationary display (track name and
+// 5 / 9 / 13, top buttons 25, bottom buttons 37, the same in both modes; a knob LED as bright as its value, by RGB
+// sysex, sent with every knob position), the stationary display (track name and
 // jojo / jonas, lower case), every knob and fader's temporary display (its @ctl name and value) and the knob positions.
 // A knob or fader move sends that device only the new value text, and only when the text changes: the LC shows the
 // temporary display by itself on every move (bit 6 of the display config), for ~ce.dawTimeout tenths of a second.
@@ -16,7 +17,9 @@
 ~ce.lcDaw = ();   // uid of a DAW Out port → (name, out: its DAW In, state: \waiting \on \fallback \off \left, mode: 1 | 2)
 ~ce.dawWait = 1;  // seconds the LC has to report its DAW page
 ~ce.dawTimeout = 20;  // the temporary display's timeout (ch 7 CC 113) in tenths of a second
-~ce.dawColours = { |self, i| case { i <= 36 } { [5, 9, 13][(i - 13) div: 8] } { i <= 44 } { 25 } { 37 } };
+// knob rows 1-3: palette colours 5 / 9 / 13 as RGB (0-127), scaled by the knob's value down to dawLedFloor at 0
+~ce.dawKnobRgb = [[127, 0, 0], [127, 42, 0], [127, 127, 0]];
+~ce.dawLedFloor = 0.08;
 ~ce.dawButtons = (106: 'page-up', 107: 'page-down', 103: 'track-left', 102: 'track-right', 65: 'solo', 66: 'mute',
 	118: 'record', 116: 'play', 104: 'small');
 ~ce.dawSend = { |self, st, fn| st.out !? { |o| fn.try { |e| "Launch Control DAW: %".format(e.errorString).warn } } };
@@ -39,7 +42,14 @@
 ~ce.dawKnobs = { |self, uid|
 	var st = self.lcDaw[uid], raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
 	(13..36).do { |k| var num = k + (48 * (st.mode - 1)), b = (self.val(num) * 127).round.asInteger.clip(0, 127);
-		raw[num] = b; self.dawSend(st, { st.out.control(15, k, b) }) } };
+		raw[num] = b; self.dawKnobSend(st, k, b) } };
+~ce.dawKnobSend = { |self, st, k, b| self.dawSend(st, { st.out.control(15, k, b) }); self.dawLed(st, k, b) };
+// the knob LED's brightness, sent when it changes (also to the LC that turned the knob: it gets no knob feedback)
+~ce.dawLed = { |self, st, k, b|
+	var level = self.dawLedFloor + ((1 - self.dawLedFloor) * (b / 127));
+	var rgb = (self.dawKnobRgb[(k - 13) div: 8] * level).round.asInteger;
+	st.led = st.led ? ();
+	if(st.led[k] != rgb) { st.led[k] = rgb; self.dawSysex(st, [1, 0x53, k] ++ rgb) } };
 ~ce.dawSysex = { |self, st, bytes|
 	self.dawSend(st, { st.out.sysex(Int8Array.newFrom([0xF0, 0, 0x20, 0x29, 2, 0x15] ++ bytes ++ [0xF7])) }) };
 ~ce.dawText = { |self, st, target, field, text|
@@ -61,12 +71,12 @@
 ~ce.dawRepaint = { |self, uid|
 	var st = self.lcDaw[uid], tags = self.uiTags;
 	if(st.notNil and: { st.state == \on }) {
-		(13..52).do { |i| self.dawSend(st, { st.out.control(0, i, self.dawColours(i)) }) };
+		(37..52).do { |i| self.dawSend(st, { st.out.control(0, i, if(i <= 44) { 25 } { 37 }) }) };
 		self.dawSysex(st, [4, 0x35, 0x62]);
 		self.dawText(st, 0x35, 0, self.track !? { |t| t.name.asString.toLower } ? "");
 		self.dawText(st, 0x35, 1, if(st.mode == 1) { "jojo" } { "jonas" });
 		self.dawSysex(st, [4, 0x35, 0x7F]);
-		st.shown = ();
+		st.shown = (); st.led = ();
 		(5..36).do { |k| self.dawSysex(st, [4, k, 0x61]); self.dawText(st, k, 0, self.ctlName(tags, st.mode, k));
 			self.dawValue(uid, k) };
 		self.dawKnobs(uid) } };
@@ -93,7 +103,8 @@
 		{ st.isNil } { }
 		{ chan == 6 and: { num == 30 } } { if(st.state == \waiting and: { val == 1 }) { st.state = \on; ce.dawRepaint(uid) } }
 		{ st.state != \on } { }
-		{ chan == 15 and: { num >= 5 } and: { num <= 36 } } { ce.lcControl(uid, val, num + plus); ce.dawValue(uid, num) }
+		{ chan == 15 and: { num >= 5 } and: { num <= 36 } } { ce.lcControl(uid, val, num + plus); ce.dawValue(uid, num);
+			if(num >= 13) { ce.dawLed(st, num, (ce.val(num + plus) * 127).round.asInteger.clip(0, 127)) } }
 		{ chan == 0 and: { num >= 37 } and: { num <= 52 } } { ce.lcControl(uid, val, num + plus) }
 		{ chan == 0 and: { ce.dawButtons[num].notNil } } {
 			ce.uiSend('/ce/press', ce.dawButtons[num], (val > 0).binaryValue);
@@ -106,7 +117,7 @@
 			var raw = ce.lcRaw[uid] ?? { var e = (); ce.lcRaw[uid] = e; e }, plus = 48 * (st.mode - 1);
 			([c] ++ ce.ccAlias.keys.asArray.select { |k| ce.ccAlias[k] == c }).do { |num| var k = num - plus;
 				if(k >= 13 and: { k <= 36 } and: { raw[num] != b }) {
-					raw[num] = b; ce.dawSend(st, { st.out.control(15, k, b) }) } } } }
+					raw[num] = b; ce.dawKnobSend(st, k, b) } } } }
 ));
 ~ceDawShutDown ?? { ~ceDawShutDown = { topEnvironment[\ce] !? { |c| c[\dawLeave] !? { c.dawLeave } } };
 	ShutDown.add(~ceDawShutDown) };
