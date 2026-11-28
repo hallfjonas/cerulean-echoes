@@ -50,30 +50,36 @@ the app. What the new buttons, LEDs and the screen are used for is a separate PR
 ## Functional Requirements
 
 - FR1 **Enable and leave.** On connecting an LC (also plugged in later, the 2 s scan): send `9F 0C 7F` to its DAW In,
-  then select a DAW page (ch 7 CC 30 = 1 or 2; which one is decided in the first task, both behaved the same). On
+  then select the DAW Mixer page (ch 7 CC 30 = 1; Mixer and Control behave the same, decided in the spike 2026-11-28)
+and switch the device's own fader pickup off (ch 7 CC 70 = 0; off by default, on it holds a fader back). On
   engine exit and on a disconnect-free shutdown (`ShutDown`): `9F 0C 00`. Off for test runs that mute feedback
   (`lcFeedback == false`, `CE_SC_MUTE`), so agents never move a user's device.
 - FR2 **Input.** The LC's DAW Out port becomes an `lc` port (today it is ignored, `~ce.midiKinds`). Knobs ch 16 CC
   13-36, faders ch 16 CC 5-12, bottom buttons ch 1 CC 37-52: in Mode 1 they are passed on unchanged, in Mode 2 + 48
   (column 8 through the existing `ccAlias`), into the existing `~ce.midiCC` path (knob value scaling, pickup, presses).
 - FR3 **Mode per device.** Each LC has its own mode (two LCs: one can be on Jojo, the other on Jonas). One button
-  switches it; proposal: Page ▲ = Mode 1, Page ▼ = Mode 2 (to confirm in the first task). A switch runs today's
+  switches it: Page ▲ = Mode 1, Page ▼ = Mode 2 (confirmed in the spike: both report on the DAW page and never move
+the LC to another page). A switch runs today's
   `lcModeSwitch` fader handover and resends that device's knob values for the new mode (knob feedback).
 - FR4 **Knob feedback** goes to the DAW In on ch 16 (encoders take a position from the host, guide p. 10) with the
   numbers of the device's current mode (Mode 2: − 48). Never on ch 1: there CC 13-36 sets knob LED colours.
 - FR5 **LEDs.** On enable and on every mode switch the engine colours the 16 bottom buttons and the knob LEDs like
-  today's custom modes (colours read from the `.syx` files or measured once; ch 1 CC <index> <palette colour>, or RGB
-  sysex `F0 00 20 29 02 15 01 53 <index> R G B F7`). No new LED meanings in this PRD.
+  today's custom modes: knob rows 5 / 9 / 13, top buttons 25, bottom buttons 37, the same in both modes (read from the
+  `.syx` files, checked on the device 2026-11-28; ch 1 CC <index> <palette colour>). No new LED meanings in this PRD;
+  flash (ch 2) and pulse (ch 3) work, for the next PRD.
 - FR6 **Screen.** The stationary display shows the mode (`jojo` / `jonas`) and the track name; lower-case labels.
   Configure `F0 00 20 29 02 15 04 35 <config> F7`, text `… 06 35 <field> <ascii> F7` (measured 2026-11-23).
 - FR7 **Mode press on stage.** The Mode button cannot be locked (no feature control for it, guide pp. 16-17), so the
   engine defends in layers:
   - **Auto-return:** the engine keeps the page each LC should be on; a mode report (DAW Out, ch 7 CC 30) of anything
-    else is answered at once with CC 30 = that page, then a full repaint (LEDs, screen, knob positions).
+    else is answered at once with CC 30 = that page. Measured 2026-11-28: back within 7 ms, LEDs and screen kept,
+    moves while Mode is held arrive at once, only the press made with Mode is lost. A repaint (LEDs, screen, knob
+    positions) after the return stays as a cheap safety net. The LC also reports the page the host sets: ignore a
+    report equal to the wanted page.
   - **Fallback while away:** the custom-mode port (MIDI Out) stays connected as today, so in Custom Mode 1 or 2 the
     track keeps reacting through the old path.
-  - **Watchdog:** the 2 s scan queries each LC's mode (ch 8 CC 30, p. 16) and corrects it, if the LC answers in DAW
-    mode (measured in the spike; without an answer the watchdog is dropped).
+  - **Watchdog:** the 2 s scan queries each LC's mode (ch 8 CC 30, p. 16) and corrects it (answered in DAW mode,
+    measured 2026-11-28).
   - **Setup:** the docs tell the player to load the two `.syx` modes into every custom slot (odd = Mode 1, even =
     Mode 2) and to cover the Mode button for gigs.
 - FR11 **Driver layer.** Each device kind gets a driver in `sc/lib/` that turns its MIDI into the engine's controls
@@ -86,8 +92,9 @@ the app. What the new buttons, LEDs and the screen are used for is a separate PR
   the host must draw that. On every knob or fader move the engine writes the control's `@ctl` name and value on the
   temporary display (timeout ch 7 CC 113).
 - FR13 **Persistent settings.** The encoder curve (ch 7 CC 121) and the global MIDI channel (CC 100) persist across
-  power cycles and can be changed from the device's menus. If the spike shows a menu reachable in DAW mode, the engine
-  sets both on connect to the values the tracks expect.
+  power cycles. Shift + Mode opens the custom-mode settings menu also in DAW mode (spike 2026-11-28), and both
+  values answer a query in DAW mode (today: curve 1 = medium, channel 0 = ch 1). The engine queries both on connect
+  and sets one only if it differs from the expected value (setting from the host is untested; 005 checks it).
 - FR8 **Fallback.** The custom modes and their `.syx` files stay; a device without the app (strudel.cc, another
   program) uses them as today. If DAW mode cannot be enabled (no DAW port, no mode report within a second), the engine
   logs it and uses the custom-mode path.
@@ -119,11 +126,10 @@ the app. What the new buttons, LEDs and the screen are used for is a separate PR
 
 ## Constraints & Assumptions
 
-- Measured on one device (LCXL3 Jojo, firmware as of 2026-11-23); the second LC is assumed to behave the same, checked
-  in the rehearsal.
-- DAW Out sends ch 7 CC 31 next to CC 30 on mode changes; meaning unknown, ignored.
-- The "DAW Fader Pickup" feature (ch 7 CC 70) must not delay faders, because the engine does its own pickup; its
-  default is measured in the first task and switched off if needed.
+- Measured on three LCs (LCXL3 Jojo 2026-11-23; LCXL3 Jonas and LCXL3 1 2026-11-28): all behave the same.
+- DAW Out sends ch 7 CC 31 next to CC 30 on mode changes (usually the same value); meaning unknown, ignored.
+- The "DAW Fader Pickup" feature (ch 7 CC 70) must stay off, because the engine does its own pickup: default off,
+  the engine sends 0 on connect anyway.
 - The engine stays the only thing that talks to the LCs; the player page does not open the DAW port (the app window
   has no Web MIDI anyway).
 
