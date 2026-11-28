@@ -84,16 +84,18 @@
 //   opened(ce, src)   a port was connected (src: its MIDIEndPoint)
 //   inCC(ce, uid, val, num, chan), inNote(ce, uid, note, vel, chan)   MIDI in → setCC, setLkCC, lkPlay, presses
 //   outKnob(ce, uid, cc, v), outLed(ce, uid, …), outScreen(ce, uid, …)   engine out → the device
+//   repaint(ce, uid)  LEDs, screen and knob positions of the device drawn again (~ce.repaint: every device)
 // A port no driver matches is listed in the post window and ignored, so it cannot change the track by accident.
 ~ce.midiKinds = [];
 ~ce.addDriver = { |self, d|
-	self.midiKinds = self.midiKinds.add((opened: { }, inCC: { }, inNote: { [] }, outKnob: { }, outLed: { }, outScreen: { })
-		.putAll(d)) };
+	self.midiKinds = self.midiKinds.add((opened: { }, inCC: { }, inNote: { [] }, outKnob: { }, outLed: { }, outScreen: { },
+		repaint: { }).putAll(d)) };
 ~ce.midiDriverOf = { |self, portName| self.midiKinds.detect { |d| d.portMatch(portName) } };
 ~ce.midiKindOf = { |self, portName| self.midiDriverOf(portName) !? { |d| d.kind } };
 ~ce.driverFor = { |self, uid| self.midiPorts[uid] !? { |p|
 	self.midiKinds.detect { |d| if(p.driver.notNil) { d.name == p.driver } { d.kind == p.kind } } } };
 ~ce.midiPorts = ();    // uid → (name, kind, driver: the driver's name)
+~ce.repaint = { |self| self.midiPorts.keysDo { |uid| self.driverFor(uid) !? { |d| d.repaint(self, uid) } } };
 ~ce.lkCC = 0 ! 128;
 // The LC XL 3 knobs are endless but each device keeps its own value and sends it absolutely: with two Launch Controls
 // (or a knob moved in the web view), turning a knob on the other device would jump the value to that device's own

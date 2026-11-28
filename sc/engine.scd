@@ -144,6 +144,7 @@ loadTrack = { |path, slots, init|
 	pattern = ce.patterns;
 	setInit.(ce, init ? []);
 	ce.syncKnobs;   // every Launch Control's knobs to this load's values (0, or a script's bar 0)
+	ce.repaint;     // LEDs, screen (this track's name and control names) and knobs of every LC in DAW mode
 	ce.player = pattern.play(~ceClock, quant: 1);
 	ce.startUI;
 	~ce = ce;
