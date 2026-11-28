@@ -132,6 +132,7 @@ loadTrack = { |path, slots, init|
 	ce.sendInit(ce.prepare(s, track));
 	// MIDI: keep the ports already connected (connecting twice would double every message)
 	old !? { ce.midiPorts = old.midiPorts; ce.lcRaw = old.lcRaw; ce.lcOuts = old.lcOuts; ce.lcChan = old.lcChan;
+		ce.lcDaw = old.lcDaw;
 		old.midiWatch !? (_.stop) };
 	{ ce.connectMidi } .try { |e| "MIDI not available (%): the track plays, no controller".format(e.errorString).warn };
 	// a new clock per load: bar 0 = now, as the player expects (scripts and takes count bars from the load)
@@ -167,7 +168,7 @@ OSCdef(\ce_host_swap, { |msg| var slot = msg[1].asSymbol, ref = msg[2].asString;
 	}.try { |e| e.reportError; toPlayer.sendMsg('/ce/swapError', slot, e.errorString) } }
 }, '/ce/swap').permanent_(true);
 OSCdef(\ce_host_stop, { current = nil; stopTrack.value; toPlayer.sendMsg('/ce/stopped') }, '/ce/stop').permanent_(true);
-OSCdef(\ce_host_quit, { fork { stopTrack.value; s.sync; s.quit; 0.exit } }, '/ce/quit').permanent_(true);
+OSCdef(\ce_host_quit, { fork { ~ce !? { |c| c.dawLeave }; stopTrack.value; s.sync; s.quit; 0.exit } }, '/ce/quit').permanent_(true);
 
 // After the laptop slept, the language catches up on everything it missed and floods the server ("scheduler queue
 // is full"): no more sound, keys and pads stay dark. A watchdog notices the jump in time (> 4 s between its 1 s

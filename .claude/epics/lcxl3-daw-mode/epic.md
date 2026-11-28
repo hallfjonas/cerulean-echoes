@@ -3,7 +3,7 @@ name: lcxl3-daw-mode
 status: in-progress
 created: 2026-11-28T12:00:00Z
 updated: 2026-11-28T22:00:00Z
-progress: 33%
+progress: 50%
 prd: .claude/prds/lcxl3-daw-mode.md
 github: (not synced; issue sync is off, see CONTRIBUTING.md)
 ---
@@ -101,7 +101,7 @@ Risks:
 ## Tasks Created
 - [x] 001.md - Device spike (parallel: true)
 - [x] 002.md - Driver layer (parallel: true)
-- [ ] 003.md - DAW driver: input and knob feedback (parallel: false)
+- [x] 003.md - DAW driver: input and knob feedback (parallel: false)
 - [ ] 004.md - LEDs and screen (parallel: false)
 - [ ] 005.md - Mode-press defence (parallel: false)
 - [ ] 006.md - Player panel, docs, rehearsal (parallel: false)
