@@ -12,6 +12,7 @@ separate decision, made with the user.
 | Feature | Replacement | Deprecated since |
 |---|---|---|
 | Strudel (strudel.cc tracks, boards, the Strudel-based player and tools) | SuperCollider, see [SC-MIGRATION.md](SC-MIGRATION.md) and [sc/README.md](sc/README.md) | 2026-11-21 |
+| Launch Control XL 3 custom modes (`midi-layouts/lcxl3-mode1.syx` / `-mode2.syx`, driver `sc/lib/lcxl3-custom.scd`) | DAW mode, driver `sc/lib/lcxl3-daw.scd`, see [docs/reference/lcxl3-daw-mode.md](docs/reference/lcxl3-daw-mode.md) | 2026-11-29 |
 
 ## Strudel
 
@@ -32,6 +33,16 @@ separate decision, made with the user.
   engine (`engine-strudel.mjs`, `strudel-source.mjs`, `strudel-globals.mjs`, `banks.mjs`, `make-tapped.mjs` and the
   routes and page code that served them), `tools/strudel-sim/`, `tools/shared/` (`npm run shared`) and the `@strudel/*`
   npm packages. Git history keeps them.
+
+## Launch Control XL 3 custom modes
+
+- **Fallback only:** the two custom modes and their driver keep working, so an LC that lands in a custom mode (a Mode
+  press, DAW mode not available) still plays the track, and other programs can use the LC. Load them into the custom
+  slots as before (`midi-layouts/devices.md`).
+- **Not supported for new features:** new controls, layouts, LED or screen behaviour, or button jobs in the custom
+  modes or in `lcxl3-custom.scd`; new `.syx` files.
+- **New controller features go to DAW mode** (`sc/lib/lcxl3-daw.scd`): every button, LED and the screen reach the
+  engine there. Approved by the user after the two-LC rehearsal (epic `lcxl3-daw-mode`, 2026-11-29).
 
 ## How to add an entry
 
