@@ -61,7 +61,7 @@ Bisher sind Sample Designer und T-1-Entwurf spaltenweise (Spalte = Baustein, Rei
 Die Live-Stems behalten ihr eigenes Reihenschema (Brightness, Space, benannt).
 
 **Seiten:** Sequencing, Zufall und Generatoren bekommen eigene Seiten auf denselben Reglern, statt in die drei
-Klangreihen gequetscht zu werden. Dafür der LC im DAW-Modus (`.claude/prds/lcxl3-daw-mode.md`: Track = Maschine,
+Klangreihen gequetscht zu werden. Dafür der LC im DAW-Modus (`docs/reference/lcxl3-daw-mode.md`: Track = Maschine,
 Page = Seite/Preset, Shift); die Belegung kommt mit der Folge-PRD. Arbeitsweise nicht-linear: frei wechseln zwischen
 Klang, Pattern, Variation, Vorhören und Resampling.
 
