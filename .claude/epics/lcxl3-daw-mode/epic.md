@@ -2,8 +2,8 @@
 name: lcxl3-daw-mode
 status: backlog
 created: 2026-11-28T12:00:00Z
-updated: 2026-11-28T12:00:00Z
-progress: 0%
+updated: 2026-11-28T22:00:00Z
+progress: 17%
 prd: .claude/prds/lcxl3-daw-mode.md
 github: (not synced; issue sync is off, see CONTRIBUTING.md)
 ---
@@ -27,7 +27,7 @@ The custom modes stay as the fallback.
   the web view and `@ctl` texts do not change. DAW-only buttons get named ids (`page-up`, `track-left`, …).
 - **Knob value scaling, fader pickup and the Mode 1 / 2 fader handover stay as they are**, moved behind the driver
   interface unchanged (`~ce.midiCC`, `~ce.pickup`, `~ce.lcModeSwitch`). Relative encoders: not in this epic.
-- **Mode per device, set by the engine:** Page ▲ = Mode 1, Page ▼ = Mode 2 (to confirm in 001). Mode 2 = CC + 48 in
+- **Mode per device, set by the engine:** Page ▲ = Mode 1, Page ▼ = Mode 2 (confirmed in 001). Mode 2 = CC + 48 in
   the driver, column 8 through the existing `ccAlias`.
 - **The Mode button cannot be locked** (guide pp. 16-17). Defence in layers: auto-return on the mode report, the
   custom-mode port read as fallback, a watchdog query, all custom slots loaded with the two modes, a cover for gigs.
@@ -62,8 +62,8 @@ with 004's code) follow. 006 (player, docs, rehearsal) closes. Branches `epic/lc
 `origin/main`, one PR each.
 
 Risks:
-- Knob feedback on a DAW page and the device's own fader pickup are not measured: 001 decides, before 003 is built.
-- Auto-return may not be possible or may lose more than one press: then FR7 falls back to layers 2-4 (001 decides).
+- Knob feedback on a DAW page works and the device's own fader pickup is off by default (001, measured).
+- Auto-return works: back within 7 ms, LEDs and screen kept, only the press made with Mode is lost (001, measured).
 - A refactor of the MIDI path can change the feel without failing a test: 002 is checked by playing, not only by
   `npm test`.
 
@@ -99,7 +99,7 @@ Risks:
 6 tasks, about 30 hours of agent work plus two device sessions. Biggest: 003.
 
 ## Tasks Created
-- [ ] 001.md - Device spike (parallel: true)
+- [x] 001.md - Device spike (parallel: true)
 - [ ] 002.md - Driver layer (parallel: true)
 - [ ] 003.md - DAW driver: input and knob feedback (parallel: false)
 - [ ] 004.md - LEDs and screen (parallel: false)

@@ -35,7 +35,7 @@ One file for every combination of controllers, all optional:
 ### Launchkey MK4 25
 
 macOS shows two ports: `Launchkey MK4 25 MIDI Out` (keys, pads, knobs) and `Launchkey MK4 25 DAW Out` (not
-used). If the device is missing, its part stays silent.
+used by the tracks; DAW mode survey below). If the device is missing, its part stays silent.
 
 | Control | Message | Effect |
 |---|---|---|
@@ -53,3 +53,20 @@ used). If the device is missing, its part stays silent.
 - Knob CCs: the tracks read CC 31–38 for a while (back then CC 21–28 seemed to do nothing). On 2026-11-20 the
   player found the knobs sending CC 21–28, the Launchkey's default, and every track moved back to 21–28. If the knobs
   do nothing, check in a MIDI monitor which CC the device sends (a Launchkey mode or setting may change it).
+
+#### DAW mode (survey, 2026-11-28)
+Measured with `sc/tools/lcxl3-daw-test.scd` (phases `lk-*`); guide: Novation, *Launchkey MK4 Programmer's Reference
+Guide* v3. No track uses it; nothing changes for the Launchkey in epic `lcxl3-daw-mode`.
+
+| Topic | Measured |
+|---|---|
+| Enable / disable | `9F 0C 7F` / `9F 0C 00` to `DAW In` (as on the LC XL 3); on disable it reports ch 7 CC 29 = 1, CC 30 = 6 |
+| Mode reports | ch 7 CC 29 = pad layout (2 = DAW after enabling, 15 = DAW Drum, 1 = Drum), CC 30 = encoder mode (2 = Plugin); both answer a query (ch 8) |
+| Pads, DAW layout | notes 96-103 and 112-119, channel 1, with velocity, on `DAW Out` |
+| Pads, drum layout | host sends ch 7 CC 84 = 1 (drum pads to the DAW port) and CC 29 = 1: notes 36-51, channel 10, on `DAW Out` (the same notes as in standalone); Drum mode was not found on the device itself |
+| Buttons | ch 1 CC 74-77, 102, 103, 106, 107, 115, 117 (press 127, release 0) on `DAW Out`; which button is which not noted. Shift: ch 7 CC 63 |
+| Knobs (Plugin mode) | ch 16 CC 21-28, absolute (0-127), on `DAW Out` |
+| Keys, pitch bend | stay on `MIDI Out` (channel 3 in this run) |
+| Mod wheel | not measured |
+| Pad and button LEDs | a note (pads) or CC (buttons) with the reported number sets the colour: channel 1 static, 2 flashing, 3 pulsing (drum layout: 10 / 11 / 12); flash and pulse follow MIDI clock or 120 BPM |
+| Screen | `F0 00 20 29 02 14 04 20 62 F7` (stationary display, three lines), text `… 06 20 <field> <ascii> F7`, show `… 04 20 7F F7`: works |

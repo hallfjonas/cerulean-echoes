@@ -66,9 +66,9 @@ CC); bottom buttons 37-44 / 45-52, knobs 13-36, faders 5-12 (the same numbers as
 ## Risks and fixes
 | Risk | Live impact | Fix |
 |---|---|---|
-| A press of Mode moves the LC to another page (custom mode or DAW page) | high, on stage | the engine reads CC 30 (measured) and reads both ports, or sets its page back; see the PRD |
+| A press of Mode + a bottom button moves the LC to a custom mode | high, on stage | auto-return on the CC 30 report: back within 7 ms, costs only that press (measured 2026-11-28); see the PRD |
 | Player or engine crashes without disabling: the device stays in DAW mode | low: custom modes keep working; the next power-up is standalone | disable on every exit; power cycle as manual reset |
-| Fader pickup in DAW mode changes how faders report after a jump | unknown | measure; switch pickup off (CC 70) if it delays faders |
+| Fader pickup in DAW mode changes how faders report after a jump | none while off (default, measured 2026-11-28) | the engine sends CC 70 = 0 on connect |
 | Custom-mode controls do not keep sending on `MIDI Out` in DAW mode | none: measured, they keep sending once a custom mode is selected (CC 30 = 6) | — |
 
 ## Measured in DAW mode (2026-11-23)
@@ -87,9 +87,33 @@ Device `LCXL3 Jojo`, five runs of a test script (`midi-trace.scd` plus messages 
 | Screen | `F0 00 20 29 02 15 04 35 62 F7` (stationary display, three lines), `… 06 35 <field> <ascii> F7` per line, `… 04 35 7F F7` shows it: works |
 | Disable (`9F 0C 00`) | the LC reports CC 30 = 6 and is back in Custom Mode 1 |
 
-Repeat the test (another LC, new firmware): `sc/tools/lcxl3-daw-test.scd` switches every connected LC into DAW mode,
-runs four phases (custom mode, DAW page with every LED, knob feedback, fader pickup) and shows on the LC's screen what
-to press; the log lists every message with its port (run command in the file's header).
+## Measured in DAW mode (2026-11-28)
+Both LCs (`LCXL3 Jonas`, `LCXL3 1`) and the Launchkey MK4 25, two runs of `sc/tools/lcxl3-daw-test.scd` (epic
+`lcxl3-daw-mode`, task 001). The player pressed Play for the next phase and Record for "yes"; the log has every
+message with its port and a time in ms.
 
-Not measured yet: knob feedback on a DAW page (host position to `DAW In` ch 16), the "DAW Fader Pickup" default
-(ch 7 CC 70), a second LC.
+| Question | Answer |
+|---|---|
+| Knob feedback on a DAW page | works: the host sent ch 16 CC 13 / 14 / 15 = 127 / 0 / 64, the first turn reported 126 / 1 / 65 (continues from the host's value, no jump) |
+| DAW Fader Pickup (ch 7 CC 70) | default **off** (query reply 0, both LCs). On: fader 1 sent nothing until it passed the host's value (64; first report 65). Off: reports from the first move. The engine keeps it off (sends CC 70 = 0 on connect) |
+| Which DAW page | Mixer (1) and Control (2) behave the same (every button, knob and fader reports, LEDs, screen); the engine uses **Mixer (1)** |
+| Page ▲ / ▼, Track ◀ / ▶ | report on both pages (ch 1 CC 106 / 107, 103 / 102, press 127, release 0) and do not move the LC to another page or mode: free for Mode 1 / Mode 2 |
+| Custom-mode colours | the `.syx` files store the same colours in both modes: knob rows 5 / 9 / 13, top buttons 25, bottom buttons 37 (palette indices). Painted on the DAW page (ch 1 CC <index> <colour>) they look the same as Custom Mode 1 and 2 (flipped every 4 s). Mode 1 and Mode 2 have no colour difference today |
+| LED flash / pulse | possible on buttons and knob LEDs (not in the LC guide; the Launchkey guide's scheme): ch 2 CC <index> <colour> flashes between the static colour and that colour, ch 3 CC <index> <colour> pulses |
+| Mode alone (tapped, held 3 s) | nothing reported, nothing changes on the LC |
+| Mode + bottom button | reported at once on ch 7 CC 30 (top button 1 = 6, top button 2 = 7, bottom button 2 = 23) with CC 31 (usually the same value, once 18 next to 23). The button pressed with Mode is not sent as a press |
+| Auto-return (CC 30 = 1 sent as soon as the report arrives) | the LC confirms with CC 30 = 1 within 3-7 ms; LEDs and screen text stay (no repaint needed, a repaint does no harm); later presses all arrive (5 of 5 taps, three times) |
+| Moves while Mode is held | fader and knob moves report at once on DAW Out while Mode is held, with or without a following button: nothing lost, nothing delayed |
+| Host sets CC 30 | the LC answers with a CC 30 report of the same value: an auto-return must ignore reports equal to the page it wants |
+| Shift + Mode | opens the custom-mode settings menu (merge settings) also in DAW mode; Shift reports (ch 7 CC 63), no mode report; encoder curve and global channel unchanged |
+| Mode query (ch 8 CC 30) | answered in DAW mode, on a DAW page and in a custom mode (reply ch 7 CC 30), both LCs: the watchdog can use it |
+| Other queries in DAW mode | answered without `9F 0B 7F`: CC 70 = 0, CC 121 (encoder curve) = 1 medium, CC 100 (global channel) = 0 (ch 1); CC 113 (display timeout) = 40 (4 s) only after `9F 0B 7F` |
+| Second LC | `LCXL3 1` behaves the same (queries, pages, flash / pulse, Mode + button, auto-return, moves while Mode is held) |
+| Disable (`9F 0C 00`) | both LCs report CC 30 = 6 (Custom Mode 1) |
+
+Not tested: setting the encoder curve (CC 121) or global channel (CC 100) from the host, and whether the Shift + Mode
+menu can change them.
+
+Repeat the test (another LC, new firmware): `sc/tools/lcxl3-daw-test.scd` (phase list and run command in its header;
+`CE_DAW_TEST_ONLY` picks phases, `CE_DAW_TEST_LC` one LC). It switches the LCs (and the Launchkey for its phases)
+into DAW mode, shows on the LC's screen what to do, and switches every device back at the end.
