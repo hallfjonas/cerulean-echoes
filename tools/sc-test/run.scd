@@ -221,24 +221,52 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			var leds = (), texts = sent.select { |m| m[0] == \sx and: { m[1] == 6 } and: { m[2] == 0x35 } }.collect(~sxText);
 			sent.do { |m| if(m[0] == \cc and: { m[1] == 0 }) { leds[m[2]] = m[3] } };
 			(leds[37] == 25) and: { leds[44] == 25 } and: { leds[45] == 37 } and: { leds[52] == 37 }
-				and: { texts == ["009-house-2", "jojo", ""] } and: { ~knobSends.(sent).size == 24 }
+				and: { texts == ["009-house-2", "foundation", ""] } and: { ~knobSends.(sent).size == 24 }
 				and: { ~knobSends.(sent)[0] == [\cc, 15, 13, 127] } };
 		s1.clear; ce.midiCC(127, 107, 1, 0);
-		ok and: { s1.select { |m| m[0] == \sx and: { m[2] == 0x35 } }.collect(~sxText).any { |t| t == "jonas" } } });
-	check.("DAW mode: a knob move writes its @ctl name and value on that LC's screen, once per change", {
-		var r = ~dawLc.value, ce = r[0], sent = r[1], name, vals, ok;
-		ce.track = (name: "t", tagLines: ["// @ctl 16:1.k1 Brightness | b", "// @ctl 2:1-7.k1 Shine | s",
-			"// @ctl g.k1 Fog | f"]);
+		ok and: { s1.select { |m| m[0] == \sx and: { m[2] == 0x35 } }.collect(~sxText).any { |t| t == "colour" } } });
+	check.("DAW mode: a knob move shows its column, @ctl name + value and the column's button 2, once per change", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], line, name, vals, ok;
+		ce.track = (name: "t", tagLines: ["// @col 16:1 1 Kick", "// @ctl 16:1.k1 Brightness | b",
+			"// @ctl 16:1.b2 Lift | l", "// @ctl 2:1-7.k1 Shine | s", "// @ctl g.k1 Fog | f"]);
 		ce.repaint;
-		name = { |k| sent.select { |m| m[0] == \sx and: { m[1] == 6 } and: { m[2] == k } and: { m[3] == 0 } }
+		line = { |k, f| sent.select { |m| m[0] == \sx and: { m[1] == 6 } and: { m[2] == k } and: { m[3] == f } }
 			.collect(~sxText).last };
-		ok = (name.(13) == "Brightness") and: { name.(20) == "Fog" } and: { name.(5) == "cc 5" };
+		name = { |k| line.(k, 1).split($ ).drop(-1).join(" ") };
+		ok = (name.(13) == "Brightness") and: { name.(20) == "Fog" } and: { name.(5) == "cc 5" }
+			and: { line.(13, 0) == "Kick" } and: { line.(5, 2) == "b2: Lift" } and: { line.(20, 0) == "Global" }
+			and: { line.(14, 2) == "" } and: { sent.includesEqual([\sx, 4, 13, 0x62]) };
 		sent.clear;
 		ce.midiCC(0, 13, 1, 15); ce.midiCC(64, 13, 1, 15); ce.midiCC(64, 13, 1, 15);
 		vals = sent.select { |m| m[0] == \sx and: { m[1] == 6 } }.collect { |m| [m[2], m[3], ~sxText.(m)] };
-		ok = ok and: { vals == [[13, 1, (ce.val(13) * 127).round.asInteger.asString]] } and: { ce.val(13) > 0 };
+		ok = ok and: { vals == [[13, 1, "Brightness " ++ (ce.val(13) * 127).round.asInteger.asString]] }
+			and: { ce.val(13) > 0 };
 		ce.midiCC(127, 107, 1, 0);
 		ok and: { name.(14) == "Shine" } and: { name.(20) == "Fog" } });
+	check.("DAW mode: Page ▲ / ▼ step through the modes and wrap; mode names from the track's @mode tags", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], ok, st = ce.lcDaw[1];
+		ce.track = (name: "t", tagLines: ["// @mode 16 Mode 1 — Jojo: Groundwork (beat + bass)", "// @mode 2 Mode 2 — Air"]);
+		ce.midiCC(127, 106, 1, 0); ok = st.mode == 2;
+		ce.midiCC(127, 106, 1, 0); ok = ok and: { st.mode == 1 };
+		ce.midiCC(127, 107, 1, 0); ok = ok and: { st.mode == 2 };
+		ok and: { ce.modeName(1) == "groundwork" } and: { ce.modeName(2) == "air" }
+			and: { sent.select { |m| m[0] == \sx and: { m[2] == 0x35 } and: { m[3] == 1 } }.collect(~sxText).last == "air" } });
+	check.("DAW mode: a top button is as bright as its column's fader in the LC's mode", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], rgb = { |i| sent.select { |m| m[0] == \sx and: { m[1] == 1 }
+			and: { m[3] == i } }.collect { |m| m.drop(4) }.last }, ok;
+		ce.setCC(5, 1, { }); ce.setCC(54, 1, { });
+		ok = (rgb.(37) == ce.dawTopRgb) and: { rgb.(38)[1] < 20 };
+		ce.midiCC(127, 107, 1, 0);
+		ok and: { rgb.(38) == ce.dawTopRgb } and: { rgb.(37)[1] < 20 } });
+	check.("DAW mode: Page lit, Play green while playing, Record pulsing while recording", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], last = { |ch, n| sent.select { |m| m[0] == \cc and: { m[2] == n } }
+			.last };
+		ce.transport = (playing: true, recording: true); ce.dawTransportLeds;
+		(last.(0, 106) == [\cc, 0, 106, ce.dawPageColour]) and: { last.(0, 116) == [\cc, 0, 116, ce.dawPlayColours[0]] }
+			and: { last.(0, 118) == [\cc, 2, 118, ce.dawRecColours[0]] }
+			and: { ce.transport = (playing: false, recording: false); ce.dawTransportLeds;
+				last.(0, 118) == [\cc, 0, 118, ce.dawRecColours[1]] }
+			and: { last.(0, 116) == [\cc, 0, 116, ce.dawPlayColours[1]] } });
 	check.("DAW mode: a muted run (lcFeedback false) never switches a device", {
 		var ce = loadCe.value;
 		ce.lcFeedback = false;
@@ -292,6 +320,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		ce.midiCC(10, 61, 3, 0);
 		devs = ce.uiDevices; lc = devs.detect { |d| d.name == "LCXL3 1" };
 		(devs.collect(_.name) == ["LCXL3 1", "LCXL3 2", "Launchkey MK4 25"]) and: { lc.via == "daw" } and: { lc.mode == 2 }
+			and: { lc.modeName == "colour" }
 			and: { devs[1].via == "custom" } and: { devs[1].mode == 2 } and: { devs[2].mode.isNil }
 			and: { got.size == 2 } });
 

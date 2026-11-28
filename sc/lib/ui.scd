@@ -61,8 +61,8 @@
 };
 ~ce.uiPush = { |self| if(self.uiOn) { self.uiSend('/ce/state', self.toJSON(self.uiState)) } };
 // One entry per device (its ports grouped by the name before " / "): (name, kind, note) and for a Launch Control its
-// mode (1 | 2) and how it plays: via daw (the engine keeps it in DAW mode) or custom (its custom mode; mode unknown
-// until it sends a CC).
+// mode (1 | 2), the mode's name (the track's @mode tag) and how it plays: via daw (the engine keeps it in DAW mode)
+// or custom (its custom mode; mode unknown until it sends a CC).
 ~ce.uiDevices = { |self|
 	var devs = ();
 	self.midiPorts.keysValuesDo { |uid, p|
@@ -74,6 +74,7 @@
 		{ p.kind != \lc } { }
 		{ st.notNil and: { st.state == \on } } { e.via = "daw"; e.mode = st.mode }
 		{ e.via != "daw" } { e.via = "custom"; self.lcMode[uid] !? { |m| e.mode = m } } };
+	devs.do { |e| e.mode !? { |m| e.modeName = self.modeName(m) } };
 	devs.keys.asArray.sort.collect { |k| devs[k] } };
 ~ce.uiPorts = { |self| self.uiSend('/ce/midi', self.toJSON(self.uiDevices)) };
 

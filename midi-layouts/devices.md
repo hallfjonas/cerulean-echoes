@@ -33,8 +33,9 @@ One file for every combination of controllers, all optional:
   (`MIDI Out`, `DAW Out`), and Components cannot assign them (measured 2026-11-21 with `sc/tools/midi-trace.scd`).
   They report only in the device's DAW mode (the player uses it, next point).
 - In the player (SuperCollider) every LC runs in DAW mode (`sc/lib/lcxl3-daw.scd`,
-  `docs/reference/lcxl3-daw-mode.md`): it reads `DAW Out` and writes `DAW In`, Page ▲ = Mode 1, Page ▼ = Mode 2 per
-  device, the player paints the LEDs (knob LEDs dim with their value) and the screen, and quitting sends DAW mode off
+  `docs/reference/lcxl3-daw-mode.md`): it reads `DAW Out` and writes `DAW In`, Page ▲ / ▼ step through the modes per
+  device, Play starts / stops, Record arms recording, the player paints the LEDs (knob LEDs dim with their value, top
+  buttons with their column's fader) and the screen, and quitting sends DAW mode off
   (the LC is back in Custom Mode 1). The MIDI panel lists each LC once with its mode. The Mode button cannot be locked: Mode + a button moves the LC to a custom
   mode, the engine sends it back at once and checks every 2 s. For gigs load `lcxl3-mode1.syx` into every odd custom
   slot and `lcxl3-mode2.syx` into every even one (the track keeps playing in any of them), and cover the Mode button.

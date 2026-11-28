@@ -19,10 +19,17 @@ you move something. Every control sends a number from 0 to 127.
   Column 8 is global in both modes. Every track uses the same controls; what each one does in a track shows in the
   player's Live page.
 - In the player the LC runs in DAW mode: the player switches it on by itself, no Components work and no mode press.
-  **Page ▲ = Mode 1, Page ▼ = Mode 2**, each LC on its own (one can play Mode 1, the other Mode 2). The player
-  colours the buttons and knob LEDs like the custom modes (a knob LED glows brighter the higher its value) and writes
-  on the screen: the track name and `jojo` / `jonas`, and a control's name and value while it moves.
-- The player's MIDI panel lists each LC once with its mode (`mode 1 · jojo`); the Live view names the LCs on each
+  **Page ▲ / ▼ step through the modes** (next / previous, wrapping round; with two modes each switches to the other),
+  each LC on its own (one can play Mode 1, the other Mode 2). The modes are named after the track's modes (Mode 1 =
+  foundation, Mode 2 = colour).
+- LEDs: the buttons and knob LEDs have the custom modes' colours. A knob LED glows brighter the higher its value; a
+  top button glows as bright as its column's fader in that LC's mode, so after a mode switch you see where the
+  faders of the new mode sit. Page ▲ / ▼ are lit, Play is green while the track plays, Record pulses red while it
+  records.
+- **Play** starts the track (stopped) or stops it; **Record** arms recording like key R.
+- Screen: the track name and the mode's name; while a knob or fader moves: the column's name, the control's name and
+  value, and the column's button 2 (`b2: lift`).
+- The player's MIDI panel lists each LC once with its mode (`mode 1 · foundation`); the Live view names the LCs on each
   mode next to its title. Quit the player: the LC is back in Custom Mode 1.
 - The custom modes are the fallback, for other programs and an LC that lands in one: load
   `midi-layouts/lcxl3-mode1.syx` / `-mode2.syx` into Novation Components, slot 1 and slot 2. In a custom mode the
