@@ -13,6 +13,9 @@
 ~ce.uiAddr = NetAddr("127.0.0.1", 57130);
 ~ce.uiOn = false;
 ~ce.uiSend = { |self ... msg| if(self.uiOn) { try { self.uiAddr.sendMsg(*msg) } } };
+// a controller button press also while nothing plays (the UI is off after a stop): Play on an LC starts the track
+~ce.uiPress = { |self, name, v|
+	if(self.uiOn) { self.uiSend('/ce/press', name, v) } { self.uiAddr !? { |a| try { a.sendMsg('/ce/press', name, v) } } } };
 
 // Tiny JSON writer (Events/Dictionaries, Arrays, Strings/Symbols, numbers, booleans, nil)
 ~ce.toJSON = { |self, x|

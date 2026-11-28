@@ -146,6 +146,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 	~dawLc = { |answer = true, ce, uid = 1|
 		var sent = List[];
 		ce = ce ?? { loadCe.value.ccBase_(0) };
+		ce.dawThrottle = 0;
 		ce.server = (sendMsg: { });
 		ce.midiPorts[uid] = (name: "LCXL3 % / DAW Out".format(uid), kind: \lc, driver: 'lcxl3-daw');
 		ce.dawStart(uid, "LCXL3 % / DAW Out".format(uid), (noteOn: { |o, ch, n, v| sent.add([\note, ch, n, v]) },
@@ -258,6 +259,14 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		ok = (rgb.(37) == ce.dawTopRgb) and: { rgb.(38)[1] < 20 };
 		ce.midiCC(127, 107, 1, 0);
 		ok and: { rgb.(38) == ce.dawTopRgb } and: { rgb.(37)[1] < 20 } });
+	check.("DAW mode: a fast move's value text and LED go out once per throttle window, the latest value only", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], n;
+		ce.dawThrottle = 0.05; sent.clear;
+		ce.midiCC(0, 13, 1, 15); 20.do { |i| ce.midiCC(i * 3, 13, 1, 15) };
+		n = sent.select { |m| m[0] == \sx }.size;
+		ce.dawFlush(ce.lcDaw[1]);
+		(n == 0) and: { sent.select { |m| m[0] == \sx and: { m[1] == 6 } }.size == 1 }
+			and: { sent.select { |m| m[0] == \sx and: { m[1] == 1 } }.size == 1 } });
 	check.("DAW mode: Page lit, Play green while playing, Record pulsing while recording", {
 		var r = ~dawLc.value, ce = r[0], sent = r[1], last = { |ch, n| sent.select { |m| m[0] == \cc and: { m[2] == n } }
 			.last };

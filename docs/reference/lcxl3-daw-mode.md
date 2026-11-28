@@ -69,8 +69,8 @@ Driver `sc/lib/lcxl3-daw.scd` (the custom-mode path: `sc/lib/lcxl3-custom.scd`, 
 | Mode per device | Page ▲ = next mode, Page ▼ = previous, wrapping round (Mode 1 = foundation, Mode 2 = colour; names from the track's `@mode` tags); a switch hands the faders over and sends the knobs their values in the new mode |
 | Knob feedback | ch 16 on `DAW In`, with the device's numbers (Mode 2: − 48); never ch 1 (there CC 13-36 colour the knob LEDs) |
 | LEDs | the custom modes' colours (knob rows 5 / 9 / 13, top buttons 25, bottom buttons 37); a knob LED as bright as its value, a top button as bright as its column's fader in the LC's mode (RGB sysex, down to 8 % at 0); Page ▲ / ▼ lit (palette 3); Play 21 playing / 23 stopped; Record 7 idle, pulsing 5 (ch 3) while recording |
-| Screen | stationary display: track name, the mode's name, and on line 3 another LC that is off its page; a knob or fader's temporary display (config 62h: title, name, value): the column's name, the `@ctl` name + value, the column's button 2 (`b2: lift`) |
-| Play, Record | the panel passes the press to the player: Play starts the track (stopped) or stops it, Record arms recording (key R) |
+| Screen | stationary display: track name, the mode's name, and on line 3 another LC that is off its page; a knob or fader's temporary display (config 62h: title, name, value): the column's name, the `@ctl` name + value, the column's button 2 (`b2: lift`). A move's value text and LED brightness go out at most every 30 ms, the latest only (the LC lags behind a stream of sysex) |
+| Play, Record | the panel passes the press to the player, also while stopped: Play starts the track (stopped) or stops it, Record arms recording (key R; stopped: it starts with the next Play) |
 | Other buttons | Track, Solo/Arm, Mute/Select, Shift, CC 104: passed to the UI as presses, no job yet |
 | Mode press | auto-return on the mode report, a mode query every 2 s, the custom-mode port still plays while away; an LC away longer than a bar shows `off its page` |
 | Persistent settings | encoder curve (CC 121) and global channel (CC 100) asked on start, set once if they differ |

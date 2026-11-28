@@ -83,14 +83,15 @@
 //   portMatch(name)   true for a port this driver plays (midiKinds, first match wins)
 //   opened(ce, src)   a port was connected (src: its MIDIEndPoint)
 //   inCC(ce, uid, val, num, chan), inNote(ce, uid, note, vel, chan)   MIDI in → setCC, setLkCC, lkPlay, presses
-//   outKnob(ce, uid, cc, v), outFader(ce, uid, cc), outLed(ce, uid, …), outScreen(ce, uid, …)   engine out → the device
+//   outKnob(ce, uid, cc, v), outFader(ce, uid, cc), outLed(ce, uid, …), outScreen(ce, uid, …)
+//                     engine out → the device
 //   repaint(ce, uid)  LEDs, screen and knob positions of the device drawn again (~ce.repaint: every device)
 //   watch(ce, uid)    called on every 2 s scan for each connected port (the DAW driver asks the LC its mode)
 // A port no driver matches is listed in the post window and ignored, so it cannot change the track by accident.
 ~ce.midiKinds = [];
 ~ce.addDriver = { |self, d|
-	self.midiKinds = self.midiKinds.add((opened: { }, inCC: { }, inNote: { [] }, outKnob: { }, outFader: { }, outLed: { }, outScreen: { },
-		repaint: { }, watch: { }).putAll(d)) };
+	self.midiKinds = self.midiKinds.add((opened: { }, inCC: { }, inNote: { [] }, outKnob: { }, outFader: { }, outLed: { },
+		outScreen: { }, repaint: { }, watch: { }).putAll(d)) };
 ~ce.midiDriverOf = { |self, portName| self.midiKinds.detect { |d| d.portMatch(portName) } };
 ~ce.midiKindOf = { |self, portName| self.midiDriverOf(portName) !? { |d| d.kind } };
 ~ce.driverFor = { |self, uid| self.midiPorts[uid] !? { |p|

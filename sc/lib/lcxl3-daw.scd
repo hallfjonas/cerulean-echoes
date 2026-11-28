@@ -7,7 +7,8 @@
 // Mode 2 = colour, every CC + 48; names from the track's @mode tags). A switch hands the faders over
 // (~ce.lcModeSwitch) and sends the knobs their values in the new mode. Knob feedback goes to ch 16 with the device's
 // numbers (Mode 2: − 48), never ch 1 (there CC 13-36 colour the knob LEDs). The other buttons go to the UI as presses
-// (/ce/press name 1|0); the player starts / stops on Play and arms Record (ce.transport: playing, recording, set by the engine).
+// (/ce/press name 1|0); the player starts / stops on Play and arms Record (ce.transport: playing, recording, set by
+// the engine).
 // Repaint (~ce.dawRepaint, on enable, mode switch and track load): the LEDs in the custom modes' colours (knob rows
 // 5 / 9 / 13, top buttons 25, bottom buttons 37, the same in both modes; a knob LED as bright as its value and a top
 // button as bright as its column's fader, by RGB sysex), Page ▲ / ▼ lit, Play green while the track plays, Record red,
@@ -107,13 +108,14 @@
 	var level = self.dawLedFloor + ((1 - self.dawLedFloor) * (b / 127));
 	var rgb = (self.dawKnobRgb[(k - 13) div: 8] * level).round.asInteger;
 	st.led = st.led ? ();
-	if(st.led[k] != rgb) { st.led[k] = rgb; self.dawSysex(st, [1, 0x53, k] ++ rgb) } };
+	if(st.led[k] != rgb) { st.led[k] = rgb; self.dawSysexSoon(st, (\led ++ k).asSymbol, [1, 0x53, k] ++ rgb) } };
 // a top button's brightness from its column's fader in the device's mode (k = the device's fader number 5-12)
 ~ce.dawTopLed = { |self, st, k|
 	var level = self.dawLedFloor + ((1 - self.dawLedFloor) * self.val(k + (48 * (st.mode - 1))));
 	var rgb = (self.dawTopRgb * level).round.asInteger;
 	st.led = st.led ? ();
-	if(st.led[k + 32] != rgb) { st.led[k + 32] = rgb; self.dawSysex(st, [1, 0x53, k + 32] ++ rgb) } };
+	if(st.led[k + 32] != rgb) { st.led[k + 32] = rgb;
+		self.dawSysexSoon(st, (\led ++ (k + 32)).asSymbol, [1, 0x53, k + 32] ++ rgb) } };
 ~ce.dawTransportLeds = { |self| self.lcDaw.do { |st| if(st.state == \on) {
 	self.dawSend(st, {
 		[106, 107].do { |b| st.out.control(0, b, self.dawPageColour) };
@@ -129,8 +131,23 @@
 	if(r.notNil and: { r.notEmpty }) { r[1][1].stripWhiteSpace.toLower } { ["foundation", "colour"][m - 1] } };
 ~ce.dawSysex = { |self, st, bytes|
 	self.dawSend(st, { st.out.sysex(Int8Array.newFrom([0xF0, 0, 0x20, 0x29, 2, 0x15] ++ bytes ++ [0xF7])) }) };
-~ce.dawText = { |self, st, target, field, text|
-	self.dawSysex(st, [6, target, field] ++ text.asString.ascii.asArray.select { |b| b >= 32 and: { b <= 126 } }) };
+~ce.dawTextBytes = { |self, target, field, text|
+	[6, target, field] ++ text.asString.ascii.asArray.select { |b| b >= 32 and: { b <= 126 } } };
+~ce.dawText = { |self, st, target, field, text| self.dawSysex(st, self.dawTextBytes(target, field, text)) };
+// A move's sysex (value text, LED brightness) waits up to dawThrottle seconds and only the latest per key goes out:
+// a fast fader or knob sends far more messages than the LC takes, and a backlog lags the screen and the LEDs.
+// dawThrottle 0: at once (tests).
+~ce.dawThrottle = 0.03;
+~ce.dawSysexSoon = { |self, st, key, bytes|
+	if(self.dawThrottle <= 0) { self.dawSysex(st, bytes) } {
+		st.soon = st.soon ?? { List[] };
+		st.soonBytes = st.soonBytes ?? { () };
+		if(st.soonBytes[key].isNil) { st.soon.add(key) };
+		st.soonBytes[key] = bytes;
+		if(st.soonAt.isNil) { st.soonAt = true; SystemClock.sched(self.dawThrottle, { self.dawFlush(st); nil }) } } };
+~ce.dawFlush = { |self, st| var keys = st.soon ? [], sent = st.soonBytes;
+	st.soon = nil; st.soonBytes = nil; st.soonAt = nil;
+	keys.do { |k| self.dawSysex(st, sent[k]) } };
 // the @ctl name of a knob or fader in a mode (1 | 2), from the tags the UI reads (String keys: compared as text);
 // k = the device's number 5-36
 ~ce.ctlName = { |self, tags, m, k|
@@ -154,7 +171,8 @@
 ~ce.dawValue = { |self, uid, k|
 	var st = self.lcDaw[uid], text = (st.names !? { st.names[k] } ? "") ++ " "
 		++ (self.val(k + (48 * (st.mode - 1))) * 127).round.asInteger.asString;
-	if(st.shown[k] != text) { st.shown[k] = text; self.dawText(st, k, 1, text) } };
+	if(st.shown[k] != text) { st.shown[k] = text;
+		self.dawSysexSoon(st, (\text ++ k).asSymbol, self.dawTextBytes(k, 1, text)) } };
 ~ce.dawRepaint = { |self, uid|
 	var st = self.lcDaw[uid], tags = self.uiTags;
 	if(st.notNil and: { st.state == \on }) {
@@ -202,10 +220,10 @@
 			if(num >= 13) { ce.dawLed(st, num, (ce.val(num + plus) * 127).round.asInteger.clip(0, 127)) } }
 		{ chan == 0 and: { num >= 37 } and: { num <= 52 } } { ce.lcControl(uid, val, num + plus) }
 		{ chan == 0 and: { ce.dawButtons[num].notNil } } {
-			ce.uiSend('/ce/press', ce.dawButtons[num], (val > 0).binaryValue);
+			ce.uiPress(ce.dawButtons[num], (val > 0).binaryValue);
 			if(val > 0 and: { num == 106 or: { num == 107 } }) {
 				ce.dawMode(uid, (st.mode - 1 + if(num == 106) { 1 } { -1 }) % ce.dawModes + 1) } }
-		{ chan == 6 and: { num == 63 } } { ce.uiSend('/ce/press', 'shift', (val > 0).binaryValue) } },
+		{ chan == 6 and: { num == 63 } } { ce.uiPress('shift', (val > 0).binaryValue) } },
 	repaint: { |d, ce, uid| ce.dawRepaint(uid) },
 	watch: { |d, ce, uid| ce.dawWatch(uid) },
 	outFader: { |d, ce, uid, c|
