@@ -64,6 +64,7 @@ recStop = {
 		s.sendMsg('/n_free', r[\node]);
 		r[\buf].close;
 		r[\buf].free;
+		~ce !? { |c| c.transport.recording = false; c.dawTransportLeds };
 		{ s.sync; toPlayer.sendMsg('/ce/recorded', r[\path]) }.fork(SystemClock);   // not the default clock: a load clears it
 	};
 };
@@ -78,6 +79,7 @@ recStart = { |path|
 				s.sync;
 				s.sendMsg('/s_new', \ceRecord, recorder[\node], 1, 0, \buf, buf.bufnum);
 				toPlayer.sendMsg('/ce/recording', path, s.actualSampleRate.round.asInteger);
+				~ce !? { |c| c.transport.recording = true; c.dawTransportLeds };
 			}.try { |e|
 				recorder = nil;
 				toPlayer.sendMsg('/ce/recerror', e.errorString);
@@ -144,6 +146,7 @@ loadTrack = { |path, slots, init|
 	pattern = ce.patterns;
 	setInit.(ce, init ? []);
 	ce.syncKnobs;   // every Launch Control's knobs to this load's values (0, or a script's bar 0)
+	ce.transport = (playing: true, recording: false);   // for the Play and Record LEDs (a load ends a recording)
 	ce.repaint;     // LEDs, screen (this track's name and control names) and knobs of every LC in DAW mode
 	ce.player = pattern.play(~ceClock, quant: 1);
 	ce.startUI;
@@ -168,7 +171,8 @@ OSCdef(\ce_host_swap, { |msg| var slot = msg[1].asSymbol, ref = msg[2].asString;
 			ce.swapSlot(slot, ref, { |m, done| ce.sendInit(m); done.value; toPlayer.sendMsg('/ce/swapped', slot, ref) }) }
 	}.try { |e| e.reportError; toPlayer.sendMsg('/ce/swapError', slot, e.errorString) } }
 }, '/ce/swap').permanent_(true);
-OSCdef(\ce_host_stop, { current = nil; stopTrack.value; toPlayer.sendMsg('/ce/stopped') }, '/ce/stop').permanent_(true);
+OSCdef(\ce_host_stop, { current = nil; stopTrack.value; ~ce !? { |c| c.transport.playing = false; c.dawTransportLeds };
+	toPlayer.sendMsg('/ce/stopped') }, '/ce/stop').permanent_(true);
 OSCdef(\ce_host_quit, { fork { ~ce !? { |c| c.dawLeave }; stopTrack.value; s.sync; s.quit; 0.exit } }, '/ce/quit').permanent_(true);
 
 // After the laptop slept, the language catches up on everything it missed and floods the server ("scheduler queue

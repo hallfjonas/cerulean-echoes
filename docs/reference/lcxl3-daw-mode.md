@@ -14,7 +14,8 @@ page numbers below refer to it.
   a colour from the host, and the host can write on the **screen**. Measured on 2026-11-23 (below).
 - DAW mode **with a custom mode active** is not enough: Page, Track, Solo/Arm and Mute/Select still send nothing and
   the custom-mode buttons keep their stored colours. Only Record, Play, Shift and the small button (CC 104) report.
-- The switch of the SC engine to DAW mode is planned in `.claude/prds/lcxl3-daw-mode.md`.
+- Since 2026-11-28 the SC engine runs every LC in DAW mode (below, "How the player runs the LC"); the custom modes
+  are the fallback.
 
 ## Measured in standalone mode (2026-11-21)
 Monitor: `sc/tools/midi-trace.scd` (every message from every MIDI input, with its port).
@@ -58,15 +59,25 @@ Button numbers (the device picture on p. 9, confirmed by the tests): Page ▲ / 
 Record 118, Play 116, Solo/Arm 65, Mute/Select 66, the small button next to Solo/Arm 104, Shift ch 7 CC 63 (Mode has no
 CC); bottom buttons 37-44 / 45-52, knobs 13-36, faders 5-12 (the same numbers as our Mode 1).
 
-## What switching would mean for us
-| Part | Effect |
+## How the player runs the LC
+Driver `sc/lib/lcxl3-daw.scd` (the custom-mode path: `sc/lib/lcxl3-custom.scd`, shared parts: `sc/lib/controls.scd`).
+
+| Part | What happens |
 |---|---|
-| Custom mode files (`midi-layouts/lcxl3-mode1.syx`, `-mode2.syx`) | unchanged, no Components work |
-| Strudel tracks on strudel.cc | unaffected: they never open the DAW port, so the device stays in standalone |
-| SC tracks in the player | unaffected while DAW mode is off; the engine would enable it only where a feature needs it |
-| Two LCs | each device is switched on its own DAW port |
-| New controls | Track ◄ ►, Page ▲ ▼ and Record, Play, Solo/Arm, Mute/Select become usable (e.g. next track in a set) |
-| Device screen and LEDs | the engine could show the next track or a chapter name on the device |
+| Connect (also plugged in later, 2 s scan) | `9F 0C 7F` to `DAW In`, Mixer page (ch 7 CC 30 = 1), device fader pickup off (CC 70 = 0), display timeout (CC 113); the LC's mode report starts it. No report within a second or no `DAW In`: DAW mode off again, the LC plays through its custom mode |
+| Input | knobs and faders ch 16, bottom buttons ch 1, into today's control ids (CC 5-100): Mode 2 = + 48, column 8 through its alias; knob value scaling and fader pickup as in the custom modes |
+| Mode per device | Page ▲ = next mode, Page ▼ = previous, wrapping round (Mode 1 = foundation, Mode 2 = colour; names from the track's `@mode` tags); a switch hands the faders over and sends the knobs their values in the new mode |
+| Knob feedback | ch 16 on `DAW In`, with the device's numbers (Mode 2: − 48); never ch 1 (there CC 13-36 colour the knob LEDs) |
+| LEDs | the custom modes' colours (knob rows 5 / 9 / 13, top buttons 25, bottom buttons 37); a knob LED as bright as its value, a top button as bright as its column's fader in the LC's mode (RGB sysex, down to 8 % at 0); Page ▲ / ▼ lit (palette 3); Play 21 playing / 23 stopped; Record 7 idle, pulsing 5 (ch 3) while recording |
+| Screen | stationary display: track name, the mode's name, and on line 3 another LC that is off its page; a knob or fader's temporary display (config 62h: title, name, value): the column's name, the `@ctl` name + value, the column's button 2 (`b2: lift`). A move's value text and LED brightness go out at most every 30 ms, the latest only (the LC lags behind a stream of sysex) |
+| Play, Record | the panel passes the press to the player, also while stopped: Play starts the track (stopped) or stops it, Record arms recording (key R; stopped: it starts with the next Play) |
+| Other buttons | Track, Solo/Arm, Mute/Select, Shift, CC 104: passed to the UI as presses, no job yet |
+| Mode press | auto-return on the mode report, a mode query every 2 s, the custom-mode port still plays while away; an LC away longer than a bar shows `off its page` |
+| Persistent settings | encoder curve (CC 121) and global channel (CC 100) asked on start, set once if they differ |
+| Player | the MIDI panel lists each LC once with its mode (`mode 1 · foundation`, `custom mode` in a custom mode); the Live view names the LCs on each mode. Auto-perform and takes are unchanged (OSC, same control ids) |
+| Quit (engine exit, `ShutDown`) | `9F 0C 00`: the LC reports CC 30 = 6 and is in Custom Mode 1. After a crash: power cycle |
+| Muted runs (`CE_SC_MUTE`, tests) | never switch a device or send it anything |
+| Other programs (strudel.cc, Components) | never open the DAW port: the LC stays in its custom mode |
 
 ## Risks and fixes
 | Risk | Live impact | Fix |

@@ -17,7 +17,7 @@
 	// column state (lab columns keep their start values until a control moves; as Strudel, only a change counts)
 	if(force or: { v != was }) { (self.ccHooks[c] ? []).do { |f| f.(v, send) } };
 	if(self.isKnobCC(c)) { self.knobOut(c, v) };
-	if(self.isFaderCC(c) and: { v != was }) { self.releasePickup(("c" ++ c).asSymbol) };
+	if(self.isFaderCC(c) and: { v != was }) { self.releasePickup(("c" ++ c).asSymbol); self.faderOut(c) };
 	if(v > 0.5 and: { was <= 0.5 }) { (self.pressFns[c] ? []).do(_.value); self.uiPush };
 };
 // fn(value, send) on every message of a CC (send: as in setCC, for state buses)
@@ -83,14 +83,15 @@
 //   portMatch(name)   true for a port this driver plays (midiKinds, first match wins)
 //   opened(ce, src)   a port was connected (src: its MIDIEndPoint)
 //   inCC(ce, uid, val, num, chan), inNote(ce, uid, note, vel, chan)   MIDI in → setCC, setLkCC, lkPlay, presses
-//   outKnob(ce, uid, cc, v), outLed(ce, uid, …), outScreen(ce, uid, …)   engine out → the device
+//   outKnob(ce, uid, cc, v), outFader(ce, uid, cc), outLed(ce, uid, …), outScreen(ce, uid, …)
+//                     engine out → the device
 //   repaint(ce, uid)  LEDs, screen and knob positions of the device drawn again (~ce.repaint: every device)
 //   watch(ce, uid)    called on every 2 s scan for each connected port (the DAW driver asks the LC its mode)
 // A port no driver matches is listed in the post window and ignored, so it cannot change the track by accident.
 ~ce.midiKinds = [];
 ~ce.addDriver = { |self, d|
-	self.midiKinds = self.midiKinds.add((opened: { }, inCC: { }, inNote: { [] }, outKnob: { }, outLed: { }, outScreen: { },
-		repaint: { }, watch: { }).putAll(d)) };
+	self.midiKinds = self.midiKinds.add((opened: { }, inCC: { }, inNote: { [] }, outKnob: { }, outFader: { }, outLed: { },
+		outScreen: { }, repaint: { }, watch: { }).putAll(d)) };
 ~ce.midiDriverOf = { |self, portName| self.midiKinds.detect { |d| d.portMatch(portName) } };
 ~ce.midiKindOf = { |self, portName| self.midiDriverOf(portName) !? { |d| d.kind } };
 ~ce.driverFor = { |self, uid| self.midiPorts[uid] !? { |p|
@@ -112,6 +113,7 @@
 ~ce.lcRaw = ();   // uid → (cc → the last raw value 0..127 this Launch Control sent or was sent)
 ~ce.lcOuts = ();  // uid → the Launch Control's MIDI In (a MIDIOut; tests: anything that answers control(chan, cc, value))
 ~ce.lcChan = ();  // cc → the MIDI channel (0-based) the Launch Controls send it on (learned; unknown: all 16)
+~ce.faderOut = { |self, c| self.midiPorts.keysDo { |uid| self.driverFor(uid) !? { |d| d.outFader(self, uid, c) } } };
 ~ce.knobOut = { |self, c, v| self.midiPorts.keysDo { |uid| self.driverFor(uid) !? { |d| d.outKnob(self, uid, c, v) } } };
 // every knob to its current value on every Launch Control (after a load: the new track's values)
 ~ce.syncKnobs = { |self| ((13..36) ++ (61..84)).do { |c| if(self.ccAlias[c].isNil) { self.knobOut(c, self.cc[c]) } } };
@@ -144,6 +146,7 @@
 	var m = case { num >= 5 and: { num <= 52 } } { 1 } { num >= 53 and: { num <= 100 } } { 2 } { nil }, was = self.lcMode[uid];
 	if(m.notNil) {
 		self.lcMode[uid] = m;
+		if(was != m) { self.uiPorts };
 		if(was.notNil and: { was != m }) {
 			var cg = self.caught[uid], raw = self.pickRaw[uid];
 			((5..12) + (48 * (m - 1))).do { |f|

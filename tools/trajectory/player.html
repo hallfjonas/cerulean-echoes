@@ -686,11 +686,15 @@ $('scPanel').addEventListener('load', () => { sendLcFrame(); sendPick(); sendSha
 const sendPanelNames = () => $('scPanel').contentWindow?.postMessage({ panelNames: settings.get('panelNames') }, location.origin)
 $('panelSettings').append(document.querySelector('#settings [data-setting=panelNames]'))
 // the MIDI devices SuperCollider sees (the panel sends the list on every change; the panel itself only warns when one
-// goes missing): one line per device, in the sidebar
+// goes missing): one line per device, in the sidebar; a Launch Control with its mode ('mode 1 · foundation') and, in
+// its custom mode, 'custom mode'
 const KIND_NAMES = { lc: 'Launch Control', launchkey: 'Launchkey' }
 let scPorts = []
+const deviceLine = ({ name, kind, mode, modeName, via, note }) =>
+  [KIND_NAMES[kind] ?? kind, name, mode && ['mode ' + mode, modeName].filter(Boolean).join(' · '),
+    via === 'custom' ? 'custom mode' : '', note].filter(Boolean).join(' · ')
 const showDevices = () => {
-  const lines = !onSc() ? [] : scPorts.length ? scPorts.map(([name, kind, note]) => [KIND_NAMES[kind] ?? kind, name, note].filter(Boolean).join(' · '))
+  const lines = !onSc() ? [] : scPorts.length ? scPorts.map(deviceLine)
     : ['no controller found: mouse only']
   $('devices').replaceChildren(...lines.map(line => Object.assign(document.createElement('div'), { textContent: line })))
 }
@@ -698,6 +702,10 @@ const showDevices = () => {
 addEventListener('message', event => {
   if (event.origin !== location.origin || event.source !== $('scPanel').contentWindow) return
   if (Array.isArray(event.data?.midiPorts)) { scPorts = event.data.midiPorts; showDevices() }
+  // Play and Record on a Launch Control (DAW mode): Play starts or stops, Record arms like key R
+  const [press, down] = Array.isArray(event.data?.press) ? event.data.press : []
+  if (down === 1 && press === 'play') transport === 'stopped' ? togglePlay() : stopTransport()
+  if (down === 1 && press === 'record') toggleRecord()
   const view = event.data?.setView
   if (typeof view === 'string' && view !== settings.get('setView')) settings.set('setView', view)
 })
