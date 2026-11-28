@@ -24,6 +24,7 @@
 //   mode-hold-btn  the same, then a button while Mode is held
 //   mode-taps   Mode + button 1, then fast taps: presses lost; auto-return with repaint
 //   shift-mode  Shift + Mode in DAW mode: does the menu open; encoder curve (CC 121), global channel (CC 100)
+//   settings    host sets encoder curve (ch 7 CC 121 = 2) and global channel (CC 100 = 1), queries, sets 1 / 0 back
 //   lk-on       Launchkey DAW mode: what reports on DAW Out; pad and button LEDs echo each press
 //   lk-knobs    Launchkey knobs and mod wheel with the encoders in Plugin mode (ch 7 CC 30 = 2)
 //   lk-drum     Launchkey drum pads on the DAW port (ch 7 CC 84 = 1, pad layout Drum: CC 29 = 1)
@@ -162,6 +163,11 @@ phases = [
 		setup: { setPage.(1); 0.3.wait; lcDo.(custom) }),
 	(id: 'shift-mode', lines: ["hold shift, tap", "mode: menu? rec", "leave: tap mode"],
 		setup: { setPage.(1); query.(30, 121, 100) }, end: { query.(30, 121, 100); 0.5.wait; setPage.(1) }),
+	(id: 'settings', fixed: 6, lines: ["settings", "hands off", "a few seconds"], setup: {
+		var set = { |num, v| lcDo.({ |o| o.control(6, num, v) }); log.("ch 7 CC % = %".format(num, v)); 0.5.wait;
+			query.(num); 0.5.wait };
+		setPage.(1); query.(121, 100); 0.5.wait;
+		set.(121, 2); set.(121, 1); set.(100, 1); set.(100, 0) }),
 	(id: 'lk-on', lk: true, lines: ["lk: tap pads,", "buttons, keys", "play = next"], setup: {
 		lk.out.noteOn(15, 12, 127); log.("lk daw mode on"); 0.5.wait;
 		lk.out.control(7, 29, 0); lk.out.control(7, 30, 0); log.("lk query ch 8 CC 29, 30"); lkEcho = true }),

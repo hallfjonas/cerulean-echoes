@@ -60,7 +60,8 @@
 			cc: k[\cc])) } ? ())
 };
 ~ce.uiPush = { |self| if(self.uiOn) { self.uiSend('/ce/state', self.toJSON(self.uiState)) } };
-~ce.uiPorts = { |self| self.uiSend('/ce/midi', self.toJSON(self.midiPorts.values.asArray.collect { |p| [p.name, p.kind] })) };
+~ce.uiPorts = { |self| self.uiSend('/ce/midi', self.toJSON(self.midiPorts.values.asArray.collect { |p|
+	[p.name, p.kind] ++ (p.note !? { [p.note] } ? []) })) };
 
 // Spectrum of the master output for the UI: an analyser at the tail of the server's root group (after every track
 // synth) reads the output bus (mono sum), 48 band-passes, logarithmic 20 Hz-20 kHz, each band's level as 0..1

@@ -116,8 +116,15 @@ message with its port and a time in ms.
 | Second LC | `LCXL3 1` behaves the same (queries, pages, flash / pulse, Mode + button, auto-return, moves while Mode is held) |
 | Disable (`9F 0C 00`) | both LCs report CC 30 = 6 (Custom Mode 1) |
 
-Not tested: setting the encoder curve (CC 121) or global channel (CC 100) from the host, and whether the Shift + Mode
-menu can change them.
+Mode-press defence on the device (018 playing, both LCs, `sc/tools/midi-trace.scd` beside the player, 2026-11-28):
+the watchdog's query is answered every 2 s with CC 30 = 1; Mode + a button reported CC 30 = 6 and the LC was back on
+the Mixer page 7 ms later. Mode alone (a tap) opens the LC's mode picker: the bottom buttons turn blue and pick a
+mode, knobs and faders keep playing, and nothing is reported (the mode query still answers 1), so the host cannot
+see it. Mode again closes it; a button picks a mode, which the auto-return undoes (that press is lost).
+
+Setting from the host (phase `settings`, both LCs, 2026-11-28): ch 7 CC 121 = 2 and CC 100 = 1 took effect at once
+(a query right after answered 2 / 1), and 1 / 0 set them back; a set sends no report by itself, only the query
+answers. Not tested: whether the Shift + Mode menu can change them.
 
 Repeat the test (another LC, new firmware): `sc/tools/lcxl3-daw-test.scd` (phase list and run command in its header;
 `CE_DAW_TEST_ONLY` picks phases, `CE_DAW_TEST_LC` one LC). It switches the LCs (and the Launchkey for its phases)

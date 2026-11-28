@@ -30,7 +30,11 @@ One file for every combination of controllers, all optional:
 - No LC found: a warning in the console, everything stays silent.
 - Track ◄ ►, Page ▲ ▼, Record, Play, Solo/Arm and Mute/Select send nothing in the custom modes, on either port
   (`MIDI Out`, `DAW Out`), and Components cannot assign them (measured 2026-11-21 with `sc/tools/midi-trace.scd`).
-  They report only in the device's DAW mode, which no track uses.
+  They report only in the device's DAW mode (the player uses it, next point).
+- In the player (SuperCollider) every LC runs in DAW mode (`sc/lib/lcxl3-daw.scd`,
+  `docs/reference/lcxl3-daw-mode.md`). The Mode button cannot be locked: Mode + a button moves the LC to a custom
+  mode, the engine sends it back at once and checks every 2 s. For gigs load `lcxl3-mode1.syx` into every odd custom
+  slot and `lcxl3-mode2.syx` into every even one (the track keeps playing in any of them), and cover the Mode button.
 
 ### Launchkey MK4 25
 

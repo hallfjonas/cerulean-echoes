@@ -19,6 +19,15 @@ you move something. Every control sends a number from 0 to 127.
   Mode 1 is custom mode slot 1 and Mode 2 is slot 2: pick the slot on the controller to switch. Column 8 is global in both modes.
 - Set up each LC once: load `midi-layouts/lcxl3-mode1.syx` / `-mode2.syx` into Novation Components, slot 1 and slot 2. Every track uses
   the same controls; what each one does in a track shows in the player's Live page.
+- In the player the LC runs in DAW mode: Page ▲ = Mode 1, Page ▼ = Mode 2. The Mode button cannot be locked. If
+  Mode and another button are pressed together, the LC leaves its page; the player brings it back at once (that one
+  press is lost) and asks every LC its mode every 2 s. An LC away longer than a bar shows "off its page" in the
+  player's device list and on the other LC's screen.
+- Mode alone opens the LC's mode picker: the bottom buttons turn blue and do nothing for the track, knobs and faders
+  still play. The player cannot see it. Press Mode again to close it (pressing a bottom button also works: the LC
+  comes back, that press is lost).
+- For gigs: load the two `.syx` files into every custom slot (odd slots = Mode 1, even slots = Mode 2), so an LC
+  that lands in a custom mode still plays the track, and cover the Mode button (tape or a cap).
 
 **Launchkey MK4 25** (optional)
 - Keys play a sound that fits the track (a pad, a piano or a Rhodes).
