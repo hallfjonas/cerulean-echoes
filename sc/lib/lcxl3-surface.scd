@@ -4,11 +4,10 @@
 // Per LC (st = ~ce.lcDaw[uid], st.surf): context (\play | \edit | \browse), target (Edit: a slot), armed (Browse: a
 // slot), btnMode (what the two rows of column buttons do), pages (slot → page), Shift.
 // Values, mutes, solos and swaps are the track's: shared by every LC, the last move wins.
-// Button mode (in Play Page ▲ / ▼ step it, wrapping; a tap of Mute/Select or Solo/Arm goes back to Pattern; their
-// LEDs show it):
+// Button mode (in Play Page ▲ / ▼ switch it; a tap of Mute/Select or Solo/Arm goes back to Pattern; their LEDs show it):
 //   \pattern  button 1 Pattern, button 2 the add-on (the start)
-//   \arm      button 1 arms the column for a swap (Browse), button 2 edits it (Edit; again: ends Edit)
 //   \solo     button 1 solos the column, button 2 mutes it, at the next bar (stemtrack.scd)
+// In both modes Shift + button 1 arms the column for a swap (Browse), Shift + button 2 edits it (Edit; again: ends Edit).
 // Contexts:
 //   Play    knobs = each column's page (1 until Edit pages it); Page ▲ / ▼ = button mode, Track ◀ ▶ = Mode 1 / 2
 //           (a hand-written track: Page ▲ / ▼ = Mode 1 / 2, as in phase 1)
@@ -26,9 +25,9 @@
 (
 ~ce.surfChan = (static: 0, flash: 1, pulse: 2);
 // palette colours (ch 1-3 CC) and RGB (sysex) of the surface; a role group's hue on its column's top button
-~ce.btnModes = [\pattern, \arm, \solo];
+~ce.btnModes = [\pattern, \solo];
 // the LEDs of Mute/Select and Solo/Arm per button mode
-~ce.btnModeLeds = (pattern: [0, 0], arm: [3, 45], solo: [5, 13]);
+~ce.btnModeLeds = (pattern: [0, 0], solo: [5, 13]);
 ~ce.surfColours = (select: 3, mute: 5, arm: 45, solo: 13, confirm: 21, cancel: 5, bottom: 37,
 	muted: [5, [127, 0, 0]], soloed: [13, [127, 110, 0]],
 	roles: (low: [45, [0, 40, 127]], drums: [37, [0, 110, 127]], harmony: [21, [0, 127, 16]], lead: [49, [90, 0, 127]],
@@ -40,7 +39,7 @@
 	t.notNil and: { t[\mix].notNil } and: { t[\lab] != true } and: { t[\surface] != false }
 		and: { (t[\frame] ? ())[\surface] != false } };
 ~ce.surfFresh = { |self| (context: \play, target: nil, armed: nil, btnMode: \pattern, pages: (),
-	shift: false, swallow: Set[], note: nil, menu: nil) };
+	shift: false, swallow: Set[], note: nil, menu: nil, showSoon: false) };
 ~ce.surfOf = { |self, st| st.surf ?? { var s = self.surfFresh; st.surf = s; s } };
 // a load: every LC back to Play and Pattern
 ~ce.surfLoad = { |self| self.lcDaw.do { |st| st.surf = self.surfFresh; st.ledMode = () } };
@@ -72,7 +71,7 @@
 		if(s.context == \edit) { self.surfColumn(s.target) !? { |col| var n = self.pageCount(col);
 			s.pages[s.target] = ((s.pages[s.target] ? 1) - 1 + if(up) { 1 } { -1 }) % n + 1;
 			self.surfShow(uid) } } {
-			s.menu !? { |m| self.menuStep(m, 1, if(up) { -1 } { 1 }); self.surfMenuShow(uid) } };
+			s.menu !? { |m| if(self.menuStep(m, 1, if(up) { -1 } { 1 })) { self.surfMenuShow(uid) } } };
 		true }
 	{ ['track-left', 'track-right'].includes(name) } { var dir = if(name == 'track-right') { 1 } { -1 };
 		if(s.context == \edit) {
@@ -83,7 +82,7 @@
 			{ var c = self.surfCol(s.target), next = (1..7).collect { |i| (c - 1 + (dir * i)) % 7 + 1 }
 				.detect { |i| self.surfColumn(self.surfSlot(st, i)).notNil };
 			next !? { self.surfTarget(uid, self.surfSlot(st, next)) } } } {
-			s.menu !? { |m| self.menuStep(m, 0, dir); self.surfMenuShow(uid) } };
+			s.menu !? { |m| if(self.menuStep(m, 0, dir)) { self.surfMenuShow(uid) } } };
 		true }
 	{ false } };
 ~ce.surfBtnMode = { |self, uid, mode| var st = self.lcDaw[uid], s = self.surfOf(st);
@@ -96,7 +95,7 @@
 	{ slot.isNil or: { self.surfOn.not } } { false }
 	{ s.context == \browse and: { slot == s.armed } } { s.swallow.add(num);
 		if(b1) { self.surfConfirm(uid) } { self.surfCancel(uid) }; true }
-	{ s.btnMode == \arm } { s.swallow.add(num);
+	{ s.shift } { s.swallow.add(num);
 		case
 		{ b1 } { self.surfArm(uid, slot) }
 		{ s.context == \edit and: { slot == s.target } } { self.surfLeave(uid) }
@@ -112,7 +111,7 @@
 	{ info.notNil and: { info[\menu].notNil } } {
 		var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
 		raw[num + (48 * (st.mode - 1))] = val;
-		self.menuKnob(info[\menu], info[\n] - 1, val); self.surfMenuShow(uid, num); true }
+		if(self.menuKnob(info[\menu], info[\n] - 1, val)) { self.surfMenuShow(uid, num) }; true }
 	{ info.isNil } { false } {
 		var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, key = num + (48 * (st.mode - 1)), last = raw[key];
 		raw[key] = val;
@@ -139,13 +138,23 @@
 		self.status(st.name, "swap " ++ slot);
 		self.surfShow(uid) } };
 // the menu moved: the screen, and the armed column's knobs to their rows' items (not the knob being turned)
-~ce.surfMenuShow = { |self, uid, turning| self.lcDaw[uid] !? { |st| var s = self.surfOf(st);
-	if(st.state == \on and: { s.armed.notNil }) {
-		var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
-		self.surfScreen(st);
-		(0..2).do { |row| var k = 13 + (row * 8) + self.surfCol(s.armed) - 1, b = (self.menuKnobValue(s.menu, row) * 127).round.asInteger;
-			if(k != turning) { raw[k + (48 * (st.mode - 1))] = b; self.dawKnobSend(st, k, b) };
-			self.dawValue(uid, k) } } } };
+~ce.menuShowGap = 0.08;
+~ce.surfMenuShow = { |self, uid, turning|
+	var st = self.lcDaw[uid], s = st !? { self.surfOf(st) }, live = self.server.isKindOf(Server), wait;
+	if(st.notNil and: { st.state == \on and: { s.armed.notNil } }) {
+		wait = (s.shownAt ? -inf) + self.menuShowGap - Main.elapsedTime;
+		if(live and: { wait > 0 }) {
+			s.showTurning = turning;
+			if(s.showSoon.not) { s.showSoon = true;
+				SystemClock.sched(wait, { s.showSoon = false; if(s.armed.notNil) { self.surfMenuDraw(uid, s.showTurning) }; nil }) } } {
+			self.surfMenuDraw(uid, turning) } } };
+~ce.surfMenuDraw = { |self, uid, turning| var st = self.lcDaw[uid], s = self.surfOf(st);
+	var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
+	s.shownAt = Main.elapsedTime;
+	self.surfScreen(st);
+	(0..2).do { |row| var k = 13 + (row * 8) + self.surfCol(s.armed) - 1, b = (self.menuKnobValue(s.menu, row) * 127).round.asInteger;
+		if(k != turning) { raw[k + (48 * (st.mode - 1))] = b; self.dawKnobSend(st, k, b) };
+		self.dawValue(uid, k) } };
 ~ce.surfConfirm = { |self, uid|
 	var st = self.lcDaw[uid], s = self.surfOf(st), ref = s.menu !? { |m| self.menuChoice(m) }, slot = s.armed;
 	self.surfLeave(uid);
