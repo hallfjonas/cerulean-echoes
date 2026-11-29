@@ -218,7 +218,7 @@ column button 1. T1 stays a possible addition after the spike.
 - **Q5 Leaving Edit and Browse** (decided 2026-11-29): the edited or swapped column pulses; pressing its button again
   ends Edit; Browse ends with confirm (button 1, green pulse) or cancel (button 2, red pulse). No timeout.
 - **Q6 Consistency of pages** (decided 2026-11-29): C4, a group library with role suggestions.
-- **Q7 Track overrides of defaults** (FR9), open - proposed: yes, in the shape of FR9. A stem carries one default per
+- **Q7 Track overrides of defaults** (FR9, decided 2026-11-29): yes, in the shape of FR9. A stem carries one default per
   knob (say `bassFM`'s filter at 0.5); a track may want it darker (0.3) without touching the stem, which other tracks
   also use. **Yes:** a `defaults` block in the `.track` file; cost: a default lives in two places, so one stem can
   start differently in two tracks. **No:** a default belongs to the stem only; a different start means a new stem
