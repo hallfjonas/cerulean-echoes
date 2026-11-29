@@ -83,7 +83,7 @@ Everything is done from the controllers. The computer's screen is optional.
 
 ### Modes and players
 - FR12 **Each mode is for its own kind of stem** (phase 2 Q8): Mode 1 = foundation roles, Mode 2 = colour roles; the
-  pool is split by it; the set may override per stem (Q3).
+  pool is split by it; a stem's kind is fixed by its role (Q3).
 - FR13 Each LC can be on either mode; the menu always follows the LC's current mode.
 
 ### Set-wide controls on the Macro page
@@ -124,7 +124,7 @@ Everything is done from the controllers. The computer's screen is optional.
 ## Open Questions
 - **Q1 Pool:** P1 list, P2 filters, P3 both (proposed)?
 - **Q2 Preload limit** per LC (proposed: 3 stems), or measured first?
-- **Q3 Mode kind overrides** per stem in a set: allowed (proposed) or fixed by role?
+- **Q3 Mode kind overrides** per stem in a set (decided 2026-11-29): not for now; fixed by role (phase 2 Q8).
 - **Q4 Column 8 of the Macro page:** tempo on a knob (proposed) or on fader 8 (free on that page, but pickup)? What
   else belongs there (a pool filter such as energy, a "lock" against swaps)?
 - **Q5 Several start configurations** in one set (a second track to return to later): now or later (proposed later)?

@@ -223,9 +223,8 @@ column button 1. T1 stays a possible addition after the spike.
   also use. **Yes:** a `defaults` block in the `.track` file; cost: a default lives in two places, so one stem can
   start differently in two tracks. **No:** a default belongs to the stem only; a different start means a new stem
   version; cost: many near-duplicate stems.
-- **Q8 Mode kinds** (grouping decided 2026-11-29): kick, perc, hats, clap, sub, bass = foundation (Mode 1); keys,
-  chords, pad, lead, texture, fx = colour (Mode 2). Whether a player or set may override it per stem: undecided (phase 3
-  Q3 holds the same question).
+- **Q8 Mode kinds** (decided 2026-11-29): kick, perc, hats, clap, sub, bass = foundation (Mode 1); keys,
+  chords, pad, lead, texture, fx = colour (Mode 2). No override per stem, by a player or a set, for now; a stem's kind is fixed by its role.
 - **Q9 Menu tree** (open, tried while building): M1-M3 are all built as switchable options and tried together on the
   device; whether the choice stays a setting for the player is decided after trying.
 - **Q10 Knob colours** (open, tried while building): K1-K5 are built behind one setting and tried together; whether
