@@ -211,3 +211,39 @@ test('a take of an SC play: saved with the .scd file\'s sha1, its SC events chec
     if (!hadTakes && !fs.readdirSync(takes).length) fs.rmdirSync(takes)
   }
 })
+
+test('LC surface steps: page knobs, mutes, solos, resets and swaps go to SC as acts; at bar 0 with the load', async () => {
+  const { sent, post } = recordingPost()
+  const auto = createScAuto({ post })
+  auto.hold()
+  auto.setAutoKnob('1:3 p2 k1', 0.4)
+  auto.actAuto('mute', ['1:3'])
+  auto.actAuto('solo', ['1:4'])
+  auto.actAuto('solo', ['1:4'])
+  auto.actAuto('swap', ['1:1', 'kick909/x.stem'])
+  assert.deepEqual(auto.loadInit(), { cc: [], lk: [], page: [['1:3 p2 k1', 0.4]], mute: ['1:3'] })
+  assert.deepEqual(sent, [])
+  auto.live()
+  auto.actAuto('reset', ['1:3', 2])
+  auto.setAutoKnob('1:3 p2 k1', 0.6)
+  await auto.idle()
+  assert.deepEqual(sent, [['act', [{ kind: 'swap', args: ['1:1', 'kick909/x.stem'] }, { kind: 'reset', args: ['1:3', 2] },
+    { kind: 'knob', args: ['1:3 p2 k1', 0.6] }]]])
+})
+
+test('performer: knob ramps, mute and swap steps reach the output on their bars', () => {
+  let cycle = 0
+  const calls = []
+  const midi = { setAuto: () => {}, setAutoLk: () => {}, resetAuto: () => {}, releaseAutoKeys: () => {},
+    noteAuto: () => {}, noteOffAuto: () => {}, setAutoKnob: (id, v) => calls.push(['knob', id, v]),
+    actAuto: (kind, args) => calls.push([kind, ...args]) }
+  const script = { track: 't', steps: [{ bar: 0, knob: '1:3 p2 k1', value: 0 }, { bar: 1, knob: '1:3 p2 k1', value: 1, ramp: 1 },
+    { bar: 1, mute: '1:3' }, { bar: 2, swap: '1:1', stem: 'kick909/x.stem' }] }
+  assert.equal(compile(script).acts.length, 2)
+  const performer = createPerformer({ midi, engine: { cycle: () => cycle } })
+  performer.start(script)
+  cycle = 1.5; performer.stop(); performer.start(script, 1.5)
+  assert.ok(calls.some(c => c[0] === 'mute'), 'the mute before the start bar is sent with it')
+  assert.ok(calls.some(c => c[0] === 'knob' && c[2] > 0.4 && c[2] < 0.6), 'half-way up the ramp')
+  performer.stop()
+})

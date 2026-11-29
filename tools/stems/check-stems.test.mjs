@@ -155,3 +155,10 @@ test('knob pages: the group library is valid, a stem names groups of it for page
   assert.match(brokenStem(stem => { stem.pages = [{ group: 'strip', defaults: { pan: 2 } }] }), /must be 0..1/)
   assert.match(brokenStem(stem => { stem.pages = [{ group: 'strip', defaults: { cutoff: 0.2 } }] }), /not a knob of strip/)
 })
+
+test('track defaults: a track starts the knobs of a slot elsewhere; only knobs and slots that exist', () => {
+  assert.equal(track(data => { data.defaults = { '1:1': { brightness: 0.3, k3: 0.5, 'p2.pan': 0.6 } } }), '')
+  assert.match(track(data => { data.defaults = { '1:2': { k1: 0.3 } } }), /slot 1:2 holds no stem/)
+  assert.match(track(data => { data.defaults = { '1:1': { 'p2.cutoff': 0.3 } } }), /"p2.cutoff" is not a knob/)
+  assert.match(track(data => { data.defaults = { '1:1': { k1: 2 } } }), /above 1/)
+})
