@@ -180,7 +180,7 @@
 		(page[\k] !? { |kn| kn[\label] } ? "-") ++ " " ++ (page[\v] * 127).round.asInteger.asString } } {
 		(st.names !? { st.names[k] } ? "") ++ " " ++ (self.val(k + (48 * (st.mode - 1))) * 127).round.asInteger.asString };
 	st.shown = st.shown ? ();
-	if(st.shown[k] != text) { st.shown[k] = text;
+	if(st.shown[k] != text and: { (self[\surfKeepScreen].notNil and: { self.surfKeepScreen(st, k) }).not }) { st.shown[k] = text;
 		self.dawSysexSoon(st, (\text ++ k).asSymbol, self.dawTextBytes(k, 1, text)) } };
 ~ce.dawRepaint = { |self, uid|
 	var st = self.lcDaw[uid], tags = self.uiTags;
@@ -198,11 +198,12 @@
 	var st = self.lcDaw[uid], tags = self.uiTags;
 	st.shown = (); st.names = ();
 	(5..36).do { |k| var col = self.dawCol(k), menu = if(self[\surfKnobTexts].notNil) { self.surfKnobTexts(st, k) };
+		var keep = self[\surfKeepScreen].notNil and: { self.surfKeepScreen(st, k) };
 		st.names[k] = self.ctlName(tags, st.mode, k);
-		self.dawSysex(st, [4, k, if(self[\surfKeepScreen].notNil and: { self.surfKeepScreen(st, k) }) { 0 } { 0x62 }]);
-		self.dawText(st, k, 0, if(menu.notNil) { menu[0] } { self.colName(tags, st.mode, col) });
+		self.dawSysex(st, [4, k, if(keep) { 0 } { 0x62 }]);
+		if(keep.not) { self.dawText(st, k, 0, if(menu.notNil) { menu[0] } { self.colName(tags, st.mode, col) });
 		self.dawText(st, k, 2, if(menu.notNil) { menu[2] } { self.ctlRowName(tags, st.mode, col, "b2") !? { |b| "b2: " ++ b } ? "" });
-		self.dawValue(uid, k) } };
+		self.dawValue(uid, k) } } };
 ~ce.dawMode = { |self, uid, m|
 	var st = self.lcDaw[uid];
 	if(m != st.mode) {
