@@ -6,7 +6,10 @@
 //                  /ce/setsample energy punch tension b1..b64 (every 10 s, for the set view: energy in dB, punch and
 //                  tension 0..1, 64 bands 20 Hz-20 kHz log, 0..1 = -60..0 dB; see uiSetFrame)
 //                  /ce/level peak (the master's peak 0..1 of the last 100 ms, 10 times a second: the recording meter)
-//                  /ce/press name 1|0 (a Launch Control button without a job: page-up, track-left, shift …)
+//                  /ce/press name 1|0 (a Launch Control button: page-up, track-left, shift …)
+//                  /ce/page id value (a page knob, '1:3 p2 k1', stempages.scd) · /ce/surface json (each LC's context,
+//                  target and pages, lcxl3-surface.scd) · /ce/act kind args (what a player did that a take keeps:
+//                  knob id v, mute slot, solo slot, reset slot page, swap slot ref)
 // bridge → SC: /ce/hello (send everything again) · /ce/cc cc value (a click in the UI: the same as a MIDI message)
 //              /ce/lkcc num value · /ce/lknote note velocity chan (the Launchkey row: as the device would send)
 (
@@ -61,7 +64,13 @@
 		++ (self.track[\uiCols] !? { |f| f.(self.track, self) } ? ())
 		++ (self.track[\lkKeys] !? { |k| (keys: (slot: self.track[\lkKeysSlot].asString, label: self.lkColumnLabel,
 			cc: k[\cc])) } ? ())
+		++ (self.track[\mix] !? { |m| self.mixUi(m) } ? ())
 };
+// a stem track's mutes, solos (pending: presses waiting for the bar) and page knob values (in steps of 4 / 127, as
+// takes compare CCs)
+~ce.mixUi = { |self, m| var names = { |set| set.asArray.collect(_.asString).sort };
+	(mix: (muted: names.(m.muted), soloed: names.(m.soloed), pending: m.pend.asArray.sort),
+		pages: (self[\pageVal] ? ()).keys.asArray.sort.collect { |id| [id, (self.pageVal[id] * 127 / 4).round.asInteger] }) };
 ~ce.uiPush = { |self| if(self.uiOn) { self.uiSend('/ce/state', self.toJSON(self.uiState)) } };
 // One entry per device (its ports grouped by the name before " / "): (name, kind, note) and for a Launch Control its
 // mode (1 | 2), the mode's name (the track's @mode tag) and how it plays: via daw (the engine keeps it in DAW mode)
