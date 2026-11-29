@@ -42,7 +42,7 @@
 	var lines = self.track !? { |t| t[\tagLines] } ?? {
 		if(self.trackFile.notNil) { File.readAllString(self.trackFile).split($\n) } { [] } };
 	lines.do { |line|
-		var m = line.findRegexp("^// @(layout|mode|col|ctl|lk) ([^ ]+) (.*)$");
+		var m = line.findRegexp("^// @(layout|mode|col|ctl|lk|page) ([^ ]+) (.*)$");
 		// @lk lines (the Launchkey row) as lk.<key>, as the Strudel view reads them
 		if(m.notEmpty) { tags[if(m[1][1] == "lk") { "lk." ++ m[2][1] } { m[2][1] }] = m[3][1] };
 	};

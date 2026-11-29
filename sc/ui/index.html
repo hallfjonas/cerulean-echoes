@@ -171,6 +171,11 @@ body.nonames .duo .lab.beatline,body.nonames .lab.beatline>span{visibility:visib
 .marks+.marks,.chord{margin-left:.5em}.marks i:first-child{margin-left:0}
 .ctl{cursor:ns-resize;touch-action:none}.btn.ctl{cursor:pointer}.fader.ctl,.wheel.ctl{cursor:pointer}
 body.pick .name[data-col]{cursor:pointer;text-decoration:underline dotted}
+/* stem tracks (lcxl3-surface.scd): a column on page 2-3, the edited / armed column, mutes and solos, as on the LC */
+.name[data-pg]::after{content:' p' attr(data-pg);color:var(--accent)}
+.kw.paged .kl{color:var(--accent)}.kw.unused{opacity:.3}
+.name.edit{outline:1px solid var(--accent);animation:blink 1.2s infinite}.name.armed{outline:1px solid #2c2;animation:blink 1.2s infinite}
+.cl.silent .kw,.cl.silent .fader{opacity:.4}.cl.muted .b2{color:#e33}.cl.soloed .b1{color:#e8c400}
 body.shape-on{height:calc(100% - 230px);--px:min(calc(96vw / var(--W)), calc((94vh - 230px) / var(--H)));
   --free:max(0px, calc(94vh - 230px - var(--H) * var(--px)))}
 #shape{display:none;position:fixed;left:0;right:0;bottom:0;box-sizing:border-box;height:230px;padding:4px 10px 10px;font:11px var(--font);color:var(--text);background:var(--bg)}
@@ -247,7 +252,8 @@ const CC_ROW = { k1: 12, k2: 20, k3: 28, fader: 4, b1: 36, b2: 44 }   // CC = ro
 const PAGES = ['foundation', 'colour'], PREFIX = { foundation: '16', colour: '2' }
 const S = { phys: {}, layout: null, cc: Array(128).fill(0), state: null, beat: null, midi: [], sc: false, page: 'foundation', bridge: false,
   lk: {}, lkBase: 48, lkLit: new Map(), lkLive: -1e9, lkPad: null,   // Launchkey: control values, keyboard window, lit keys/pads
-  spec: new Float32Array(48), specAt: -1e9 }                          // the latest spectrum frame and when it came
+  spec: new Float32Array(48), specAt: -1e9,                           // the latest spectrum frame and when it came
+  pages: {}, surface: [] }   // stem tracks: page knob values ('1:3 p2 k1'), each LC's context, target and pages
 const held = new Set()   // CCs kept held by Shift-click
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const tags = () => S.layout?.tags ?? {}
@@ -285,6 +291,31 @@ const flush = async () => {
   try { await fetch('cc', { method: 'POST', body: JSON.stringify(batch), keepalive: true }) } catch (e) {}
   flushing = false
   if (outbox.length) { flushing = true; requestAnimationFrame(flush) }
+}
+
+// ---- knob pages (stem tracks): a column an LC has on page 2 or 3 shows and moves that page's knobs here too ----
+const slotOf = (page, n) => (page === 'foundation' ? 1 : 2) + ':' + n
+const pageOfCol = (page, n) => {
+  const slot = slotOf(page, n)
+  for (const lc of S.surface ?? []) { const p = (lc.pages ?? []).find(([s]) => s === slot)?.[1]; if (p > 1) return p }
+  return 1
+}
+const pageKnobOf = c => {
+  if (isGlobal(c.n) || c.row[0] !== 'k') return null
+  const pg = pageOfCol(c.page, c.n)
+  if (pg <= 1) return null
+  const [name, desc] = (tags()[PREFIX[c.page] + ':' + c.n + '.p' + pg + 'k' + c.row[1]] ?? '').split(' | ')
+  return { id: slotOf(c.page, c.n) + ' p' + pg + ' k' + c.row[1], page: pg, name: name || '', desc: desc || '' }
+}
+let actOut = {}, actFlushing = false
+const pageMine = {}
+const sendPage = (id, v) => {
+  S.pages[id] = v; pageMine[id] = performance.now(); actOut[id] = v; update()
+  if (!actFlushing) { actFlushing = true; requestAnimationFrame(async () => {
+    const acts = Object.entries(actOut).map(([k, x]) => ({ kind: 'knob', args: [k, x] })); actOut = {}
+    try { await fetch('act', { method: 'POST', body: JSON.stringify(acts), keepalive: true }) } catch (e) {}
+    actFlushing = false
+  }) }
 }
 
 // ---- the Launchkey row sends as the device would: controls (coalesced per frame) and keys / pads ----
@@ -439,13 +470,18 @@ const attach = (c, kind) => {
     el.addEventListener('pointermove', e => { if (el.hasPointerCapture(e.pointerId)) send(c.cc, at(e)) })
   } else {
     let y0 = 0, v0 = 0
-    el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = shownOf(c.cc) })
+    // a knob on page 2-3 (pageKnobOf) moves that page's knob; an unused one does nothing
+    const value = () => { const pk = pageKnobOf(c); return pk ? S.pages[pk.id] ?? 0 : shownOf(c.cc) }
+    const set = v => { const pk = pageKnobOf(c); if (!pk) send(c.cc, v); else if (pk.name) sendPage(pk.id, v) }
+    el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = value() })
     el.addEventListener('pointermove', e => {
       if (!el.hasPointerCapture(e.pointerId)) return
       const range = e.shiftKey ? 800 : 200   // pixels for the whole knob travel
-      send(c.cc, Math.min(1, Math.max(0, v0 + (y0 - e.clientY) / range)))
+      set(Math.min(1, Math.max(0, v0 + (y0 - e.clientY) / range)))
     })
-    el.addEventListener('dblclick', () => send(c.cc, 0))
+    el.addEventListener('dblclick', () => set(0))
+    el.addEventListener('wheel', e => { e.preventDefault(); set(Math.min(1, Math.max(0, value() - Math.sign(e.deltaY) * (e.shiftKey ? 0.005 : 0.02)))) }, { passive: false })
+    return
   }
   el.addEventListener('wheel', e => { e.preventDefault(); send(c.cc, Math.min(1, Math.max(0, shownOf(c.cc) - Math.sign(e.deltaY) * (e.shiftKey ? 0.005 : 0.02)))) }, { passive: false })
 }
@@ -511,7 +547,27 @@ const draw = () => {
     const sv = shownOf(c.cc)
     if (c.row === 'fader') { c.el.style.setProperty('--v', sv); const g = S.phys['c' + c.cc]
       c.el.classList.toggle('ghosted', g != null); if (g != null) c.el.style.setProperty('--g', g) }
-    else { setKnob(c.el, sv); setText(c.el.querySelector('.kl'), name ?? c.name) }
+    else {
+      const pk = pageKnobOf(c)
+      c.el.classList.toggle('paged', !!pk)
+      c.el.classList.toggle('unused', !!pk && !pk.name)
+      if (pk) { setKnob(c.el, S.pages[pk.id] ?? 0); setText(c.el.querySelector('.kl'), pk.name || '–')
+        c.el.title = pk.name ? pk.name + (pk.desc ? ': ' + pk.desc : '') + ' (page ' + pk.page + ')' : '' }
+      else { setKnob(c.el, sv); setText(c.el.querySelector('.kl'), name ?? c.name) }
+    }
+  }
+  // stem tracks: each column's page, the LCs' edited and armed columns, mutes and solos (colours as on the LC)
+  const mix = S.state?.mix
+  for (const el of document.querySelectorAll('.name[data-col]')) {
+    const slot = el.dataset.col, [m, n] = slot.split(':').map(Number), pg = pageOfCol(m === 1 ? 'foundation' : 'colour', n)
+    if (pg > 1) el.dataset.pg = pg; else delete el.dataset.pg
+    el.classList.toggle('edit', (S.surface ?? []).some(lc => lc.context === 'edit' && lc.target === slot))
+    el.classList.toggle('armed', (S.surface ?? []).some(lc => lc.context === 'browse' && lc.armed === slot))
+    const cl = el.closest('.cl'), muted = !!mix?.muted?.includes(slot), soloed = !!mix?.soloed?.includes(slot)
+    cl.classList.toggle('muted', muted)
+    cl.classList.toggle('soloed', soloed)
+    cl.classList.toggle('silent', muted || (!!mix?.soloed?.length && !soloed))
+    el.classList.toggle('blink', !!mix?.pending?.some(p => p.endsWith(' ' + slot)))
   }
   for (const el of document.querySelectorAll('.name[data-col]'))
     el.classList.toggle('kpick', el.dataset.col === S.state?.keys?.slot)
@@ -915,6 +971,9 @@ const connect = () => {
     if (type === 'setfasthistory') { if (Array.isArray(data)) { S.setFast = data; setDraw() } return }
     if (type === 'setfast') { if (data && typeof data.t === 'number') { S.setFast.push(data); if (S.setFast.length > 3 * 3600) S.setFast.shift(); setDraw() } return }
     if (type === 'layout') { const first = !S.layout || JSON.stringify(S.layout) !== JSON.stringify(data); S.layout = data; document.title = data.name + ' · LC XL 3'; if (first) { S.phys = {}; build() } }
+    else if (type === 'pages') { for (const [k, v] of Object.entries(data ?? {})) if (!(performance.now() - (pageMine[k] ?? -1e9) < 300)) S.pages[k] = v }
+    else if (type === 'page') { const [k, v] = data; if (!(performance.now() - (pageMine[k] ?? -1e9) < 300)) S.pages[k] = v }
+    else if (type === 'surface') S.surface = Array.isArray(data) ? data : []
     else if (type === 'ccs') { data.forEach((v, i) => { if (!(performance.now() - (mine[i] ?? -1e9) < 300)) S.cc[i] = v }) }
     else if (type === 'cc') {
       for (const [cc, v] of Object.entries(data)) if (!(performance.now() - (mine[cc] ?? -1e9) < 300)) { S.cc[+cc] = v; S.page = pageOfCc(+cc) }

@@ -5,7 +5,8 @@
 // The controllers never go through here: MIDI goes straight to SC, so a crash of Node or the browser stops neither
 // the music nor the controllers.
 //   GET  /sc/         the LC view of the SC track (sc/ui/index.html), shown in the player's MIDI panel
-//   GET  /sc/events   live state: layout, ccs, cc, state, beat, midi, lk, lkcc, lknote, spectrum (48 bands 0..1), plus host
+//   GET  /sc/events   live state: layout, ccs, cc, state, beat, midi, lk, lkcc, lknote, pages, page, surface, act,
+//                     spectrum (48 bands 0..1), plus host
 //                     ({ running, ready, track, error }); for the set view: sethistory (every set sample of this server
 //                     session, sent once on connect) and setsample (each new one, every 10 s; see setSample below)
 //                     and notes: [[stem, instrument, Hz, pan, level, seconds, room], …] per 25 ms (the sounding notes, for the visuals)
@@ -310,7 +311,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     if (request.method === 'GET' && route === '/events') {
       response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' })
       response.write('retry: 1000\n\n')
-      for (const k of ['layout', 'ccs', 'state', 'beat', 'midi', 'lk']) if (state[k]) send(response, k, state[k])
+      for (const k of ['layout', 'ccs', 'state', 'beat', 'midi', 'lk', 'pages', 'surface']) if (state[k]) send(response, k, state[k])
       send(response, 'sc', host.ready)
       send(response, 'host', host)
       send(response, 'sethistory', setHistory)
