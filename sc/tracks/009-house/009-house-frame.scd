@@ -74,7 +74,7 @@ nextChords: { |frame, track| var l = track.prog;
 	l.pending = (l.pending + 1) % progs.size; track.ce.status("Chords (next)", progs[l.pending].name) },
 build: { |frame, track, ce|
 	track.prog = ce.latch(8, 0, { |i| ce.status("Chords", progs[i].name); ce.uiPush });
-	ce.uiRows['jonas:1'] = (latch: track.prog, names: progs.collect(_.name));
+	ce.uiRows['colour:1'] = (latch: track.prog, names: progs.collect(_.name));
 },
 // Orbit 1 = drums and bass: a very small room, a short dotted-8th slap. Orbit 2 = the noise riser and the Launchkey
 // keys: a small studio room. Orbit 3 = the colour columns: room size 2 (each column brings its own echo).

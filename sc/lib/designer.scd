@@ -80,7 +80,7 @@
 			(b1: [nm.(t.audPattern.now), nm.(t.audPattern.pending)], b2: ["Save", "Save"]) },
 		uiCols: { |t, ce| var rows = (), labels = (), on = ();
 			cols.do { |b, i| var id = b["id"], o = ce.stateVal[ce.sampleParam(id, "on")] > 0.5, n = i + 1;
-				rows[("jojo:" ++ n).asSymbol] = [if(o) { "On" } { "Off" }] ! 2;
+				rows[("foundation:" ++ n).asSymbol] = [if(o) { "On" } { "Off" }] ! 2;
 				labels[44 + n] = kinds[b["kind"]]["types"][ce.stateVal[ce.sampleParam(id, "type")]] };
 			(rows: rows, labels: labels, designer: t.designerValues(ce)) },
 		designerValues: { |t, ce|

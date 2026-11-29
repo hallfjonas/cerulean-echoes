@@ -244,22 +244,22 @@ const setKnob = (el, v) => {
 
 const ROWS = ['k1', 'k2', 'k3', 'fader', 'b1', 'b2']
 const CC_ROW = { k1: 12, k2: 20, k3: 28, fader: 4, b1: 36, b2: 44 }   // CC = row base + column (Mode 1)
-const PAGES = ['jojo', 'jonas'], PREFIX = { jojo: '16', jonas: '2' }
-const S = { phys: {}, layout: null, cc: Array(128).fill(0), state: null, beat: null, midi: [], sc: false, page: 'jojo', bridge: false,
+const PAGES = ['foundation', 'colour'], PREFIX = { foundation: '16', colour: '2' }
+const S = { phys: {}, layout: null, cc: Array(128).fill(0), state: null, beat: null, midi: [], sc: false, page: 'foundation', bridge: false,
   lk: {}, lkBase: 48, lkLit: new Map(), lkLive: -1e9, lkPad: null,   // Launchkey: control values, keyboard window, lit keys/pads
   spec: new Float32Array(48), specAt: -1e9 }                          // the latest spectrum frame and when it came
 const held = new Set()   // CCs kept held by Shift-click
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const tags = () => S.layout?.tags ?? {}
 const isGlobal = n => n === 8
-// CC of a control: Jojo plain, Jonas + 48 (column 8: plain on both pages, SC maps the Mode 2 CCs onto them)
-const ccOf = (page, n, row) => CC_ROW[row] + n + (page === 'jonas' && n < 8 ? 48 : 0)
+// CC of a control: foundation plain, colour + 48 (column 8: plain on both pages, SC maps the Mode 2 CCs onto them)
+const ccOf = (page, n, row) => CC_ROW[row] + n + (page === 'colour' && n < 8 ? 48 : 0)
 const tagOf = (page, n, row) => tags()[isGlobal(n) ? 'g.' + row : PREFIX[page] + ':' + n + '.' + row]
 const ported = (page, n) => isGlobal(n) || ROWS.some(r => tagOf(page, n, r))
-const pageOfCc = cc => cc > 52 ? 'jonas' : (cc - 4) % 8 === 0 ? S.page : 'jojo'
-// panel label from the @mode tag: 'Mode 1 — Jojo: Foundation (beat + bass) · …' → 'mode 1 · foundation'
+const pageOfCc = cc => cc > 52 ? 'colour' : (cc - 4) % 8 === 0 ? S.page : 'foundation'
+// panel label from the @mode tag: 'Mode 1 — Foundation (beat + bass) · …' → 'mode 1 · foundation'
 const modeLabel = page => {
-  const t = tags()[PREFIX[page]] ?? '', n = page === 'jojo' ? 1 : 2
+  const t = tags()[PREFIX[page]] ?? '', n = page === 'foundation' ? 1 : 2
   const m = t.match(/^Mode\s*(\d+)\s*—\s*(?:[^:]*:\s*)?([^(·]+)/)
   return m ? 'mode ' + m[1] + ' · ' + m[2].trim() : 'mode ' + n
 }
@@ -371,10 +371,10 @@ const build = () => {
   cells.length = 0
   const cols = [1, 2, 3, 4, 5, 6, 7, 8]
   const cell = (page, n, row) => '<div data-cell="' + page + ':' + n + ':' + row + '"></div>'
-  const panels = PAGES.map(page => '<section><p class=lab><span>' + esc(modeLabel(page)) + '</span><span class=devs data-page=' + page + '></span>' + (page === 'jonas' ? '<span class=devwarn id=ports></span>' : '') + '</p><div class="pn page" data-page=' + page + '><div class=gr>' +
+  const panels = PAGES.map(page => '<section><p class=lab><span>' + esc(modeLabel(page)) + '</span><span class=devs data-page=' + page + '></span>' + (page === 'colour' ? '<span class=devwarn id=ports></span>' : '') + '</p><div class="pn page" data-page=' + page + '><div class=gr>' +
     cols.map(n => { const name = (tags()[PREFIX[page] + ':' + n] ?? (isGlobal(n) ? 'Global' : '')).replace(/^\d+\s*/, '')
       return '<div class="cl' + (isGlobal(n) ? ' global' : '') + '"><span class=name' +
-      (isGlobal(n) || !name ? '' : ' data-col="' + (page === 'jojo' ? 1 : 2) + ':' + n + '"') + '>' + esc(name) + '</span>' +
+      (isGlobal(n) || !name ? '' : ' data-col="' + (page === 'foundation' ? 1 : 2) + ':' + n + '"') + '>' + esc(name) + '</span>' +
       cell(page, n, 'k1') + cell(page, n, 'k2') + cell(page, n, 'k3') + cell(page, n, 'fader') +
       '<div class=btns>' + cell(page, n, 'b1') + cell(page, n, 'b2') + '</div></div>' }).join('') + '</div></div></section>').join('')
   root.className = 'board'
@@ -460,14 +460,14 @@ const update = () => { timer ??= requestAnimationFrame(() => { timer = null; dra
 const setText = (el, t) => { if (el && el.textContent !== t) el.textContent = t }
 // Devices (user, 2026-11-22): the list is in the player's sidebar (the panel tells it on every change); here only a
 // warning while a device seen since the panel loaded is gone (a loose cable mid-set). Several of a kind: by count.
-// Each page's label names the Launch Controls on that mode ('lc jojo', 'lc jojo (custom)' in its custom mode).
+// Each page's label names the Launch Controls on that mode ('lc foundation', 'lc foundation (custom)' in its custom mode).
 const seenPorts = new Map()   // device name → kind, every device SC reported since the panel loaded
 let sentPorts = null
 const lcShort = d => d.name.replace(/LCXL3/i, 'LC').toLowerCase() + (d.via === 'custom' ? ' (custom)' : '')
 const showDevices = () => {
   for (const { name, kind } of S.midi) seenPorts.set(name, kind)
   for (const el of document.querySelectorAll('.lab .devs')) {
-    const mode = el.dataset.page === 'jojo' ? 1 : 2
+    const mode = el.dataset.page === 'foundation' ? 1 : 2
     setText(el, S.midi.filter(d => d.kind === 'lc' && d.mode === mode).map(lcShort).join(' · '))
   }
   const now = new Set(S.midi.map(d => d.name)), gone = { lc: 0, launchkey: 0 }
@@ -997,7 +997,7 @@ const ICONS = {
   promote: '<svg viewBox="0 0 16 16"><path d="M8 11V3M4.5 6.5 8 3l3.5 3.5M3 13h10"/></svg>',
   del: '<svg viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M7 7v4M9 7v4"/></svg>',
 }
-const slotOf = (cl, index) => (cl.closest('.pn').dataset.page === 'jojo' ? 1 : 2) + ':' + (index + 1)
+const slotOf = (cl, index) => (cl.closest('.pn').dataset.page === 'foundation' ? 1 : 2) + ':' + (index + 1)
 const labAction = async (route, slot, extra = {}) => {
   try {
     const response = await fetch('/lab/stems/' + route, { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -1014,7 +1014,7 @@ const restoreName = (cl, page, index) => {
   name.classList.remove('add')
   delete name.dataset.slot
   name.textContent = (tags()[PREFIX[page] + ':' + (index + 1)] ?? '').replace(/^\d+\s*/, '')
-  if (name.textContent) name.dataset.col = page === 'jojo' ? '1:' + (index + 1) : '2:' + (index + 1)
+  if (name.textContent) name.dataset.col = page === 'foundation' ? '1:' + (index + 1) : '2:' + (index + 1)
 }
 const labHeaders = () => {
   const slots = S.state?.designer?.slots
@@ -1024,7 +1024,7 @@ const labHeaders = () => {
     if (!slots) { bar?.remove(); if (!cl.classList.contains('global')) restoreName(cl, pn.dataset.page, index); return }
     if (!bar) { bar = document.createElement('div'); bar.className = 'slotbar'; cl.prepend(bar) }
     if (cl.classList.contains('global')) return
-    const page = pn.dataset.page, slot = (page === 'jojo' ? 1 : 2) + ':' + (index + 1), kind = slots[slot]
+    const page = pn.dataset.page, slot = (page === 'foundation' ? 1 : 2) + ':' + (index + 1), kind = slots[slot]
     const name = cl.querySelector('.name')
     if (kind === 'free') {
       bar.replaceChildren()
@@ -1039,7 +1039,7 @@ const labHeaders = () => {
       name.classList.remove('add')
       name.textContent = (tags()[PREFIX[page] + ':' + (index + 1)] ?? '').replace(/^\d+\s*/, '')
     }
-    name.dataset.col = (page === 'jojo' ? 1 : 2) + ':' + (index + 1)
+    name.dataset.col = (page === 'foundation' ? 1 : 2) + ':' + (index + 1)
     const wanted = kind === 'draft' ? 'draft' : 'library'
     if (bar.dataset.kind === wanted && bar.dataset.slot === slot) return
     bar.dataset.kind = wanted
@@ -1059,7 +1059,7 @@ document.addEventListener('click', event => {
     && document.elementsFromPoint(event.clientX, event.clientY).find(node => node.classList?.contains('kl'))
   if (label && !label.closest('.global') && parent !== window) {
     const [page, n, row] = label.parentElement.dataset.cell.split(':')
-    return void parent.postMessage({ labKnob: { slot: (page === 'jojo' ? 1 : 2) + ':' + n, key: row } }, location.origin)
+    return void parent.postMessage({ labKnob: { slot: (page === 'foundation' ? 1 : 2) + ':' + n, key: row } }, location.origin)
   }
   const button = event.target.closest('.slotbar button')
   if (!button || button.disabled) return

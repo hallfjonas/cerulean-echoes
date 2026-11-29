@@ -46,8 +46,8 @@ User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms
 ## Live tracks (SuperCollider)
 All live tracks play on SC (`sc/tracks/<id>/<id>.scd`: 001, 002, 007, 008, 009, 010, 016, 017; stem tracks 009-house-2/3, 017-lsd-fx(-2), 018-acid-tech-house),
 every controller optional. Edit the `.scd`; a new version goes into a new folder (e.g. `009-house-2`).
-- Rows and columns: Mode 1 = Jojo's foundation, Mode 2 = Jonas' colour (CC + 48) on columns 1-7, column 8 global on
-  both. Same row meaning everywhere; Jojo's button 1 has at most 3 patterns; all knobs at 0 must already sound good.
+- Rows and columns: Mode 1 = foundation, Mode 2 = colour (CC + 48) on columns 1-7, column 8 global on
+  both. Same row meaning everywhere; Mode 1's button 1 has at most 3 patterns; all knobs at 0 must already sound good.
 - Knobs act at once, also on sounding notes (control buses); faders from the next note, with pickup (a device's fader
   changes nothing until it meets the value); pattern buttons switch at the next bar, Chapter at the next bar or phrase.
 - Every connected LC XL 3 (port name contains `LCXL3`) gets the full layout; several LCs share every value (SC sends
@@ -66,7 +66,7 @@ every controller optional. Edit the `.scd`; a new version goes into a new folder
 - Custom Mode 16 (channel 16): columns 1-7 = stems. Fader CC 5-11, knob rows CC 13-19 / 21-27 / 29-35, buttons CC 37-43 / 45-51.
 - Mode 2 = same layout, every CC + 48 (melodies). Column 8 is global in both modes: its Mode 2 CCs are aliases of
   Mode 1's (an SC track's `aliases`), so the last move wins.
-- In an SC track: `col.(n, plus)` → `(bright, space, char, level, btn, btn2)` CCs, `jojo.(n)` / `jonas.(n)` (+ 48),
+- In an SC track: `col.(n, plus)` → `(bright, space, char, level, btn, btn2)` CCs, `foundation.(n)` / `colour.(n)` (+ 48),
   `glob` = column 8 (see any `sc/tracks/<id>/<id>.scd`).
 
 ## Skills and tools

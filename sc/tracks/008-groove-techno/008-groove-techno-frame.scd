@@ -48,7 +48,7 @@ nextChords: { |frame, track| var l = track.prog;
 	l.pending = (l.pending + 1) % progs.size; track.ce.status("Pads (next)", progNames[l.pending]) },
 build: { |frame, track, ce|
 	track.prog = ce.latch(1, 0, { |i| ce.status("Pads", progNames[i]); ce.uiPush });
-	ce.uiRows['jonas:1'] = (latch: track.prog, names: progNames);
+	ce.uiRows['colour:1'] = (latch: track.prog, names: progNames);
 	track.colour = ce.latch(1, 0, { |i| ce.status("Colour", padColours[i][0]); ce.uiPush });
 	ce.cycleButton(93, padColours.size, { |s| track.colour.pending = s });
 },

@@ -47,14 +47,14 @@ Glitter 58, Voice 59); column 8 global: Master 12, Fog 20, Room 28, Tension 36, 
 | Voice out | 137-160 | Sea / Wind Level 0.4 and Pad Level 0.7 ramp 8 at 137 (the bed stays); Shaker, Rim Level 0 ramp 6 at 137; Pulse, Bass Level 0 ramp 6 at 141; Voice Level 0 -> 0.5 ramp 6 at 141, Distortion 0.3; Choir, Glitter Level 0 ramp 6 at 143; Fog 0 -> 0.4 ramp 12 at 145; Master 0.8 -> 0 ramp 8 at 153 | mod wheel 0 ramp 4 at 141 | Thin out, David closes, fade |
 
 ## Risks
-- CPU peak: Peak (93-120): 12+ stems (Jojo beat stems, pad, bowed, marimba, toms, choir, glitter, keys) plus Tension
+- CPU peak: Peak (93-120): 12+ stems (Mode 1 beat stems, pad, bowed, marimba, toms, choir, glitter, keys) plus Tension
   echo and reverb. Check in the player on the M2 Air; toms and marimba carry the most events. The voice plays beat by
   beat slices: it is only queried while its fader is up.
 - Clipping: Peak (all Levels up, Tension 0.7, keys and pads on top) and the Break return at 89 (beat back at once).
   The voice is +6 dB already (fader range 0-2): check 0.5 against the drone and sea at bars 1-16. Measure per section
   with `npm run audibility` once scripted. Drone and Bass stay at or below 0.3 (heavy in the lows per feedback).
 - Silent stretches: bars 1-2 are quiet while the master fades in (intended). Bars 17-28 hold the pad, drone and sea.
-  The Break keeps drone, sea and Jonas' colour, so it is not silent.
+  The Break keeps drone, sea and Mode 2 colour, so it is not silent.
 - Voice timing: the recording opens and closes with whatever David says there; content at bars 1-16 and 145-160 was
   not listened to. The recording's last 4 s are not heard.
 

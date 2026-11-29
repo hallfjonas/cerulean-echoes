@@ -54,7 +54,7 @@ nextChords: { |frame, track| var l = track.prog;
 	l.pending = (l.pending + 1) % progs.size; track.ce.status("Chords (next)", progNames[l.pending]) },
 build: { |frame, track, ce|
 	track.prog = ce.latch(1, 0, { |i| ce.status("Chords", progNames[i]); ce.uiPush });
-	ce.uiRows['jonas:1'] = (latch: track.prog, names: progNames);
+	ce.uiRows['colour:1'] = (latch: track.prog, names: progNames);
 	track.rhythm = ce.latch(1, 0, { |i| ce.status("Rhythm", rhythms[i][0]); ce.uiPush });
 	ce.cycleButton(93, rhythms.size, { |s| track.rhythm.pending = s });
 },
@@ -67,7 +67,7 @@ uiHead: { |frame, track, ce|
 uiGlobal: { |frame, track, ce| (b1: ["D " ++ moods[track.chapter.now].name, "D " ++ moods[track.chapter.pending].name],
 	b2: [beatNames[track.breakL.now], beatNames[track.breakL.pending]], b2on: track.breakL.pending == 1) },
 // Effect buses (Strudel orbits). Orbit 1 = drums and bass: small dry room (size 1.4), short dotted-8th slap.
-// Orbit 2 = Jonas' colour: a hall (3.5), dotted-8th echo. Orbit 3 = the snare's gated room: short and dense (0.9).
+// Orbit 2 = Mode 2 colour: a hall (3.5), dotted-8th echo. Orbit 3 = the snare's gated room: short and dense (0.9).
 // Impulse responses measured from superdough (tools/sc-port/reverb-ir.mjs).
 orbits: (1: (ir: "ir/orbit-1.4.wav", delay: [0.75 * beat, 0.3]), 2: (ir: "ir/orbit-3.5.wav", delay: [0.75 * beat, 0.45]),
 	3: (ir: "ir/orbit-0.9.wav", delay: [0.25 * beat, 0.2])),
@@ -81,7 +81,7 @@ samples: ["tr909/bd-01.wav", "tr909/sd-00.wav", "tr909/cp-00.wav", "tr909/rim-00
 	"tr909/lt-00.wav", "tr909/cr-00.wav", "tr808/sh-00.wav", "dirt/space-00.wav", "dirt/wind-00.wav"] ++ ~ce.lkKeysFiles,
 
 stems: [
-	// LAUNCHKEY MK4 25 — as 016: keys = Jonas' keys of 009 (orbit 2, mod wheel = level); drum pads: 16 one-shots
+	// LAUNCHKEY MK4 25 — as 016: keys = the Mode 2 keys of 009 (orbit 2, mod wheel = level); drum pads: 16 one-shots
 	// (orbit 1, each lane a shot's own room / echo). No Tension echo (Strudel gives none), no master (as Strudel).
 	(name: \lk, sounds: ~ce.lkKeysSounds ++ [\sdSampleMod, \sdSynthMod], level: \lkLevel, tensionEcho: false, thin: false,
 		lanes: [(name: \keys, orbit: 2, roomR: \lkRoom, echoSend: \lkEcho),

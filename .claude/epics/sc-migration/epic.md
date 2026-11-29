@@ -121,7 +121,7 @@ Estimated total effort: 107 hours
 - The epic stays in-progress until 006, 007 and 008 close (people, not code). Then: the removal PR
   `chore/remove-sc-migration-epic` (deletes this folder, the PRD and `sc/PLAN-SC-ENGINE.md`; move what is worth
   keeping to `docs/` first, CONTRIBUTING.md "Closing").
-- Merged into `main` on 2026-11-22 with #91 (the whole branch `epic/sc-migration-next`, merged with Jonas' sound lab
+- Merged into `main` on 2026-11-22 with #91 (the whole branch `epic/sc-migration-next`, merged with the maintainer's sound lab
   and player pages first; it replaced #77-#81 and contained #82, #83, #85). `npm test` 113/113, muted; CI green.
   New work branches from `main`.
 - Tracks: all 7 live tracks have an SC version (001, 002, 007, 008, 009, 010, 016); their `.strudel` files are frozen
@@ -136,7 +136,7 @@ Estimated total effort: 107 hours
 
 ## Strudel retirement: what is left (2026-11-22, evening)
 - **Not merged yet, in this order:**
-  1. `claude/remove-strudel-tracks` (Jonas; contains 010 / #94): every Strudel track, set 011 and tracks/historic/
+  1. `claude/remove-strudel-tracks` (the maintainer; contains 010 / #94): every Strudel track, set 011 and tracks/historic/
      removed, the Strudel checks retired. Merges cleanly into `main`.
   2. `fix/pattern-button-stem-tracks` (on top of 1): stem tracks get every per-track SC check again (1 had reduced them
      to "loads, plays, samples exist"); the Pattern-button check skips a stem with one pattern (the groove kicks of
@@ -144,14 +144,14 @@ Estimated total effort: 107 hours
      (not run yet: no SuperCollider in the agent's shell), then push and PR.
   3. #109 (live panel layout, native app window and icon, fader pickup across a mode switch): one conflict with 1, the
      player/launcher paragraph of `CLAUDE.md`; resolve after 1 is in.
-- **Still on Strudel after that, to be ported to SC** (user, 2026-11-22: a SC counterpart is best; Jonas decides how):
+- **Still on Strudel after that, to be ported to SC** (user, 2026-11-22: a SC counterpart is best; the maintainer decides how):
   - Producer: removed on 2026-11-27 instead of ported (decided with the user; git history keeps it).
   - Sets: 011 was retired in 010, SC has no set mode yet (Labs / Sets is a placeholder; see the `set-designer` epic).
   - Ear-training tutorials: removed on 2026-11-26.
 - **Then the cleanup PR:** the Strudel engine in the player, the rest of `tools/strudel-sim/`, `check-sounds` and
   `samples/sounds.json`, the Strudel hooks, the tests that load `@strudel/core`, the Strudel sections of `CLAUDE.md`;
   `DEPRECATION.md` marks Strudel as removed.
-- **Open for Jonas:** the groove kicks' button 1 is labelled Pattern but only acts while held (house rule: button 1 =
+- **Open for the maintainer:** the groove kicks' button 1 is labelled Pattern but only acts while held (house rule: button 1 =
   Pattern); rename it (e.g. Double) or give the kicks a second pattern.
 - **Known:** `sc/samples/voice/david.flac` (44 MB) is still not in git, so 007's sample check fails on every other
   checkout; it needs a version under 10 MB (shorter, mono or lower rate) before it can be committed.

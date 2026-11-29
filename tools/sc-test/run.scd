@@ -246,7 +246,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		ok and: { name.(14) == "Shine" } and: { name.(20) == "Fog" } });
 	check.("DAW mode: Page ▲ / ▼ step through the modes and wrap; mode names from the track's @mode tags", {
 		var r = ~dawLc.value, ce = r[0], sent = r[1], ok, st = ce.lcDaw[1];
-		ce.track = (name: "t", tagLines: ["// @mode 16 Mode 1 — Jojo: Groundwork (beat + bass)", "// @mode 2 Mode 2 — Air"]);
+		ce.track = (name: "t", tagLines: ["// @mode 16 Mode 1 — Foundation: Groundwork (beat + bass)", "// @mode 2 Mode 2 — Air"]);
 		ce.midiCC(127, 106, 1, 0); ok = st.mode == 2;
 		ce.midiCC(127, 106, 1, 0); ok = ok and: { st.mode == 1 };
 		ce.midiCC(127, 107, 1, 0); ok = ok and: { st.mode == 2 };

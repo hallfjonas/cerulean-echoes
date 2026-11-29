@@ -13,6 +13,7 @@ separate decision, made with the user.
 |---|---|---|
 | Strudel (strudel.cc tracks, boards, the Strudel-based player and tools) | SuperCollider, see [SC-MIGRATION.md](SC-MIGRATION.md) and [sc/README.md](sc/README.md) | 2026-11-21 |
 | Launch Control XL 3 custom modes (`midi-layouts/lcxl3-mode1.syx` / `-mode2.syx`, driver `sc/lib/lcxl3-custom.scd`) | DAW mode, driver `sc/lib/lcxl3-daw.scd`, see [docs/reference/lcxl3-daw-mode.md](docs/reference/lcxl3-daw-mode.md) | 2026-11-29 |
+| The names Jonas and Jojo for controllers, modes, columns, row keys and people | Mode 1 = foundation, Mode 2 = colour (row keys `foundation:<n>` / `colour:<n>`), "the maintainer", "the second performer" | 2026-11-29 |
 
 ## Strudel
 

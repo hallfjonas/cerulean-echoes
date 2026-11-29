@@ -71,7 +71,7 @@
 	var l = self.latch(len, 0, { |i| self.status(label, names !? { names[i] } ? i); self.uiPush });
 	self.cycleButton(cc, n, { |s| l.pending = s; self.status(label ++ " (next)", names !? { names[s] } ? s) });
 	// the UI shows the choice on button 1 of its column (Mode 1: CC 37-43, Mode 2: CC 85-91)
-	self.uiRows[(if(cc > 52) { "jonas:" ++ (cc - 84) } { "jojo:" ++ (cc - 36) }).asSymbol] = (latch: l, names: names);
+	self.uiRows[(if(cc > 52) { "colour:" ++ (cc - 84) } { "foundation:" ++ (cc - 36) }).asSymbol] = (latch: l, names: names);
 	l
 };
 ~ce.status = { |self, label, value| if(self.quiet != true) { "▣ %: %".format(label, value).postln } };

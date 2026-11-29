@@ -184,7 +184,7 @@ test('auto-perform and takes on SuperCollider tracks', { skip: findSclang() ? fa
       let engine, loaded = false
       engine = createScEngine({ onEvent: (type, data) => {
         if (type === 'beat' && loaded) beats.push({ beat: data.bar * 4 + data.beat, at: performance.now() })
-        if (type === 'state' && data?.rows?.['jojo:1']) rows.push({ now: data.rows['jojo:1'][0], bar: engine.cycle() })
+        if (type === 'state' && data?.rows?.['foundation:1']) rows.push({ now: data.rows['foundation:1'][0], bar: engine.cycle() })
         if (type === 'cc' && data['13'] !== undefined) rows.push({ cc13: data['13'], bar: engine.cycle() })
       } })
       const auto = createScAuto({ post })

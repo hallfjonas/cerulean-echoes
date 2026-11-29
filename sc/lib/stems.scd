@@ -169,9 +169,9 @@
 			col[\thinArg] = col[\layers][0][\thinArg];
 			col[\colCode] !? { |c| c[\start] !? { |f| f.(col, ce) } };
 		}) },
-		// the MIDI panel shows the pattern of button 1 (Mode 1: jojo:<n>, Mode 2: jonas:<n>)
+		// the MIDI panel shows the pattern of button 1 (Mode 1: foundation:<n>, Mode 2: colour:<n>)
 		showRow: { |col| var s = col[\slot].asString;
-			col[\ce].uiRows[((if(s[0] == $1) { "jojo:" } { "jonas:" }) ++ s[2]).asSymbol] =
+			col[\ce].uiRows[((if(s[0] == $1) { "foundation:" } { "colour:" }) ++ s[2]).asSymbol] =
 				(latch: col[\patLatch], names: col[\pats].collect { |p| p[\label] }) },
 		pressB1: { |col|
 			var l = col[\patLatch], frame = col[\track][\frame] ? ();

@@ -37,10 +37,9 @@ One English name per concept. Use these terms in notes, comments, labels and fil
 | Handbuch | handbook |
 | LC groß | LC big |
 | Geräte | devices |
-| Jojo / Jonas | Jojo / Jonas (names stay) |
 
 ## Kept as they are
 - Sample, bank and soundfont names (VCSL, `gm_*`, the folders in `sc/samples/`).
 - Own voice recordings and their sample names (`samples/voice/`), the event name `beats-basteln-workshop`.
-- Place and person names (Plänterwald, Midori, Jojo).
+- Place and person names (Plänterwald, Midori).
 - Quoted external titles.
