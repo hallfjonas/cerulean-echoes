@@ -47,7 +47,7 @@ User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms
 All live tracks play on SC (`sc/tracks/<id>/<id>.scd`: 001, 002, 007, 008, 009, 010, 016, 017; stem tracks 009-house-2/3, 017-lsd-fx(-2), 018-acid-tech-house),
 every controller optional. Edit the `.scd`; a new version goes into a new folder (e.g. `009-house-2`).
 - Rows and columns: Mode 1 = foundation, Mode 2 = colour (CC + 48) on columns 1-7, column 8 global on
-  both. Same row meaning everywhere; Mode 1's button 1 has at most 3 patterns; all knobs at 0 must already sound good.
+  both. Same row meaning everywhere; Mode 1's button 1 has at most 3 patterns; every stem sounds good at its knob defaults (0 unless the stem or track says otherwise).
 - Knobs act at once, also on sounding notes (control buses); faders from the next note, with pickup (a device's fader
   changes nothing until it meets the value); pattern buttons switch at the next bar, Chapter at the next bar or phrase.
 - Every connected LC XL 3 (port name contains `LCXL3`) gets the full layout; several LCs share every value (SC sends
