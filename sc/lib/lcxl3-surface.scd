@@ -140,6 +140,9 @@
 		self.surfShow(uid) } };
 // the menu moved: the screen, and the armed column's knobs to their rows' items (not the knob being turned)
 // Edit: one line per knob of the target's page, its name and a bar of its value across its range ("lowcut [==#------]")
+// a knob of the edited column gets no temporary display: the Edit screen stays and shows its bar
+~ce.surfKeepScreen = { |self, st, k| var s = st.surf;
+	s.notNil and: { s.context == \edit } and: { k >= 13 } and: { self.dawCol(k) == self.surfCol(s.target) } and: { self.surfOn } };
 ~ce.surfKnobB = { |self, st, k| var info = self.surfKnobInfo(st, k);
 	if(info.notNil) { (info[\v] * 127).round.asInteger.clip(0, 127) } { (self.val(k + (48 * (st.mode - 1))) * 127).round.asInteger.clip(0, 127) } };
 ~ce.surfBar = { |self, v, cells = 9| var at = (v.clip(0, 1) * (cells - 1)).round.asInteger;
