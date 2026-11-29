@@ -13,11 +13,12 @@
 //   Shift + Mute/Select: Select <-> Mute; Shift + Solo/Arm: Arm <-> Solo; in Mute / Solo mode the held button +
 //   button 1 mutes / solos that column at the next bar (stemtrack.scd). The small button (CC 104) has no job yet.
 // Hand-written .scd tracks (and a track with `surface: false`, or its frame's): Play only, the combos do nothing.
-// Device facts the colours rely on (flash ch 2, pulse ch 3; the rest assumed): docs/reference/lcxl3-daw-mode.md.
+// Device facts the colours rely on (flash ch 2, pulse ch 3, two colours per mode button; CC 104 has no LED, knobs
+// report no touch): docs/reference/lcxl3-daw-mode.md.
 (
 ~ce.surfChan = (static: 0, flash: 1, pulse: 2);
 // palette colours (ch 1-3 CC) and RGB (sysex) of the surface; a role group's hue on its column's top button
-~ce.surfColours = (select: 3, mute: 5, arm: 45, solo: 13, small: 0, confirm: 21, cancel: 5, bottom: 37,
+~ce.surfColours = (select: 3, mute: 5, arm: 45, solo: 13, confirm: 21, cancel: 5, bottom: 37,
 	muted: [5, [127, 0, 0]], soloed: [13, [127, 110, 0]],
 	roles: (low: [45, [0, 40, 127]], drums: [37, [0, 110, 127]], harmony: [21, [0, 127, 16]], lead: [49, [90, 0, 127]],
 		texture: [53, [127, 0, 80]], other: [3, [100, 100, 100]]));
@@ -173,8 +174,7 @@
 	var s = self.surfOf(st), c = self.surfColours, on = self.surfOn;
 	self.dawSend(st, {
 		st.out.control(0, 66, if(s.selMode == \mute) { c[\mute] } { c[\select] });
-		st.out.control(0, 65, if(s.armMode == \solo) { c[\solo] } { c[\arm] });
-		st.out.control(0, 104, c[\small]) });
+		st.out.control(0, 65, if(s.armMode == \solo) { c[\solo] } { c[\arm] }) });
 	(1..7).do { |col| var slot = self.surfSlot(st, col), top = 36 + col, bottom = 44 + col;
 		var mix = if(on) { self.mixState(slot) }, role = self.surfRole(slot);
 		var topMode = case
