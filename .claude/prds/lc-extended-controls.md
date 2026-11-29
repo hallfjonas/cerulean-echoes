@@ -126,8 +126,15 @@ column button 1. T1 stays a possible addition after the spike.
 - FR7 **Load sets defaults:** every knob of every page starts at its default and the LCs are sent those positions.
 - FR8 **Back to default:** one gesture resets the target's current page to its defaults at once (proposed: Shift +
   Page ▼ in Edit); a whole-track reset is out of scope (a macro in phase 4).
-- FR9 **A track may override a stem's defaults** for its slots (`.track` file, per slot and knob), so a stem fits its
-  track without a new stem version (Q7).
+- FR9 **A track may override a stem's defaults** for its slots (Q7), so a stem fits its track without a new stem
+  version. The `.track` file gets an optional `defaults` block keyed by slot and knob:
+  `"defaults": { "1:3": { "brightness": 0.35, "p2.cutoff": 0.6 } }`.
+  - A knob starts at the track's value, else the stem's default, else 0; knobs not listed keep the stem's default.
+  - The stem file is not edited; the same stem in another track starts at its own default.
+  - A swapped-in stem uses its own defaults (the override belonged to the old stem).
+  - FR8's reset goes back to the track's value; the screen shows it as "track default".
+  - Authored from the Stem Designer or Tracks lab ("use the current knobs as this track's start"), not by hand.
+  - Built as a late step of the epic, so it can be dropped after the rehearsal.
 
 ### Stem menu (Browse)
 - FR10 **Arm a column, browse, confirm:** the armed column's buttons flash; the screen shows the menu; confirm (button 1, green pulse)
@@ -211,12 +218,11 @@ column button 1. T1 stays a possible addition after the spike.
 - **Q5 Leaving Edit and Browse** (decided 2026-11-29): the edited or swapped column pulses; pressing its button again
   ends Edit; Browse ends with confirm (button 1, green pulse) or cancel (button 2, red pulse). No timeout.
 - **Q6 Consistency of pages** (decided 2026-11-29): C4, a group library with role suggestions.
-- **Q7 Track overrides of defaults** (FR9), open - what it means: a stem carries one default per knob (say the bass
-  `bassFM` filter default 0.5). A track may want that same stem darker (0.3) without touching the stem, because the
-  stem is also used by other tracks. **Yes:** the `.track` file lists per slot and knob a different default; the stem
-  stays one file, the track fits it; cost: a second place where a default lives, so a player can wonder why the same
-  stem starts differently in two tracks (the screen can say "track default"). **No:** a default belongs to the stem
-  only; to start a stem differently you make a new stem version; cost: many near-duplicate stems. Proposal: yes.
+- **Q7 Track overrides of defaults** (FR9), open - proposed: yes, in the shape of FR9. A stem carries one default per
+  knob (say `bassFM`'s filter at 0.5); a track may want it darker (0.3) without touching the stem, which other tracks
+  also use. **Yes:** a `defaults` block in the `.track` file; cost: a default lives in two places, so one stem can
+  start differently in two tracks. **No:** a default belongs to the stem only; a different start means a new stem
+  version; cost: many near-duplicate stems.
 - **Q8 Mode kinds** (grouping decided 2026-11-29): kick, perc, hats, clap, sub, bass = foundation (Mode 1); keys,
   chords, pad, lead, texture, fx = colour (Mode 2). Whether a player or set may override it per stem: undecided (phase 3
   Q3 holds the same question).
