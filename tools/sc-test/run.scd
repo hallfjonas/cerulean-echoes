@@ -542,19 +542,31 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ok = ok and: { s.context == \play } and: { track.pending['1:1'].isNil };
 			~press.(ce, 37); ~press.(ce, 65);                                           // a tap of Solo/Arm leaves
 			ok and: { s.context == \play } and: { track.pending['1:1'].isNil } });
-		["m1", "m2", "m3"].do { |tree| check.("menu %: confirm swaps at the next bar, the menu's first item undoes it".format(tree), {
-			var x = ~surf.value, ce = x[0], track = x[1], s = ce.lcDaw[1].surf, was = track.slots['1:1'], ref, ok;
-			var toList = { if(tree == "m3") { 4.do { ~press.(ce, 102) } } };
-			ce.menuTree = tree.asSymbol;
-			~mode.(ce, 1); ~press.(ce, 37); toList.value; ~press.(ce, 107);
+		check.("menu: the armed column's knobs scroll Category, Stem, Version; confirm swaps at the next bar", {
+			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], s = ce.lcDaw[1].surf, was = track.slots['1:1'], ok, ref, lines;
+			~mode.(ce, 1); ~press.(ce, 37);
+			lines = ce.menuLines(s.menu);
+			ok = lines[0].beginsWith("kick") and: { lines[2].contains("now") } and: { ce.menuChoice(s.menu).isNil };
+			ce.midiCC(64, 29, 1, 15); ce.midiCC(127, 29, 1, 15);                    // knob 3: the last version
 			ref = ce.menuChoice(s.menu);
+			ok = ok and: { ref.notNil } and: { ref != was } and: { ce.val(29) == 0 };
+			sent.clear; ce.midiCC(64, 13, 1, 15); ce.midiCC(0, 13, 1, 15);           // knob 1: the first category
+			ok = ok and: { s.menu.sel[0] == 0 } and: { ~knobSends.(sent).any { |m| m[2] == 21 } };   // knob 2 follows
+			ce.menuGo(s.menu, s.menu.cands.detect { |e| e.ref == ref });
 			~press.(ce, 37);
-			ok = ref.notNil and: { track.pending['1:1'].notNil } and: { track.slots['1:1'] == was };
+			ok = ok and: { track.pending['1:1'].notNil } and: { track.slots['1:1'] == was };
 			track.slotStep('1:1', 16);
-			ok = ok and: { track.slots['1:1'] == ref } and: { track.undo['1:1'] == was };
-			~press.(ce, 37); toList.value; ~press.(ce, 107);
-			ok and: { s.menu.undo.notNil } and: { ce.menuChoice(s.menu) == was }
-				and: { ~press.(ce, 37); track.slotStep('1:1', 32); track.slots['1:1'] == was } }) };
+			ok and: { track.slots['1:1'] == ref } and: { track.undo['1:1'] == was } });
+		check.("menu: after a swap the category back (first) holds the stem before it; Track ◀ ▶ step categories", {
+			var x = ~surf.value, ce = x[0], track = x[1], s = ce.lcDaw[1].surf, was = track.slots['1:1'], other, ok;
+			~mode.(ce, 1); ~press.(ce, 37);
+			other = s.menu.cands.detect { |e| e.ref != was and: { ce.menuFits(s.menu, e.ref) } }.ref;
+			ce.menuSwap('1:1', other); ~press.(ce, 45); track.slotStep('1:1', 16);
+			~press.(ce, 37);
+			ok = (s.menu.cats[0] == \back) and: { s.menu.sel[0] == 1 };
+			~press.(ce, 103);
+			ok and: { ce.menuLines(s.menu)[0] == ("back 1/%".format(s.menu.cats.size)) } and: { ce.menuChoice(s.menu) == was }
+				and: { ~press.(ce, 37); track.slotStep('1:1', 32); track.slots['1:1'] == was } });
 		check.("surface: two LCs have their own context; arming the other LC's armed slot moves the arm", {
 			var x = ~surf.value(true), ce = x[0];
 			~mode.(ce, 1, 1); ~mode.(ce, 1, 2); ~press.(ce, 37, 1); ~press.(ce, 48, 2);

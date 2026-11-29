@@ -15,8 +15,10 @@
 //   Edit    the target's bottom button pulses; Page ▲ / ▼ step its knob page, Track ◀ ▶ move the target, Shift +
 //           Track ◀ sets its page back to its defaults, Shift + Track ▶ steps every column's page. A column keeps its
 //           page after Edit (its knobs stay on it in Play)
-//   Browse  the stem menu on the screen (Page ▲ ▼ = item, Track ◀ ▶ = level); the armed column's button 1 confirms
-//           (swap at the next bar; the first item, keep, changes nothing), its button 2 or a tap of Solo/Arm leaves
+//   Browse  the stem menu (stemmenu.scd): screen rows Category, Stem, Version, scrolled by the armed column's knobs
+//           1-3 (also Track ◀ ▶ = category, Page ▲ ▼ = stem); it opens on the playing stem; the armed column's
+//           button 1 confirms (swap at the next bar; on the playing stem: no change), its button 2 or a tap of
+//           Solo/Arm leaves
 // Top buttons: yellow = soloed, dark = silent (muted, or another column soloed); bottom buttons: red = muted. The small button (CC 104) has no job yet.
 // Hand-written .scd tracks (and a track with `surface: false`, or its frame's): Pattern only, Play only, phase 1 jobs.
 // Device facts the colours rely on (flash ch 2, pulse ch 3, two colours per mode button; CC 104 has no LED, knobs
@@ -70,7 +72,7 @@
 		if(s.context == \edit) { self.surfColumn(s.target) !? { |col| var n = self.pageCount(col);
 			s.pages[s.target] = ((s.pages[s.target] ? 1) - 1 + if(up) { 1 } { -1 }) % n + 1;
 			self.surfShow(uid) } } {
-			s.menu !? { |m| self.menuMove(m, if(up) { -1 } { 1 }); self.surfScreen(st) } };
+			s.menu !? { |m| self.menuStep(m, 1, if(up) { -1 } { 1 }); self.surfMenuShow(uid) } };
 		true }
 	{ ['track-left', 'track-right'].includes(name) } { var dir = if(name == 'track-right') { 1 } { -1 };
 		if(s.context == \edit) {
@@ -81,7 +83,7 @@
 			{ var c = self.surfCol(s.target), next = (1..7).collect { |i| (c - 1 + (dir * i)) % 7 + 1 }
 				.detect { |i| self.surfColumn(self.surfSlot(st, i)).notNil };
 			next !? { self.surfTarget(uid, self.surfSlot(st, next)) } } } {
-			s.menu !? { |m| self.menuLevel(m, dir); self.surfScreen(st) } };
+			s.menu !? { |m| self.menuStep(m, 0, dir); self.surfMenuShow(uid) } };
 		true }
 	{ false } };
 ~ce.surfBtnMode = { |self, uid, mode| var st = self.lcDaw[uid], s = self.surfOf(st);
@@ -106,7 +108,12 @@
 // unused knob of a page does nothing
 ~ce.surfKnob = { |self, uid, num, val|
 	var st = self.lcDaw[uid], info = self.surfKnobInfo(st, num);
-	if(info.isNil) { false } {
+	case
+	{ info.notNil and: { info[\menu].notNil } } {
+		var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
+		raw[num + (48 * (st.mode - 1))] = val;
+		self.menuKnob(info[\menu], info[\n] - 1, val); self.surfMenuShow(uid, num); true }
+	{ info.isNil } { false } {
 		var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, key = num + (48 * (st.mode - 1)), last = raw[key];
 		raw[key] = val;
 		if(info[\id].notNil and: { last.notNil } and: { val != last }) {
@@ -131,6 +138,14 @@
 		s.menu = self.menuOpen(slot, st.mode);
 		self.status(st.name, "swap " ++ slot);
 		self.surfShow(uid) } };
+// the menu moved: the screen, and the armed column's knobs to their rows' items (not the knob being turned)
+~ce.surfMenuShow = { |self, uid, turning| self.lcDaw[uid] !? { |st| var s = self.surfOf(st);
+	if(st.state == \on and: { s.armed.notNil }) {
+		var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
+		self.surfScreen(st);
+		(0..2).do { |row| var k = 13 + (row * 8) + self.surfCol(s.armed) - 1, b = (self.menuKnobValue(s.menu, row) * 127).round.asInteger;
+			if(k != turning) { raw[k + (48 * (st.mode - 1))] = b; self.dawKnobSend(st, k, b) };
+			self.dawValue(uid, k) } } } };
 ~ce.surfConfirm = { |self, uid|
 	var st = self.lcDaw[uid], s = self.surfOf(st), ref = s.menu !? { |m| self.menuChoice(m) }, slot = s.armed;
 	self.surfLeave(uid);
@@ -144,7 +159,12 @@
 // (slot, page, n, id, v, k: the knob template) of a knob shown on page 2-3 on this LC, nil on page 1
 ~ce.surfKnobInfo = { |self, st, num|
 	var s = self.surfOf(st), col = self.dawCol(num), slot = self.surfSlot(st, col), page;
-	if(num < 13 or: { slot.isNil } or: { self.surfOn.not }) { nil } {
+	case
+	{ num < 13 or: { slot.isNil } or: { self.surfOn.not } } { nil }
+	{ s.context == \browse and: { slot == s.armed } and: { s.menu.notNil } } {
+		var n = (num - 13) div: 8 + 1, lines = self.menuLines(s.menu);
+		(slot: slot, page: 1, n: n, menu: s.menu, v: self.menuKnobValue(s.menu, n - 1),
+			k: (label: ["category", "stem", "version"][n - 1]), text: lines[n - 1]) } {
 		page = s.pages[slot] ? 1;
 		if(page <= 1) { nil } {
 			var n = (num - 13) div: 8 + 1, k = self.pageKnob(self.surfColumn(slot), page, n), id = k !? { self.pageId(slot, page, n) };
