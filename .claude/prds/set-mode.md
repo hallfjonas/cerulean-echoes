@@ -59,7 +59,8 @@ Everything is done from the controllers. The computer's screen is optional.
 ### Set file and loading
 - FR1 Format `sc/sets/<id>/<id>.set` (schema `sc/sets/set.schema.json`, checked by `check-stems`): name, about,
   `start` (a stem track id, or `slots` + `frame`: stem refs per slot and the track whose frame plays), `pool` per mode (P3: filters + pins + exclusions), `tempo` (min, max, start = the start
-  track's), optional per-stem default overrides (as phase 2 FR9).
+  track's), optional knob default overrides per slot and knob
+  (the `defaults` block of phase 2 FR9; a start track's own `defaults` apply as they are).
 - FR2 The player lists sets in the catalogue under Live and plays them like tracks; `render.scd` renders a set with a
   scenario (swaps at bars).
 - FR3 Load: the start configuration plays as a track does today; the pool is resolved and checked (missing stems, stems that do not fit
@@ -77,7 +78,8 @@ Everything is done from the controllers. The computer's screen is optional.
   jump (the fader keeps its value).
 - FR9 **Key:** the menu offers only stems whose `meta.harmony` fits the frame (frame changes mid-set are out of scope,
   user decision 2026-11-28).
-- FR10 **Undo** per column as in phase 2 (A / B), across strip changes too.
+- FR10 **Undo** as in phase 2: the stem menu's first item is the stem that played before the last swap; it works
+  across strip changes too.
 - FR11 **Spanned stems** (`span: 2`, epic `multi-column-stems`): swap as a pair, or stay out of the pool until that
   epic lands.
 
@@ -85,6 +87,9 @@ Everything is done from the controllers. The computer's screen is optional.
 - FR12 **Each mode is for its own kind of stem** (phase 2 Q8): Mode 1 = foundation roles, Mode 2 = colour roles; the
   pool is split by it; a stem's kind is fixed by its role (Q3).
 - FR13 Each LC can be on either mode; the menu always follows the LC's current mode.
+- FR13a **A swap and the column's state** (Q9): proposed: a mute or solo stays on the slot (a muted slot swaps
+  silently, so a stem can be changed out of earshot); the new stem starts on page 1 at its defaults; an Edit target on
+  the slot stays.
 
 ### Set-wide controls on the Macro page
 - FR14 **The small button** (CC 104) opens and closes the Macro page (phase 2 surface model; Page ▲ / ▼ only step
@@ -132,6 +137,7 @@ Everything is done from the controllers. The computer's screen is optional.
 - **Q7 Start configuration** not from a track: in this version (proposed: yes, slots from the pool + a track's frame)
   or tracks only first?
 - **Q8 Set lab** in this PRD (proposed), or sets written by hand and by the skill first, the lab later?
+- **Q9 A swap and the column's state** (FR13a, new from phase 2): mute / solo kept on the slot (proposed) or cleared?
 
 ## Out of Scope
 - Frame changes mid-set: harmony, chapters and column 8 stay the start track's (D3).
