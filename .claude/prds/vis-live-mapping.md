@@ -30,7 +30,7 @@ What the code does today (checked in `strudel-source.mjs`, `make-tapped.mjs`, `r
 
 ## User Stories
 
-1. **Performer (either one) turning a knob.** As a performer I want to see my move.
+1. **Performer (any maintainer) turning a knob.** As a performer I want to see my move.
    - Acceptance: turning Brightness up on the hats stem moves its dot up visibly (≥ 5 % of screen height from knob 0
      to 1) within one bar; Brightness on a synth or bass moves its dot too.
 2. **Performer pulling a fader.** As a performer I want a muted stem to disappear.
@@ -81,7 +81,7 @@ What the code does today (checked in `strudel-source.mjs`, `make-tapped.mjs`, `r
 - The Node check passes: Brightness 0 → 1 on hats moves y by ≥ 0.05; fader 0 → no line with e > 0 after 1 s;
   fader 0.3 vs 1 gives e ratio matching the gain ratio on the chosen scale; Space 0 → 1 changes the space colour input.
 - Manual run in the player with auto-perform (`every-button.json` plus a new knob sweep script) shows each effect
-  on 007–010; the maintainer confirms it reads right.
+  on 007–010; the maintainers confirm it reads right.
 - No change in sound (event-by-event compare) and frame time within budget.
 
 ## Constraints & Assumptions

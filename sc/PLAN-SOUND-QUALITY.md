@@ -44,7 +44,7 @@ The orchestral (VSCO 2, SSO), Rhodes, vibraphone and Strat sets are fine as a ba
    `JPverb`, 4.1), so Space can move the room live (size, decay, damping), not only blend a fixed tail. Needs
    sc3-plugins (6.3); candidates researched with sources first, then compared by ear against the current IRs on one
    track (009). Measured real rooms (free sets: OpenAIR, Voxengo IR pack; both CC/free) stay the alternative: they would
-   keep the partitioned convolution in `sc/lib/mixer.scd` and change only the files. Shared sound: decide with the maintainer.
+   keep the partitioned convolution in `sc/lib/mixer.scd` and change only the files. Shared sound: decide with the maintainers.
 4. **Round robins and velocity layers** wherever a sample set has them: sdSample picks a file per note at random
    from a list instead of one file. The cheapest gain for drums and keys.
 5. **Level per stem:** loudness-normalize samples on import (LUFS per one-shot or phrase), so that `gain` only has to

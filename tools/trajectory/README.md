@@ -236,7 +236,7 @@ and output, how to use it. Closing it is remembered. A new page calls
 | Day | Content | Status |
 |---|---|---|
 | 1 · Sound in | Web Audio analysis → JSONL | done; BPM exact (synth 126.0, 008: 139.9 at 140) |
-| 2 · Picture out | renderer, fullscreen, mono fix, level meter | done, rated 10/10 by the maintainer |
+| 2 · Picture out | renderer, fullscreen, mono fix, level meter | done, rated 10/10 by the maintainers |
 | 3 · Exact stems | track events → server → exact stems | done; 008 (11–16 stems, 140.0 BPM), 009 house (15 stems, 124.0 BPM); now from SC's notes |
 | Follow-up | channel 3/4, look "ocean" (liquid, 4D, soft) | built, hardware test pending |
 | Deck look | default look like slide 6 of the pitch deck (comets, rings, axes); ocean/clean via V | built, checked with simulated stems |

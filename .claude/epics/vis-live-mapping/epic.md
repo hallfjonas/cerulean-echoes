@@ -58,7 +58,7 @@ brightness, space and drive. Proven by a Node check that plays a track with scri
 2. Extract the mapper and build the check against today's behaviour (it fails on Brightness/fader → the target).
 3. Change mapping (y, e, layers), then the renderer (hide, size, colour) — the two can run in parallel once the line
    fields are fixed.
-4. Sweep scripts, README, Help text; the maintainer checks it in the player.
+4. Sweep scripts, README, Help text; the maintainers check it in the player.
 
 ## Task Breakdown Preview
 
@@ -70,7 +70,7 @@ brightness, space and drive. Proven by a Node check that plays a track with scri
 | 4 | Mapping: y = pitch shifted by filter, absolute e, layer window, `gone`, tint inputs | 2, 3 | — |
 | 5 | Renderer: hide at 0, size + glow from absolute e (deck, ocean, clean) | 4 (fields) | with 6 (same file, separate functions; sequence if conflict) |
 | 6 | Renderer: role hue + tint from brightness/space/drive, legend in labels mode | 4 (fields) | with 5 |
-| 7 | `knob-sweep.json` per live track, README "Trajectory" mapping table, Help text; frame-time and sound-unchanged checks; maintainer review | 5, 6 | — |
+| 7 | `knob-sweep.json` per live track, README "Trajectory" mapping table, Help text; frame-time and sound-unchanged checks; maintainers' review | 5, 6 | — |
 
 ## Dependencies
 
