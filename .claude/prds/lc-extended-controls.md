@@ -201,8 +201,8 @@ column button 1. T1 stays a possible addition after the spike.
 ## Open Questions
 - **Q1 Targeting** (decided 2026-11-29): T2, only while Mute/Select is in Select mode; Shift + Mute/Select switches
   Select <-> Mute, Shift + Solo/Arm switches Arm <-> Solo; the buttons' colours show the mode. T1 (touch) remains a
-  spike for later. Reading to confirm: the held button + column button 1 does the job of the current mode (a mute or
-  solo on a column is the same press in Mute / Solo mode).
+  spike for later. The held button + column button 1 does the job of the current mode (confirmed
+  2026-11-29).
 - **Q2 Mode switch** (decided 2026-11-29): Page ▲ / ▼ in Play step through the modes only; Macro is not reached by
   Page.
 - **Q3 Mute / Solo timing** (decided for now, 2026-11-29): next bar; one setting, to be revisited.
