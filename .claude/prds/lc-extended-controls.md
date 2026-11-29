@@ -1,11 +1,12 @@
 ---
 name: lc-extended-controls
-description: Phase 2 of set mode (draft) - one surface model for the LC XL 3 in DAW mode - target a column, page its knobs through meaningful groups, browse a stem menu to swap it, mute and solo, a colour language - and stems that sound good at their own knob defaults
-status: draft
+description: Phase 2 of set mode - one surface model for the LC XL 3 in DAW mode - target a column, page its knobs through meaningful groups, browse a stem menu to swap it, mute and solo, a colour language - and stems that sound good at their own knob defaults
+status: backlog
+approved: 2026-11-29
 created: 2026-11-29T12:00:00Z
 ---
 
-# PRD: lc-extended-controls (draft)
+# PRD: lc-extended-controls
 
 Phase 2 of 4 in the set-mode plan:
 1. `lcxl3-daw-mode` (done): every LC runs in DAW mode, the engine draws its LEDs and screen.
@@ -13,8 +14,8 @@ Phase 2 of 4 in the set-mode plan:
 3. `set-mode`: a set = a start configuration + a stem pool, swaps made safe for a stage.
 4. `automations`: macros in bars, drops and build-ups on one press, tempo glides.
 
-Draft: it names the design questions and the options, and proposes one. The questions marked **(spike)** are answered
-by trying them on the devices before the epic is written.
+Approved 2026-11-29; epic `.claude/epics/lc-extended-controls/`. The questions marked **(spike)** are answered on the
+devices in the epic's first task; Q9 and Q10 are built as switchable options and chosen in the rehearsal.
 
 ## Executive Summary
 
