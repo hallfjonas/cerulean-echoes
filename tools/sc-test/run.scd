@@ -437,10 +437,10 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ok and: { s.selMode == \mute } and: { s.armMode == \solo }
 				and: { sent.includesEqual([\cc, 0, 66, ce.surfColours[\mute]]) } and: { sent.includesEqual([\cc, 0, 65, ce.surfColours[\solo]]) }
 				and: { ~shift.(ce, 66); s.selMode == \select } });
-		check.("surface: Mute/Select + button 1 targets a column (pulsing), Track ▶ moves it, its button 1 ends Edit", {
+		check.("surface: Mute/Select + button 2 targets a column (pulsing), Track ▶ moves it, its button 1 ends Edit", {
 			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], s = ce.lcDaw[1].surf, ok, pattern;
 			pattern = track.columns['1:1'][\patLatch].pending;
-			sent.clear; ~hold.(ce, 66, 37);
+			sent.clear; ~hold.(ce, 66, 45);
 			ok = (s.context == \edit) and: { s.target == '1:1' } and: { sent.any { |m| m[0] == \cc and: { m[1] == 2 } and: { m[2] == 37 } } }
 				and: { track.columns['1:1'][\patLatch].pending == pattern };
 			~press.(ce, 102); ok = ok and: { s.target == '1:4' };
@@ -454,20 +454,21 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			(ce.lcDaw[1].mode == 2) and: { ~press.(ce, 106); ce.lcDaw[1].mode == 1 } });
 		check.("pages: in Edit Page ▲ pages the target, its knob moves the page knob (strip pan), not the CC", {
 			var x = ~surf.value(true), ce = x[0], before = ce.val(21), ok;
-			~hold.(ce, 66, 37); ~press.(ce, 106);
+			~hold.(ce, 66, 45); ~press.(ce, 106);
 			ok = ce.lcDaw[1].surf.pages['1:1'] == 2;
+			~press.(ce, 37); ok = ok and: { ce.lcDaw[1].surf.context == \play } and: { ce.lcDaw[1].surf.pages['1:1'] == 2 };
 			ce.midiCC(64, 21, 1, 15); ce.midiCC(100, 21, 1, 15);                       // column 1, row 2: Pan
 			ok = ok and: { ce.val(21) == before } and: { ce.pageVal["1:1 p2 k2"] > 0.5 }
 				and: { ce.stateVal[\s1_1_sPan] == ce.pageVal["1:1 p2 k2"] };
 			ce.midiCC(64, 21, 2, 15); ce.midiCC(100, 21, 2, 15);                       // LC 2 is in Play: page 1
 			ok = ok and: { ce.val(21) > before };
-			~press.(ce, 106);                                                           // Strip only: back to page 1
+			~hold.(ce, 66, 45); ~press.(ce, 106);                                       // Strip only: back to page 1
 			ok and: { ce.lcDaw[1].surf.pages['1:1'] == 1 } });
 		check.("defaults: knobs start at their defaults, Shift + Page ▼ in Edit resets the page, no default = 0", {
 			var x = ~surf.value, ce = x[0], ok;
 			ok = (ce.pageVal["1:1 p2 k2"] == 0.5) and: { ce.pageVal["1:1 p2 k1"] == 0 } and: { ce.val(13) == 0 }
 				and: { ce.knobStart(x[1], '1:1', 1, 1)[\v] == 0 };
-			~hold.(ce, 66, 37); ~press.(ce, 106);
+			~hold.(ce, 66, 45); ~press.(ce, 106);
 			ce.setPage("1:1 p2 k2", 0.9, { }); ce.setPage("1:1 p2 k1", 0.3, { });
 			~shift.(ce, 107);
 			ok and: { ce.pageVal["1:1 p2 k2"] == 0.5 } and: { ce.pageVal["1:1 p2 k1"] == 0 } });
@@ -512,12 +513,14 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ce.solo('1:1');
 			ok = ok and: { gain.('1:1', 32) == [1] };
 			ok and: { ce.loadTrack(demo)[\mix][\soloed].isEmpty } });
-		check.("mute / solo from the LC: Mute mode + button 1 mutes, Solo mode + button 1 solos, the button flashes", {
-			var x = ~surf.value, ce = x[0], sent = x[2];
+		check.("mute / solo from the LC: in Mute mode button 2 mutes, in Solo mode button 1 solos, flashing until the bar", {
+			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], pattern = track.columns['1:4'][\patLatch].pending;
 			~shift.(ce, 66); ~shift.(ce, 65);
-			sent.clear; ~hold.(ce, 66, 37); ~hold.(ce, 65, 40);
+			sent.clear; ~press.(ce, 45); ~press.(ce, 40);
 			ce.mixState('1:1')[\pendMute] and: { ce.mixState('1:4')[\pendSolo] }
-				and: { sent.includesEqual([\cc, 1, 37, ce.surfColours[\muted][0]]) } });
+				and: { track.columns['1:4'][\patLatch].pending == pattern }
+				and: { sent.includesEqual([\cc, 1, 45, ce.surfColours[\muted][0]]) }
+				and: { track.slotStep('1:1', 0); track.slotStep('1:1', 16); ce.mixState('1:1')[\silent] } });
 		check.("menu: Solo/Arm + button 1 arms a column, the menu on the screen, button 2 cancels (nothing changes)", {
 			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], s = ce.lcDaw[1].surf, ok, text;
 			sent.clear; ~hold.(ce, 65, 37);
@@ -526,31 +529,35 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				and: { s.menu.cands.every { |e| ce.lowRoles.includes(e.role) } };
 			~press.(ce, 107); ~press.(ce, 102);
 			~press.(ce, 45);
+			ok = ok and: { s.context == \play } and: { track.pending['1:1'].isNil };
+			~hold.(ce, 65, 37); ~press.(ce, 37);                                        // keep: no change
+			ok = ok and: { s.context == \play } and: { track.pending['1:1'].isNil };
+			~hold.(ce, 65, 37); ~press.(ce, 65);                                        // a tap of Solo/Arm leaves
 			ok and: { s.context == \play } and: { track.pending['1:1'].isNil } });
 		["m1", "m2", "m3"].do { |tree| check.("menu %: confirm swaps at the next bar, the menu's first item undoes it".format(tree), {
 			var x = ~surf.value, ce = x[0], track = x[1], s = ce.lcDaw[1].surf, was = track.slots['1:1'], ref, ok;
 			var toList = { if(tree == "m3") { 4.do { ~press.(ce, 102) } } };
 			ce.menuTree = tree.asSymbol;
-			~hold.(ce, 65, 37); toList.value;
+			~hold.(ce, 65, 37); toList.value; ~press.(ce, 107);
 			ref = ce.menuChoice(s.menu);
 			~press.(ce, 37);
 			ok = ref.notNil and: { track.pending['1:1'].notNil } and: { track.slots['1:1'] == was };
 			track.slotStep('1:1', 16);
 			ok = ok and: { track.slots['1:1'] == ref } and: { track.undo['1:1'] == was };
-			~hold.(ce, 65, 37); toList.value;
+			~hold.(ce, 65, 37); toList.value; ~press.(ce, 107);
 			ok and: { s.menu.undo.notNil } and: { ce.menuChoice(s.menu) == was }
 				and: { ~press.(ce, 37); track.slotStep('1:1', 32); track.slots['1:1'] == was } }) };
 		check.("surface: two LCs have their own context; arming the other LC's armed slot moves the arm", {
 			var x = ~surf.value(true), ce = x[0];
-			~hold.(ce, 65, 37, 1); ~hold.(ce, 66, 40, 2);
+			~hold.(ce, 65, 37, 1); ~hold.(ce, 66, 48, 2);
 			(ce.lcDaw[1].surf.context == \browse) and: { ce.lcDaw[2].surf.context == \edit }
 				and: { ~hold.(ce, 65, 37, 2); ce.lcDaw[1].surf.context == \play } and: { ce.lcDaw[1].surf.note.contains("armed") }
 				and: { ce.lcDaw[2].surf.armed == '1:1' } });
 		check.("surface: on a hand-written track, or a track that opts out, the combos do nothing and say so once", {
 			var r = ~dawLc.value, ce = r[0], x = ~surf.value, ce2 = x[0], said = 0;
 			ce.status = { |self, label, value| if(value == "stem tracks only") { said = said + 1 } };
-			~hold.(ce, 66, 37); ~hold.(ce, 66, 37);
-			x[1].surface = false; ~hold.(ce2, 66, 37);
+			~hold.(ce, 66, 45); ~hold.(ce, 66, 45);
+			x[1].surface = false; ~hold.(ce2, 66, 45);
 			(ce.lcDaw[1].surf.context == \play) and: { said == 1 } and: { ce2.lcDaw[1].surf.context == \play } });
 		check.("knob colours: K1-K5 give every knob a colour, K5 pulses on the default", {
 			var x = ~surf.value, ce = x[0], st = ce.lcDaw[1];

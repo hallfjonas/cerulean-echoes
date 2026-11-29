@@ -312,7 +312,8 @@
 	self.mixMsgs(t, slot) };
 ~ce.mixChanged = { |self| self.uiPush; self[\surfMix] !? { self.surfMix } };
 ~ce.mixState = { |self, slot| var t = self.track, m = t !? { t[\mix] };
-	m !? { (muted: m.muted.includes(slot), soloed: m.soloed.includes(slot), pendMute: m.pend.includes("mute " ++ slot),
+	m !? { (muted: m.muted.includes(slot), soloed: m.soloed.includes(slot), silent: self.mixGain(t, slot) == 0,
+		pendMute: m.pend.includes("mute " ++ slot),
 		pendSolo: m.pend.includes("solo " ++ slot)) } };
 
 // Swap hook (the stem swap in the player): the stem `ref` takes over `slot` at the next bar line, the other columns
