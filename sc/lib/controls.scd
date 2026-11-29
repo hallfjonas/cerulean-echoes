@@ -159,10 +159,11 @@
 	var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, last = raw[num];
 	raw[num] = val;
 	if(last.notNil and: { val != last }) {
-		var cur = self.val(num), next = if(val > last) {
-			cur + ((val - last) * max((1 - cur) / (127 - last), 1 / 127))
-		} { cur - ((last - val) * max(cur / last, 1 / 127)) };
-		self.setCC(num, next.clip(0, 1), { |msg| self.server.sendMsg(*msg) }) } };
+		self.setCC(num, self.knobNext(last, val, self.val(num)), { |msg| self.server.sendMsg(*msg) }) } };
+// the shared value cur after a device's knob went from last to val (0..127)
+~ce.knobNext = { |self, last, val, cur|
+	(if(val > last) { cur + ((val - last) * max((1 - cur) / (127 - last), 1 / 127)) } {
+		cur - ((last - val) * max(cur / last, 1 / 127)) }).clip(0, 1) };
 // A knob, fader or button of a Launch Control as the engine numbers it (Mode 2: + 48): knob value scaling, fader
 // pickup, the Mode 1 / 2 fader handover, presses
 ~ce.lcControl = { |self, uid, val, num|

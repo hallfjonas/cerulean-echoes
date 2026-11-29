@@ -134,7 +134,7 @@ loadTrack = { |path, slots, init|
 	ce.sendInit(ce.prepare(s, track));
 	// MIDI: keep the ports already connected (connecting twice would double every message)
 	old !? { ce.midiPorts = old.midiPorts; ce.lcRaw = old.lcRaw; ce.lcOuts = old.lcOuts; ce.lcChan = old.lcChan;
-		ce.lcDaw = old.lcDaw;
+		ce.lcDaw = old.lcDaw; ce.surfLoad;
 		old.midiWatch !? (_.stop) };
 	{ ce.connectMidi } .try { |e| "MIDI not available (%): the track plays, no controller".format(e.errorString).warn };
 	// a new clock per load: bar 0 = now, as the player expects (scripts and takes count bars from the load)
