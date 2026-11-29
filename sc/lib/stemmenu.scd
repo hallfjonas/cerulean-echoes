@@ -45,18 +45,19 @@
 	undo = t[\undo][slot] !? { |ref| lib.detect { |e| e.ref == ref } ?? { (ref: ref, name: ref.basename, sample: ref.basename,
 		base: ref.basename, version: 1, role: \back, k3: "") } };
 	menu = (slot: slot, now: now, cands: cands, cats: (if(undo.notNil) { [\back] } { [] }) ++ roles, undo: undo,
-		sel: [0, 0, 0], ok: ());
+		sel: [0, 0, 0], ok: (), groups: ());
 	self.menuGo(menu, now);
 	menu };
 // the stems (groups of versions) of the current category, closest first; "back": the undo stem
 ~ce.menuStems = { |self, menu|
-	var cat = menu.cats[menu.sel[0]], list, keys = List[];
-	if(cat == \back) { [[menu.undo]] } {
-		list = menu.cands.select { |e| e.role == cat }.sort { |a, b|
-			var sa = self.menuScore(a, menu.now), sb = self.menuScore(b, menu.now);
-			if(sa == sb) { a.ref < b.ref } { sa > sb } };
-		list.do { |e| if(keys.includes(e.base).not) { keys.add(e.base) } };
-		keys.collect { |k| list.select { |e| e.base == k }.sort { |a, b| a.version < b.version } } } };
+	var cat = menu.cats[menu.sel[0]];
+	menu.groups[cat] ?? { var list, keys = List[], groups;
+		if(cat == \back) { groups = [[menu.undo]] } {
+			list = menu.cands.select { |e| e.role == cat }.collect { |e| (e: e, score: self.menuScore(e, menu.now)) }
+				.sort { |a, b| if(a.score == b.score) { a.e.ref < b.e.ref } { a.score > b.score } }.collect(_.e);
+			list.do { |e| if(keys.includes(e.base).not) { keys.add(e.base) } };
+			groups = keys.collect { |k| list.select { |e| e.base == k }.sort { |a, b| a.version < b.version } } };
+		menu.groups[cat] = groups; groups } };
 ~ce.menuVersions = { |self, menu| self.menuStems(menu)[menu.sel[1]] ? [] };
 ~ce.menuCurrent = { |self, menu| self.menuVersions(menu)[menu.sel[2]] };
 // the rows' sizes: categories, stems, versions
@@ -71,14 +72,15 @@
 	self.menuRested(menu) };
 // a row (0 category, 1 stem, 2 version) to item i; a new category or stem starts at its first item
 ~ce.menuSet = { |self, menu, row, i|
-	var n = self.menuSizes(menu)[row];
+	var n = self.menuSizes(menu)[row], changed = false;
 	if(n > 0) { i = i.clip(0, n - 1);
-		if(menu.sel[row] != i) { menu.sel[row] = i; (2 - row).do { |r| menu.sel[row + 1 + r] = 0 }; self.menuRested(menu) } } };
+		if(menu.sel[row] != i) { menu.sel[row] = i; (2 - row).do { |r| menu.sel[row + 1 + r] = 0 }; self.menuRested(menu); changed = true } };
+	changed };
 ~ce.menuStep = { |self, menu, row, dir| var n = self.menuSizes(menu)[row];
-	if(n > 0) { self.menuSet(menu, row, (menu.sel[row] + dir) % n) } };
+	if(n > 0) { self.menuSet(menu, row, (menu.sel[row] + dir) % n) } { false } };
 // a knob (0-127) of row `row` picks the item of its zone; the knob position that shows the current item
 ~ce.menuKnob = { |self, menu, row, b| var n = self.menuSizes(menu)[row];
-	if(n > 0) { self.menuSet(menu, row, (b / 128 * n).floor.asInteger) } };
+	if(n > 0) { self.menuSet(menu, row, (b / 128 * n).floor.asInteger) } { false } };
 ~ce.menuKnobValue = { |self, menu, row| var n = self.menuSizes(menu)[row].max(1); (menu.sel[row] + 0.5) / n };
 // can a stem take over the slot now? (cached per menu)
 ~ce.menuFits = { |self, menu, ref| menu.ok[ref.asSymbol] ?? {
