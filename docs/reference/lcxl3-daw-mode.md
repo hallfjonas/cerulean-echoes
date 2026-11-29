@@ -173,32 +173,20 @@ Repeat the test (another LC, new firmware): `sc/tools/lcxl3-daw-test.scd` (phase
 `CE_DAW_TEST_ONLY` picks phases, `CE_DAW_TEST_LC` one LC). It switches the LCs (and the Launchkey for its phases)
 into DAW mode, shows on the LC's screen what to do, and switches every device back at the end.
 
-## Phase 2 surface: assumptions to measure (epic `lc-extended-controls`, task 001)
-The surface layer (`sc/lib/lcxl3-surface.scd`) was built before device time. It uses the values below; each is one
-constant in `sc/lib/lcxl3-surface.scd` (`~ce.surfColours`, `~ce.surfChan`), so a measurement that disagrees is a
-one-line change. Measure with `sc/tools/lcxl3-daw-test.scd`, phases `touch`, `pulse`, `mode-leds`, `menu-text`:
+## Phase 2 surface (epic `lc-extended-controls`, task 001, measured 2026-11-29)
+One LC (`LCXL3`), `sc/tools/lcxl3-daw-test.scd`, phases `touch`, `pulse`, `mode-leds`, `menu-text`. The surface layer
+(`sc/lib/lcxl3-surface.scd`) keeps these values as constants (`~ce.surfColours`, `~ce.surfChan`):
 
 ```
 CE_DAW_TEST_ONLY=touch,pulse,mode-leds,menu-text /Applications/SuperCollider.app/Contents/MacOS/sclang sc/tools/lcxl3-daw-test.scd | tee spike.log
 ```
 
-| Question | Assumed (not measured yet) | Based on |
-|---|---|---|
-| Flash (a press waiting for the bar) | ch 2 CC <index> <palette colour> | measured 2026-11-28 (flash) |
-| Pulse (the edited or armed column) | ch 3 CC <index> <palette colour>; the device's own speed | measured 2026-11-28 (pulse), speed not judged |
-| Edit: target's top button | pulses in its role hue (palette, `surfColours.roles`) | FR19 |
-| Browse: armed column | button 1 pulses green (21), button 2 pulses red (5) | FR19 |
-| Mute/Select LED | Select = 3 (white), Mute = 5 (red), static ch 1 | DAW page LEDs take any palette colour (2026-11-23) |
-| Solo/Arm LED | Arm = 45 (blue), Solo = 13 (yellow), static ch 1 | same |
-| Small button (CC 104) | off (Macro is phase 3) | same |
-| Knob touch (targeting T1) | not used: the surface needs no touch | — |
-| Screen lines | three lines of up to 18 characters (path, item, meta) | stationary display (2026-11-23) |
-| 128 × 64 bitmap list | not used | its sysex is not measured |
-
-Checklist for the device session (both LCs, write the answers here with the date):
-- [ ] `touch`: touching knob 1 and knob 9 without turning reports something (port, channel, CC)? If yes, T1 can be added.
-- [ ] `pulse`: column 1 top button pulses blue; column 2 button 1 pulses green and button 2 red; column 3 top button
-  flashes yellow on its green. Speed comfortable at 129 BPM?
-- [ ] `mode-leds`: Mute/Select shows white and red, Solo/Arm blue and yellow, alternating every 2 s; small button lit.
-- [ ] `menu-text`: all three lines readable, how many characters fit per line.
-- [ ] Bitmap: worth a list view? (guide pp. 13-15; needs its own script).
+| Question | Answer |
+|---|---|
+| Knob touch (targeting T1) | **nothing reported**: with the feature controls on (`9F 0B 7F`), touching knob 1 and knob 9 sent no message. T1 is not possible; targeting stays T2 |
+| Pulse (the edited or armed column) | works: ch 3 CC <index> <palette colour> pulses (top button 1 blue 45, button 1 green 21, button 2 red 5); speed fine at 129 BPM |
+| Flash (a press waiting for the bar) | works: ch 2 CC <index> <colour> flashes against the static colour (yellow 13 on green 25) |
+| Mute/Select, Solo/Arm LEDs | each shows two colours: Select 3 (white) / Mute 5 (red), Arm 45 (blue) / Solo 13 (yellow), static ch 1 |
+| Small button (CC 104) | **has no LED**: the Macro context (phase 3) cannot show itself on that button; the screen has to say it |
+| Screen lines | three lines of the stationary display hold the menu (path, item, meta); 16 characters per line shown in full (`e3 F v2 18 chars`), the engine cuts at 18 |
+| 128 × 64 bitmap list | not tried: three text lines read well enough |
