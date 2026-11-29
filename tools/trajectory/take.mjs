@@ -8,9 +8,15 @@
 // cut into gestures where messages pause and thinned with Ramer-Douglas-Peucker (tolerance 1 MIDI step) into `ramp`
 // steps; Launchkey note-ons become `pad` (channel 10, notes 36-51) or `keys` steps, with the note-off as `length`.
 // Launch Control CCs that are not controls of the track, other Launchkey CCs and Launch Control notes are dropped.
+// SC's surface echoes (SURFACE_PORT) become `knob` curves (like `cc`) and `mute`, `solo`, `reset`, `swap` steps.
 import { LK_CCS, PADS, PAD_CHANNEL, startBarOf } from './autoperform.mjs'
 
 const VIRTUAL_PORTS = ['LCXL3 Auto', 'Launchkey MK4 25 Auto']
+// SC's echo of the LC surface (/ce/act: page knobs, mutes, solos, resets, swaps); not an input of its own
+export const SURFACE_PORT = 'SC Surface'
+export const surfaceMessage = (data, time = performance.now()) => ({ port: SURFACE_PORT, status: 'act', data, time })
+// a page knob's LC move arrives twice: as SC's act and as the device's CC (its page 1 number); the CC is dropped
+const SAME_MOVE_MS = 150
 export const GESTURE_GAP_MS = 100
 const TOLERANCE = 1 / 127
 const NOTE_NAMES = ['c', 'c#', 'd', 'd#', 'e', 'f', 'f#', 'g', 'g#', 'a', 'a#', 'b']
@@ -156,11 +162,31 @@ const localTime = iso => {
 const endOf = step => step.bar + (step.ramp ?? step.length ?? 0)
 
 // The session as a v2 script with `take` meta; controls = controlsOf(track source) (cc → { name, button })
+// the steps of the surface echoes, and the LC knob CCs that were the same moves (a knob on page 2-3)
+const surfaceSteps = messages => {
+  const acts = messages.filter(m => m.port === SURFACE_PORT), knobMoves = new Map(), steps = [], same = new Set()
+  for (const { data: [kind, a, b], bar, time } of acts) {
+    if (kind === 'knob') {
+      knobMoves.set(a, [...knobMoves.get(a) ?? [], { bar, value: Number(b), time }])
+      const [, slot, , knob] = /^([12]:[1-7]) p([23]) k([1-3])$/.exec(a) ?? []
+      if (slot) {
+        const number = 13 + (Number(knob) - 1) * 8 + Number(slot[2]) - 1
+        for (const m of messages) if (m.port !== SURFACE_PORT && !isLaunchkey(m.port) && [number, number + 48].includes(m.data[0])
+          && Math.abs(m.time - time) <= SAME_MOVE_MS) same.add(m)
+      }
+    } else if (kind === 'reset') steps.push({ bar, reset: a, page: Number(b) })
+    else if (kind === 'swap') steps.push({ bar, swap: a, stem: b })
+    else if (['mute', 'solo'].includes(kind)) steps.push({ bar, [kind]: a })
+  }
+  return { steps: [...[...knobMoves].flatMap(([id, moves]) => curveSteps('knob', id, moves)), ...steps], same }
+}
+
 export const toScript = (session, controls) => {
-  const { messages } = session
+  const messages = session.messages
+  const surface = surfaceSteps(messages)
   const ccMoves = new Map(), presses = []
   for (const message of messages) {
-    if ((message.status & 0xf0) !== 0xb0) continue
+    if (message.port === SURFACE_PORT || surface.same.has(message) || (message.status & 0xf0) !== 0xb0) continue
     const [number, byte] = message.data
     const move = { bar: message.bar, value: byte / 127, time: message.time }
     if (isLaunchkey(message.port)) {
@@ -171,10 +197,12 @@ export const toScript = (session, controls) => {
   }
   const curves = [...ccMoves].flatMap(([key, moves]) =>
     curveSteps(key.startsWith('lk:') ? 'lk' : 'cc', Number(key.slice(3)), moves))
-  const notes = noteSteps(messages.filter(m => isLaunchkey(m.port) && [0x80, 0x90].includes(m.status & 0xf0)))
-  const steps = [...snapshotSteps(session.snapshot, controls), ...curves, ...presses, ...notes]
+  const notes = noteSteps(messages.filter(m => isLaunchkey(m.port) && typeof m.status === 'number'
+    && [0x80, 0x90].includes(m.status & 0xf0)))
+  const steps = [...snapshotSteps(session.snapshot, controls), ...curves, ...presses, ...notes, ...surface.steps]
     .sort((a, b) => a.bar - b.bar)
   const inputs = [...new Set([...session.snapshot.map(held => held.port), ...messages.map(m => m.port)])]
+    .filter(port => port !== SURFACE_PORT)
   const source = sourceOf(inputs)
   return {
     track: session.track,

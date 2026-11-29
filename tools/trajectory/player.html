@@ -252,7 +252,7 @@ import { mountHelp } from './help.mjs'
 import { helpFor } from './page-help.mjs'
 import { mountTheme } from './theme.mjs'
 import { createPerformer, mountAutoPerform, pressCounts, sectionLabel } from './autoperform.mjs'
-import { createRecorder } from './take.mjs'
+import { createRecorder, surfaceMessage } from './take.mjs'
 import { createScAuto, createScTap } from './sc-auto.mjs'
 import { createScRecorder } from './recorder-sc.mjs'
 import { recordAction, recordButtonState } from './record-arm.mjs'
@@ -277,8 +277,11 @@ createScSource({ onLine: smoother.push, onStatus: text => { scVisuals = text } }
 // SuperCollider makes the sound, through the server (catalogue entry engine 'sc'); takes, auto-perform and the recorder
 // read its one clock. A take of an SC play keeps SC's state echoes per bar as its events (check-replay).
 const scTap = createScTap({ onBatch: batch => recorder.addEvents(batch) })
+// the LC surface's moves as SC echoes them (/ce/act: page knobs, mutes, solos, resets, swaps) reach the take
+const actListeners = new Set()
 const engine = createScEngine({ onEvent: (type, data) => {
   if (type === 'stemerror') toast(`Slot ${data[0]} (${data[1]}) is silent: ${data[2]}`, { kind: 'error' })
+  else if (type === 'act') for (const listener of actListeners) listener(surfaceMessage(data))
   else scTap.push(type, data)
 } })
 let scStarted = false
@@ -290,7 +293,7 @@ const scAuto = createScAuto({ post: (route, body) => fetch('sc/' + route, { meth
 // takes hear the controllers (Web MIDI) and the script (the SC output); the bar-0 snapshot is what the load set (SC
 // starts every load from 0)
 const recorder = createRecorder({ engine, midi: {
-  onMessage: callback => { midi.onMessage(callback); scAuto.onMessage(callback) },
+  onMessage: callback => { midi.onMessage(callback); scAuto.onMessage(callback); actListeners.add(callback) },
   heldCcs: () => scAuto.heldCcs(),
 } })
 let catalogue = []

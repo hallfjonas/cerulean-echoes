@@ -9,7 +9,7 @@ import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { encode, decode } from './osc.mjs'
-import { findSclang, loadArgs } from './sc-link.mjs'
+import { actArgs, findSclang, loadArgs, pageCode } from './sc-link.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
@@ -24,6 +24,14 @@ test('load message: slots, bar-0 values, and button presses only when a script s
     ['/t.track', 'cc', { i: 13 }, { f: 0.5 }, 'lk', { i: 1 }, { f: 1 }])
   assert.deepEqual(loadArgs('/t.track', { '1:4': 'x.stem' }, { press: [[44, 2], [37, 0]] }),
     ['/t.track', '{"1:4":"x.stem"}', 'cc', 'lk', 'press', { i: 44 }, { i: 2 }])
+})
+
+test('surface: page knobs, mutes and solos with the load as numbers; acts as OSC arguments', () => {
+  assert.equal(pageCode('1:3 p2 k1'), 1321)
+  assert.deepEqual(loadArgs('/t.track', null, { page: [['2:7 p3 k3', 0.5]], mute: ['1:3'] }),
+    ['/t.track', 'cc', 'lk', 'page', { i: 2733 }, { f: 0.5 }, 'mute', { i: 13 }, { i: 1 }])
+  assert.deepEqual(actArgs({ kind: 'reset', args: ['1:3', 2] }), ['reset', '1:3', { i: 2 }])
+  assert.throws(() => actArgs({ kind: 'nope', args: [] }), /act 'nope'/)
 })
 
 test('track list: every SC track is a live track on engine sc', async () => {

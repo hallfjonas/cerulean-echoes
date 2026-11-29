@@ -12,13 +12,15 @@
 //                     and stemerror: [slot, stem, error] when a column's code fails and the column goes quiet
 //   POST /sc/cc       [[cc, value], …] a click in the LC view, the same as a MIDI message   (own pages only)
 //   POST /sc/lk       { cc: [[num, value]] } or { note: [note, velocity, chan] }             (own pages only)
-//   POST /sc/load     { id, cc?, lk?, press? } start the track (SC is started first if needed) → { track }
-//                     (own pages only); cc / lk: [[number, value]] set before the first note (an auto-perform
-//                     script's bar 0), press: [[cc, count]] buttons pressed that many times before it (a script
-//                     started at a later bar)
+//   POST /sc/load     { id, cc?, lk?, press?, page?, mute?, solo? } start the track (SC is started first if needed)
+//                     → { track } (own pages only); cc / lk: [[number, value]], page: [[id, value]], mute / solo:
+//                     [slot] set before the first note (an auto-perform script's bar 0), press: [[cc, count]] buttons
+//                     pressed that many times before it (a script started at a later bar)
 //   (recording: recording.mjs asks `record.start(path)` / `record.stop()` of this link: OSC /ce/record start|stop, the
 //   answers /ce/recording, /ce/recorded, /ce/recerror; `record.onEnd(fn)` is told when SC closed the WAV, also when a
 //   load or SC ending did it; the master's peak comes as SSE `level`, 0..1, 10 times a second)
+//   POST /sc/act      { kind, args } or a list: a page knob, mute, solo, reset or swap as the LC surface does it
+//                     (knob ['1:3 p2 k1', v], mute ['1:3'], solo ['1:3'], reset ['1:3', page], swap ['1:3', stem]) (own pages only)
 //   POST /sc/hello    SC sends its full state again (own pages only)
 //   POST /sc/stop     stop what plays (SC keeps running)                                      (own pages only)
 // load(id, slots) also takes a stem track's slots in place of its file's ({ '1:4': stem }); swap(slot, stem) puts a stem
@@ -75,8 +77,25 @@ export const loadArgs = (file, slots, init = {}) => {
   const values = kind => (init[kind] ?? []).flatMap(([n, v]) => [{ i: n | 0 }, { f: clamp01(v) }])
   const presses = (init.press ?? []).filter(([, count]) => count > 0)
     .flatMap(([cc, count]) => [{ i: cc | 0 }, { i: count | 0 }])
+  const pages = (init.page ?? []).flatMap(([id, v]) => [{ i: pageCode(id) }, { f: clamp01(v) }])
+  const slotList = kind => (init[kind] ?? []).flatMap(slot => [{ i: slotCode(slot) }, { i: 1 }])
   return [file, ...slots ? [JSON.stringify(slots)] : [], 'cc', ...values('cc'), 'lk', ...values('lk'),
-    ...presses.length ? ['press', ...presses] : []]
+    ...presses.length ? ['press', ...presses] : [], ...pages.length ? ['page', ...pages] : [],
+    ...['mute', 'solo'].flatMap(kind => init[kind]?.length ? [kind, ...slotList(kind)] : [])]
+}
+// a slot ('1:3') and a page knob ('1:3 p2 k1') as numbers for /ce/load: 13 and 1321
+export const slotCode = slot => Number(slot[0]) * 10 + Number(slot[2])
+export const pageCode = id => {
+  const [, slot, page, knob] = /^([12]:[1-7]) p([23]) k([1-3])$/.exec(id) ?? []
+  if (!slot) throw new Error(`page knob '${id}': '<slot> p<page> k<knob>', e.g. '1:3 p2 k1'`)
+  return slotCode(slot) * 100 + Number(page) * 10 + Number(knob)
+}
+// /sc/act body { kind, args } as OSC arguments: knob id value, mute slot, solo slot, reset slot page, swap slot stem
+export const actArgs = ({ kind, args = [] }) => {
+  const shapes = { knob: ['s', 'f'], mute: ['s'], solo: ['s'], reset: ['s', 'i'], swap: ['s', 's'] }
+  const shape = shapes[kind]
+  if (!shape || args.length !== shape.length) throw new Error(`act '${kind}': ${Object.keys(shapes).join(', ')}`)
+  return [kind, ...args.map((a, i) => shape[i] === 's' ? String(a) : shape[i] === 'i' ? { i: a | 0 } : { f: clamp01(a) })]
 }
 const round = (v, digits) => Math.round(v * 10 ** digits) / 10 ** digits
 // a set sample from SC's /ce/setsample (sc/lib/ui.scd uiSetFrame) as the pages get it: t = when it came (ms since
@@ -96,7 +115,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   let logFile = path.join(os.tmpdir(), `cerulean-sc-engine-${oscPort}.log`)
   let sc = { address: '127.0.0.1', port: 57120 }   // learnt from SC's first message
   let child = null, bound = false, bindError = null
-  const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null }
+  const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null, pages: null, surface: null }
   const host = { running: false, ready: false, track: null, error: null }
   const clients = new Set()
   const waiters = new Set()
@@ -156,6 +175,10 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       case '/ce/error': setHost({ error: m.args[0] }); break
       case '/ce/layout': state.layout = json(); broadcast('layout', state.layout); break
       case '/ce/ccs': state.ccs = json(); broadcast('ccs', state.ccs); break
+      case '/ce/pages': state.pages = json(); broadcast('pages', state.pages); break
+      case '/ce/page': (state.pages ??= {})[m.args[0]] = m.args[1]; broadcast('page', [String(m.args[0]), m.args[1]]); break
+      case '/ce/surface': state.surface = json(); broadcast('surface', state.surface); break
+      case '/ce/act': broadcast('act', m.args.map(a => typeof a === 'string' ? a : Number(a))); break
       case '/ce/cc': queueCc(m.args[0], m.args[1]); break
       case '/ce/state': state.state = json(); broadcast('state', state.state); break
       case '/ce/note': queueNote(m.args); break
@@ -311,6 +334,10 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
         const b = JSON.parse(body)
         for (const [n, v] of b.cc ?? []) { toSc('/ce/lkcc', { i: n | 0 }, { f: clamp01(v) }); settle('/ce/lkcc', n | 0, clamp01(v)) }
         if (b.note) toSc('/ce/lknote', { i: b.note[0] | 0 }, { i: b.note[1] | 0 }, { i: b.note[2] | 0 })
+        return response.writeHead(204).end()
+      }
+      if (route === '/act') {
+        for (const act of [JSON.parse(body)].flat()) toSc('/ce/act', ...actArgs(act))
         return response.writeHead(204).end()
       }
       if (route === '/load') { const b = JSON.parse(body); dropSettle(); return json(200, { track: await load(b.id, b.slots, b) }) }
