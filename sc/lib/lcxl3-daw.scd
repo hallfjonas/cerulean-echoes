@@ -115,10 +115,11 @@
 		self.surfLed(st, k, [\static], { st.led[k] = nil });
 		if(st.led[k] != rgb) { st.led[k] = rgb; self.dawSysexSoon(st, (\led ++ k).asSymbol, [1, 0x53, k] ++ rgb) } } };
 // a top button's brightness from its column's fader in the device's mode (k = the device's fader number 5-12)
-// (a stem track: the column's role hue, red muted, yellow soloed; not while it flashes or pulses, lcxl3-surface.scd)
+// (a stem track: the column's role hue; full red while silent; not while it flashes or pulses, lcxl3-surface.scd)
 ~ce.dawTopLed = { |self, st, k|
-	var level = self.dawLedFloor + ((1 - self.dawLedFloor) * self.val(k + (48 * (st.mode - 1))));
-	var rgb = (self.surfTopRgb(st, k) * level).round.asInteger;
+	var base = self.surfTopRgb(st, k), level = if(base === self.surfColours[\muted][1]) { 1 } {
+		self.dawLedFloor + ((1 - self.dawLedFloor) * self.val(k + (48 * (st.mode - 1)))) };
+	var rgb = (base * level).round.asInteger;
 	st.led = st.led ? ();
 	if((st.ledMode ? ())[k + 32].isNil and: { st.led[k + 32] != rgb }) { st.led[k + 32] = rgb;
 		self.dawSysexSoon(st, (\led ++ (k + 32)).asSymbol, [1, 0x53, k + 32] ++ rgb) } };

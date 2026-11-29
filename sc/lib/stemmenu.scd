@@ -2,8 +2,8 @@
 // item, meta). Offered: library stems of the mode's kind (Mode 1: kick, perc, hats, clap, sub, bass; Mode 2: the
 // rest), in the slot's harmony (the same `meta.harmony` as the stem it replaces, or none), that can take over the slot
 // while the track plays (~ce.swapProblem is nil; asked when an item is shown, an item that cannot is skipped). The
-// items closest to the playing stem come first (role, energy, tags, genres, sample). The first item is the stem that
-// played before the slot's last swap (undo). The tree is one setting, ~ce.menuTree, to try on the device:
+// items closest to the playing stem come first (role, energy, tags, genres, sample). The first item keeps the playing
+// stem (confirm = no change); the second is the stem that played before the slot's last swap (undo). The tree is one setting, ~ce.menuTree, to try on the device:
 //   \m1 role › sound › version   Track ▶ goes into an item, ◀ back up; Page ▲ ▼ step through a level
 //   \m2 one ranked list          Page ▲ ▼ only
 //   \m3 facets                   Track ◀ ▶ pick role, energy, genre, tag or the list; Page ▲ ▼ its value (any first)
@@ -24,6 +24,8 @@
 				harmony: (stem[\meta][\harmony] ? "none").asString, label: stem[\meta][\label] !? (_.asString)) } }
 		.reject(_.isNil);
 	topEnvironment[\ceStemLibrary] = lib; lib } };
+// a stem as the screen names it: its label or sample and its version (congas727 v2)
+~ce.menuShort = { |self, e| "% v%".format(e[\label] ?? { e[\sample] } ?? { e[\name] }, e[\version] ? 1) };
 ~ce.menuKind = { |self, role| if(self.lowRoles.includes(role)) { 1 } { 2 } };
 ~ce.menuScore = { |self, a, b|
 	(if(a.role == b.role) { 100 } { 0 }) - (10 * (a.energy - b.energy).abs) + (5 * a.tags.count { |t| b.tags.includes(t) })
@@ -31,21 +33,22 @@
 // the menu of a slot on an LC in mode m
 ~ce.menuOpen = { |self, slot, m|
 	var t = self.track, col = t[\columns][slot], lib = self.stemLibrary, now, cands, undo, menu;
-	now = lib.detect { |e| e.ref == col[\stem][\ref] } ?? { (role: col[\stem][\meta][\role].asSymbol,
+	now = lib.detect { |e| e.ref == col[\stem][\ref] } ?? { (name: col[\stem][\name].asString, role: col[\stem][\meta][\role].asSymbol,
 		energy: self.numOf(col[\stem][\meta][\energy] ? 3).asInteger, tags: [], genres: [], sample: "",
 		harmony: (col[\stem][\meta][\harmony] ? "none").asString) };
 	cands = lib.select { |e| (e.ref != col[\stem][\ref]) and: { self.menuKind(e.role) == (slot.asString[0].digit) }
 		and: { (e.harmony == now.harmony) or: { e.harmony == "none" } } };
 	cands = cands.sort { |a, b| var sa = self.menuScore(a, now), sb = self.menuScore(b, now);
 		if(sa == sb) { a.ref < b.ref } { sa > sb } };
-	undo = t[\undo][slot] !? { |ref| (ref: ref, undo: true, name: lib.detect { |e| e.ref == ref } !? (_.name) ? ref) };
+	undo = t[\undo][slot] !? { |ref| (ref: ref, undo: true, name: lib.detect { |e| e.ref == ref } !? { |e| self.menuShort(e) } ? ref) };
 	menu = (slot: slot, tree: self.menuTree, cands: cands, undo: undo, level: 0, index: [0, 0, 0], facet: (),
 		ok: (), now: now);
 	self.menuFix(menu, 1);
 	menu };
 // the items of the menu's current level: (text, ref | group of versions)
 ~ce.menuItems = { |self, menu|
-	var c = menu.cands, undo = menu.undo !? { |u| [(text: "undo " ++ u.name, refs: [u.ref], undo: true)] } ? [];
+	var c = menu.cands, undo = [(text: "keep " ++ self.menuShort(menu.now), refs: [], keep: true)]
+		++ (menu.undo !? { |u| [(text: "back to " ++ u.name, refs: [u.ref], undo: true)] } ? []);
 	var group = { |list, key| var keys = List[]; list.do { |e| if(keys.includes(e[key]).not) { keys.add(e[key]) } };
 		keys.collect { |k| list.select { |e| e[key] == k } } };
 	var versions = { |list| list.collect { |e| (text: "v% %".format(e.version, e.about), refs: [e.ref], e: e) } };
@@ -87,7 +90,8 @@
 // the item shown moves past items whose stems cannot take over (dir: the way it was moving)
 ~ce.menuFix = { |self, menu, dir|
 	var items = self.menuItems(menu), n = items.size, i = menu.index[menu.level.min(2)], tries = 0;
-	var fine = { |it| it.isNil or: { (menu.tree == \m3) and: { menu.level < 4 } } or: { it[\refs].any { |r| self.menuFits(menu, r) } } };
+	var fine = { |it| it.isNil or: { it[\keep] == true } or: { (menu.tree == \m3) and: { menu.level < 4 } }
+		or: { it[\refs].any { |r| self.menuFits(menu, r) } } };
 	if(n > 0) { while { fine.(items[i.clip(0, n - 1)]).not and: { tries < n } } { i = (i + dir) % n; tries = tries + 1 } };
 	menu.index[menu.level.min(2)] = if(n > 0) { i.clip(0, n - 1) } { 0 };
 	self.menuRested(menu) };
@@ -103,7 +107,7 @@
 	var top = switch(menu.tree, \m2, { 0 }, \m3, { 4 }, { 2 }), into = (menu.level + dir).clip(0, top);
 	if(into != menu.level) {
 		if(dir > 0 and: { menu.tree == \m1 }) { var cur = self.menuCurrent(menu);
-			if(cur.notNil and: { cur[\undo] != true }) { menu.level = into; menu.index[into] = 0; self.menuFix(menu, 1) } } {
+			if(cur.notNil and: { cur[\undo] != true } and: { cur[\keep] != true }) { menu.level = into; menu.index[into] = 0; self.menuFix(menu, 1) } } {
 			menu.level = into; if(menu.tree == \m3 and: { into == 4 }) { menu.index[2] = 0; self.menuFix(menu, 1) } } } };
 // the stem the menu would swap in now
 ~ce.menuChoice = { |self, menu| self.menuCurrent(menu) !? { |it| it[\refs] !? { |refs| refs.detect { |r| self.menuFits(menu, r) } } } };
@@ -115,7 +119,7 @@
 			self.menuFacets.collect { |k| menu.facet[k] }.reject(_.isNil).collect(_.asString).join(" ") ?? { "all" } } },
 		{ ([menu.slot.asString] ++ menu.level.collect { |l| self.menuItemsAt(menu, l)[\text] }).join(" > ") });
 	[path.asString.keep(18), if(cur.isNil) { "nothing fits" } { cur[\text].asString },
-		if(e.isNil) { if(cur.notNil and: { cur[\undo] == true }) { "back to before" } { "" } } {
+		if(e.isNil) { if(cur.notNil and: { cur[\keep] == true }) { "no change" } { "" } } {
 			"e% % v%".format(e.energy, e.harmony, e.version) }] };
 // resting on an item loads its sounds (live only), so the swap lands on the bar
 ~ce.menuRested = { |self, menu|
