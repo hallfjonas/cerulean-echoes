@@ -430,14 +430,14 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		~press = { |ce, num, uid = 1| ce.midiCC(127, num, uid, 0); ce.midiCC(0, num, uid, 0) };
 		~hold = { |ce, held, num, uid = 1| ce.midiCC(127, held, uid, 0); ~press.(ce, num, uid); ce.midiCC(0, held, uid, 0) };
 		~shift = { |ce, num, uid = 1| ce.midiCC(127, 63, uid, 6); ~press.(ce, num, uid); ce.midiCC(0, 63, uid, 6) };
-		~mode = { |ce, n, uid = 1| n.do { ~shift.(ce, 106, uid) } };   // Shift + Page ▲ n times: the button mode
-		check.("surface: Shift + Page ▲ / ▼ step the button mode (Pattern, Arm/Select, Solo/Mute), its LEDs show it", {
+		~mode = { |ce, n, uid = 1| n.do { ~press.(ce, 106, uid) } };   // Page ▲ n times in Play: the button mode
+		check.("surface: Page ▲ / ▼ step the button mode (Pattern, Arm/Select, Solo/Mute), its LEDs show it", {
 			var x = ~surf.value, ce = x[0], sent = x[2], s = ce.lcDaw[1].surf, ok;
 			ok = (s.btnMode == \pattern) and: { ce.lcDaw[1].mode == 1 };
 			sent.clear; ~mode.(ce, 1);
 			ok = ok and: { s.btnMode == \arm } and: { ce.lcDaw[1].mode == 1 } and: { sent.includesEqual([\cc, 0, 65, ce.btnModeLeds[\arm][1]]) };
 			~mode.(ce, 1); ok = ok and: { s.btnMode == \solo } and: { sent.includesEqual([\cc, 0, 66, ce.btnModeLeds[\solo][0]]) };
-			~shift.(ce, 107); ok = ok and: { s.btnMode == \arm };
+			~press.(ce, 107); ok = ok and: { s.btnMode == \arm };
 			~press.(ce, 66); ok and: { s.btnMode == \pattern } });
 		check.("surface: in Arm/Select mode button 2 edits a column (it pulses), Track ▶ moves it, button 2 again ends Edit", {
 			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], s = ce.lcDaw[1].surf, ok, pattern;
@@ -450,10 +450,10 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			~press.(ce, 45);
 			ok and: { s.context == \play } and: { s.target.isNil } and: { track.columns['1:1'][\patLatch].pending == pattern }
 				and: { ~press.(ce, 66); ~press.(ce, 37); track.columns['1:1'][\patLatch].pending != pattern } });
-		check.("surface: Page ▲ / ▼ still switch the mode in Play; the small button does nothing", {
+		check.("surface: Track ◀ ▶ switch Mode 1 / 2 in Play (a stem track); the small button does nothing", {
 			var x = ~surf.value, ce = x[0];
-			~press.(ce, 104); ~press.(ce, 107);
-			(ce.lcDaw[1].mode == 2) and: { ~press.(ce, 106); ce.lcDaw[1].mode == 1 } });
+			~press.(ce, 104); ~press.(ce, 102);
+			(ce.lcDaw[1].mode == 2) and: { ~press.(ce, 103); ce.lcDaw[1].mode == 1 } and: { ce.lcDaw[1].surf.btnMode == \pattern } });
 		check.("pages: in Edit Page ▲ pages the target, its knob moves the page knob (strip pan), not the CC", {
 			var x = ~surf.value(true), ce = x[0], before = ce.val(21), ok;
 			~mode.(ce, 1); ~press.(ce, 45); ~press.(ce, 106);
@@ -561,12 +561,12 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			(ce.lcDaw[1].surf.context == \browse) and: { ce.lcDaw[2].surf.context == \edit }
 				and: { ~press.(ce, 37, 2); ce.lcDaw[1].surf.context == \play } and: { ce.lcDaw[1].surf.note.contains("armed") }
 				and: { ce.lcDaw[2].surf.armed == '1:1' } });
-		check.("surface: on a hand-written track, or a track that opts out, the buttons stay Pattern and say so once", {
-			var r = ~dawLc.value, ce = r[0], x = ~surf.value, ce2 = x[0], said = 0;
-			ce.status = { |self, label, value| if(value == "stem tracks only") { said = said + 1 } };
-			~mode.(ce, 2); ~press.(ce, 45);
-			x[1].surface = false; ~mode.(ce2, 1); ~press.(ce2, 45);
-			(ce.lcDaw[1].surf.btnMode == \pattern) and: { said == 1 } and: { ce2.lcDaw[1].surf.context == \play } });
+		check.("surface: on a hand-written track, or a track that opts out, Page ▲ / ▼ switch the mode (phase 1), no button modes", {
+			var r = ~dawLc.value, ce = r[0], x = ~surf.value, ce2 = x[0];
+			~press.(ce, 106);
+			x[1].surface = false; ~press.(ce2, 106); ~press.(ce2, 45);
+			(ce.lcDaw[1].mode == 2) and: { ce.lcDaw[1].surf.btnMode == \pattern } and: { ce2.lcDaw[1].mode == 2 }
+				and: { ce2.lcDaw[1].surf.btnMode == \pattern } and: { ce2.lcDaw[1].surf.context == \play } });
 		check.("knob colours: K1-K5 give every knob a colour, K5 pulses on the default", {
 			var x = ~surf.value, ce = x[0], st = ce.lcDaw[1];
 			[\k1, \k2, \k3, \k4, \k5].every { |k| ce.knobColours = k;
