@@ -140,7 +140,7 @@
 		self.surfShow(uid) } };
 // the menu moved: the screen, and the armed column's knobs to their rows' items (not the knob being turned)
 // Edit: one line per knob of the target's page, its name and a bar of its value across its range ("lowcut [==#------]")
-// a knob of the edited column gets no temporary display: the Edit screen stays and shows its bar
+// a knob of the edited column: its temporary display (the LC shows it on every move) carries the Edit screen's lines
 ~ce.surfKeepScreen = { |self, st, k| var s = st.surf;
 	s.notNil and: { s.context == \edit } and: { k >= 13 } and: { self.dawCol(k) == self.surfCol(s.target) } and: { self.surfOn } };
 ~ce.surfKnobB = { |self, st, k| var info = self.surfKnobInfo(st, k);
@@ -153,8 +153,8 @@
 			self.pageKnob(col, page, n) !? { |kn| kn[\label] } ? "-" }).asString.toLower;
 		name.keep(6).padRight(6) ++ " " ++ self.surfBar(self.surfKnobB(st, k) / 127) } };
 // The edited column's three knobs pulse between dark and their value's brightness, and the Edit screen follows the
-// knob values: one task, 8 ticks a second while some LC is in Edit (live only; ~ce.surfPulseTick is the step)
-~ce.surfPulseRate = 8;
+// knob values: one task, 12 ticks a second while some LC is in Edit (live only; ~ce.surfPulseTick is the step)
+~ce.surfPulseRate = 12;
 ~ce.surfPulsePeriod = 1.6;
 ~ce.surfPulseLevel = { |self, t| var x = (t / self.surfPulsePeriod) % 1; if(x < 0.5) { x * 2 } { (1 - x) * 2 } };
 ~ce.surfPulseTick = { |self, t| var level = self.surfPulseLevel(t), any = false;
@@ -164,7 +164,8 @@
 				var rgb = (look[\rgb] * level).round.asInteger;
 				st.led = st.led ? ();
 				if(st.led[k] != rgb) { st.led[k] = rgb; self.dawSysex(st, [1, 0x53, k] ++ rgb) } };
-			if(s.editShown != self.surfEditLines(st)) { s.editShown = self.surfEditLines(st); self.surfScreen(st) } } };
+			if(s.editShown != self.surfEditLines(st)) { var lines = self.surfEditLines(st); s.editShown = lines; self.surfScreen(st);
+				(1..3).do { |n| var k = 13 + ((n - 1) * 8) + self.surfCol(s.target) - 1; 3.do { |f| self.dawText(st, k, f, lines[f]) } } } } };
 	any };
 ~ce.surfPulseStart = { |self|
 	if(self.server.isKindOf(Server) and: { self[\surfPulseTask].isNil }) {
@@ -183,7 +184,7 @@
 			self.surfMenuDraw(uid, turning) } } };
 // the three menu lines on an armed column's knob display (name line, value line, button line), else nil
 ~ce.surfKnobTexts = { |self, st, k| var info = st.surf !? { |s| if(s.context == \browse) { self.surfKnobInfo(st, k) } };
-	info !? { |i| i[\menu] !? { |m| self.menuLines(m) } } };
+	if(self.surfKeepScreen(st, k)) { self.surfEditLines(st) } { info !? { |i| i[\menu] !? { |m| self.menuLines(m) } } } };
 ~ce.surfMenuDraw = { |self, uid, turning| var st = self.lcDaw[uid], s = self.surfOf(st);
 	var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
 	var lines = self.menuLines(s.menu);
