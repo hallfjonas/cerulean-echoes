@@ -123,7 +123,8 @@
 ~ce.surfTarget = { |self, uid, slot|
 	var st = self.lcDaw[uid], s = self.surfOf(st);
 	if(self.surfColumn(slot).isNil) { self.surfTell(st, slot.asString ++ " is empty") } {
-		s.context = \edit; s.target = slot; s.armed = nil; s.menu = nil; s.note = nil;
+		s.context = \edit; s.target = slot; s.armed = nil; s.menu = nil; s.note = nil; s.editShown = nil;
+		self.surfPulseStart;
 		self.status(st.name, "edit " ++ slot);
 		self.surfShow(uid) } };
 ~ce.surfLeave = { |self, uid| var st = self.lcDaw[uid], s = self.surfOf(st);
@@ -138,6 +139,35 @@
 		self.status(st.name, "swap " ++ slot);
 		self.surfShow(uid) } };
 // the menu moved: the screen, and the armed column's knobs to their rows' items (not the knob being turned)
+// Edit: one line per knob of the target's page, its name and a bar of its value across its range ("lowcut [==#------]")
+~ce.surfKnobB = { |self, st, k| var info = self.surfKnobInfo(st, k);
+	if(info.notNil) { (info[\v] * 127).round.asInteger.clip(0, 127) } { (self.val(k + (48 * (st.mode - 1))) * 127).round.asInteger.clip(0, 127) } };
+~ce.surfBar = { |self, v, cells = 9| var at = (v.clip(0, 1) * (cells - 1)).round.asInteger;
+	"[" ++ String.newFrom(cells.collect { |i| if(i == at) { $# } { if(i < at) { $= } { $- } } }) ++ "]" };
+~ce.surfEditLines = { |self, st| var s = self.surfOf(st), col = self.surfColumn(s.target), page = s.pages[s.target] ? 1;
+	(1..3).collect { |n| var k = 13 + ((n - 1) * 8) + self.surfCol(s.target) - 1;
+		var name = (if(page == 1) { self.ctlName(self.uiTags, st.mode, k) } {
+			self.pageKnob(col, page, n) !? { |kn| kn[\label] } ? "-" }).asString.toLower;
+		name.keep(6).padRight(6) ++ " " ++ self.surfBar(self.surfKnobB(st, k) / 127) } };
+// The edited column's three knobs pulse between dark and their value's brightness, and the Edit screen follows the
+// knob values: one task, 8 ticks a second while some LC is in Edit (live only; ~ce.surfPulseTick is the step)
+~ce.surfPulseRate = 8;
+~ce.surfPulsePeriod = 1.6;
+~ce.surfPulseLevel = { |self, t| var x = (t / self.surfPulsePeriod) % 1; if(x < 0.5) { x * 2 } { (1 - x) * 2 } };
+~ce.surfPulseTick = { |self, t| var level = self.surfPulseLevel(t), any = false;
+	self.lcDaw.keysValuesDo { |uid, st| var s = st.surf;
+		if(st.state == \on and: { s.notNil } and: { s.context == \edit } and: { self.surfOn }) { any = true;
+			(1..3).do { |n| var k = 13 + ((n - 1) * 8) + self.surfCol(s.target) - 1, look = self.knobLook(st, k, self.surfKnobB(st, k));
+				var rgb = (look[\rgb] * level).round.asInteger;
+				st.led = st.led ? ();
+				if(st.led[k] != rgb) { st.led[k] = rgb; self.dawSysex(st, [1, 0x53, k] ++ rgb) } };
+			if(s.editShown != self.surfEditLines(st)) { s.editShown = self.surfEditLines(st); self.surfScreen(st) } } };
+	any };
+~ce.surfPulseStart = { |self|
+	if(self.server.isKindOf(Server) and: { self[\surfPulseTask].isNil }) {
+		self.surfPulseTask = Routine { var t0 = Main.elapsedTime;
+			while { self.surfPulseTick(Main.elapsedTime - t0) } { (1 / self.surfPulseRate).wait };
+			self.surfPulseTask = nil }.play(SystemClock) } };
 ~ce.menuShowGap = 0.08;
 ~ce.surfMenuShow = { |self, uid, turning|
 	var st = self.lcDaw[uid], s = st !? { self.surfOf(st) }, live = self.server.isKindOf(Server), wait;
@@ -197,10 +227,7 @@
 ~ce.surfScreen = { |self, st|
 	var s = self.surfOf(st), lines = case
 	{ s.context == \browse and: { s.menu.notNil } } { self.menuLines(s.menu) }
-	{ s.context == \edit } { var col = self.surfColumn(s.target), page = s.pages[s.target] ? 1;
-		(1..3).collect { |n| var k = 13 + ((n - 1) * 8) + self.surfCol(s.target) - 1;
-			(if(page == 1) { self.ctlName(self.uiTags, st.mode, k) } {
-				self.pageKnob(col, page, n) !? { |kn| kn[\label] } ? "-" }).asString.toLower } }
+	{ s.context == \edit } { self.surfEditLines(st) }
 	{ [self.track !? { |t| t.name.asString.toLower } ? "",
 		self.modeName(st.mode) ++ if(s.btnMode != \pattern and: { self.surfOn }) { " " ++ s.btnMode } { "" }, s.note ?? { self.dawAwayText(self.lcDaw.findKeyForValue(st)) }] };
 	if(st.state == \on) {
