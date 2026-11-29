@@ -148,12 +148,17 @@
 			if(s.showSoon.not) { s.showSoon = true;
 				SystemClock.sched(wait, { s.showSoon = false; if(s.armed.notNil) { self.surfMenuDraw(uid, s.showTurning) }; nil }) } } {
 			self.surfMenuDraw(uid, turning) } } };
+// the three menu lines on an armed column's knob display (name line, value line, button line), else nil
+~ce.surfKnobTexts = { |self, st, k| var info = st.surf !? { |s| if(s.context == \browse) { self.surfKnobInfo(st, k) } };
+	info !? { |i| i[\menu] !? { |m| self.menuLines(m) } } };
 ~ce.surfMenuDraw = { |self, uid, turning| var st = self.lcDaw[uid], s = self.surfOf(st);
 	var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
+	var lines = self.menuLines(s.menu);
 	s.shownAt = Main.elapsedTime;
 	self.surfScreen(st);
 	(0..2).do { |row| var k = 13 + (row * 8) + self.surfCol(s.armed) - 1, b = (self.menuKnobValue(s.menu, row) * 127).round.asInteger;
 		if(k != turning) { raw[k + (48 * (st.mode - 1))] = b; self.dawKnobSend(st, k, b) };
+		self.dawText(st, k, 0, lines[0]); self.dawText(st, k, 2, lines[2]);
 		self.dawValue(uid, k) } };
 ~ce.surfConfirm = { |self, uid|
 	var st = self.lcDaw[uid], s = self.surfOf(st), ref = s.menu !? { |m| self.menuChoice(m) }, slot = s.armed;
@@ -173,7 +178,7 @@
 	{ s.context == \browse and: { slot == s.armed } and: { s.menu.notNil } } {
 		var n = (num - 13) div: 8 + 1, lines = self.menuLines(s.menu);
 		(slot: slot, page: 1, n: n, menu: s.menu, v: self.menuKnobValue(s.menu, n - 1),
-			k: (label: ["category", "stem", "version"][n - 1]), text: lines[n - 1]) } {
+			k: (label: ["category", "stem", "version"][n - 1]), text: lines[1]) } {
 		page = s.pages[slot] ? 1;
 		if(page <= 1) { nil } {
 			var n = (num - 13) div: 8 + 1, k = self.pageKnob(self.surfColumn(slot), page, n), id = k !? { self.pageId(slot, page, n) };
