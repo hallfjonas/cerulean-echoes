@@ -52,8 +52,8 @@ shared and the last move wins, as today).
 | Context | Entered by | What the knobs do | What the arrows do | Left by |
 |---|---|---|---|---|
 | **Play** (default) | start, or leaving another context | page 1 of every column (today) | Page ▲ / ▼ = mode (phase 1) | — |
-| **Edit** | targeting a column | the targeted column's knobs follow its page; other columns stay as they were | Page ▲ / ▼ = knob page of the target, Track ◀ ▶ = move the target | Select again, or a timeout (Q5) |
-| **Browse** | arming a column for a swap | as in Play | the stem menu (▲ ▼ list, ◀ ▶ tree level) | confirm or cancel |
+| **Edit** | targeting a column | the targeted column's knobs follow its page; other columns stay as they were | Page ▲ / ▼ = knob page of the target, Track ◀ ▶ = move the target | the target's button pulsing; press it again (Q5) |
+| **Browse** | arming a column for a swap | as in Play | the stem menu (▲ ▼ list, ◀ ▶ tree level) | confirm (green) or cancel (red) |
 | Macro (phases 3-4) | the small button (CC 104) | tempo (phase 3) / macro settings (phase 4) | phase 4 | the small button again |
 
 Page ▲ / ▼ in Play only ever step through the modes (user, 2026-11-29). Macro is entered from the small button next
@@ -64,25 +64,33 @@ the LC's own settings menu (measured 2026-11-28). Decided 2026-11-29 (Q12).
 
 The screen always says the context in its first line; the LC's colours change with it (see Colours).
 
-### Button jobs (proposed; alternatives in Q1-Q4)
-The LC's own labels suggest the split: **Mute/Select**, **Solo/Arm**.
+### Button jobs (decided 2026-11-29 from the review of Q1-Q5)
+The LC's own labels give each of the two buttons two jobs: **Mute/Select** and **Solo/Arm**. Each button is always in
+one of its two **button modes**; **Shift + the button** switches between them, and the button's colour shows the mode
+(Select / Mute, Arm / Solo; colours in FR19). Start state: Select and Arm. A held button + a column's button 1 does the
+job of its current mode.
 
 | Button | Play | Edit | Browse |
 |---|---|---|---|
 | Page ▲ / ▼ | mode | knob page of the target (Shift: every column's page) | menu: previous / next item |
-| Track ◀ ▶ | — | target to the previous / next column | menu: up a level / into the item |
-| Mute/Select | + a column's button 1 = target that column (Edit) | press = back to Play | — |
-| Solo/Arm | + a column's button 1 = arm it for a swap (Browse) | — | press = cancel |
-| Shift + Mute/Select | Mute view on / off | Mute view on / off | — |
-| Shift + Solo/Arm | Solo view on / off | Solo view on / off | — |
-| Column button 1 | Pattern | Pattern | the armed column's: confirm (swap at the next bar) |
-| Column button 2 | add-on; in a view: mute / solo | same | the armed column's: undo the last swap (A / B) |
+| Track ◀ ▶ | - | target to the previous / next column | menu: up a level / into the item |
+| Mute/Select (held) + column button 1 | Select mode: target that column (Edit). Mute mode: mute / unmute it | same; Select moves the target | - |
+| Solo/Arm (held) + column button 1 | Arm mode: arm that column for a swap (Browse). Solo mode: solo / unsolo it | same; Arm leaves Edit and arms | - |
+| Shift + Mute/Select | Select <-> Mute | Select <-> Mute | - |
+| Shift + Solo/Arm | Arm <-> Solo | Arm <-> Solo | - |
+| Column button 1 | Pattern | Pattern | the armed column's: **confirm** (green pulse; swap at the next bar) |
+| Column button 2 | add-on | add-on | the armed column's: **cancel** (red pulse) |
 | Small button (CC 104) | Macro context (tempo from phase 3, macros from phase 4); does nothing until then | | |
 | Play, Record | transport (phase 1) | | |
 
+Leaving a context (user, 2026-11-29): the column being edited or swapped **pulses** (its top button) for as long as the
+context lasts. Edit ends when that pulsing button is pressed again. Browse ends on confirm (button 1, green pulse) or
+cancel (button 2, red pulse). There is no timeout.
+
 Targeting options (Q1): **T1** touch a column's knob (the LC can send touch events, ch 7 CC 71; whether its knobs
-report touch is not measured: **spike**); **T2** Mute/Select + column button 1 (proposed fallback, always works);
-**T3** hold a column's button 1 (conflicts with Pattern); **T4** Shift + column button 1.
+report touch is not measured: **spike**); **T2** Mute/Select + column button 1, only while Mute/Select is in Select
+mode (decided as the way in; always works); **T3** hold a column's button 1 (conflicts with Pattern); **T4** Shift +
+column button 1. T1 stays a possible addition after the spike.
 
 ## Functional Requirements
 
@@ -122,12 +130,13 @@ report touch is not measured: **spike**); **T2** Mute/Select + column button 1 (
   track without a new stem version (Q7).
 
 ### Stem menu (Browse)
-- FR10 **Arm a column, browse, confirm:** the armed column's buttons flash; the screen shows the menu; confirm swaps
-  at the next bar through the existing swap (`~ce.swapSlot`); cancel leaves everything as it was.
+- FR10 **Arm a column, browse, confirm:** the armed column's buttons flash; the screen shows the menu; confirm (button 1, green pulse)
+  swaps at the next bar through the existing swap (`~ce.swapSlot`); cancel (button 2, red pulse) leaves everything as
+  it was.
 - FR11 **What is offered:** only stems that can take over the slot now (same strip shape, `~ce.swapProblem` is nil),
   of the mode's kind (Mode 1: foundation roles, Mode 2: colour roles; Q8) and in the track's harmony
   (`meta.harmony`). Phase 3 widens this to a set's pool and to stems that need a new strip.
-- FR12 **The tree** (Q9), options:
+- FR12 **The tree** (Q9: all three are built as switchable options and tried together), options:
   - **M1 role → sound → version** (proposed): three levels, ◀ ▶ moves between levels, ▲ ▼ through a level; inside a
     level the items closest to the current stem come first (energy, tags, genre).
   - **M2 one ranked list:** "stems like this one", ▲ ▼ only. Fastest when the right stem is near; lost when it is not.
@@ -135,22 +144,27 @@ report touch is not measured: **spike**); **T2** Mute/Select + column button 1 (
     most presses.
 - FR13 **The screen** shows three lines: the path (`bass › bassFM`), the item (name or label), and its meta (energy,
   key, version). Whether the 128 × 64 bitmap gives a better list is tried in the stem-menu spike.
-- FR14 **Undo:** after a swap, the armed column's button 2 swaps back to the previous stem at the next bar (one step
-  of A / B), until the column is armed again. No pre-listening: one audio output on the Mac; the undo is the safety.
+- FR14 **Undo:** button 2 is Cancel in Browse, so undo moves into the menu: the first item of the menu is the stem
+  that was playing before the last swap (A / B); confirming it swaps back at the next bar. No pre-listening: one audio
+  output on the Mac; the undo is the safety.
 - FR15 **Preload:** a stem's sounds and samples load when the menu rests on it (not when it is confirmed), so the
   swap lands on the bar.
 
 ### Mute and Solo
-- FR16 **Views** per LC: Shift + Mute/Select toggles the Mute view, Shift + Solo/Arm the Solo view; while a view is on,
-  button 2 of columns 1-7 mutes / solos its column in the LC's mode. Pattern and column 8 keep their jobs.
-- FR17 **On the bar** (Q3), the button flashes until then; a second press before the bar cancels.
+- FR16 **Button modes, not views:** while Mute/Select is in Mute mode, Mute/Select + a column's button 1 mutes /
+  unmutes that column; while Solo/Arm is in Solo mode, Solo/Arm + a column's button 1 solos / unsolos it. Pattern,
+  button 2 and column 8 keep their jobs. Shift + the button switches its mode (Select <-> Mute, Arm <-> Solo).
+- FR17 **On the next bar** (user: good for now, may change later); the column's button flashes until then; a second
+  press before the bar cancels. The timing is one setting, so "at once" can be tried without a rebuild.
 - FR18 After the fader: the fader keeps its value and pickup. Solo: every column not soloed is silent; the Launchkey
-  is not affected. A muted column keeps running (it comes back in phase). A load clears mutes, solos and views.
+  is not affected. A muted column keeps running (it comes back in phase). A load clears mutes, solos and button modes.
 
 ### Colours
 - FR19 **Buttons** (proposed, settled enough to build): top button hue = the column's role group (about six groups),
-  brightness = level as today, dark when silent; any press waiting for the bar flashes (ch 2, measured); views and
-  contexts tint the bottom row (Mute view: muted = red; Solo view: soloed = yellow; Browse: the armed column flashes).
+  brightness = level as today, dark when silent; any press waiting for the bar flashes (ch 2, measured); the two
+  mode buttons show their mode by colour (Select = one colour, Mute = red; Arm = one colour, Solo = yellow; exact hues
+  tried on the device), muted columns show red and soloed columns yellow; the column being edited or swapped pulses
+  (Edit: its colour; Browse: button 1 green, button 2 red).
 - FR20 **Knob LEDs: chosen by trying** (spike, Q10). Approaches to build as switchable prototypes on 018:
   - **K1 function:** hue = what the knob does (a group's colour: filter, space, drive, envelope, rhythm, pitch);
     brightness = value. Reads "what is this knob", not "where is it".
@@ -164,7 +178,7 @@ report touch is not measured: **spike**); **T2** Mute/Select + column button 1 (
 - FR21 One table of colour meanings in `docs/features/controllers.md`; the player's Live view uses the same hues.
 
 ### Players and recording
-- FR22 Two LCs: each has its own context, target and view; one armed swap per slot (the last arm wins, the other LC's
+- FR22 Two LCs: each has its own context, target and button modes; one armed swap per slot (the last arm wins, the other LC's
   screen says so); mutes and solos are shared.
 - FR23 Takes record page moves, defaults resets, mutes, solos and swaps (the stem's ref); a replay plays them back.
 - FR24 Hand-written `.scd` tracks: the new buttons do nothing; the status box says "stem tracks only" once.
@@ -185,20 +199,32 @@ report touch is not measured: **spike**); **T2** Mute/Select + column button 1 (
 - `npm test`, `npm run verify-sc`, `npm run check-stems`, `npm run path-lint` clean.
 
 ## Open Questions
-- **Q1 Targeting:** touch (T1, if the knobs report touch), Select + button 1 (T2, proposed fallback), hold (T3) or
-  Shift (T4)? **(spike)**
+- **Q1 Targeting** (decided 2026-11-29): T2, only while Mute/Select is in Select mode; Shift + Mute/Select switches
+  Select <-> Mute, Shift + Solo/Arm switches Arm <-> Solo; the buttons' colours show the mode. T1 (touch) remains a
+  spike for later. Reading to confirm: the held button + column button 1 does the job of the current mode (a mute or
+  solo on a column is the same press in Mute / Solo mode).
 - **Q2 Mode switch** (decided 2026-11-29): Page ▲ / ▼ in Play step through the modes only; Macro is not reached by
   Page.
-- **Q3 Mute / Solo timing:** next bar (proposed), at once, or Shift for at once?
-- **Q4 Mute / Solo on Shift + Select / Arm** (proposed), or Select and Arm as the views and targeting on Shift?
-- **Q5 Leaving Edit:** Select again only, or also after some bars without a touch?
-- **Q6 Consistency of pages:** C1-C4 (proposed C4, a group library with role suggestions).
-- **Q7 Track overrides of defaults** (FR9): yes (proposed) or defaults belong to the stem only?
-- **Q8 Mode kinds:** which roles belong to foundation and which to colour (kick, perc, hats, clap, sub, bass →
-  foundation; keys, chords, pad, lead, texture, fx → colour, proposed), and may a player override it?
-- **Q9 Menu tree:** M1 (proposed), M2 or M3? **(spike: prototype on the screen with the 018 library)**
-- **Q10 Knob colours:** K1-K5. **(spike: rehearsal)**
-- **Q11 Launchkey:** stays out (own PRD after phase 3, proposed)?
+- **Q3 Mute / Solo timing** (decided for now, 2026-11-29): next bar; one setting, to be revisited.
+- **Q4 Where Mute and Solo live** (answered by Q1): in the first draft Mute and Solo were *views* switched on with
+  Shift; now they are the second mode of the same two buttons, switched with Shift, so the question is dropped.
+- **Q5 Leaving Edit and Browse** (decided 2026-11-29): the edited or swapped column pulses; pressing its button again
+  ends Edit; Browse ends with confirm (button 1, green pulse) or cancel (button 2, red pulse). No timeout.
+- **Q6 Consistency of pages** (decided 2026-11-29): C4, a group library with role suggestions.
+- **Q7 Track overrides of defaults** (FR9), open - what it means: a stem carries one default per knob (say the bass
+  `bassFM` filter default 0.5). A track may want that same stem darker (0.3) without touching the stem, because the
+  stem is also used by other tracks. **Yes:** the `.track` file lists per slot and knob a different default; the stem
+  stays one file, the track fits it; cost: a second place where a default lives, so a player can wonder why the same
+  stem starts differently in two tracks (the screen can say "track default"). **No:** a default belongs to the stem
+  only; to start a stem differently you make a new stem version; cost: many near-duplicate stems. Proposal: yes.
+- **Q8 Mode kinds** (grouping decided 2026-11-29): kick, perc, hats, clap, sub, bass = foundation (Mode 1); keys,
+  chords, pad, lead, texture, fx = colour (Mode 2). Whether a player or set may override it per stem: undecided (phase 3
+  Q3 holds the same question).
+- **Q9 Menu tree** (open, tried while building): M1-M3 are all built as switchable options and tried together on the
+  device; whether the choice stays a setting for the player is decided after trying.
+- **Q10 Knob colours** (open, tried while building): K1-K5 are built behind one setting and tried together; whether
+  the choice stays a setting is decided after trying.
+- **Q11 Launchkey** (decided 2026-11-29): stays out of this PRD; its own PRD follows after phase 3 as a follow-up effort.
 - **Q12 Into Macro** (decided 2026-11-29): the small button; no separate set context (tempo and back to start are on
   the Macro page).
 
