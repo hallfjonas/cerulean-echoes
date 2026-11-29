@@ -454,7 +454,19 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			var x = ~surf.value, ce = x[0];
 			~press.(ce, 104); ~press.(ce, 102);
 			(ce.lcDaw[1].mode == 2) and: { ~press.(ce, 103); ce.lcDaw[1].mode == 1 } and: { ce.lcDaw[1].surf.btnMode == \pattern } });
-		check.("pages: in Edit Page ▲ pages the target, its knob moves the page knob (strip pan), not the CC", {
+		check.("edit: the screen shows each knob's name and a value bar; the edited knobs pulse between dark and their brightness", {
+			var x = ~surf.value, ce = x[0], sent = x[2], s = ce.lcDaw[1].surf, ok, lines, led = { |k| sent.select { |m| m[0] == \sx and: { m[1] == 1 }
+				and: { m[3] == k } }.last !? { |m| m.drop(4) } };
+			~shift.(ce, 45);
+			lines = ce.surfEditLines(ce.lcDaw[1]);
+			ok = (lines.size == 3) and: { lines.every { |l| l.size <= 18 and: { l.contains("[") } } } and: { ce.surfBar(0) == "[#--------]" }
+				and: { ce.surfBar(1) == "[========#]" };
+			ce.midiCC(100, 13, 1, 15); ok = ok and: { ce.surfEditLines(ce.lcDaw[1])[0] != lines[0] };
+			sent.clear; ce.surfPulseTick(0); ok = ok and: { led.(13) == [0, 0, 0] };
+			sent.clear; ce.surfPulseTick(ce.surfPulsePeriod / 2);
+			ok = ok and: { led.(13).sum > 0 } and: { led.(21).notNil } and: { led.(29).notNil };
+			~shift.(ce, 45); ok and: { ce.surfPulseTick(0).not } });
+				check.("pages: in Edit Page ▲ pages the target, its knob moves the page knob (strip pan), not the CC", {
 			var x = ~surf.value(true), ce = x[0], before = ce.val(21), ok;
 			~shift.(ce, 45); ~press.(ce, 106);
 			ok = ce.lcDaw[1].surf.pages['1:1'] == 2;
