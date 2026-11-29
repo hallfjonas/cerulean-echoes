@@ -1,9 +1,9 @@
 ---
 name: lc-extended-controls
-status: backlog
+status: in-progress
 created: 2026-11-29T12:45:00Z
-updated: 2026-11-29T12:45:00Z
-progress: 0%
+updated: 2026-11-29T16:40:00Z
+progress: 90%
 prd: .claude/prds/lc-extended-controls.md
 github: (not synced; issue sync is off, see CONTRIBUTING.md)
 ---
