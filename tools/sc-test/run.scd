@@ -523,6 +523,12 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				and: { track.columns['1:4'][\patLatch].pending == pattern }
 				and: { sent.includesEqual([\cc, 1, 45, ce.surfColours[\muted][0]]) }
 				and: { track.slotStep('1:1', 0); track.slotStep('1:1', 16); ce.mixState('1:1')[\silent] } });
+		check.("solo: every column's top button shows it at the bar (soloed yellow, the others dark), no fader move needed", {
+			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], top = { |i| sent.select { |m| m[0] == \sx and: { m[1] == 1 }
+				and: { m[3] == i } }.last !? { |m| m.drop(4) } };
+			track.slotStep('1:1', 0); ce.solo('1:4'); sent.clear;
+			track.slotStep('1:1', 16);
+			(top.(40) == ce.surfColours[\soloed][1]) and: { top.(37) == [0, 0, 0] } });
 		check.("menu: in Arm/Select mode button 1 arms a column, the menu on the screen, button 2 cancels (nothing changes)", {
 			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], s = ce.lcDaw[1].surf, ok, text;
 			~mode.(ce, 1); sent.clear; ~press.(ce, 37);

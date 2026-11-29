@@ -16,7 +16,7 @@
 //           page after Edit (its knobs stay on it in Play)
 //   Browse  the stem menu on the screen (Page ▲ ▼ = item, Track ◀ ▶ = level); the armed column's button 1 confirms
 //           (swap at the next bar; the first item, keep, changes nothing), its button 2 or a tap of Solo/Arm leaves
-// A silent column's top button is red (muted, or another column soloed). The small button (CC 104) has no job yet.
+// Top buttons: yellow = soloed, dark = silent (muted, or another column soloed); bottom buttons: red = muted. The small button (CC 104) has no job yet.
 // Hand-written .scd tracks (and a track with `surface: false`, or its frame's): Pattern only, Play only.
 // Device facts the colours rely on (flash ch 2, pulse ch 3, two colours per mode button; CC 104 has no LED, knobs
 // report no touch): docs/reference/lcxl3-daw-mode.md.
@@ -173,8 +173,8 @@
 		self.dawSysex(st, [4, 0x35, 0x62]);
 		lines.do { |l, i| self.dawText(st, 0x35, i, l.asString.keep(18)) };
 		self.dawSysex(st, [4, 0x35, 0x7F]) } };
-// Mute/Select and Solo/Arm show the button mode; the top buttons: role hue as bright as the fader, red while silent,
-// flashing while a solo waits for the bar; the bottom buttons: red while muted, flashing while a mute waits, pulsing
+// Mute/Select and Solo/Arm show the button mode; the top buttons: role hue as bright as the fader, yellow while
+// soloed, dark while silent, flashing while a solo waits for the bar; the bottom buttons: red while muted, flashing while a mute waits, pulsing
 // on the edited column; an armed column's buttons pulse green (confirm) and red (cancel)
 ~ce.surfLeds = { |self, uid| self.lcDaw[uid] !? { |st| if(st.state == \on) {
 	var s = self.surfOf(st), c = self.surfColours, on = self.surfOn;
@@ -186,7 +186,7 @@
 		var mix = if(on) { self.mixState(slot) }, role = self.surfRole(slot);
 		var topMode = case
 		{ on and: { s.context == \browse } and: { slot == s.armed } } { [\pulse, c[\confirm]] }
-		{ mix.notNil and: { mix[\pendSolo] } } { [\flash, if(mix[\silent]) { c[\roles][role][0] } { c[\muted][0] }] }
+		{ mix.notNil and: { mix[\pendSolo] } } { [\flash, if(mix[\soloed]) { c[\roles][role][0] } { c[\soloed][0] }] }
 		{ [\static] };
 		var bottomMode = case
 		{ on and: { s.context == \browse } and: { slot == s.armed } } { [\pulse, c[\cancel]] }
@@ -194,6 +194,7 @@
 		{ mix.notNil and: { mix[\pendMute] } } { [\flash, if(mix[\muted]) { c[\bottom] } { c[\muted][0] }] }
 		{ [\static, if(mix.notNil and: { mix[\muted] }) { c[\muted][0] } { c[\bottom] }] };
 		self.surfLed(st, top, topMode, { st.led !? { |l| l[top] = nil }; self.dawTopLed(st, col + 4) });
+		if(topMode[0] == \static) { self.dawTopLed(st, col + 4) };
 		self.surfLed(st, bottom, bottomMode, { self.dawSend(st, { st.out.control(0, bottom, bottomMode[1] ? c[\bottom]) }) }) } } } };
 // a button's LED: static (its colour by the static function, sent again when the colour changes), flash or pulse
 ~ce.surfLed = { |self, st, i, mode, static|
@@ -203,12 +204,13 @@
 		if(st.ledMode[i] != mode) { st.ledMode[i] = mode;
 			self.dawSend(st, { st.out.control(self.surfChan[mode[0]], i, mode[1]) }) } } };
 ~ce.surfRole = { |self, slot| (slot !? { self.surfColumn(slot) } !? { |col| self.roleGroup[col[\stem][\meta][\role].asSymbol] }) ? \other };
-// the static RGB of a top button (k = the device's fader number 5-12): red while silent (muted, or another column
-// soloed), else its role's hue
+// the static RGB of a top button (k = the device's fader number 5-12): yellow while soloed, dark while silent (muted,
+// or another column soloed), else its role's hue
 ~ce.surfTopRgb = { |self, st, k| var slot = self.surfSlot(st, k - 4), mix;
 	if(self.surfOn.not or: { slot.isNil } or: { self.surfColumn(slot).isNil }) { self.dawTopRgb } {
 		mix = self.mixState(slot);
-		if(mix[\silent]) { self.surfColours[\muted][1] } { self.surfColours[\roles][self.surfRole(slot)][1] } } };
+		case { mix[\soloed] } { self.surfColours[\soloed][1] } { mix[\silent] } { [0, 0, 0] }
+			{ self.surfColours[\roles][self.surfRole(slot)][1] } } };
 ~ce.surfMix = { |self| self.lcDaw.keysDo { |uid| self.surfLeds(uid) } };
 // the web view: each LC's context, target, armed column, button modes and pages
 ~ce.surfUi = { |self| self.uiSend('/ce/surface', self.toJSON(self.lcDaw.values.select { |st| st.surf.notNil }
