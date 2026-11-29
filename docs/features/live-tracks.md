@@ -46,7 +46,7 @@ to start: raise the master, bring in the kick or the pad, turn Brightness and Sp
 
 ## Good to know
 
-- All knobs at 0 must already sound good. Start there.
+- Every stem sounds good at its knob defaults (0 unless the stem or track says otherwise). Start there.
 - Pattern changes happen at the next bar, so a press always lands on the beat.
 - Each live track is one file. Edit that file; do not make copies. A new version goes into a new file.
 - Most tracks started in Strudel. Those files are removed from the repo; git history keeps them.
