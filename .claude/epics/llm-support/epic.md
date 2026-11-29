@@ -184,7 +184,7 @@ The `sound-lab` epic makes stems JSON files and adds Sample Designer, Stem Desig
   listens, the original keeps playing.
 - **A server that runs an agent.** Mitigation: localhost, Origin / Host check, path check, allowed tools per mode, one
   run at a time, off by default. No mode gets network tools.
-- **Cost and login.** Every run uses the user's Claude account. Mitigation: show usage per run; Jojo needs his own
+- **Cost and login.** Every run uses the user's Claude account. Mitigation: show usage per run; each maintainer needs their own
   login on his machine.
 - **Winner adoption.** The working copy has to become the track somehow. The repo rule (never overwrite a track unless
   asked) means an explicit step; see Open Questions.
@@ -199,7 +199,7 @@ The `sound-lab` epic makes stems JSON files and adds Sample Designer, Stem Desig
 3. Which selection targets after LC controls: stem dots (visuals), script sections, the status box? And does "UI
    element" ever mean the player's own UI (a panel, a button) rather than the track? This epic assumes the track.
 4. Is Explain useful on its own, or too basic once the user knows the tracks? If too basic, task 6 moves last.
-5. Does Jojo use it too (own login, own machine)?
+5. Do the other maintainers use it too (own login, own machine)?
 6. Production and performance: should the player get a Produce and a Perform workspace, and the repo and Tools page a
    matching split? Scope this as its own epic once this one runs; the Settings toggle is the only separation here.
 7. Live use during a set stays out. Name that epic when the iteration loop works (candidates: agent-steered controls,

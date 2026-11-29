@@ -55,7 +55,7 @@ nextChords: { |frame, track| var l = track.prog;
 	l.pending = (l.pending + 1) % progs.size; track.ce.status("Chords (next)", progNames[l.pending]) },
 build: { |frame, track, ce|
 	track.prog = ce.latch(1, 0, { |i| ce.status("Chords", progNames[i]); ce.uiPush });
-	ce.uiRows['jonas:1'] = (latch: track.prog, names: progNames);
+	ce.uiRows['colour:1'] = (latch: track.prog, names: progNames);
 	track.rhythm = ce.latch(1, 0, { |i| ce.status("Rhythm", rhythms[i][0]); ce.uiPush });
 	ce.cycleButton(93, rhythms.size, { |s| track.rhythm.pending = s });
 },
@@ -68,7 +68,7 @@ uiHead: { |frame, track, ce|
 uiGlobal: { |frame, track, ce| (b1: ["D " ++ moods[track.chapter.now].name, "D " ++ moods[track.chapter.pending].name],
 	b2: [beatNames[track.breakL.now], beatNames[track.breakL.pending]], b2on: track.breakL.pending == 1) },
 // Effect buses (Strudel orbits). Orbit 1 = drums and bass: small dry room (size 1.4), short dotted-8th slap.
-// Orbit 2 = Jonas' colour: a hall (3.5), dotted-8th echo. Orbit 3 = the snare's gated room: short and dense (0.9).
+// Orbit 2 = Mode 2 colour: a hall (3.5), dotted-8th echo. Orbit 3 = the snare's gated room: short and dense (0.9).
 // Impulse responses measured from superdough (tools/sc-port/reverb-ir.mjs).
 orbits: (1: (ir: "ir/orbit-1.4.wav", delay: [0.75 * beat, 0.3]), 2: (ir: "ir/orbit-3.5.wav", delay: [0.75 * beat, 0.4]),
 	3: (ir: "ir/orbit-0.9.wav", delay: [0.25 * beat, 0.2]), 4: (ir: "ir/orbit-2.2.wav", delay: [0.25 * beat, 0.2])),

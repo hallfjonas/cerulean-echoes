@@ -8,7 +8,7 @@
 - `tr909/*`, `tr727/*`, `tr808/*`, `tr707/*` — further drum-machine one-shots from the same collection
   (tidal-drum-machines, via strudel.cc's `felixroos/dough-samples` map), each the file Strudel plays for that sound
   and number (`cp-00` = `RolandTR909_cp` n 0, …). Used by the drum stems and the Launchkey pads.
-- `ir/orbit-2.0.wav` (+ `-44100`) — the same measurement for room size 2 (Jonas' lab columns, orbit 3; keys orbit 4).
+- `ir/orbit-2.0.wav` (+ `-44100`) — the same measurement for room size 2 (Mode 2 lab columns, orbit 3; keys orbit 4).
 - `noise/` — superdough's noise buffers (pink, white, brown), as `tools/sc-port/noise-buffers.py` writes them.
 - `jrhodes/` — jRhodes3d (Rhodes Mark I), the keys' Rhodes as the Strudel track loads it.
 - `vibraphone/` (FLAC, lossless) — VCSL vibraphone, hard mallets ([sgossner/VCSL](https://github.com/sgossner/VCSL), CC0): strudel.cc's
@@ -25,7 +25,7 @@
   (SuperCollider cannot read m4a). Browsers drop the AAC encoder delay when decoding; so does this decode.
 - Files with `repo:` in the track (keys piano, flute phrases) are read from the repository's own `samples/` folder.
 - `ir/orbit-1.6.wav`, `ir/orbit-2.6.wav`, `ir/orbit-4.wav` (+ `-44100`) — the same measurement for room sizes 1.6, 2.6
-  and 4 (track 008: orbit 1 drums and bass, orbit 3 rumble, orbit 2 Jonas' colour).
+  and 4 (track 008: orbit 1 drums and bass, orbit 3 rumble, orbit 2 Mode 2 colour).
 - `tr808/sh-00.wav`, `tr909/ht-00.wav`, `sergemodular/perc-00.wav`, `emumodular/perc-00.wav`,
   `viscospacedrum/misc-00.wav` — more tidal-drum-machines one-shots (n 0 of `RolandTR808_sh`, `RolandTR909_ht`,
   `SergeModular_perc`, `EmuModular_perc`, `ViscoSpaceDrum_misc`): track 008's Launchkey pads.
@@ -40,7 +40,7 @@
 - `voice/david.flac`, `voice/in_the_vast.flac`, `voice/piece_of_paper.flac`, `voice/plaenterwald_wine_and_cheese.flac`,
   `voice/the_creatures_have_begun_illumination.flac`, `voice/the_evening_does_not_end.flac`,
   `voice/the_evening_progresses.flac` — the repository's own spoken recordings (`samples/voice/*.mp3`), decoded to FLAC
-  (44.1 kHz mono) with ffmpeg: track 007 (Jonas 7 = David, the Launchkey pads = the others).
+  (44.1 kHz mono) with ffmpeg: track 007 (Mode 2 col 7 = David, the Launchkey pads = the others).
 - `gm/0090_JCLive_sf2_file/` (gm_glockenspiel), `gm/0520_Aspirin_sf2_file/` (gm_choir_aahs) — track 007's Launchkey pads.
 - `voice/plaenterwald.flac` — the repository's own `samples/voice/plaenterwald.mp3`, decoded (track 008's pads).
 - `tr727/perc-00.wav`, `tr727/perc-01.wav` — TR-727 agogo high / low (tidal-drum-machines, `RolandTR727_perc` n 0 / 1):

@@ -7,7 +7,7 @@
 // On the LC, in every phase: Play = next phase, Record = "yes" to the question on the screen.
 // Environment: CE_DAW_TEST_PHASE  seconds before a phase ends without Play (default 90)
 //              CE_DAW_TEST_ONLY   comma list of phase ids to run (default all), e.g. query,knob,mode-btn
-//              CE_DAW_TEST_LC     only LCs whose port name contains this text (e.g. Jojo); default every LC
+//              CE_DAW_TEST_LC     only LCs whose port name contains this text (e.g. LCXL3 1); default every LC
 //              CE_DAW_TEST_DRY=1  send nothing to the devices (checks that the script runs)
 // Phases (id: what it answers):
 //   query       mode query (ch 8 CC 30) in Custom Mode 1 and on a DAW page; feature replies (pickup, curve, channel)

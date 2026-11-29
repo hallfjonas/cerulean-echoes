@@ -17,8 +17,8 @@ approved `techno-night`.
   drift ends in the same scene, with a warm twist, and the beat leaves in the last 4 bars. No drum pads and no keys.
 - References: Yanamaste live set at KHIDI Tbilisi (layering over a slot), Marie Montexier at Nation of Gondwana 2025
   (hypnotic loop, slow filter moves). The references file has no notes for these; the "listen for" is not heard.
-- Basis: `@ctl` / `@col` tags of the track. Mode 1 (Jojo): Kick 1, Rumble 2, Sub 3, Bassline 4, Clap 5, Hats 6,
-  Percussion 7, fader CC 5-11, knob rows 13-19 / 21-27 / 29-35, buttons 37-43 / 45-51. Mode 2 (Jonas), CC + 48: Pads,
+- Basis: `@ctl` / `@col` tags of the track. Mode 1 (Foundation): Kick 1, Rumble 2, Sub 3, Bassline 4, Clap 5, Hats 6,
+  Percussion 7, fader CC 5-11, knob rows 13-19 / 21-27 / 29-35, buttons 37-43 / 45-51. Mode 2 (Colour), CC + 48: Pads,
   Strings, Sequence, Stab, Answer, Dark perc, FX. Column 8: Wumms fader 12, Fog 20, Thin 28, Tension 36, Chapter 44,
   Break 52. Chapter cycles Dark, tense, warm: it starts on Dark and is not pressed until the twist in the last drift.
   Strings stay out. A press lands at the next bar line, so "pattern at 89" is pressed in bar 88. A Break pair (press at

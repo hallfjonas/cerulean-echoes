@@ -122,7 +122,7 @@
 		st.out.control(0, 116, self.dawPlayColours[if(self.transport.playing) { 0 } { 1 }]);
 		if(self.transport.recording) { st.out.control(2, 118, self.dawRecColours[0]) } {
 			st.out.control(0, 118, self.dawRecColours[1]) } }) } } };
-// the mode's name from the track's @mode tag ('Mode 1 — Foundation', 'Mode 1 — Jojo: Foundation (beat + bass)'),
+// the mode's name from the track's @mode tag ('Mode 1 — Foundation', 'Mode 1 — Foundation (beat + bass)'),
 // lower case; without a tag: foundation / colour
 ~ce.tagOf = { |self, tags, key| tags.keys.detect { |k| k.asString == key } !? { |k| tags[k].asString } };
 ~ce.modeName = { |self, m|

@@ -29,14 +29,14 @@ Stand 18.11.2026. Aus der Portierung von 009 (alle Spalten, Launchkey, global) g
 3. **Danach optimieren** – nur mit Nutzer.
 
 Arbeite Spalte für Spalte: portieren → automatisch vergleichen → nächste. Erst Kick/Bass/global (das Gerüst),
-dann Jojos Spalten, dann Jonas', dann Launchkey. Neue Sounds in `sc/sounds/`, neue Bibliotheks-Funktionen in
+dann die Spalten von Mode 1, dann die von Mode 2, dann Launchkey. Neue Sounds in `sc/sounds/`, neue Bibliotheks-Funktionen in
 `sc/lib/` (nie trackspezifisch), alles Trackspezifische in `sc/tracks/NNN-name/NNN-name.scd`.
 
 ## Die Bausteine (alle schon da)
 
 | Strudel | SC |
 |---|---|
-| `midin` / `col(n)`, Mode 1/2, Spalte 8 global | Control-Busse pro CC (`ce.ccMap(cc)`), `col`/`jonas` wie in 009; Aliasse für Spalte 8 |
+| `midin` / `col(n)`, Mode 1/2, Spalte 8 global | Control-Busse pro CC (`ce.ccMap(cc)`), `col` (Mode 2: + 48) wie in 009; Aliasse für Spalte 8 |
 | `cycleButton`, `barLatch`, `change()` | `ce.cycleButton`, `ce.latch` (`atBar`), `ce.change(cc, n, label, names)` |
 | Lab-Spalte mit Startwerten (`V.val`, nur Änderungen zählen) | `self.labCol(n, start, update)` → State-Busse (`ce.setState`) |
 | `rand`, `perlin`, `irand`, `sine` …, Track-`hash` | `ce.rand(t)`, `ce.perlin(t)` … `ce.hash3(a, b, c)` – bitgenau (`lib/strudel.scd`) |

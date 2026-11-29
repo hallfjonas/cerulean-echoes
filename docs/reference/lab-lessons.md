@@ -38,17 +38,17 @@ The grades below are the user's, 2026-11-05 to 2026-11-12.
 - 007 ambient (Midori Takada "Crossing" idea): Eno bowed and choir good; Budd piano, strings too solemn, carpet mushy.
   Marimba and toms both wanted (toms: one layer, density knob must be audible, drift only on the same figure);
   keep cycles, canon, cells, Euclid, build-up, bell pulse, railway crossing, Clapping Music; out: phase, polytempo,
-  accents, additive, fast drift. One "Complexity" knob everywhere. Went into 007 (Jonas 2-4).
+  accents, additive, fast drift. One "Complexity" knob everywhere. Went into 007 (Mode 2 col 2-4).
 - 008 techno chords/pads: not convinced by the chord pulse; dub chords boring; no high-pass; the beat of the board
   context was far too weak to judge pads. Unresolved: ideas listed in techno-chords-1 and techno-pads-1.
 
-## Bass (009 Jojo 4, 008 width)
+## Bass (009 Mode 1 col 4, 008 width)
 - Sounds: Daft Punk FM quite nice, Juno good as the very different alternative. Lines liked: Voyager plucking,
   disco syncope (around the 1, short), Alright, beat 4 open (short), dead-note funk. Out: Instant Crush, Something About Us.
 - Low-end width (008): sub with Haas 10 ms loses 9-14 dB mono, detune 12-25 ct is harmless but gives little width;
   keep the low end mono below ~120-300 Hz.
 
-## Brass, strings, guitar (009 Jonas 5-7)
+## Brass, strings, guitar (009 Mode 2 col 5-7)
 - Brass: full section (SSO + VSCO), warm, house not jazz. Liked: push, 3-3-2 + answer, shout, swell; boring: offbeat,
   riff, held push, cascade; falls everywhere far too much. Button 1 = ensemble / solo, button 2 held = lift. Complexity
   must add more than hits (complexity-1 tried 8 alternatives, never heard).
@@ -65,8 +65,8 @@ The grades below are the user's, 2026-11-05 to 2026-11-12.
 - Stabs / FX: FX nearly inaudible; stabs from shouts, crowd, flutes, zither, trombone, cuica: nonsense; at most more
   iconic vocal samples. Samples: horn stabs, alto sax, Rhodes/organ loops, vinyl out; flute trill (427560) and
   janie_joelle "yeah yeah yeah" (529175) liked.
-- Drums (007): shaker picked, went into 007 Jojo 6.
-- Acid (009 Jonas 6): too strong and scratchy; swing acid and squelch stabs were good; acid-2 (tamer) never heard.
+- Drums (007): shaker picked, went into 007 Mode 1 col 6.
+- Acid (009 Mode 2 col 6): too strong and scratchy; swing acid and squelch stabs were good; acid-2 (tamer) never heard.
 
 ## Archived stem labs for 009 (rounds 1-2, 2026-11-06/07)
 - Own 16th grids, GM sounds, self-written riffs: "really bad, too tame". Horns, lead, mallets, organ, pad, vocal,

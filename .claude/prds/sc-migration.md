@@ -28,7 +28,7 @@ Strudel parts that need upkeep are retired. Background and earlier decisions: `S
 
 ## User Stories
 
-1. **As a player (Johannes or Jonas)** I pick any live track in the player, press Play and play it with one or two
+1. **As a player (any maintainer)** I pick any live track in the player, press Play and play it with one or two
    Launch Control XL 3 and the Launchkey, and every knob acts at once.
    - Acceptance: 001, 002, 007, 008, 009, 010, 016 are listed with engine SC; Play / Stop / switching works; a knob
      turn changes a held note audibly within a fraction of a second.
@@ -114,4 +114,4 @@ Strudel parts that need upkeep are retired. Background and earlier decisions: `S
 - `sc/` on `main` (PR #42, merged); layout retirement (PR #54) and the CCPM skill (PR #55) merged first.
 - SuperCollider installed on both players' machines; Node in `tools/`.
 - GitHub Actions available on the repository (for the CI job).
-- Jonas' agreement on the plan (plan PR review), as the player features are largely his work.
+- The maintainers' agreement on the plan (plan PR review), as the player features are largely their work.

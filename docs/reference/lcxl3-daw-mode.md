@@ -19,7 +19,7 @@ page numbers below refer to it.
 
 ## Measured in standalone mode (2026-11-21)
 Monitor: `sc/tools/midi-trace.scd` (every message from every MIDI input, with its port).
-Device `LCXL3 Jonas`, ports `MIDI Out` and `DAW Out`.
+Device `LCXL3` (the colour LC), ports `MIDI Out` and `DAW Out`.
 
 | Action | Seen |
 |---|---|
@@ -120,7 +120,7 @@ Made with the user while the engine moved to DAW mode (epic `lcxl3-daw-mode`, 20
 | Custom-mode controls do not keep sending on `MIDI Out` in DAW mode | none: measured, they keep sending once a custom mode is selected (CC 30 = 6) | — |
 
 ## Measured in DAW mode (2026-11-23)
-Device `LCXL3 Jojo`, five runs of a test script (`midi-trace.scd` plus messages to `DAW In`); one LC.
+Device `LCXL3` (the foundation LC), five runs of a test script (`midi-trace.scd` plus messages to `DAW In`); one LC.
 
 | Situation | Seen |
 |---|---|
@@ -136,7 +136,7 @@ Device `LCXL3 Jojo`, five runs of a test script (`midi-trace.scd` plus messages 
 | Disable (`9F 0C 00`) | the LC reports CC 30 = 6 and is back in Custom Mode 1 |
 
 ## Measured in DAW mode (2026-11-28)
-Both LCs (`LCXL3 Jonas`, `LCXL3 1`) and the Launchkey MK4 25, two runs of `sc/tools/lcxl3-daw-test.scd` (epic
+Both LCs (the colour LC, `LCXL3 1`) and the Launchkey MK4 25, two runs of `sc/tools/lcxl3-daw-test.scd` (epic
 `lcxl3-daw-mode`, task 001). The player pressed Play for the next phase and Record for "yes"; the log has every
 message with its port and a time in ms.
 

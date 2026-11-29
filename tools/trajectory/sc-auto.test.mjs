@@ -137,12 +137,12 @@ test('SC tap: one batch per bar with controls, pattern state and the keys of the
   tap.push('layout', { bpm: 124 })
   tap.push('ccs', [0, 0, 0, 0, 0, 0.5])
   tap.push('lk', { 1: 1, 21: 0 })
-  tap.push('state', { rows: { 'jojo:1': ['1', '1'] }, head: ['Vamp'] })
+  tap.push('state', { rows: { 'foundation:1': ['1', '1'] }, head: ['Vamp'] })
   tap.push('lknote', [36, 9])
   tap.push('beat', { bar: 0, beat: 0 })
   tap.push('beat', { bar: 0, beat: 1 })
   tap.push('cc', { 13: 0.3 })
-  tap.push('state', { rows: { 'jojo:1': ['1', '2'] }, head: ['Vamp'] })
+  tap.push('state', { rows: { 'foundation:1': ['1', '2'] }, head: ['Vamp'] })
   tap.push('lknote', [48, 0])
   tap.push('beat', { bar: 1, beat: 0 })
   tap.push('beat', { bar: 1, beat: 0 })
@@ -150,12 +150,12 @@ test('SC tap: one batch per bar with controls, pattern state and the keys of the
   assert.deepEqual(batches[0], [
     { stem: 'sc cc', cycle: 0, duration: 1, value: { cc5: 16 } },
     { stem: 'sc lk', cycle: 0, duration: 1, value: { lk1: 32 } },
-    { stem: 'sc state', cycle: 0, duration: 1, value: { 'rows.jojo:1': '1>1', head: '["Vamp"]' } },
+    { stem: 'sc state', cycle: 0, duration: 1, value: { 'rows.foundation:1': '1>1', head: '["Vamp"]' } },
   ])
   assert.deepEqual(batches[1][0], { stem: 'sc keys', cycle: 0, duration: 1, value: { notes: '36/9 48/0' } },
     'keys before the first bar line count to bar 0')
   assert.deepEqual(batches[1][1].value, { cc5: 16, cc13: 10 })
-  assert.equal(batches[1][3].value['rows.jojo:1'], '1>2')
+  assert.equal(batches[1][3].value['rows.foundation:1'], '1>2')
 })
 
 test('check-perform: every script of a ported track fits its SuperCollider version', () => {
