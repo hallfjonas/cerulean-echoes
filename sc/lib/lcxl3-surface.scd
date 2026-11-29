@@ -4,20 +4,21 @@
 // Per LC (st = ~ce.lcDaw[uid], st.surf): context (\play | \edit | \browse), target (Edit: a slot), armed (Browse: a
 // slot), btnMode (what the two rows of column buttons do), pages (slot → page), Shift.
 // Values, mutes, solos and swaps are the track's: shared by every LC, the last move wins.
-// Button mode (Shift + Page ▲ / ▼ step it, wrapping; a tap of Mute/Select or Solo/Arm goes back to Pattern; their
+// Button mode (in Play Page ▲ / ▼ step it, wrapping; a tap of Mute/Select or Solo/Arm goes back to Pattern; their
 // LEDs show it):
 //   \pattern  button 1 Pattern, button 2 the add-on (the start)
 //   \arm      button 1 arms the column for a swap (Browse), button 2 edits it (Edit; again: ends Edit)
 //   \solo     button 1 solos the column, button 2 mutes it, at the next bar (stemtrack.scd)
 // Contexts:
-//   Play    knobs = each column's page (1 until Edit pages it); Page ▲ / ▼ = mode (phase 1)
+//   Play    knobs = each column's page (1 until Edit pages it); Page ▲ / ▼ = button mode, Track ◀ ▶ = Mode 1 / 2
+//           (a hand-written track: Page ▲ / ▼ = Mode 1 / 2, as in phase 1)
 //   Edit    the target's bottom button pulses; Page ▲ / ▼ step its knob page, Track ◀ ▶ move the target, Shift +
 //           Track ◀ sets its page back to its defaults, Shift + Track ▶ steps every column's page. A column keeps its
 //           page after Edit (its knobs stay on it in Play)
 //   Browse  the stem menu on the screen (Page ▲ ▼ = item, Track ◀ ▶ = level); the armed column's button 1 confirms
 //           (swap at the next bar; the first item, keep, changes nothing), its button 2 or a tap of Solo/Arm leaves
 // Top buttons: yellow = soloed, dark = silent (muted, or another column soloed); bottom buttons: red = muted. The small button (CC 104) has no job yet.
-// Hand-written .scd tracks (and a track with `surface: false`, or its frame's): Pattern only, Play only.
+// Hand-written .scd tracks (and a track with `surface: false`, or its frame's): Pattern only, Play only, phase 1 jobs.
 // Device facts the colours rely on (flash ch 2, pulse ch 3, two colours per mode button; CC 104 has no LED, knobs
 // report no touch): docs/reference/lcxl3-daw-mode.md.
 (
@@ -37,7 +38,7 @@
 	t.notNil and: { t[\mix].notNil } and: { t[\lab] != true } and: { t[\surface] != false }
 		and: { (t[\frame] ? ())[\surface] != false } };
 ~ce.surfFresh = { |self| (context: \play, target: nil, armed: nil, btnMode: \pattern, pages: (),
-	shift: false, swallow: Set[], note: nil, menu: nil, told: false) };
+	shift: false, swallow: Set[], note: nil, menu: nil) };
 ~ce.surfOf = { |self, st| st.surf ?? { var s = self.surfFresh; st.surf = s; s } };
 // a load: every LC back to Play and Pattern
 ~ce.surfLoad = { |self| self.lcDaw.do { |st| st.surf = self.surfFresh; st.ledMode = () } };
@@ -46,8 +47,6 @@
 ~ce.surfColumn = { |self, slot| self.track !? { |t| t[\columns] !? { |c| c[slot] } } };
 ~ce.surfPage = { |self, st, slot| self.surfOf(st).pages[slot] ? 1 };
 ~ce.surfTell = { |self, st, text| var s = self.surfOf(st); s.note = text; self.surfScreen(st) };
-~ce.surfOff = { |self, st| var s = self.surfOf(st);
-	if(s.told.not) { s.told = true; self.status(st.name, "stem tracks only"); self.surfTell(st, "stem tracks only") } };
 
 // --- input (from lcxl3-daw.scd): each returns true when the surface took the message ---
 ~ce.surfShift = { |self, uid, down| self.lcDaw[uid] !? { |st| self.surfOf(st).shift = down } };
@@ -60,12 +59,13 @@
 			if(s.context == \browse and: { name == \solo }) { self.surfCancel(uid) } { self.surfBtnMode(uid, \pattern) } };
 		true }
 	{ name == \small } { true }
-	{ page and: { s.shift } and: { s.context != \browse } } {
-		if(down) { if(on) { var i = self.btnModes.indexOf(s.btnMode) ? 0;
-			self.surfBtnMode(uid, self.btnModes.wrapAt(i + if(up) { 1 } { -1 })) } { self.surfOff(st) } };
-		true }
-	{ on.not or: { s.context == \play } } { false }
+	{ on.not } { false }
 	{ down.not } { true }
+	{ s.context == \play and: { page } } { var i = self.btnModes.indexOf(s.btnMode) ? 0;
+		self.surfBtnMode(uid, self.btnModes.wrapAt(i + if(up) { 1 } { -1 })); true }
+	{ s.context == \play and: { ['track-left', 'track-right'].includes(name) } } {
+		self.dawMode(uid, (st.mode - 1 + if(name == 'track-right') { 1 } { -1 }) % self.dawModes + 1); true }
+	{ s.context == \play } { false }
 	{ page } {
 		if(s.context == \edit) { self.surfColumn(s.target) !? { |col| var n = self.pageCount(col);
 			s.pages[s.target] = ((s.pages[s.target] ? 1) - 1 + if(up) { 1 } { -1 }) % n + 1;
@@ -181,7 +181,7 @@
 	self.dawSend(st, {
 		var leds = self.btnModeLeds[if(on) { s.btnMode } { \pattern }];
 		st.out.control(0, 66, leds[0]); st.out.control(0, 65, leds[1]);
-		[102, 103].do { |b| st.out.control(0, b, if(on and: { s.context != \play }) { self.dawPageColour } { 0 }) } });
+		[102, 103].do { |b| st.out.control(0, b, if(on) { self.dawPageColour } { 0 }) } });
 	(1..7).do { |col| var slot = self.surfSlot(st, col), top = 36 + col, bottom = 44 + col;
 		var mix = if(on) { self.mixState(slot) }, role = self.surfRole(slot);
 		var topMode = case
