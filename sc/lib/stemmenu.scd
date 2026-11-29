@@ -5,8 +5,8 @@
 // holds the stem that played before the slot's last swap (undo).
 // Offered: library stems of the mode's kind (Mode 1: kick, perc, hats, clap, sub, bass; Mode 2: the rest), in the
 // slot's harmony (the same `meta.harmony` as the playing stem, or none); the categories and stems closest to the
-// playing stem first (role, energy, tags, genres, sample). Whether a version can take over the slot while the track
-// plays (~ce.swapProblem) is asked when it is shown; one that cannot says "needs a reload" and is not swapped.
+// playing stem first (role, energy, tags, genres, sample). Only stems that can take over the slot while the track
+// plays (no ~ce.swapProblem) are offered; the others would need a reload.
 // Confirm swaps at the next bar (~ce.swapSlot); resting on a version for menuRest seconds loads its sounds, so the
 // swap lands on the bar. The library is read from sc/stems once per session (the fields of tools/stems/stem-index.mjs).
 (
@@ -39,6 +39,7 @@
 	cands = lib.select { |e| (self.menuKind(e.role) == slot.asString[0].digit)
 		and: { (e.harmony == now.harmony) or: { e.harmony == "none" } } };
 	if(cands.any { |e| e.ref == now.ref }.not) { cands = cands.add(now) };
+	cands = cands.select { |e| e.ref == now.ref or: { ({ self.swapProblem(slot, e.ref).isNil }.try { false }) == true } };
 	best = { |role| cands.select { |e| e.role == role }.collect { |e| self.menuScore(e, now) }.maxItem ? -inf };
 	roles = cands.collect(_.role).asSet.asArray.sort { |a, b| var sa = best.(a), sb = best.(b);
 		if(sa == sb) { a < b } { sa > sb } };
@@ -85,16 +86,15 @@
 // can a stem take over the slot now? (cached per menu)
 ~ce.menuFits = { |self, menu, ref| menu.ok[ref.asSymbol] ?? {
 	var ok = ({ self.swapProblem(menu.slot, ref).isNil }.try { false }) == true; menu.ok[ref.asSymbol] = ok; ok } };
-// the stem a confirm swaps in: nil for the playing stem and for one that needs a reload
+// the stem a confirm swaps in: nil for the playing stem
 ~ce.menuChoice = { |self, menu| self.menuCurrent(menu) !? { |e|
-	if(e.ref != menu.now.ref and: { self.menuFits(menu, e.ref) }) { e.ref } } };
+	if(e.ref != menu.now.ref) { e.ref } } };
 ~ce.menuLines = { |self, menu|
 	var e = self.menuCurrent(menu), cat = menu.cats[menu.sel[0]], sizes = self.menuSizes(menu);
 	var pos = { |row| if(sizes[row] > 1) { " %/%".format(menu.sel[row] + 1, sizes[row]) } { "" } };
 	[cat.asString ++ pos.(0), (if(e.isNil) { "-" } { self.menuStemName(e) }).keep(18 - pos.(1).size) ++ pos.(1),
 		case { e.isNil } { "" } { e.ref == menu.now.ref } { "v% now".format(e.version) }
-			{ self.menuFits(menu, e.ref).not } { "v% needs a reload".format(e.version) }
-			{ "v% e%".format(e.version, e.energy) ++ pos.(2) }] };
+						{ "v% e%".format(e.version, e.energy) ++ pos.(2) }] };
 // resting on a version loads its sounds (live only), so the swap lands on the bar
 ~ce.menuRested = { |self, menu|
 	var ref = self.menuChoice(menu), at = Main.elapsedTime;
