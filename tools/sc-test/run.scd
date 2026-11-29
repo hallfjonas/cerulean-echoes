@@ -476,6 +476,15 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			track.columns['1:4'][\stem][\controls][\k3][\default] = "0.4";
 			ce.pagesLoad(track); ce.prepare(ScoreStreamPlayer.new, track);
 			(track.ccStart[32] == 0.4) and: { ce.setCC(32, 1, { }); ce.resetPage('1:4', 1, { }); ce.val(32) == 0.4 } });
+		check.("track defaults: a slot starts where the track says, a swapped-in stem at its own default", {
+			var ce = loadCe.value, track = ce.loadTrack(demo), told = List[];
+			track.defaults = ('1:4': (length: "0.7", 'p2.pan': "0.25"));
+			ce.pagesLoad(track);
+			ce.status = { |self, label, value| told.add(value) };
+			(track.ccStart[32] == 0.7) and: { ce.pageVal["1:4 p2 k2"] == 0.25 }
+				and: { ce.knobStart(track, '1:1', 1, 3)[\from] == \stem }
+				and: { ce.prepare(ScoreStreamPlayer.new, track); ce.resetPage('1:4', 2, { }); told.includesEqual("page 2 to track default") }
+				and: { track.columns['1:4'][\stem][\ref] = "other.stem"; ce.knobStart(track, '1:4', 1, 3)[\v] == 0 } });
 		check.("pages: a Rhythm page knob thins the column's hits, a scale knob multiplies a note parameter", {
 			var x = ~surf.value, ce = x[0], col = x[1].columns['1:4'], all, few, def = ce.loadSound(\sdSample).def;
 			col[\pages] = ce.stemPages((pages: ["strip", "rhythm"]));

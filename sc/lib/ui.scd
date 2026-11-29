@@ -10,8 +10,10 @@
 //                  /ce/page id value (a page knob, '1:3 p2 k1', stempages.scd) · /ce/surface json (each LC's context,
 //                  target and pages, lcxl3-surface.scd) · /ce/act kind args (what a player did that a take keeps:
 //                  knob id v, mute slot, solo slot, reset slot page, swap slot ref)
+//                  /ce/pages json (every page knob's value, on hello)
 // bridge → SC: /ce/hello (send everything again) · /ce/cc cc value (a click in the UI: the same as a MIDI message)
 //              /ce/lkcc num value · /ce/lknote note velocity chan (the Launchkey row: as the device would send)
+//              /ce/act kind args (a page knob, mute, solo, reset or swap; stempages.scd ~ce.act)
 (
 ~ce.uiAddr = NetAddr("127.0.0.1", 57130);
 ~ce.uiOn = false;
@@ -173,6 +175,7 @@
 	self.uiSpecStart;
 	OSCdef(\ce_ui_cc, { |msg| self.setCC(msg[1].asInteger, msg[2].asFloat.clip(0, 1), { |m| self.server.sendMsg(*m) }) }, '/ce/cc').permanent_(true);
 	OSCdef(\ce_ui_hello, { self.uiHello }, '/ce/hello').permanent_(true);
+	OSCdef(\ce_ui_act, { |msg| { self.act(msg[1], msg.drop(2)) }.try { |e| e.reportError } }, '/ce/act').permanent_(true);
 	// the Launchkey row: a knob / the mod wheel, a key or pad (velocity 0-127, chan 0-based: 9 = pads)
 	OSCdef(\ce_ui_lkcc, { |msg| self.setLkCC(msg[1].asInteger, msg[2].asFloat.clip(0, 1), { |m| self.server.sendMsg(*m) }) }, '/ce/lkcc').permanent_(true);
 	OSCdef(\ce_ui_lknote, { |msg| self.lkPlay(msg[1].asInteger, msg[2].asInteger.clip(1, 127) / 127, msg[3].asInteger) }, '/ce/lknote').permanent_(true);
@@ -188,10 +191,12 @@
 ~ce.uiHello = { |self|
 	self.uiLayout;
 	self.uiSend('/ce/ccs', self.toJSON(self.cc));
+	self.uiSend('/ce/pages', self.toJSON(self[\pageVal] ? ()));
+	self[\surfUi] !? { self.surfUi };
 	self.uiSend('/ce/lkccs', self.toJSON(([1] ++ (21..28) ++ (31..38)).collect { |n| n -> self.lkCC[n] }.asDict));
 	self.uiPush;
 	self.uiPorts;
 };
 ~ce.stopUI = { |self| self.uiOn = false; self.uiBeat !? (_.stop); self.uiSpecStop;
-	[\ce_ui_cc, \ce_ui_hello, \ce_ui_lkcc, \ce_ui_lknote].do { |k| OSCdef(k).free } };
+	[\ce_ui_cc, \ce_ui_hello, \ce_ui_act, \ce_ui_lkcc, \ce_ui_lknote].do { |k| OSCdef(k).free } };
 );

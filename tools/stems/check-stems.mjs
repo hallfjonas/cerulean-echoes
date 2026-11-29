@@ -394,6 +394,28 @@ export function checkTrack(file, context = loadContext(repoRoot)) {
   for (const [slot, ref] of Object.entries(track.slots)) {
     if (!fs.existsSync(path.join(context.root, 'sc', 'stems', ref))) errors.push(`slot ${slot}: stem "${ref}" not found`)
   }
+  errors.push(...trackDefaultErrors(track, context))
+  return errors
+}
+
+// The keys a track's `defaults` may set for a stem: k1-k3, the page 1 labels (kebab), p<page>.<knob> of its pages
+export const defaultKeys = (stem, groups) => [...['k1', 'k2', 'k3'].flatMap(key => [key, kebab(stem.controls[key].label)]),
+  ...stemPages(stem).flatMap(({ group }, i) => (groups[group]?.knobs ?? []).map(knob => `p${i + 2}.${knob.name}`))]
+
+function trackDefaultErrors(track, context) {
+  const errors = []
+  for (const [slot, knobs] of Object.entries(track.defaults ?? {})) {
+    const ref = track.slots[slot]
+    const file = ref && path.join(context.root, 'sc', 'stems', ref)
+    if (!file || !fs.existsSync(file)) {
+      errors.push(`defaults: slot ${slot} holds no stem`)
+      continue
+    }
+    const keys = defaultKeys(JSON.parse(fs.readFileSync(file, 'utf8')), context.groups)
+    for (const key of Object.keys(knobs)) {
+      if (!keys.includes(key)) errors.push(`defaults.${slot}: "${key}" is not a knob of its stem (${keys.join(', ')})`)
+    }
+  }
   return errors
 }
 

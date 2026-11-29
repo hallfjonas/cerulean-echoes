@@ -85,11 +85,14 @@
 	var col = self.track[\columns][slot.asSymbol];
 	slot = slot.asSymbol;
 	send = send ? { |m| self.server.sendMsg(*m) };
-	col !? { (1..3).do { |n| self.knobStart(self.track, slot, page, n) !? { |s|
-		if(page == 1) { self.setCC(col[\ccs][[\k1, \k2, \k3][n - 1]], s[\v], send) } {
-			self.setPage(self.pageId(slot, page, n), s[\v], send) } } };
+	col !? { var from = Set[], text;
+		(1..3).do { |n| self.knobStart(self.track, slot, page, n) !? { |s| from.add(s[\from]);
+			if(page == 1) { self.setCC(col[\ccs][[\k1, \k2, \k3][n - 1]], s[\v], send) } {
+				self.setPage(self.pageId(slot, page, n), s[\v], send) } } };
+		text = if(from.includes(\track)) { "track default" } { "default" };
 		self.uiSend('/ce/act', 'reset', slot.asString, page);
-		self.status(slot, "page % to default".format(page)) } };
+		self.status(slot, "page % to %".format(page, text));
+		self.lcDaw.do { |st| st.surf !? { |sf| if(sf.target == slot) { self.surfTell(st, text) } } } } };
 
 // The page knobs that act on notes (param, engine), applied to the notes of 16th k of a column; neutral ones skipped
 ~ce.pageInputs = ();
@@ -124,4 +127,18 @@
 							\scale, { base * m }, \add, { (base + m).clip(0, 0.95) }, { m }) } } } };
 			keep } }
 };
+// /ce/load's numbers for slots (13 = '1:3') and page knobs (1321 = '1:3 p2 k1')
+~ce.slotOfCode = { |self, n| "%:%".format(n div: 10, n % 10).asSymbol };
+~ce.pageIdOfCode = { |self, n| self.pageId(self.slotOfCode(n div: 100), n div: 10 % 10, n % 10) };
+// what a player did on the LC surface, from a script or the web view: knob id v, mute slot, solo slot, reset slot
+// page, swap slot ref
+~ce.act = { |self, kind, args, send|
+	send = send ? { |m| self.server.sendMsg(*m) };
+	switch(kind.asSymbol,
+		\knob, { self.setPage(args[0].asString, args[1].asFloat, send) },
+		\mute, { self.mute(args[0].asSymbol) },
+		\solo, { self.solo(args[0].asSymbol) },
+		\reset, { self.resetPage(args[0].asSymbol, args[1].asInteger, send) },
+		\swap, { self.menuSwap(args[0].asSymbol, args[1].asString) },
+		{ "unknown act %".format(kind).warn }) };
 )
