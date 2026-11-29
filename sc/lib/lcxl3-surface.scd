@@ -192,15 +192,15 @@
 	if(self.surfSlot(st, self.surfCol(slot)) == slot and: { (s.pages[slot] ? 1) == page }) {
 		if(raw[key] != b) { raw[key] = b; self.dawSend(st, { st.out.control(15, k, b) }) };
 		self.dawLed(st, k, b); self.dawValue(uid, k) } } } };
-// the stationary display: Play = track and mode (phase 1); Edit = the target, its page and group; Browse = the menu.
-// Line 3: a note (an arm moved to the other LC, an empty column) or the LCs off their page.
+// the stationary display: Play = track and mode (phase 1); Edit = the three knob names of the target's page; Browse = the menu.
+// Play line 3: a note (an arm moved to the other LC, an empty column) or the LCs off their page.
 ~ce.surfScreen = { |self, st|
 	var s = self.surfOf(st), lines = case
 	{ s.context == \browse and: { s.menu.notNil } } { self.menuLines(s.menu) }
 	{ s.context == \edit } { var col = self.surfColumn(s.target), page = s.pages[s.target] ? 1;
-		["edit % %".format(s.target, self.colName(self.uiTags, st.mode, self.surfCol(s.target)).toLower),
-			if(page == 1) { "page 1" } { "page % %".format(page, col[\pages][page - 2][\label].toLower) },
-			s.note ? ""] }
+		(1..3).collect { |n| var k = 13 + ((n - 1) * 8) + self.surfCol(s.target) - 1;
+			(if(page == 1) { self.ctlName(self.uiTags, st.mode, k) } {
+				self.pageKnob(col, page, n) !? { |kn| kn[\label] } ? "-" }).asString.toLower } }
 	{ [self.track !? { |t| t.name.asString.toLower } ? "",
 		self.modeName(st.mode) ++ if(s.btnMode != \pattern and: { self.surfOn }) { " " ++ s.btnMode } { "" }, s.note ?? { self.dawAwayText(self.lcDaw.findKeyForValue(st)) }] };
 	if(st.state == \on) {
