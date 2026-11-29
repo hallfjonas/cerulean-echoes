@@ -197,10 +197,11 @@
 ~ce.dawNames = { |self, uid|
 	var st = self.lcDaw[uid], tags = self.uiTags;
 	st.shown = (); st.names = ();
-	(5..36).do { |k| var col = self.dawCol(k);
+	(5..36).do { |k| var col = self.dawCol(k), menu = if(self[\surfKnobTexts].notNil) { self.surfKnobTexts(st, k) };
 		st.names[k] = self.ctlName(tags, st.mode, k);
-		self.dawSysex(st, [4, k, 0x62]); self.dawText(st, k, 0, self.colName(tags, st.mode, col));
-		self.dawText(st, k, 2, self.ctlRowName(tags, st.mode, col, "b2") !? { |b| "b2: " ++ b } ? "");
+		self.dawSysex(st, [4, k, 0x62]);
+		self.dawText(st, k, 0, if(menu.notNil) { menu[0] } { self.colName(tags, st.mode, col) });
+		self.dawText(st, k, 2, if(menu.notNil) { menu[2] } { self.ctlRowName(tags, st.mode, col, "b2") !? { |b| "b2: " ++ b } ? "" });
 		self.dawValue(uid, k) } };
 ~ce.dawMode = { |self, uid, m|
 	var st = self.lcDaw[uid];
