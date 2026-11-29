@@ -4,6 +4,7 @@ One page per feature, in plain English. Each page says what it is, when to use i
 related. New here? Start with [getting started](../getting-started.md).
 
 - [Player](player.md) - plays any live track on localhost (SuperCollider), with the visuals
+- [Live mode](live-mode.md) - a guide to playing a stem track by hand: buttons, pages, mute and solo, stem swap
 - [Live tracks](live-tracks.md) - the SuperCollider tracks you play with the controllers
 - [Controllers](controllers.md) - the Launch Control XL 3 and the Launchkey, and what the knobs mean
 - [Auto-perform](auto-perform.md) - a script plays a track without hardware
