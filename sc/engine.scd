@@ -35,11 +35,10 @@ var mute = "CE_SC_MUTE".getenv == "1", toPlayer = NetAddr("127.0.0.1", port), st
 // SuperCollider IDE session (live.scd) can run side by side without taking over each other's server
 s = Server(\ceEngine, NetAddr("127.0.0.1", serverPort));
 Server.default = s;
-// the server settings of live.scd, except the input device. Sample rate: 48 kHz, as in live.scd, so every Mac plays
-// the same (PLAN-SOUND-QUALITY 2.1). A device that cannot run at 48 kHz (some at 44.1 kHz only, a Bluetooth headset
-// in call mode at 16 kHz) makes the server quit: then it starts again at the device's own rate (see the boot at the
-// end); samples and reverbs follow the rate, the warning there says when it is too low
-s.options.sampleRate = 48000;
+// the server settings of live.scd, except the input device and the sample rate: the device's own rate (asking for
+// 48 kHz makes the server quit when the device offers 44.1 kHz, or 16 kHz for a Bluetooth headset in call mode);
+// samples and reverbs follow the rate, the warning below says when it is too low
+s.options.sampleRate = nil;
 s.options.numInputBusChannels = 0;
 // No microphone is ever opened: a Bluetooth headset (MOMENTUM 4 …) whose mic is opened switches to call mode,
 // 16 kHz, and everything sounds dull. live.scd pins the built-in mic; started headless, that can wait for a
@@ -193,22 +192,7 @@ OSCdef(\ce_host_quit, { fork { ~ce !? { |c| c.dawLeave }; stopTrack.value; s.syn
 	}
 }.play(SystemClock);
 
-// 48 kHz fallback: waitForBoot waits until a server runs; if the first server process ends before it answers (the
-// device refused 48 kHz), boot once more at the device's own rate
-fork {
-	var waited = 0;
-	0.5.wait;
-	// booting: until it answers, or its process ends (sclang then clears pid and serverBooting)
-	while { s.serverRunning.not and: { s.statusWatcher.serverBooting } and: { waited < 30 } } { 0.2.wait; waited = waited + 0.2 };
-	if(s.serverRunning.not and: { s.statusWatcher.serverBooting.not } and: { s.pid.isNil } and: { s.options.sampleRate.notNil }) {
-		"The audio output does not run at % Hz: starting at its own rate".format(s.options.sampleRate).warn;
-		s.options.sampleRate = nil;
-		s.boot;
-	};
-};
 s.waitForBoot {
-	if(s.actualSampleRate.round != 48000) {
-		"Audio at % Hz, not 48000: tracks can sound slightly different from other Macs".format(s.actualSampleRate.round).postln };
 	if(mute) { "SC engine muted (CE_SC_MUTE=1): the master plays into a private bus".postln };
 	toPlayer.sendMsg('/ce/ready');
 	"SC engine ready: waiting for the player (UDP %)".format(NetAddr.langPort).postln;
