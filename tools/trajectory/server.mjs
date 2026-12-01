@@ -18,6 +18,8 @@
 //   /lab/tracks/…    Tracks lab: live tracks with their performances, a track's tempo and controls (perform-lab.mjs)
 //   GET /sound-params?sample=<name>, GET /knobs   the parameters a knob can drive on that sound, the knob presets
 //   GET /identity    which player this is: version, git branch and commit, folder, pid, port, SC ports (identity.mjs)
+//   POST /quit       end this player and its SuperCollider (the launcher, when another app copy takes the port); own
+//                    pages only
 import http from 'http'
 import fs from 'fs'
 import path from 'path'
@@ -64,6 +66,11 @@ const server = http.createServer((request, response) => {
   if (url.pathname === '/identity') {
     return response.writeHead(200, { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
       .end(JSON.stringify({ ...identity, scPorts: sc.ports }))
+  }
+  if (url.pathname === '/quit') {
+    if (!fromOwnPage(request) || request.method !== 'POST') return response.writeHead(403).end('forbidden')
+    response.writeHead(202).end('quitting')
+    return shutdown('POST /quit')
   }
   if (url.pathname.startsWith('/take/')) {
     if (!fromOwnPage(request) || request.method !== 'POST') return response.writeHead(403).end('forbidden')
