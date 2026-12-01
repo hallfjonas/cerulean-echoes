@@ -66,9 +66,9 @@ Driver `sc/lib/lcxl3-daw.scd` (the custom-mode path: `sc/lib/lcxl3-custom.scd`, 
 |---|---|
 | Connect (also plugged in later, 2 s scan) | `9F 0C 7F` to `DAW In`, Mixer page (ch 7 CC 30 = 1), device fader pickup off (CC 70 = 0), display timeout (CC 113); the LC's mode report starts it. No report within a second or no `DAW In`: DAW mode off again, the LC plays through its custom mode |
 | Input | knobs and faders ch 16, bottom buttons ch 1, into today's control ids (CC 5-100): Mode 2 = + 48, column 8 through its alias; knob value scaling and fader pickup as in the custom modes |
-| Mode per device | Page ▲ = next mode, Page ▼ = previous, wrapping round (Mode 1 = foundation, Mode 2 = colour; names from the track's `@mode` tags); a switch hands the faders over and sends the knobs their values in the new mode |
+| Mode per device | Track ▶ = next mode, Track ◀ = previous, wrapping round (Mode 1 = foundation, Mode 2 = colour; names from the track's `@mode` tags); a switch hands the faders over and sends the knobs their values in the new mode |
 | Knob feedback | ch 16 on `DAW In`, with the device's numbers (Mode 2: − 48); never ch 1 (there CC 13-36 colour the knob LEDs) |
-| LEDs | the custom modes' colours (knob rows 5 / 9 / 13, top buttons 25, bottom buttons 37); a knob LED as bright as its value, a top button as bright as its column's fader in the LC's mode (RGB sysex, down to 8 % at 0); Page ▲ / ▼ lit (palette 3); Play 21 playing / 23 stopped; Record 7 idle, pulsing 5 (ch 3) while recording |
+| LEDs | the custom modes' colours (knob rows 5 / 9 / 13, top buttons 25, bottom buttons 37); a knob LED as bright as its value, a top button as bright as its column's fader in the LC's mode (RGB sysex, down to 8 % at 0); Track ◀ / ▶ lit (palette 3); Play 21 playing / 23 stopped; Record 7 idle, pulsing 5 (ch 3) while recording |
 | Screen | stationary display: track name, the mode's name, and on line 3 another LC that is off its page; a knob or fader's temporary display (config 62h: title, name, value): the column's name, the `@ctl` name + value, the column's button 2 (`b2: lift`). A move's value text and LED brightness go out at most every 30 ms, the latest only (the LC lags behind a stream of sysex) |
 | Play, Record | the panel passes the press to the player, also while stopped: Play starts the track (stopped) or stops it, Record arms recording (key R; stopped: it starts with the next Play) |
 | Other buttons | Track, Solo/Arm, Mute/Select, Shift, CC 104: passed to the UI as presses, no job yet |
@@ -84,7 +84,7 @@ Made with the user while the engine moved to DAW mode (epic `lcxl3-daw-mode`, 20
 
 - **Switch first, jobs later** (2026-11-24): the move to DAW mode kept every track playing and feeling as before;
   jobs for the new buttons, LEDs and the screen were to come with the next plan. The rehearsal (2026-11-29) asked for
-  a first set at once: Page ▲ / ▼ step through the modes and wrap, Play starts / stops, Record arms recording, top
+  a first set at once: Track ◀ / ▶ step through the modes and wrap, Play starts / stops, Record arms recording, top
   buttons as bright as their column's fader (the faders have no motor: after a mode switch the LEDs show where the new
   mode's faders sit), mode names from the track's `@mode` tags (foundation / colour, not player names), and the
   column's name and button 2 on the temporary display.
@@ -92,7 +92,7 @@ Made with the user while the engine moved to DAW mode (epic `lcxl3-daw-mode`, 20
   turns MIDI into the engine's controls and the engine's output (knob positions, LEDs, screen) into MIDI. A new
   controller is a new driver.
 - **Control ids stay the CC numbers 5-100** for knobs, faders and bottom buttons, so takes, auto-perform scripts, the
-  web view and `@ctl` texts did not change. The other buttons go to the UI as named presses (`page-up`, `play`, …).
+  web view and `@ctl` texts did not change. The other buttons go to the UI as named presses (`page-up`, `play`, …; Page ▲ ▼ have no job).
 - **Knob value scaling, fader pickup and the mode-switch fader handover** stay as in the custom modes, behind the
   driver interface. The device's own fader pickup (CC 70) stays off: the engine does its own. Relative encoders: not
   used (only if a later plan needs them).

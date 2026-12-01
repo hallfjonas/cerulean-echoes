@@ -51,7 +51,7 @@ every controller optional. Edit the `.scd`; a new version goes into a new folder
 - Knobs act at once, also on sounding notes (control buses); faders from the next note, with pickup (a device's fader
   changes nothing until it meets the value); pattern buttons switch at the next bar, Chapter at the next bar or phrase.
 - Every connected LC XL 3 (port name contains `LCXL3`) gets the full layout; several LCs share every value (SC sends
-  each knob change back to every LC). SC runs every LC in DAW mode (`sc/lib/lcxl3-daw.scd`): Page ▲ / ▼ step
+  each knob change back to every LC). SC runs every LC in DAW mode (`sc/lib/lcxl3-daw.scd`): Track ◀ / ▶ step
   through the modes, per device; Play = start / stop, Record = record; SC draws the LEDs (knob LEDs dim with their
   value, top buttons with their fader) and the screen; quitting leaves the LC in Custom Mode 1. The two custom modes
   are the fallback (an LC in a custom mode still plays).

@@ -3,7 +3,7 @@
 // the engine does its own pickup); the LC answers with a mode report (ch 7 CC 30 = 1) and from then on plays the track
 // through its DAW Out. No answer within a second, or no DAW In: logged, DAW mode off again, the device plays through
 // its custom mode (lcxl3-custom). Muted runs (lcFeedback false) never switch a device.
-// Mode per device: Page ▲ steps to the next mode, Page ▼ to the previous one, wrapping round (Mode 1 = foundation,
+// Mode per device: Track ▶ steps to the next mode, Track ◀ to the previous one, wrapping round (Mode 1 = foundation,
 // Mode 2 = colour, every CC + 48; names from the track's @mode tags). A switch hands the faders over
 // (~ce.lcModeSwitch) and sends the knobs their values in the new mode. Knob feedback goes to ch 16 with the device's
 // numbers (Mode 2: − 48), never ch 1 (there CC 13-36 colour the knob LEDs). The other buttons go to the UI as presses
@@ -11,7 +11,7 @@
 // the engine).
 // Repaint (~ce.dawRepaint, on enable, mode switch and track load): the LEDs in the custom modes' colours (knob rows
 // 5 / 9 / 13, top buttons 25, bottom buttons 37, the same in both modes; a knob LED as bright as its value and a top
-// button as bright as its column's fader, by RGB sysex), Page ▲ / ▼ lit, Play green while the track plays, Record red,
+// button as bright as its column's fader, by RGB sysex), Track ◀ / ▶ lit, Play green while the track plays, Record red,
 // pulsing while it records; the stationary display (track name and the mode's name, lower case), every knob and
 // fader's temporary display (the column's name, the @ctl name and value, the column's button 2) and the knob positions.
 // A knob or fader move sends that device only the new name + value line, and only when it changes: the LC shows the
@@ -34,8 +34,8 @@
 ~ce.dawLedFloor = 0.08;
 ~ce.dawTopRgb = [0, 127, 16];   // top buttons: palette colour 25 as RGB, scaled by the column's fader
 ~ce.dawModes = 2;
-// palette colours (ch 1 static, ch 3 pulsing): Page ▲ / ▼, Play playing / stopped, Record recording / idle
-~ce.dawPageColour = 3;
+// palette colours (ch 1 static, ch 3 pulsing): Track ◀ / ▶, Play playing / stopped, Record recording / idle
+~ce.dawTrackColour = 3;
 ~ce.dawPlayColours = [21, 23];
 ~ce.dawRecColours = [5, 7];
 ~ce.transport = (playing: false, recording: false);
@@ -118,7 +118,7 @@
 		self.dawSysexSoon(st, (\led ++ (k + 32)).asSymbol, [1, 0x53, k + 32] ++ rgb) } };
 ~ce.dawTransportLeds = { |self| self.lcDaw.do { |st| if(st.state == \on) {
 	self.dawSend(st, {
-		[106, 107].do { |b| st.out.control(0, b, self.dawPageColour) };
+		[102, 103].do { |b| st.out.control(0, b, self.dawTrackColour) };
 		st.out.control(0, 116, self.dawPlayColours[if(self.transport.playing) { 0 } { 1 }]);
 		if(self.transport.recording) { st.out.control(2, 118, self.dawRecColours[0]) } {
 			st.out.control(0, 118, self.dawRecColours[1]) } }) } } };
@@ -221,8 +221,8 @@
 		{ chan == 0 and: { num >= 37 } and: { num <= 52 } } { ce.lcControl(uid, val, num + plus) }
 		{ chan == 0 and: { ce.dawButtons[num].notNil } } {
 			ce.uiPress(ce.dawButtons[num], (val > 0).binaryValue);
-			if(val > 0 and: { num == 106 or: { num == 107 } }) {
-				ce.dawMode(uid, (st.mode - 1 + if(num == 106) { 1 } { -1 }) % ce.dawModes + 1) } }
+			if(val > 0 and: { num == 102 or: { num == 103 } }) {
+				ce.dawMode(uid, (st.mode - 1 + if(num == 102) { 1 } { -1 }) % ce.dawModes + 1) } }
 		{ chan == 6 and: { num == 63 } } { ce.uiPress('shift', (val > 0).binaryValue) } },
 	repaint: { |d, ce, uid| ce.dawRepaint(uid) },
 	watch: { |d, ce, uid| ce.dawWatch(uid) },

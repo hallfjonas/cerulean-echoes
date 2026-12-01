@@ -19,12 +19,12 @@ you move something. Every control sends a number from 0 to 127.
   Column 8 is global in both modes. Every track uses the same controls; what each one does in a track shows in the
   player's Live page.
 - In the player the LC runs in DAW mode: the player switches it on by itself, no Components work and no mode press.
-  **Page ▲ / ▼ step through the modes** (next / previous, wrapping round; with two modes each switches to the other),
+  **Track ◀ / ▶ step through the modes** (▶ next, ◀ previous, wrapping round; with two modes each switches to the other),
   each LC on its own (one can play Mode 1, the other Mode 2). The modes are named after the track's modes (Mode 1 =
   foundation, Mode 2 = colour).
 - LEDs: the buttons and knob LEDs have the custom modes' colours. A knob LED glows brighter the higher its value; a
   top button glows as bright as its column's fader in that LC's mode, so after a mode switch you see where the
-  faders of the new mode sit. Page ▲ / ▼ are lit, Play is green while the track plays, Record pulses red while it
+  faders of the new mode sit. Track ◀ / ▶ are lit, Play is green while the track plays, Record pulses red while it
   records.
 - **Play** starts the track (stopped) or stops it; **Record** arms recording like key R.
 - Screen: the track name and the mode's name; while a knob or fader moves: the column's name, the control's name and
