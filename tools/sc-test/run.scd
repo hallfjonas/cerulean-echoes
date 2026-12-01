@@ -430,15 +430,15 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		~press = { |ce, num, uid = 1| ce.midiCC(127, num, uid, 0); ce.midiCC(0, num, uid, 0) };
 		~hold = { |ce, held, num, uid = 1| ce.midiCC(127, held, uid, 0); ~press.(ce, num, uid); ce.midiCC(0, held, uid, 0) };
 		~shift = { |ce, num, uid = 1| ce.midiCC(127, 63, uid, 6); ~press.(ce, num, uid); ce.midiCC(0, 63, uid, 6) };
-		~mode = { |ce, n, uid = 1| n.do { ~press.(ce, 106, uid) } };   // Page ▲ n times in Play: the button mode
-		check.("surface: Page ▲ / ▼ switch the button mode (Pattern, Solo/Mute), its LEDs show it", {
-			var x = ~surf.value, ce = x[0], sent = x[2], s = ce.lcDaw[1].surf, ok;
-			ok = (s.btnMode == \pattern) and: { ce.lcDaw[1].mode == 1 };
-			sent.clear; ~mode.(ce, 1);
-			ok = ok and: { s.btnMode == \solo } and: { ce.lcDaw[1].mode == 1 } and: { sent.includesEqual([\cc, 0, 66, ce.btnModeLeds[\solo][0]]) };
-			~mode.(ce, 1); ok = ok and: { s.btnMode == \pattern };
-			~press.(ce, 107); ok = ok and: { s.btnMode == \solo };
-			~press.(ce, 66); ok and: { s.btnMode == \pattern } });
+		check.("surface: held Solo/Arm + button 1 solos, held Mute/Select + button 2 mutes, plain buttons stay live; LEDs blue / red", {
+			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], pattern = track.columns['1:1'][\patLatch].pending, ok;
+			ok = sent.includesEqual([\cc, 0, 65, ce.surfColours[\arm]]) and: { sent.includesEqual([\cc, 0, 66, ce.surfColours[\mute]]) };
+			~hold.(ce, 65, 45); ok = ok and: { ce.mixState('1:1')[\pendSolo].not };
+			~hold.(ce, 66, 37); ok = ok and: { track.columns['1:1'][\patLatch].pending == pattern } and: { ce.mixState('1:1')[\pendMute].not };
+			~hold.(ce, 65, 37); ok = ok and: { ce.mixState('1:1')[\pendSolo] };
+			~hold.(ce, 66, 45); ok = ok and: { ce.mixState('1:1')[\pendMute] };
+			~press.(ce, 65); ~press.(ce, 37);
+			ok and: { ce.lcDaw[1].surf.held.isNil } });
 		check.("surface: Shift + button 2 edits a column (it pulses), Track ▶ moves it, button 2 again ends Edit", {
 			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], s = ce.lcDaw[1].surf, ok, pattern;
 			pattern = track.columns['1:1'][\patLatch].pending;
@@ -453,7 +453,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		check.("surface: Track ◀ ▶ switch Mode 1 / 2 in Play (a stem track); the small button does nothing", {
 			var x = ~surf.value, ce = x[0];
 			~press.(ce, 104); ~press.(ce, 102);
-			(ce.lcDaw[1].mode == 2) and: { ~press.(ce, 103); ce.lcDaw[1].mode == 1 } and: { ce.lcDaw[1].surf.btnMode == \pattern } });
+			(ce.lcDaw[1].mode == 2) and: { ~press.(ce, 103); ce.lcDaw[1].mode == 1 } });
 		check.("edit: the screen shows each knob's name and a value bar; the edited knobs pulse between dark and their brightness", {
 			var x = ~surf.value, ce = x[0], sent = x[2], s = ce.lcDaw[1].surf, ok, lines, led = { |k| sent.select { |m| m[0] == \sx and: { m[1] == 1 }
 				and: { m[3] == k } }.last !? { |m| m.drop(4) } };
@@ -527,10 +527,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ce.solo('1:1');
 			ok = ok and: { gain.('1:1', 32) == [1] };
 			ok and: { ce.loadTrack(demo)[\mix][\soloed].isEmpty } });
-		check.("mute / solo from the LC: in Solo/Mute mode button 2 mutes, button 1 solos, flashing until the bar", {
+		check.("mute / solo from the LC: held Mute/Select + button 2 mutes, held Solo/Arm + button 1 solos, flashing until the bar", {
 			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], pattern = track.columns['1:4'][\patLatch].pending;
-			~mode.(ce, 1);
-			sent.clear; ~press.(ce, 45); ~press.(ce, 40);
+			sent.clear; ~hold.(ce, 66, 45); ~hold.(ce, 65, 40);
 			ce.mixState('1:1')[\pendMute] and: { ce.mixState('1:4')[\pendSolo] }
 				and: { track.columns['1:4'][\patLatch].pending == pattern }
 				and: { sent.includesEqual([\cc, 1, 45, ce.surfColours[\muted][0]]) }
@@ -585,12 +584,11 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			(ce.lcDaw[1].surf.context == \browse) and: { ce.lcDaw[2].surf.context == \edit }
 				and: { ~shift.(ce, 37, 2); ce.lcDaw[1].surf.context == \play } and: { ce.lcDaw[1].surf.note.contains("armed") }
 				and: { ce.lcDaw[2].surf.armed == '1:1' } });
-		check.("surface: on a hand-written track, or a track that opts out, Page ▲ / ▼ switch the mode (phase 1), no button modes", {
+		check.("surface: on a hand-written track, or a track that opts out, Page ▲ / ▼ switch the mode (phase 1)", {
 			var r = ~dawLc.value, ce = r[0], x = ~surf.value, ce2 = x[0];
 			~press.(ce, 106);
 			x[1].surface = false; ~press.(ce2, 106); ~press.(ce2, 45);
-			(ce.lcDaw[1].mode == 2) and: { ce.lcDaw[1].surf.btnMode == \pattern } and: { ce2.lcDaw[1].mode == 2 }
-				and: { ce2.lcDaw[1].surf.btnMode == \pattern } and: { ce2.lcDaw[1].surf.context == \play } });
+			(ce.lcDaw[1].mode == 2) and: { ce2.lcDaw[1].mode == 2 } and: { ce2.lcDaw[1].surf.context == \play } });
 		check.("knob colours: K1-K5 give every knob a colour, K5 pulses on the default", {
 			var x = ~surf.value, ce = x[0], st = ce.lcDaw[1];
 			[\k1, \k2, \k3, \k4, \k5].every { |k| ce.knobColours = k;

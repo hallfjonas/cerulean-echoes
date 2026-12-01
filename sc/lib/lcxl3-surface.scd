@@ -1,16 +1,15 @@
-// The LC XL 3 surface on stem tracks (docs/features/controllers.md, "Surface"): contexts, the button mode of the
-// column buttons, knob pages, the stem menu, mute / solo, and the colours that show them. lcxl3-daw.scd hands it the
+// The LC XL 3 surface on stem tracks (docs/features/controllers.md, "Surface"): contexts, the held Solo/Arm and
+// Mute/Select modifiers of the column buttons, knob pages, the stem menu, mute / solo, and the colours that show them. lcxl3-daw.scd hands it the
 // buttons, the Shift CC and the knobs; it answers whether it took them (else the driver does its phase 1 job).
 // Per LC (st = ~ce.lcDaw[uid], st.surf): context (\play | \edit | \browse), target (Edit: a slot), armed (Browse: a
-// slot), btnMode (what the two rows of column buttons do), pages (slot → page), Shift.
+// slot), held (the modifier held: \solo, \mute or nil), pages (slot → page), Shift.
 // Values, mutes, solos and swaps are the track's: shared by every LC, the last move wins.
-// Button mode (in Play Page ▲ / ▼ switch it; a tap of Mute/Select or Solo/Arm goes back to Pattern; their LEDs show it):
-//   \pattern  button 1 Pattern, button 2 the add-on (the start)
-//   \solo     button 1 solos the column, button 2 mutes it, at the next bar (stemtrack.scd)
-// In both modes Shift + button 1 arms the column for a swap (Browse), Shift + button 2 edits it (Edit; again: ends Edit).
+// Column buttons: live by default (button 1 Pattern, button 2 the add-on). Held Solo/Arm + button 1 solos the column,
+// held Mute/Select + button 2 mutes it, at the next bar (stemtrack.scd); other buttons do nothing while one is held.
+// Shift + button 1 arms the column for a swap (Browse), Shift + button 2 edits it (Edit; again: ends Edit).
+// The Solo/Arm LED always shines blue, Mute/Select red.
 // Contexts:
-//   Play    knobs = each column's page (1 until Edit pages it); Page ▲ / ▼ = button mode, Track ◀ ▶ = Mode 1 / 2
-//           (a hand-written track: Page ▲ / ▼ = Mode 1 / 2, as in phase 1)
+//   Play    knobs = each column's page (1 until Edit pages it); Page ▲ / ▼ and Track ◀ ▶ = Mode 1 / 2
 //   Edit    the target's bottom button pulses; Page ▲ / ▼ step its knob page, Track ◀ ▶ move the target, Shift +
 //           Track ◀ sets its page back to its defaults, Shift + Track ▶ steps every column's page. A column keeps its
 //           page after Edit (its knobs stay on it in Play)
@@ -25,9 +24,6 @@
 (
 ~ce.surfChan = (static: 0, flash: 1, pulse: 2);
 // palette colours (ch 1-3 CC) and RGB (sysex) of the surface; a role group's hue on its column's top button
-~ce.btnModes = [\pattern, \solo];
-// the LEDs of Mute/Select and Solo/Arm per button mode
-~ce.btnModeLeds = (pattern: [0, 0], solo: [5, 13]);
 ~ce.surfColours = (select: 3, mute: 5, arm: 45, solo: 13, confirm: 21, cancel: 5, bottom: 37,
 	muted: [5, [127, 0, 0]], soloed: [13, [127, 110, 0]],
 	roles: (low: [45, [0, 40, 127]], drums: [37, [0, 110, 127]], harmony: [21, [0, 127, 16]], lead: [49, [90, 0, 127]],
@@ -38,7 +34,7 @@
 ~ce.surfOn = { |self| var t = self.track;
 	t.notNil and: { t[\mix].notNil } and: { t[\lab] != true } and: { t[\surface] != false }
 		and: { (t[\frame] ? ())[\surface] != false } };
-~ce.surfFresh = { |self| (context: \play, target: nil, armed: nil, btnMode: \pattern, pages: (),
+~ce.surfFresh = { |self| (context: \play, target: nil, armed: nil, held: nil, pages: (),
 	shift: false, swallow: Set[], note: nil, menu: nil, showSoon: false) };
 ~ce.surfOf = { |self, st| st.surf ?? { var s = self.surfFresh; st.surf = s; s } };
 // a load: every LC back to Play and Pattern
@@ -57,13 +53,12 @@
 	case
 	{ [\mute, \solo].includes(name) } {
 		if(down and: { on }) {
-			if(s.context == \browse and: { name == \solo }) { self.surfCancel(uid) } { self.surfBtnMode(uid, \pattern) } };
+			if(s.context == \browse and: { name == \solo }) { self.surfCancel(uid) } { s.held = name } };
+		if(down.not and: { s.held == name }) { s.held = nil };
 		true }
 	{ name == \small } { true }
 	{ on.not } { false }
 	{ down.not } { true }
-	{ s.context == \play and: { page } } { var i = self.btnModes.indexOf(s.btnMode) ? 0;
-		self.surfBtnMode(uid, self.btnModes.wrapAt(i + if(up) { 1 } { -1 })); true }
 	{ s.context == \play and: { ['track-left', 'track-right'].includes(name) } } {
 		self.dawMode(uid, (st.mode - 1 + if(name == 'track-right') { 1 } { -1 }) % self.dawModes + 1); true }
 	{ s.context == \play } { false }
@@ -85,8 +80,6 @@
 			s.menu !? { |m| if(self.menuStep(m, 0, dir)) { self.surfMenuShow(uid) } } };
 		true }
 	{ false } };
-~ce.surfBtnMode = { |self, uid, mode| var st = self.lcDaw[uid], s = self.surfOf(st);
-	if(s.btnMode != mode) { s.btnMode = mode; self.status(st.name, "buttons: " ++ mode); self.surfScreen(st); self.surfLeds(uid) } };
 // a column's button (device number 37-52); column 8 is never the surface's
 ~ce.surfColumnButton = { |self, uid, num, val|
 	var st = self.lcDaw[uid], s = self.surfOf(st), col = (num - 37) % 8 + 1, b1 = num <= 44, slot = self.surfSlot(st, col);
@@ -101,7 +94,8 @@
 		{ s.context == \edit and: { slot == s.target } } { self.surfLeave(uid) }
 		{ self.surfTarget(uid, slot) };
 		true }
-	{ s.btnMode == \solo } { s.swallow.add(num); if(b1) { self.solo(slot) } { self.mute(slot) }; true }
+	{ s.held.notNil } { s.swallow.add(num);
+		if(s.held == \solo and: { b1 }) { self.solo(slot) } { if(s.held == \mute and: { b1.not }) { self.mute(slot) } }; true }
 	{ false } };
 // a knob (device number 13-36) of a column on page 2 or 3 moves that page's knob (value scaling as knobTurn); an
 // unused knob of a page does nothing
@@ -233,19 +227,18 @@
 	{ s.context == \browse and: { s.menu.notNil } } { self.menuLines(s.menu) }
 	{ s.context == \edit } { self.surfEditLines(st) }
 	{ [self.track !? { |t| t.name.asString.toLower } ? "",
-		self.modeName(st.mode) ++ if(s.btnMode != \pattern and: { self.surfOn }) { " " ++ s.btnMode } { "" }, s.note ?? { self.dawAwayText(self.lcDaw.findKeyForValue(st)) }] };
+		self.modeName(st.mode), s.note ?? { self.dawAwayText(self.lcDaw.findKeyForValue(st)) }] };
 	if(st.state == \on) {
 		self.dawSysex(st, [4, 0x35, 0x62]);
 		lines.do { |l, i| self.dawText(st, 0x35, i, l.asString.keep(18)) };
 		self.dawSysex(st, [4, 0x35, 0x7F]) } };
-// Mute/Select and Solo/Arm show the button mode; the top buttons: role hue as bright as the fader, yellow while
+// Mute/Select is always red and Solo/Arm always blue; the top buttons: role hue as bright as the fader, yellow while
 // soloed, dark while silent, flashing while a solo waits for the bar; the bottom buttons: red while muted, flashing while a mute waits, pulsing
 // on the edited column; an armed column's buttons pulse green (confirm) and red (cancel)
 ~ce.surfLeds = { |self, uid| self.lcDaw[uid] !? { |st| if(st.state == \on) {
 	var s = self.surfOf(st), c = self.surfColours, on = self.surfOn;
 	self.dawSend(st, {
-		var leds = self.btnModeLeds[if(on) { s.btnMode } { \pattern }];
-		st.out.control(0, 66, leds[0]); st.out.control(0, 65, leds[1]);
+		st.out.control(0, 66, if(on) { c[\mute] } { 0 }); st.out.control(0, 65, if(on) { c[\arm] } { 0 });
 		[102, 103].do { |b| st.out.control(0, b, if(on) { self.dawPageColour } { 0 }) } });
 	(1..7).do { |col| var slot = self.surfSlot(st, col), top = 36 + col, bottom = 44 + col;
 		var mix = if(on) { self.mixState(slot) }, role = self.surfRole(slot);
@@ -277,10 +270,10 @@
 		case { mix[\soloed] } { self.surfColours[\soloed][1] } { mix[\silent] } { [0, 0, 0] }
 			{ self.surfColours[\roles][self.surfRole(slot)][1] } } };
 ~ce.surfMix = { |self| self.lcDaw.keysDo { |uid| self.surfLeds(uid) } };
-// the web view: each LC's context, target, armed column, button modes and pages
+// the web view: each LC's context, target, armed column, held modifier and pages
 ~ce.surfUi = { |self| self.uiSend('/ce/surface', self.toJSON(self.lcDaw.values.select { |st| st.surf.notNil }
 	.collect { |st| var s = st.surf; (lc: self.dawShort(st), mode: st.mode, context: s.context, target: s.target,
-		armed: s.armed, buttons: s.btnMode,
+		armed: s.armed, held: s.held,
 		pages: s.pages.keys.asArray.collect { |k| [k.asString, s.pages[k]] }) })) };
 // Knob LEDs (FR20): what a knob LED's colour carries, one setting to try them on the device (rehearsal, task 011):
 //   \k1 function (the group's hue; page 1: Brightness filter, Space space, row 3 shape), brightness = value
