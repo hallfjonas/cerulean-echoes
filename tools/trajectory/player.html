@@ -166,7 +166,7 @@
      it to the server, which writes perform/<track>/takes/<name>.json, listed with the scripts.
      Record (key R) is a switch (record-arm.mjs): on, it writes the master output to recordings/<track>/ as a WAV
      (SC writes it itself, recorder-sc.mjs) whenever a track plays: a human
-     recording runs from Play to Stop; with "Record audio" ticked or the switch on, auto-perform records from Start to
+     recording runs from Play to Stop; with the switch on, auto-perform records from Start to
      the script's end plus a 4 s tail. Stop, a track change or switching off ends a recording; the switch stays on.
      Stem tracks: a click on a column's name in the Live panel selects the column (selection.mjs) and opens the stem
      drawer (stem-drawer.mjs): swap the column's stem, Revert, Save as (a new track file; stem-swap.mjs). -->
@@ -496,7 +496,7 @@ const playScript = async (script, id, { track = $('track').value, from = 0, reco
   stopPerformer()
   scAuto.hold()
   performer.prime(script, from)
-  const recordAudio = record && ($('recordAuto').checked || recordArmed)
+  const recordAudio = record && recordArmed
   if (recordAudio) await stopRecording()
   if (!await play(id, { track, press: pressCounts(script, from) })) return false
   if (recordAudio) await startRecording('auto', id)
@@ -517,11 +517,6 @@ const settings = mountSettings($('settings'), { renderer, smoother })
 const theme = mountTheme($('theme'), { panel: () => $('scPanel') })
 $('scPanel').addEventListener('load', theme.sendTheme)
 const autoPerform = mountAutoPerform($('autoPerform'), { onStart: startScript, onStop: stopPerformer })
-const recordAutoLabel = document.createElement('label')
-recordAutoLabel.className = 'inline'
-recordAutoLabel.title = 'Records from Start to the end of the script plus 4 s'
-recordAutoLabel.innerHTML = '<input type="checkbox" id="recordAuto"> Record audio'
-$('autoPerform').querySelector('button').after(recordAutoLabel)
 
 const saveTake = async () => {
   const session = recorder.session()
