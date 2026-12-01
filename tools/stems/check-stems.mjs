@@ -114,8 +114,81 @@ const loadContext = root => ({
   root,
   stemSchema: JSON.parse(fs.readFileSync(path.join(root, 'sc', 'stems', 'stem.schema.json'), 'utf8')),
   trackSchema: JSON.parse(fs.readFileSync(path.join(root, 'sc', 'stems', 'track.schema.json'), 'utf8')),
-  addons: JSON.parse(fs.readFileSync(path.join(root, 'sc', 'stems', 'addons.json'), 'utf8')).addons
+  addons: JSON.parse(fs.readFileSync(path.join(root, 'sc', 'stems', 'addons.json'), 'utf8')).addons,
+  groups: readGroups(root).groups
 })
+
+// The knob group library (sc/stems/knob-groups.json): groups of 1-3 knob templates for pages 2-3
+export const readGroups = (root = repoRoot) =>
+  JSON.parse(fs.readFileSync(path.join(root, 'sc', 'stems', 'knob-groups.json'), 'utf8'))
+const KNOB_KINDS = ['param', 'strip', 'engine']
+const STRIP_KNOBS = ['thin', 'pan', 'echo']
+const ENGINE_KNOBS = ['hits', 'swing']
+const OPS = ['scale', 'add', 'set']
+
+// The library itself: every group 1-3 knobs with a label, an about, a default and one way to act
+export function groupLibraryErrors(library) {
+  const errors = []
+  for (const [name, group] of Object.entries(library.groups ?? {})) {
+    const at = `group ${name}`
+    if (!/^[a-z]+$/.test(name)) errors.push(`${at}: name must be lower-case letters`)
+    if (!group.label || !group.about) errors.push(`${at}: needs a label and an about`)
+    if (!Array.isArray(group.knobs) || group.knobs.length < 1 || group.knobs.length > 3) {
+      errors.push(`${at}: 1 to 3 knobs`)
+      continue
+    }
+    for (const knob of group.knobs) {
+      const where = `${at}.${knob.name}`
+      const kinds = KNOB_KINDS.filter(kind => kind in knob)
+      if (kinds.length !== 1) errors.push(`${where}: needs exactly one of ${KNOB_KINDS.join(', ')}`)
+      if (!knob.name || !knob.label || !knob.about) errors.push(`${where}: needs a name, a label and an about`)
+      if (knob.label && knob.label.length > 20) errors.push(`${where}: label over 20 characters`)
+      if (RESERVED.includes(knob.label)) errors.push(`${where}: label "${knob.label}" is reserved for another job`)
+      if (!(knob.default >= 0 && knob.default <= 1)) errors.push(`${where}: default must be 0..1`)
+      if (knob.strip && !STRIP_KNOBS.includes(knob.strip)) errors.push(`${where}: strip must be ${STRIP_KNOBS.join(', ')}`)
+      if (knob.engine && !ENGINE_KNOBS.includes(knob.engine)) {
+        errors.push(`${where}: engine must be ${ENGINE_KNOBS.join(', ')}`)
+      }
+      if (knob.param && !(OPS.includes(knob.op) && Array.isArray(knob.range) && knob.range.length === 2)) {
+        errors.push(`${where}: a param knob needs an op (${OPS.join(', ')}) and a range`)
+      }
+    }
+  }
+  for (const [role, names] of Object.entries(library.roles ?? {})) {
+    for (const name of names) if (!library.groups?.[name]) errors.push(`roles.${role}: group "${name}" not in the library`)
+  }
+  return errors
+}
+
+// The groups a stem names for pages 2-3 (none: Strip), as { group, defaults }
+export const stemPages = stem => (stem.pages ?? ['strip'])
+  .map(page => typeof page === 'string' ? { group: page, defaults: {} } : { defaults: {}, ...page })
+
+function pageErrors(stem, sound, context) {
+  const errors = []
+  const sounds = [stem.sample.name, ...(stem.sample.extra ?? []), ...(stem.layers ?? []).map(l => l.sound)]
+    .filter(Boolean).map(name => soundInfo(context.root, name)).filter(Boolean)
+  stemPages(stem).forEach((page, i) => {
+    const at = `pages[${i}]`
+    const group = context.groups[page.group]
+    if (!group) {
+      errors.push(`${at}: group "${page.group}" not in sc/stems/knob-groups.json`)
+      return
+    }
+    if (group.knobs.length > 3) errors.push(`${at}: group "${page.group}" has more than 3 knobs`)
+    for (const [name, value] of Object.entries(page.defaults)) {
+      if (!group.knobs.some(knob => knob.name === name)) errors.push(`${at}.defaults: "${name}" is not a knob of ${page.group}`)
+      if (!(value >= 0 && value <= 1)) errors.push(`${at}.defaults.${name}: must be 0..1`)
+    }
+    for (const knob of group.knobs.filter(knob => knob.param)) {
+      if (sound && !sounds.some(info => info.controllable.includes(knob.param))) {
+        errors.push(`${at}: ${page.group}.${knob.name} needs "${knob.param}", not a parameter of the stem's sounds`)
+      }
+    }
+  })
+  if (new Set(stemPages(stem).map(page => page.group)).size < stemPages(stem).length) errors.push('pages: a group twice')
+  return errors
+}
 
 function nameErrors(file, stem) {
   const errors = []
@@ -302,7 +375,9 @@ export function checkStem(file, context = loadContext(repoRoot)) {
   if (!stem) return errors
   const schemaErrors = validate(context.stemSchema, stem)
   if (schemaErrors.length) return schemaErrors
-  return [...nameErrors(file, stem), ...labelErrors(stem), ...referenceErrors(file, stem, context)]
+  const sound = soundInfo(context.root, stem.sample.name)
+  return [...nameErrors(file, stem), ...labelErrors(stem), ...referenceErrors(file, stem, context),
+    ...pageErrors(stem, sound, context)]
 }
 
 export function checkTrack(file, context = loadContext(repoRoot)) {
@@ -318,6 +393,28 @@ export function checkTrack(file, context = loadContext(repoRoot)) {
   if (!fs.existsSync(path.join(path.dirname(file), track.frame))) errors.push(`frame "${track.frame}" not found`)
   for (const [slot, ref] of Object.entries(track.slots)) {
     if (!fs.existsSync(path.join(context.root, 'sc', 'stems', ref))) errors.push(`slot ${slot}: stem "${ref}" not found`)
+  }
+  errors.push(...trackDefaultErrors(track, context))
+  return errors
+}
+
+// The keys a track's `defaults` may set for a stem: k1-k3, the page 1 labels (kebab), p<page>.<knob> of its pages
+export const defaultKeys = (stem, groups) => [...['k1', 'k2', 'k3'].flatMap(key => [key, kebab(stem.controls[key].label)]),
+  ...stemPages(stem).flatMap(({ group }, i) => (groups[group]?.knobs ?? []).map(knob => `p${i + 2}.${knob.name}`))]
+
+function trackDefaultErrors(track, context) {
+  const errors = []
+  for (const [slot, knobs] of Object.entries(track.defaults ?? {})) {
+    const ref = track.slots[slot]
+    const file = ref && path.join(context.root, 'sc', 'stems', ref)
+    if (!file || !fs.existsSync(file)) {
+      errors.push(`defaults: slot ${slot} holds no stem`)
+      continue
+    }
+    const keys = defaultKeys(JSON.parse(fs.readFileSync(file, 'utf8')), context.groups)
+    for (const key of Object.keys(knobs)) {
+      if (!keys.includes(key)) errors.push(`defaults.${slot}: "${key}" is not a knob of its stem (${keys.join(', ')})`)
+    }
   }
   return errors
 }

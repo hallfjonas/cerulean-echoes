@@ -22,6 +22,16 @@
       "type": "object",
       "propertyNames": { "pattern": "^[12]:[1-7]$" },
       "additionalProperties": { "type": "string", "pattern": "^[A-Za-z0-9]+/[a-z0-9-]+\\.stem$" }
+    },
+    "defaults": {
+      "description": "Where this track starts a slot's knobs instead of its stem's defaults: page 1 by k1-k3 or the knob's label (brightness), pages 2-3 as p<page>.<knob> (p2.cutoff). Only for the stem the slot names here.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[12]:[1-7]$" },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": { "pattern": "^(k[1-3]|[a-z0-9-]+|p[23]\\.[a-z]+)$" },
+        "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
     }
   }
 }

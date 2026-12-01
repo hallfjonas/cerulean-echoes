@@ -1,0 +1,316 @@
+// The LC XL 3 surface on stem tracks (docs/features/controllers.md, "Surface"): contexts, the button mode of the
+// column buttons, knob pages, the stem menu, mute / solo, and the colours that show them. lcxl3-daw.scd hands it the
+// buttons, the Shift CC and the knobs; it answers whether it took them (else the driver does its phase 1 job).
+// Per LC (st = ~ce.lcDaw[uid], st.surf): context (\play | \edit | \browse), target (Edit: a slot), armed (Browse: a
+// slot), btnMode (what the two rows of column buttons do), pages (slot → page), Shift.
+// Values, mutes, solos and swaps are the track's: shared by every LC, the last move wins.
+// Button mode (in Play Page ▲ / ▼ switch it; a tap of Mute/Select or Solo/Arm goes back to Pattern; their LEDs show it):
+//   \pattern  button 1 Pattern, button 2 the add-on (the start)
+//   \solo     button 1 solos the column, button 2 mutes it, at the next bar (stemtrack.scd)
+// In both modes Shift + button 1 arms the column for a swap (Browse), Shift + button 2 edits it (Edit; again: ends Edit).
+// Contexts:
+//   Play    knobs = each column's page (1 until Edit pages it); Page ▲ / ▼ = button mode, Track ◀ ▶ = Mode 1 / 2
+//           (a hand-written track: Page ▲ / ▼ = Mode 1 / 2, as in phase 1)
+//   Edit    the target's bottom button pulses; Page ▲ / ▼ step its knob page, Track ◀ ▶ move the target, Shift +
+//           Track ◀ sets its page back to its defaults, Shift + Track ▶ steps every column's page. A column keeps its
+//           page after Edit (its knobs stay on it in Play)
+//   Browse  the stem menu (stemmenu.scd): screen rows Category, Stem, Version, scrolled by the armed column's knobs
+//           1-3 (also Track ◀ ▶ = category, Page ▲ ▼ = stem); it opens on the playing stem; the armed column's
+//           button 1 confirms (swap at the next bar; on the playing stem: no change), its button 2 or a tap of
+//           Solo/Arm leaves
+// Top buttons: yellow = soloed, dark = silent (muted, or another column soloed); bottom buttons: red = muted. The small button (CC 104) has no job yet.
+// Hand-written .scd tracks (and a track with `surface: false`, or its frame's): Pattern only, Play only, phase 1 jobs.
+// Device facts the colours rely on (flash ch 2, pulse ch 3, two colours per mode button; CC 104 has no LED, knobs
+// report no touch): docs/reference/lcxl3-daw-mode.md.
+(
+~ce.surfChan = (static: 0, flash: 1, pulse: 2);
+// palette colours (ch 1-3 CC) and RGB (sysex) of the surface; a role group's hue on its column's top button
+~ce.btnModes = [\pattern, \solo];
+// the LEDs of Mute/Select and Solo/Arm per button mode
+~ce.btnModeLeds = (pattern: [0, 0], solo: [5, 13]);
+~ce.surfColours = (select: 3, mute: 5, arm: 45, solo: 13, confirm: 21, cancel: 5, bottom: 37,
+	muted: [5, [127, 0, 0]], soloed: [13, [127, 110, 0]],
+	roles: (low: [45, [0, 40, 127]], drums: [37, [0, 110, 127]], harmony: [21, [0, 127, 16]], lead: [49, [90, 0, 127]],
+		texture: [53, [127, 0, 80]], other: [3, [100, 100, 100]]));
+~ce.roleGroup = (kick: \low, sub: \low, bass: \low, perc: \drums, hats: \drums, clap: \drums, keys: \harmony,
+	chords: \harmony, pad: \harmony, lead: \lead, texture: \texture, fx: \texture);
+
+~ce.surfOn = { |self| var t = self.track;
+	t.notNil and: { t[\mix].notNil } and: { t[\lab] != true } and: { t[\surface] != false }
+		and: { (t[\frame] ? ())[\surface] != false } };
+~ce.surfFresh = { |self| (context: \play, target: nil, armed: nil, btnMode: \pattern, pages: (),
+	shift: false, swallow: Set[], note: nil, menu: nil, showSoon: false) };
+~ce.surfOf = { |self, st| st.surf ?? { var s = self.surfFresh; st.surf = s; s } };
+// a load: every LC back to Play and Pattern
+~ce.surfLoad = { |self| self.lcDaw.do { |st| st.surf = self.surfFresh; st.ledMode = () } };
+~ce.surfSlot = { |self, st, col| if(col.inclusivelyBetween(1, 7)) { (st.mode.asString ++ ":" ++ col).asSymbol } };
+~ce.surfCol = { |self, slot| slot.asString[2].digit };
+~ce.surfColumn = { |self, slot| self.track !? { |t| t[\columns] !? { |c| c[slot] } } };
+~ce.surfPage = { |self, st, slot| self.surfOf(st).pages[slot] ? 1 };
+~ce.surfTell = { |self, st, text| var s = self.surfOf(st); s.note = text; self.surfScreen(st) };
+
+// --- input (from lcxl3-daw.scd): each returns true when the surface took the message ---
+~ce.surfShift = { |self, uid, down| self.lcDaw[uid] !? { |st| self.surfOf(st).shift = down } };
+~ce.surfButton = { |self, uid, num, val|
+	var st = self.lcDaw[uid], s = self.surfOf(st), name = self.dawButtons[num], down = val > 0, on = self.surfOn;
+	var page = ['page-up', 'page-down'].includes(name), up = name == 'page-up';
+	case
+	{ [\mute, \solo].includes(name) } {
+		if(down and: { on }) {
+			if(s.context == \browse and: { name == \solo }) { self.surfCancel(uid) } { self.surfBtnMode(uid, \pattern) } };
+		true }
+	{ name == \small } { true }
+	{ on.not } { false }
+	{ down.not } { true }
+	{ s.context == \play and: { page } } { var i = self.btnModes.indexOf(s.btnMode) ? 0;
+		self.surfBtnMode(uid, self.btnModes.wrapAt(i + if(up) { 1 } { -1 })); true }
+	{ s.context == \play and: { ['track-left', 'track-right'].includes(name) } } {
+		self.dawMode(uid, (st.mode - 1 + if(name == 'track-right') { 1 } { -1 }) % self.dawModes + 1); true }
+	{ s.context == \play } { false }
+	{ page } {
+		if(s.context == \edit) { self.surfColumn(s.target) !? { |col| var n = self.pageCount(col);
+			s.pages[s.target] = ((s.pages[s.target] ? 1) - 1 + if(up) { 1 } { -1 }) % n + 1;
+			self.surfShow(uid) } } {
+			s.menu !? { |m| if(self.menuStep(m, 1, if(up) { -1 } { 1 })) { self.surfMenuShow(uid) } } };
+		true }
+	{ ['track-left', 'track-right'].includes(name) } { var dir = if(name == 'track-right') { 1 } { -1 };
+		if(s.context == \edit) {
+			case
+			{ s.shift and: { dir < 0 } } { self.resetPage(s.target, s.pages[s.target] ? 1) }
+			{ s.shift } { (1..7).do { |c| self.surfSlot(st, c) !? { |slot| self.surfColumn(slot) !? { |col|
+				s.pages[slot] = (s.pages[slot] ? 1) % self.pageCount(col) + 1 } } }; self.surfShow(uid) }
+			{ var c = self.surfCol(s.target), next = (1..7).collect { |i| (c - 1 + (dir * i)) % 7 + 1 }
+				.detect { |i| self.surfColumn(self.surfSlot(st, i)).notNil };
+			next !? { self.surfTarget(uid, self.surfSlot(st, next)) } } } {
+			s.menu !? { |m| if(self.menuStep(m, 0, dir)) { self.surfMenuShow(uid) } } };
+		true }
+	{ false } };
+~ce.surfBtnMode = { |self, uid, mode| var st = self.lcDaw[uid], s = self.surfOf(st);
+	if(s.btnMode != mode) { s.btnMode = mode; self.status(st.name, "buttons: " ++ mode); self.surfScreen(st); self.surfLeds(uid) } };
+// a column's button (device number 37-52); column 8 is never the surface's
+~ce.surfColumnButton = { |self, uid, num, val|
+	var st = self.lcDaw[uid], s = self.surfOf(st), col = (num - 37) % 8 + 1, b1 = num <= 44, slot = self.surfSlot(st, col);
+	case
+	{ val <= 0 } { s.swallow.remove(num).notNil }
+	{ slot.isNil or: { self.surfOn.not } } { false }
+	{ s.context == \browse and: { slot == s.armed } } { s.swallow.add(num);
+		if(b1) { self.surfConfirm(uid) } { self.surfCancel(uid) }; true }
+	{ s.shift } { s.swallow.add(num);
+		case
+		{ b1 } { self.surfArm(uid, slot) }
+		{ s.context == \edit and: { slot == s.target } } { self.surfLeave(uid) }
+		{ self.surfTarget(uid, slot) };
+		true }
+	{ s.btnMode == \solo } { s.swallow.add(num); if(b1) { self.solo(slot) } { self.mute(slot) }; true }
+	{ false } };
+// a knob (device number 13-36) of a column on page 2 or 3 moves that page's knob (value scaling as knobTurn); an
+// unused knob of a page does nothing
+~ce.surfKnob = { |self, uid, num, val|
+	var st = self.lcDaw[uid], info = self.surfKnobInfo(st, num);
+	case
+	{ info.notNil and: { info[\menu].notNil } } {
+		var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
+		raw[num + (48 * (st.mode - 1))] = val;
+		if(self.menuKnob(info[\menu], info[\n] - 1, val)) { self.surfMenuShow(uid, num) }; true }
+	{ info.isNil } { false } {
+		var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, key = num + (48 * (st.mode - 1)), last = raw[key];
+		raw[key] = val;
+		if(info[\id].notNil and: { last.notNil } and: { val != last }) {
+			self.setPage(info[\id], self.knobNext(last, val, info[\v]), { |m| self.server.sendMsg(*m) }) };
+		true } };
+
+// --- contexts ---
+~ce.surfTarget = { |self, uid, slot|
+	var st = self.lcDaw[uid], s = self.surfOf(st);
+	if(self.surfColumn(slot).isNil) { self.surfTell(st, slot.asString ++ " is empty") } {
+		s.context = \edit; s.target = slot; s.armed = nil; s.menu = nil; s.note = nil; s.editShown = nil;
+		self.surfPulseStart;
+		self.status(st.name, "edit " ++ slot);
+		self.surfShow(uid) } };
+~ce.surfLeave = { |self, uid| var st = self.lcDaw[uid], s = self.surfOf(st);
+	s.context = \play; s.target = nil; s.armed = nil; s.menu = nil; self.surfShow(uid) };
+~ce.surfArm = { |self, uid, slot|
+	var st = self.lcDaw[uid], s = self.surfOf(st);
+	if(self.surfColumn(slot).isNil) { self.surfTell(st, slot.asString ++ " is empty") } {
+		self.lcDaw.keysValuesDo { |u, o| if(u != uid and: { o.surf.notNil } and: { o.surf.armed == slot }) {
+			self.surfLeave(u); self.surfTell(o, "% armed on %".format(slot, self.dawShort(st))) } };
+		s.context = \browse; s.armed = slot; s.target = nil; s.note = nil;
+		s.menu = self.menuOpen(slot, st.mode);
+		self.status(st.name, "swap " ++ slot);
+		self.surfShow(uid) } };
+// the menu moved: the screen, and the armed column's knobs to their rows' items (not the knob being turned)
+// Edit: one line per knob of the target's page, its name and a bar of its value across its range ("lowcut [==#------]")
+// a knob of the edited column: its temporary display (the LC shows it on every move) carries the Edit screen's lines
+~ce.surfKeepScreen = { |self, st, k| var s = st.surf;
+	s.notNil and: { s.context == \edit } and: { k >= 13 } and: { self.dawCol(k) == self.surfCol(s.target) } and: { self.surfOn } };
+~ce.surfKnobB = { |self, st, k| var info = self.surfKnobInfo(st, k);
+	if(info.notNil) { (info[\v] * 127).round.asInteger.clip(0, 127) } { (self.val(k + (48 * (st.mode - 1))) * 127).round.asInteger.clip(0, 127) } };
+~ce.surfBar = { |self, v, cells = 9| var at = (v.clip(0, 1) * (cells - 1)).round.asInteger;
+	"[" ++ String.newFrom(cells.collect { |i| if(i == at) { $# } { if(i < at) { $= } { $- } } }) ++ "]" };
+~ce.surfEditLines = { |self, st| var s = self.surfOf(st), col = self.surfColumn(s.target), page = s.pages[s.target] ? 1;
+	(1..3).collect { |n| var k = 13 + ((n - 1) * 8) + self.surfCol(s.target) - 1;
+		var name = (if(page == 1) { self.ctlName(self.uiTags, st.mode, k) } {
+			self.pageKnob(col, page, n) !? { |kn| kn[\label] } ? "-" }).asString.toLower;
+		name.keep(6).padRight(6) ++ " " ++ self.surfBar(self.surfKnobB(st, k) / 127) } };
+// The edited column's three knobs pulse between dark and their value's brightness, and the Edit screen follows the
+// knob values: one task, 12 ticks a second while some LC is in Edit (live only; ~ce.surfPulseTick is the step)
+~ce.surfPulseRate = 12;
+~ce.surfPulsePeriod = 1.6;
+~ce.surfPulseLevel = { |self, t| var x = (t / self.surfPulsePeriod) % 1; if(x < 0.5) { x * 2 } { (1 - x) * 2 } };
+~ce.surfPulseTick = { |self, t| var level = self.surfPulseLevel(t), any = false;
+	self.lcDaw.keysValuesDo { |uid, st| var s = st.surf;
+		if(st.state == \on and: { s.notNil } and: { s.context == \edit } and: { self.surfOn }) { any = true;
+			(1..3).do { |n| var k = 13 + ((n - 1) * 8) + self.surfCol(s.target) - 1, look = self.knobLook(st, k, self.surfKnobB(st, k));
+				var rgb = (look[\rgb] * level).round.asInteger;
+				st.led = st.led ? ();
+				if(st.led[k] != rgb) { st.led[k] = rgb; self.dawSysex(st, [1, 0x53, k] ++ rgb) } };
+			if(s.editShown != self.surfEditLines(st)) { var lines = self.surfEditLines(st); s.editShown = lines; self.surfScreen(st);
+				(1..3).do { |n| var k = 13 + ((n - 1) * 8) + self.surfCol(s.target) - 1; 3.do { |f| self.dawText(st, k, f, lines[f]) } } } } };
+	any };
+~ce.surfPulseStart = { |self|
+	if(self.server.isKindOf(Server) and: { self[\surfPulseTask].isNil }) {
+		self.surfPulseTask = Routine { var t0 = Main.elapsedTime;
+			while { self.surfPulseTick(Main.elapsedTime - t0) } { (1 / self.surfPulseRate).wait };
+			self.surfPulseTask = nil }.play(SystemClock) } };
+~ce.menuShowGap = 0.08;
+~ce.surfMenuShow = { |self, uid, turning|
+	var st = self.lcDaw[uid], s = st !? { self.surfOf(st) }, live = self.server.isKindOf(Server), wait;
+	if(st.notNil and: { st.state == \on and: { s.armed.notNil } }) {
+		wait = (s.shownAt ? -inf) + self.menuShowGap - Main.elapsedTime;
+		if(live and: { wait > 0 }) {
+			s.showTurning = turning;
+			if(s.showSoon.not) { s.showSoon = true;
+				SystemClock.sched(wait, { s.showSoon = false; if(s.armed.notNil) { self.surfMenuDraw(uid, s.showTurning) }; nil }) } } {
+			self.surfMenuDraw(uid, turning) } } };
+// the three menu lines on an armed column's knob display (name line, value line, button line), else nil
+~ce.surfKnobTexts = { |self, st, k| var info = st.surf !? { |s| if(s.context == \browse) { self.surfKnobInfo(st, k) } };
+	if(self.surfKeepScreen(st, k)) { self.surfEditLines(st) } { info !? { |i| i[\menu] !? { |m| self.menuLines(m) } } } };
+~ce.surfMenuDraw = { |self, uid, turning| var st = self.lcDaw[uid], s = self.surfOf(st);
+	var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
+	var lines = self.menuLines(s.menu);
+	s.shownAt = Main.elapsedTime;
+	self.surfScreen(st);
+	(0..2).do { |row| var k = 13 + (row * 8) + self.surfCol(s.armed) - 1, b = (self.menuKnobValue(s.menu, row) * 127).round.asInteger;
+		if(k != turning) { raw[k + (48 * (st.mode - 1))] = b; self.dawKnobSend(st, k, b) };
+		self.dawText(st, k, 0, lines[0]); self.dawText(st, k, 2, lines[2]);
+		self.dawValue(uid, k) } };
+~ce.surfConfirm = { |self, uid|
+	var st = self.lcDaw[uid], s = self.surfOf(st), ref = s.menu !? { |m| self.menuChoice(m) }, slot = s.armed;
+	self.surfLeave(uid);
+	ref !? { self.menuSwap(slot, ref) } };
+~ce.surfCancel = { |self, uid| self.surfLeave(uid) };
+// after a swap (stemtrack.scd switchSlot): the slot's pages may differ
+~ce.surfSwapped = { |self, slot| self.lcDaw.keysValuesDo { |uid, st| st.surf !? { |s| s.pages.removeAt(slot);
+	if(st.state == \on) { self.surfShow(uid) } } } };
+
+// --- output: knob positions, screen, LEDs ---
+// (slot, page, n, id, v, k: the knob template) of a knob shown on page 2-3 on this LC, nil on page 1
+~ce.surfKnobInfo = { |self, st, num|
+	var s = self.surfOf(st), col = self.dawCol(num), slot = self.surfSlot(st, col), page;
+	case
+	{ num < 13 or: { slot.isNil } or: { self.surfOn.not } } { nil }
+	{ s.context == \browse and: { slot == s.armed } and: { s.menu.notNil } } {
+		var n = (num - 13) div: 8 + 1, lines = self.menuLines(s.menu);
+		(slot: slot, page: 1, n: n, menu: s.menu, v: self.menuKnobValue(s.menu, n - 1),
+			k: (label: ["category", "stem", "version"][n - 1]), text: lines[1]) } {
+		page = s.pages[slot] ? 1;
+		if(page <= 1) { nil } {
+			var n = (num - 13) div: 8 + 1, k = self.pageKnob(self.surfColumn(slot), page, n), id = k !? { self.pageId(slot, page, n) };
+			(slot: slot, page: page, n: n, id: id, k: k, v: if(k.notNil) { self.pageValue(slot, page, n) } { 0 }) } } };
+~ce.surfShow = { |self, uid| self.lcDaw[uid] !? { |st| if(st.state == \on) {
+	self.dawKnobs(uid); self.dawNames(uid); self.surfScreen(st); self.surfLeds(uid) }; self.surfUi } };
+// a page knob moved: every LC that shows it gets its position, value text and LED
+~ce.surfPageOut = { |self, slot, page, n, v| self.lcDaw.keysValuesDo { |uid, st| if(st.state == \on) {
+	var s = self.surfOf(st), k = 13 + ((n - 1) * 8) + self.surfCol(slot) - 1, b = (v * 127).round.asInteger.clip(0, 127);
+	var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, key = k + (48 * (st.mode - 1));
+	if(self.surfSlot(st, self.surfCol(slot)) == slot and: { (s.pages[slot] ? 1) == page }) {
+		if(raw[key] != b) { raw[key] = b; self.dawSend(st, { st.out.control(15, k, b) }) };
+		self.dawLed(st, k, b); self.dawValue(uid, k) } } } };
+// the stationary display: Play = track and mode (phase 1); Edit = the three knob names of the target's page; Browse = the menu.
+// Play line 3: a note (an arm moved to the other LC, an empty column) or the LCs off their page.
+~ce.surfScreen = { |self, st|
+	var s = self.surfOf(st), lines = case
+	{ s.context == \browse and: { s.menu.notNil } } { self.menuLines(s.menu) }
+	{ s.context == \edit } { self.surfEditLines(st) }
+	{ [self.track !? { |t| t.name.asString.toLower } ? "",
+		self.modeName(st.mode) ++ if(s.btnMode != \pattern and: { self.surfOn }) { " " ++ s.btnMode } { "" }, s.note ?? { self.dawAwayText(self.lcDaw.findKeyForValue(st)) }] };
+	if(st.state == \on) {
+		self.dawSysex(st, [4, 0x35, 0x62]);
+		lines.do { |l, i| self.dawText(st, 0x35, i, l.asString.keep(18)) };
+		self.dawSysex(st, [4, 0x35, 0x7F]) } };
+// Mute/Select and Solo/Arm show the button mode; the top buttons: role hue as bright as the fader, yellow while
+// soloed, dark while silent, flashing while a solo waits for the bar; the bottom buttons: red while muted, flashing while a mute waits, pulsing
+// on the edited column; an armed column's buttons pulse green (confirm) and red (cancel)
+~ce.surfLeds = { |self, uid| self.lcDaw[uid] !? { |st| if(st.state == \on) {
+	var s = self.surfOf(st), c = self.surfColours, on = self.surfOn;
+	self.dawSend(st, {
+		var leds = self.btnModeLeds[if(on) { s.btnMode } { \pattern }];
+		st.out.control(0, 66, leds[0]); st.out.control(0, 65, leds[1]);
+		[102, 103].do { |b| st.out.control(0, b, if(on) { self.dawPageColour } { 0 }) } });
+	(1..7).do { |col| var slot = self.surfSlot(st, col), top = 36 + col, bottom = 44 + col;
+		var mix = if(on) { self.mixState(slot) }, role = self.surfRole(slot);
+		var topMode = case
+		{ on and: { s.context == \browse } and: { slot == s.armed } } { [\pulse, c[\confirm]] }
+		{ mix.notNil and: { mix[\pendSolo] } } { [\flash, if(mix[\soloed]) { c[\roles][role][0] } { c[\soloed][0] }] }
+		{ [\static] };
+		var bottomMode = case
+		{ on and: { s.context == \browse } and: { slot == s.armed } } { [\pulse, c[\cancel]] }
+		{ on and: { s.context == \edit } and: { slot == s.target } } { [\pulse, c[\roles][role][0]] }
+		{ mix.notNil and: { mix[\pendMute] } } { [\flash, if(mix[\muted]) { c[\bottom] } { c[\muted][0] }] }
+		{ [\static, if(mix.notNil and: { mix[\muted] }) { c[\muted][0] } { c[\bottom] }] };
+		self.surfLed(st, top, topMode, { st.led !? { |l| l[top] = nil }; self.dawTopLed(st, col + 4) });
+		if(topMode[0] == \static) { self.dawTopLed(st, col + 4) };
+		self.surfLed(st, bottom, bottomMode, { self.dawSend(st, { st.out.control(0, bottom, bottomMode[1] ? c[\bottom]) }) }) } } } };
+// a button's LED: static (its colour by the static function, sent again when the colour changes), flash or pulse
+~ce.surfLed = { |self, st, i, mode, static|
+	st.ledMode = st.ledMode ? ();
+	if(mode[0] == \static) { var want = if(mode.size > 1) { mode };
+		if(st.ledMode[i] != want) { st.ledMode[i] = want; static.value } } {
+		if(st.ledMode[i] != mode) { st.ledMode[i] = mode;
+			self.dawSend(st, { st.out.control(self.surfChan[mode[0]], i, mode[1]) }) } } };
+~ce.surfRole = { |self, slot| (slot !? { self.surfColumn(slot) } !? { |col| self.roleGroup[col[\stem][\meta][\role].asSymbol] }) ? \other };
+// the static RGB of a top button (k = the device's fader number 5-12): yellow while soloed, dark while silent (muted,
+// or another column soloed), else its role's hue
+~ce.surfTopRgb = { |self, st, k| var slot = self.surfSlot(st, k - 4), mix;
+	if(self.surfOn.not or: { slot.isNil } or: { self.surfColumn(slot).isNil }) { self.dawTopRgb } {
+		mix = self.mixState(slot);
+		case { mix[\soloed] } { self.surfColours[\soloed][1] } { mix[\silent] } { [0, 0, 0] }
+			{ self.surfColours[\roles][self.surfRole(slot)][1] } } };
+~ce.surfMix = { |self| self.lcDaw.keysDo { |uid| self.surfLeds(uid) } };
+// the web view: each LC's context, target, armed column, button modes and pages
+~ce.surfUi = { |self| self.uiSend('/ce/surface', self.toJSON(self.lcDaw.values.select { |st| st.surf.notNil }
+	.collect { |st| var s = st.surf; (lc: self.dawShort(st), mode: st.mode, context: s.context, target: s.target,
+		armed: s.armed, buttons: s.btnMode,
+		pages: s.pages.keys.asArray.collect { |k| [k.asString, s.pages[k]] }) })) };
+// Knob LEDs (FR20): what a knob LED's colour carries, one setting to try them on the device (rehearsal, task 011):
+//   \k1 function (the group's hue; page 1: Brightness filter, Space space, row 3 shape), brightness = value
+//   \k2 distance from default: neutral at its default, blue below, orange above, brighter the further away
+//   \k3 page: page 1 white, page 2 cyan, page 3 magenta, brightness = value
+//   \k4 one colour per row, brightness = value (phase 1, the default until the rehearsal picks one)
+//   \k5 page hue as k3, pulsing while the knob sits on its default
+~ce.knobColours = \k4;
+~ce.knobHues = (filter: [127, 42, 0], space: [0, 60, 127], shape: [127, 127, 0], drive: [127, 0, 80],
+	envelope: [90, 0, 127], rhythm: [0, 127, 90]);
+~ce.pageHues = [[[3], [110, 110, 110]], [[37], [0, 110, 127]], [[53], [127, 0, 110]]];
+// (rgb, pulse: a palette colour or nil) of knob k (device number 13-36) at b (0-127) on this LC
+~ce.knobLook = { |self, st, k, b|
+	var row = (k - 13) div: 8, scheme = if(self.surfOn) { self.knobColours } { \k4 }, v = b / 127;
+	var info = if(scheme != \k4) { self.surfKnobInfo(st, k) }, page = info !? { |i| i[\page] } ? 1;
+	var level = { |x| self.dawLedFloor + ((1 - self.dawLedFloor) * x) };
+	var def = { var slot = self.surfSlot(st, self.dawCol(k)), col = slot !? { self.surfColumn(slot) };
+		case { info.notNil } { info[\k] !? { |kn| self.knobStart(self.track, info[\slot], page, info[\n]) !? { |s| s[\v] } } }
+			{ col.notNil } { self.knobStart(self.track, slot, 1, row + 1)[\v] } { 0 } };
+	var unused = info.notNil and: { info[\k].isNil };
+	case
+	{ unused } { (rgb: [0, 0, 0]) }
+	{ scheme == \k1 } { var hue = if(info.notNil) { self.surfColumn(info[\slot])[\pages][page - 2][\hue] } {
+		[\filter, \space, \shape][row] };
+		(rgb: ((self.knobHues[hue] ? self.dawKnobRgb[row]) * level.(v)).round.asInteger) }
+	{ scheme == \k2 } { var d = def.value ? 0, dist = (v - d).abs / max(d, 1 - d).max(1e-3);
+		(rgb: if((v - d).abs < (1.5 / 127)) { [40, 40, 40] } {
+			((if(v < d) { [0, 50, 127] } { [127, 60, 0] }) * level.(dist.clip(0, 1))).round.asInteger }) }
+	{ [\k3, \k5].includes(scheme) } { var hue = self.pageHues[page - 1];
+		(rgb: (hue[1] * level.(v)).round.asInteger,
+			pulse: if(scheme == \k5 and: { (v - (def.value ? 0)).abs < (1.5 / 127) }) { hue[0][0] }) }
+	{ (rgb: (self.dawKnobRgb[row] * level.(v)).round.asInteger) } };
+)

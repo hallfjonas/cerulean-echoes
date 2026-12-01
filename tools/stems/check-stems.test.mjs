@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
-import { checkFiles, kebab, libraryFiles, repoRoot } from './check-stems.mjs'
+import { checkFiles, groupLibraryErrors, kebab, libraryFiles, readGroups, repoRoot } from './check-stems.mjs'
 
 const KICK = 'kick909/kick909-brightness-space-punch-pattern-drop-out.stem'
 const BASS = 'bassWarm/bass-warm-brightness-space-length-pattern-octave.stem'
@@ -142,4 +142,23 @@ test('the schemas list the genres of docs/reference/genres.md', () => {
   const genres = stemSchema.properties.meta.properties.genres.items.enum
   for (const genre of genres) assert.ok(headings.includes(genre), genre)
   assert.deepEqual(trackSchema.properties.genre.enum, genres)
+})
+
+test('knob pages: the group library is valid, a stem names groups of it for pages 2-3', () => {
+  assert.deepEqual(groupLibraryErrors(readGroups()), [])
+  assert.match(groupLibraryErrors({ groups: { big: { label: 'Big', about: 'x', knobs: [1, 2, 3, 4] } } }).join(), /1 to 3/)
+  assert.equal(brokenStem(stem => { stem.pages = ['strip', 'rhythm'] }, KICK), '')
+  assert.match(brokenStem(stem => { stem.pages = ['strip', 'drive'] }, KICK), /needs "shape"/)
+  assert.match(brokenStem(stem => { stem.pages = ['nope'] }), /group "nope" not in/)
+  assert.match(brokenStem(stem => { stem.pages = ['strip', 'drive', 'rhythm'] }), /at most 2 items/)
+  assert.match(brokenStem(stem => { stem.pages = ['envelope'] }, KICK), /needs "a", not a parameter/)
+  assert.match(brokenStem(stem => { stem.pages = [{ group: 'strip', defaults: { pan: 2 } }] }), /must be 0..1/)
+  assert.match(brokenStem(stem => { stem.pages = [{ group: 'strip', defaults: { cutoff: 0.2 } }] }), /not a knob of strip/)
+})
+
+test('track defaults: a track starts the knobs of a slot elsewhere; only knobs and slots that exist', () => {
+  assert.equal(track(data => { data.defaults = { '1:1': { brightness: 0.3, k3: 0.5, 'p2.pan': 0.6 } } }), '')
+  assert.match(track(data => { data.defaults = { '1:2': { k1: 0.3 } } }), /slot 1:2 holds no stem/)
+  assert.match(track(data => { data.defaults = { '1:1': { 'p2.cutoff': 0.3 } } }), /"p2.cutoff" is not a knob/)
+  assert.match(track(data => { data.defaults = { '1:1': { k1: 2 } } }), /above 1/)
 })

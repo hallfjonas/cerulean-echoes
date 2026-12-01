@@ -7,6 +7,10 @@
 //   { bar, keys, velocity?, length? }    Launchkey keys: note names played together ('c3 e3 g3' = chord)
 //   { bar, pad, velocity? }              a Launchkey drum pad (note 36-51, channel 10)
 //   { bar, lk, value, ramp? }            a Launchkey CC: mod wheel 1 (keys level), knob 21-28 (keys) or 31-38 (drum pads)
+//   { bar, knob, value, ramp? }          a page knob of a stem track ('1:3 p2 k1': slot, page 2-3, knob 1-3)
+//   { bar, mute } / { bar, solo }        mute / solo a slot ('1:3'), toggled at the next bar as on the LC
+//   { bar, reset, page }                 a slot's knobs of a page (1-3) back to their defaults
+//   { bar, swap, stem }                  that stem (a path under sc/stems/) takes over the slot at the next bar
 // Bars of the playing track (1 cycle = 1 bar in every live track), counted from the start; ramp = bars to move from
 // the control's value at `bar` to `value`. A control the script never sets stays at 0. velocity 0..1 (default 0.8);
 // length = bars a key is held (default 1): the tracks' midikeys has no note-off, so the sound's length is the track's
@@ -52,6 +56,12 @@ export const keyNotes = keys => {
 }
 
 export const isLaunchkeyStep = step => step.keys !== undefined || step.pad !== undefined || step.lk !== undefined
+export const ACTS = ['mute', 'solo', 'reset', 'swap']
+export const actOf = step => {
+  const kind = ACTS.find(k => step[k] !== undefined)
+  if (!kind) return null
+  return { kind, args: kind === 'reset' ? [step.reset, step.page] : kind === 'swap' ? [step.swap, step.stem] : [step[kind]] }
+}
 export const usesLaunchkey = script => (script.steps ?? []).some(isLaunchkeyStep)
 
 // The section that holds `bar`, or null
@@ -73,10 +83,12 @@ const addSegment = (curves, cc, step) => {
 // curves / lkCurves: CC → value segments; presses: [{ bar, cc }]; notes: Launchkey note-ons in bar order
 // [{ bar, notes, velocity, length, midichan }] (a pad's length is 0: its note-off follows on the next tick)
 export const compile = script => {
-  const curves = new Map(), lkCurves = new Map()
-  const presses = [], notes = []
+  const curves = new Map(), lkCurves = new Map(), knobCurves = new Map()
+  const presses = [], notes = [], acts = []
   for (const step of [...script.steps].sort((a, b) => a.bar - b.bar)) {
-    if (step.press !== undefined) presses.push({ bar: step.bar, cc: step.press })
+    if (actOf(step)) acts.push({ bar: step.bar, ...actOf(step) })
+    else if (step.knob !== undefined) addSegment(knobCurves, step.knob, step)
+    else if (step.press !== undefined) presses.push({ bar: step.bar, cc: step.press })
     else if (step.keys !== undefined) notes.push({ bar: step.bar, notes: keyNotes(step.keys) ?? [],
       velocity: step.velocity ?? DEFAULT_VELOCITY, length: step.length ?? DEFAULT_LENGTH, midichan: KEYS_CHANNEL })
     else if (step.pad !== undefined) notes.push({ bar: step.bar, notes: [step.pad],
@@ -84,9 +96,9 @@ export const compile = script => {
     else if (step.lk !== undefined) addSegment(lkCurves, step.lk, step)
     else addSegment(curves, step.cc, step)
   }
-  const ends = [...curves.values(), ...lkCurves.values()].flat().map(s => s.bar + s.ramp)
-    .concat(presses.map(p => p.bar), notes.map(n => n.bar + n.length))
-  return { curves, lkCurves, presses, notes, end: Math.max(0, script.bars ?? 0, ...ends) }
+  const ends = [...curves.values(), ...lkCurves.values(), ...knobCurves.values()].flat().map(s => s.bar + s.ramp)
+    .concat(presses.map(p => p.bar), acts.map(a => a.bar), notes.map(n => n.bar + n.length))
+  return { curves, lkCurves, knobCurves, presses, acts, notes, end: Math.max(0, script.bars ?? 0, ...ends) }
 }
 
 const changesOf = (curves, end, stepBars, lk) => {
@@ -125,8 +137,9 @@ export const startBarOf = cycle => Math.max(0, Math.round(cycle))
 
 export const createPerformer =({ midi, engine, onChange = () => {} }) => {
   let timer = null, script = null, compiled = null, primed = null
-  let startBar = 0, from = 0, fired = 0, firedNotes = 0, held = [], sounding = []
-  const written = new Map(), lkWritten = new Map()
+  let startBar = 0, from = 0, fired = 0, firedNotes = 0, firedActs = 0, held = [], sounding = []
+  const written = new Map(), lkWritten = new Map(), knobWritten = new Map()
+  const knob = (id, value) => midi.setAutoKnob?.(id, value)
 
   const release = () => {
     for (const press of held) midi.setAuto(press.cc, 0)
@@ -155,7 +168,13 @@ export const createPerformer =({ midi, engine, onChange = () => {} }) => {
     midi.resetAuto()
     written.clear()
     lkWritten.clear()
+    knobWritten.clear()
     fired = compiled.presses.filter(press => press.bar < from - BAR_TOLERANCE).length
+    firedActs = 0
+    for (; firedActs < compiled.acts.length && compiled.acts[firedActs].bar < from - BAR_TOLERANCE; firedActs++) {
+      midi.actAuto?.(compiled.acts[firedActs].kind, compiled.acts[firedActs].args)
+    }
+    write(compiled.knobCurves, knobWritten, knob, from)
     firedNotes = compiled.notes.filter(note => note.bar < from - BAR_TOLERANCE).length
     write(compiled.curves, written, midi.setAuto, from)
     write(compiled.lkCurves, lkWritten, midi.setAutoLk, from)
@@ -165,6 +184,10 @@ export const createPerformer =({ midi, engine, onChange = () => {} }) => {
     const reached = bar + BAR_TOLERANCE
     write(compiled.curves, written, midi.setAuto, bar)
     write(compiled.lkCurves, lkWritten, midi.setAutoLk, bar)
+    write(compiled.knobCurves, knobWritten, knob, bar)
+    for (; firedActs < compiled.acts.length && compiled.acts[firedActs].bar <= reached; firedActs++) {
+      midi.actAuto?.(compiled.acts[firedActs].kind, compiled.acts[firedActs].args)
+    }
     held = held.filter(press => {
       if (--press.ticks > 0) return true
       midi.setAuto(press.cc, 0)
