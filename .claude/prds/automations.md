@@ -52,8 +52,7 @@ solo, reset, swap) plus what a live player needs on top.
 
 | Kind | What it does | New in this PRD |
 |---|---|---|
-| **Fade** | A fader or knob goes to a target over N bars: fade in, fade out, or any value | curves: `lin`, `ease-in`, `ease-out`, `exp`; start from where the control is now |
-| **Speed** | The same fade, with a changing speed: slow start, fast end (or the reverse) to a target in a set time | the curve is the speed |
+| **Fade** | A fader or knob goes to a target over N bars: fade in, fade out, or any value; `lin`, `ease-in`, `ease-out`, `exp` | the curve sets how the speed changes on the way (even, slow start and fast end, or the reverse); start from where the control is now |
 | **Wander** | A control moves up and down around a centre (a slow LFO or smoothed random): organic variation | `depth`, `speed`, `shape`, a `seed` so a render repeats; follows the centre if a hand moves it |
 | **Build-up** | Several fades on one clock, ending on a bar: Fog, Thin, Tension, a snare roll on a pad | variants by length and intensity |
 | **Drop** | Break, a few bars of silence, back on the one, optionally a crash and a reset | variants; the recipes of `drop-buildup` |
@@ -177,7 +176,7 @@ second makes the set react to itself and adds the tools to write it.
 ### Phase 4a: macros (epic `automations-macros`)
 Goal: a player starts fades, build-ups and drops from the LC and a hand always wins.
 - The runner on the bar clock (FR12), the format and schema (FR1, FR4, FR5), targets by role (FR2).
-- Kinds: fade, speed (curves), build-up, drop, entrances, pattern cycle, reset (not wander, swap sequence, tempo glide).
+- Kinds: fade (with curves), build-up, drop, entrances, pattern cycle, reset (not wander, swap sequence, tempo glide).
 - Hands win, faders and pickup, several macros, stop (FR13-FR16): decides Q1, Q2, Q3, Q6.
 - On the LC: the macro page, the Shift + column 8 quick start, pulses and the screen (FR17-FR19).
 - The first library from `drop-buildup` (FR20, without wander), checks and the headless test (FR21 for macros), takes
