@@ -20,6 +20,8 @@ repo folder (the launcher, `tools/launcher/`): it starts this server, shows the 
 controllers go straight to SC) and
 stops the server and its SuperCollider when it is quit (Dock: Quit; also on a force quit). An already running player
 on the port is only opened. Log: `~/Library/Logs/cerulean-echoes.log`.
+Which player runs: Settings → About (version from `tools/package.json`, git branch and commit, folder, port), the
+window title, `GET /identity`. A second server on a taken port names the running player and exits.
 `tools/launcher/launch.sh check|install|start|open|alive|url|stop [--port N] [--no-browser]` does the work (also
 `CE_PORT`, `CE_NO_BROWSER=1`); after changing `launcher.applescript`, rebuild the app with `npm run launcher` and commit it.
 The player is the repo's main tool: it plays a track through SuperCollider on localhost and shows the Live page full

@@ -32,6 +32,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
 	var web: WKWebView!
 	var address: URL?
 	var aliveTimer: Timer?
+	var titleWatch: NSKeyValueObservation?
 	var stopping = false
 	var stopStarted = Date()
 	// no App Nap and no timer throttling while the player runs (the page's clock, Strudel audio)
@@ -101,6 +102,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
 			styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
 		window.title = "Cerulean Echoes"
 		window.contentView = web
+		titleWatch = web.observe(\.title) { [weak self] web, _ in
+			if let title = web.title, !title.isEmpty { self?.window.title = title }
+		}
 		window.collectionBehavior = [.fullScreenPrimary]
 		window.isReleasedWhenClosed = false
 		window.delegate = self

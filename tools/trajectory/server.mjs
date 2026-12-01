@@ -17,6 +17,7 @@
 //   /lab/space/…     Space Analyzer: stem tracks, one stem rendered alone and measured per band and time cell (see space-lab.mjs)
 //   /lab/tracks/…    Tracks lab: live tracks with their performances, a track's tempo and controls (perform-lab.mjs)
 //   GET /sound-params?sample=<name>, GET /knobs   the parameters a knob can drive on that sound, the knob presets
+//   GET /identity    which player this is: version, git branch and commit, folder, pid, port, SC ports (identity.mjs)
 import http from 'http'
 import fs from 'fs'
 import path from 'path'
@@ -34,6 +35,7 @@ import { stemIndex } from '../stems/stem-index.mjs'
 import { knobPresets, soundParams } from '../stems/knob.mjs'
 import { createStemSwap } from './stem-swap.mjs'
 import { createStemFit } from './stem-fit.mjs'
+import { identityLabel, readIdentity, runningIdentity } from './identity.mjs'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
 const port = Number(process.argv[2] ?? 8766)
@@ -55,9 +57,14 @@ const sc = createScLink({ repo, onSave: values => sampleLab.onSave(values),
 const swaps = createStemSwap({ repo, find, sc })
 const fits = createStemFit({ repo, find, sclang: findSclang() })
 useScLink(sc)
+const identity = readIdentity({ repo, port })
 
 const server = http.createServer((request, response) => {
   const url = new URL(request.url, `http://${request.headers.host}`)
+  if (url.pathname === '/identity') {
+    return response.writeHead(200, { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+      .end(JSON.stringify({ ...identity, scPorts: sc.ports }))
+  }
   if (url.pathname.startsWith('/take/')) {
     if (!fromOwnPage(request) || request.method !== 'POST') return response.writeHead(403).end('forbidden')
     return handleTake(request, response, decodeURIComponent(url.pathname.slice('/take/'.length)))
@@ -113,7 +120,17 @@ const server = http.createServer((request, response) => {
     'Cache-Control': 'no-store' })
   fs.createReadStream(file).pipe(response)
 }).listen(port, '127.0.0.1',
-  () => console.log(`player: http://localhost:${port}`))
+  () => console.log(`player: http://localhost:${port} (${identityLabel(identity)}, ${repo})`))
+server.on('error', async error => {
+  if (error.code !== 'EADDRINUSE') throw error
+  const other = await runningIdentity(port)
+  console.error(other
+    ? `player: port ${port} is taken by player ${identityLabel(other)} (pid ${other.pid}, folder ${other.repo}). ` +
+      `Open http://localhost:${port}, or quit it first, or start this one on another port.`
+    : `player: port ${port} is used by another program. Quit it, or start the player on another port.`)
+  await sc.close()
+  process.exit(1)
+})
 
 // end SuperCollider with the server (Ctrl-C or kill): no sclang / scsynth left behind
 const shutdown = async signal => {
