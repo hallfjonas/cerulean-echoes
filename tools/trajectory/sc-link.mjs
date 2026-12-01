@@ -82,7 +82,8 @@ export const loadArgs = (file, slots, init = {}) => {
   const slotList = kind => (init[kind] ?? []).flatMap(slot => [{ i: slotCode(slot) }, { i: 1 }])
   return [file, ...slots ? [JSON.stringify(slots)] : [], 'cc', ...values('cc'), 'lk', ...values('lk'),
     ...presses.length ? ['press', ...presses] : [], ...pages.length ? ['page', ...pages] : [],
-    ...['mute', 'solo'].flatMap(kind => init[kind]?.length ? [kind, ...slotList(kind)] : [])]
+    ...['mute', 'solo'].flatMap(kind => init[kind]?.length ? [kind, ...slotList(kind)] : []),
+    ...init.bind?.length ? ['bind', ...init.bind] : []]
 }
 // a slot ('1:3') and a page knob ('1:3 p2 k1') as numbers for /ce/load: 13 and 1321
 export const slotCode = slot => Number(slot[0]) * 10 + Number(slot[2])
@@ -93,7 +94,7 @@ export const pageCode = id => {
 }
 // /sc/act body { kind, args } as OSC arguments: knob id value, mute slot, solo slot, reset slot page, swap slot stem
 export const actArgs = ({ kind, args = [] }) => {
-  const shapes = { knob: ['s', 'f'], mute: ['s'], solo: ['s'], reset: ['s', 'i'], swap: ['s', 's'] }
+  const shapes = { knob: ['s', 'f'], mute: ['s'], solo: ['s'], reset: ['s', 'i'], swap: ['s', 's'], bind: ['s'], release: ['s'] }
   const shape = shapes[kind]
   if (!shape || args.length !== shape.length) throw new Error(`act '${kind}': ${Object.keys(shapes).join(', ')}`)
   return [kind, ...args.map((a, i) => shape[i] === 's' ? String(a) : shape[i] === 'i' ? { i: a | 0 } : { f: clamp01(a) })]

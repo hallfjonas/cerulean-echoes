@@ -8,11 +8,12 @@
 // cut into gestures where messages pause and thinned with Ramer-Douglas-Peucker (tolerance 1 MIDI step) into `ramp`
 // steps; Launchkey note-ons become `pad` (channel 10, notes 36-51) or `keys` steps, with the note-off as `length`.
 // Launch Control CCs that are not controls of the track, other Launchkey CCs and Launch Control notes are dropped.
-// SC's surface echoes (SURFACE_PORT) become `knob` curves (like `cc`) and `mute`, `solo`, `reset`, `swap` steps.
+// SC's surface echoes (SURFACE_PORT) become `knob` curves (like `cc`) and `mute`, `solo`, `reset`, `swap`, `bind`,
+// `release` steps.
 import { LK_CCS, PADS, PAD_CHANNEL, startBarOf } from './autoperform.mjs'
 
 const VIRTUAL_PORTS = ['LCXL3 Auto', 'Launchkey MK4 25 Auto']
-// SC's echo of the LC surface (/ce/act: page knobs, mutes, solos, resets, swaps); not an input of its own
+// SC's echo of the LC surface (/ce/act: page knobs, mutes, solos, resets, swaps, bindings); not an input of its own
 export const SURFACE_PORT = 'SC Surface'
 export const surfaceMessage = (data, time = performance.now()) => ({ port: SURFACE_PORT, status: 'act', data, time })
 // a page knob's LC move arrives twice: as SC's act and as the device's CC (its page 1 number); the CC is dropped
@@ -176,6 +177,8 @@ const surfaceSteps = messages => {
       }
     } else if (kind === 'reset') steps.push({ bar, reset: a, page: Number(b) })
     else if (kind === 'swap') steps.push({ bar, swap: a, stem: b })
+    else if (kind === 'bind') steps.push({ bar, bind: JSON.parse(a) })
+    else if (kind === 'release') steps.push({ bar, release: a })
     else if (['mute', 'solo'].includes(kind)) steps.push({ bar, [kind]: a })
   }
   return { steps: [...[...knobMoves].flatMap(([id, moves]) => curveSteps('knob', id, moves)), ...steps], same }

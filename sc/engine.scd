@@ -97,12 +97,15 @@ stopTrack = {
 	s.freeAll;
 };
 // the values a load starts with: init = [cc, n, v, …, lk, n, v, …, press, cc, count, …, page, code, v, …, mute,
-// slot, 1, …, solo, slot, 1, …] as /ce/load sends them (LC CCs, Launchkey CCs, button presses, page knobs as
-// <slot><page><knob> = 1321, mutes and solos of slots as 13: they hold from the first note)
+// slot, 1, …, solo, slot, 1, …, bind, json, …] as /ce/load sends them (LC CCs, Launchkey CCs, button presses, page
+// knobs as <slot><page><knob> = 1321, mutes and solos of slots as 13: they hold from the first note; bindings as
+// JSON: they start at bar 0)
 setInit = { |ce, init|
 	var kind = \cc, i = 0, send = { |m| s.sendMsg(*m) };
 	while { i < init.size } {
-		if(init[i].isKindOf(Symbol) or: { init[i].isString }) { kind = init[i].asSymbol; i = i + 1 } {
+		case
+		{ kind == \bind and: { init[i].asString.beginsWith("{") } } { ce.bindStart(init[i].asString); i = i + 1 }
+		{ init[i].isKindOf(Symbol) or: { init[i].isString } } { kind = init[i].asSymbol; i = i + 1 } {
 			var n = init[i].asInteger;
 			case
 			{ kind == \press } { init[i + 1].asInteger.do { ce.setCC(n, 1, send); ce.setCC(n, 0, send) } }

@@ -44,9 +44,10 @@ Event.addEventType(\ceMulti, { |server|
 	Pchain(Pbind(\lanes, Pfunc { lanes }, \group, group), Prout({ |ev|
 		var k = (thisThread.beats * 4).round.asInteger;
 		loop {
-			var notes;
+			var notes, bound;
 			self.tickLatches((k / 16).floor);
-			notes = fn.(k) ? [];
+			bound = self.bindTick(k);
+			notes = (fn.(k) ? []) ++ bound;
 			// a note function may also return control messages: entries with \msg
 			ev = (type: if(notes.isEmpty) { \rest } { \ceMulti }, notes: notes.reject { |n| n[\msg].notNil },
 				msgs: notes.select { |n| n[\msg].notNil }, stem: stem, dur: 0.25).yield;

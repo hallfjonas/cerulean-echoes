@@ -30,7 +30,7 @@ const byte = value => Math.round(value * 127)
 export const createScAuto = ({ post, now = () => performance.now(), onError = () => {} }) => {
   const lc = new Map(), lk = new Map(), sounding = new Map(), listeners = new Set()
   const knobs = new Map(), toggled = { mute: new Set(), solo: new Set() }
-  let holding = false, queue = [], sending = null, afterLoad = []
+  let holding = false, queue = [], sending = null, afterLoad = [], binds = []
 
   const emit = (port, status, a, b) => {
     const message = { port, status, data: [a, b], time: now() }
@@ -82,8 +82,13 @@ export const createScAuto = ({ post, now = () => performance.now(), onError = ()
     emit(LK_AUTO_PORT, 0xb0, number, byte(value))
     enqueue({ kind: 'lk', pair: [number, value] })
   }
-  // the LC surface's moves (a page knob, mute, solo, reset, swap): SC echoes each as /ce/act, which a take keeps.
-  // While holding, page knobs and mutes / solos go with the load; resets and swaps right after it (live)
+  // a release while holding drops the held bindings it would end ('all', or a target's text)
+  const releaseHeld = what => {
+    binds = binds.filter(json => what !== 'all' && JSON.parse(json).target?.toLowerCase() !== String(what).toLowerCase())
+  }
+  // the LC surface's moves (a page knob, mute, solo, reset, swap, bind, release): SC echoes each as /ce/act, which a
+  // take keeps. While holding, page knobs, mutes / solos and bindings go with the load (bindings start at bar 0);
+  // resets and swaps right after it (live)
   const setAutoKnob = (id, value) => {
     knobs.set(id, value)
     if (!holding) enqueue({ kind: 'act', act: { kind: 'knob', args: [id, value] } })
@@ -91,7 +96,9 @@ export const createScAuto = ({ post, now = () => performance.now(), onError = ()
   const actAuto = (kind, args) => {
     if (kind === 'knob') return setAutoKnob(...args)
     if (holding) {
-      if (toggled[kind]) toggled[kind].has(args[0]) ? toggled[kind].delete(args[0]) : toggled[kind].add(args[0])
+      if (kind === 'bind') binds.push(args[0])
+      else if (kind === 'release') releaseHeld(args[0])
+      else if (toggled[kind]) toggled[kind].has(args[0]) ? toggled[kind].delete(args[0]) : toggled[kind].add(args[0])
       else afterLoad.push({ kind, args })
       return
     }
@@ -121,17 +128,19 @@ export const createScAuto = ({ post, now = () => performance.now(), onError = ()
       lk.clear()
       releaseAutoKeys()
     },
-    hold: () => { holding = true; queue = []; afterLoad = []; knobs.clear(); toggled.mute.clear(); toggled.solo.clear() },
+    hold: () => { holding = true; queue = []; afterLoad = []; binds = []; knobs.clear(); toggled.mute.clear(); toggled.solo.clear() },
     live: () => {
       holding = false
       for (const act of afterLoad.splice(0)) enqueue({ kind: 'act', act })
     },
     // forget every value without sending (before a load without a script: SC starts from 0)
-    clear: () => { lc.clear(); lk.clear(); sounding.clear(); knobs.clear(); afterLoad = [] },
+    clear: () => { lc.clear(); lk.clear(); sounding.clear(); knobs.clear(); afterLoad = []; binds = [] },
     // what the load sets before the first note: { cc: [[cc, value]], lk: [[number, value]] } (non-zero values),
-    // page: [[id, value]] (every page knob the script set), mute / solo: [slot] (pressed an odd number of times)
+    // page: [[id, value]] (every page knob the script set), mute / solo: [slot] (pressed an odd number of times),
+    // bind: [JSON] (the bindings started and not released before the start bar: they start again at bar 0)
     loadInit: () => ({ cc: pairs(lc), lk: pairs(lk), ...knobs.size && { page: [...knobs] },
-      ...toggled.mute.size && { mute: [...toggled.mute] }, ...toggled.solo.size && { solo: [...toggled.solo] } }),
+      ...toggled.mute.size && { mute: [...toggled.mute] }, ...toggled.solo.size && { solo: [...toggled.solo] },
+      ...binds.length && { bind: [...binds] } }),
     heldCcs: () => [...held(lc, AUTO_PORT), ...held(lk, LK_AUTO_PORT)],
     onMessage: callback => {
       listeners.add(callback)

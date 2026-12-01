@@ -110,6 +110,7 @@
 			var tension = if(col[\tension]) { ce.ccIndex(self.global.tension) } { -1 };
 			var delayBus = ce.stemDelayBus[name] ? ce.orbitDelayBus[orbit];
 			self.columns[slot] !? { |old| ce.dropHooks(old); self.undo[slot] = old[\stem][\ref] };
+			ce.bindSlotGone(slot);
 			self.columns[slot] = col;
 			ce.pagesStart(self, slot, col, { |name, v| ce.setState(name, v, { |m| msgs.add((msg: m)) }) });
 			self.slots[slot] = col[\stem][\ref];
@@ -152,6 +153,7 @@
 	json[\slots].keysValuesDo { |slot, ref| track.slots[slot] = ref };
 	track.fileSlots = track.slots.copy;
 	track.defaults = json[\defaults];
+	track.bindings = json[\bindings];
 	slots !? { self.jsonEvent(slots.parseJSON).keysValuesDo { |slot, ref| track.slots[slot] = ref } };
 	self.stemSlots.do { |slot| track.slots[slot] !? { |ref|
 		track.columns[slot] = self.stemColumn(self.loadStem(ref), slot, track) } };

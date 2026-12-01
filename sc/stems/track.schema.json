@@ -32,6 +32,11 @@
         "propertyNames": { "pattern": "^(k[1-3]|[a-z0-9-]+|p[23]\\.[a-z]+)$" },
         "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
       }
+    },
+    "bindings": {
+      "description": "Standing bindings: they start with the track at bar 0 (docs/features/bindings.md; checked by tools/trajectory/bindings.mjs).",
+      "type": "array",
+      "items": { "type": "object" }
     }
   }
 }

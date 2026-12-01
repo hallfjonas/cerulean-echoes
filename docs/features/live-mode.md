@@ -97,7 +97,8 @@ The two rows of column buttons have two modes. **Page ▲ / ▼** switch between
 ```
 
 Colours of the kinds of parts: low end (kick, sub, bass) blue, drums cyan, harmony green, lead violet, texture pink.
-The small button next to Solo/Arm has no light and no job yet.
+The small button next to Solo/Arm has no light. It opens the binding page (a prototype): a Fade or an LFO on any
+control, see [bindings](bindings.md).
 
 ## More knobs per part: pages
 

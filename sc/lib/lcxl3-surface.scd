@@ -18,7 +18,7 @@
 //           1-3 (also Track ◀ ▶ = category, Page ▲ ▼ = stem); it opens on the playing stem; the armed column's
 //           button 1 confirms (swap at the next bar; on the playing stem: no change), its button 2 or a tap of
 //           Solo/Arm leaves
-// Top buttons: yellow = soloed, dark = silent (muted, or another column soloed); bottom buttons: red = muted. The small button (CC 104) has no job yet.
+// Top buttons: yellow = soloed, dark = silent (muted, or another column soloed); bottom buttons: red = muted. The small button (CC 104) opens the binding page (lcxl3-bind.scd).
 // Hand-written .scd tracks (and a track with `surface: false`, or its frame's): Pattern only, Play only, phase 1 jobs.
 // Device facts the colours rely on (flash ch 2, pulse ch 3, two colours per mode button; CC 104 has no LED, knobs
 // report no touch): docs/reference/lcxl3-daw-mode.md.
@@ -55,11 +55,12 @@
 	var st = self.lcDaw[uid], s = self.surfOf(st), name = self.dawButtons[num], down = val > 0, on = self.surfOn;
 	var page = ['page-up', 'page-down'].includes(name), up = name == 'page-up';
 	case
+	{ s.context == \bind and: { on } } { if(down) { self.bindPageButton(uid, name) }; true }
+	{ name == \small } { if(down and: { on }) { self.bindPageToggle(uid) }; true }
 	{ [\mute, \solo].includes(name) } {
 		if(down and: { on }) {
 			if(s.context == \browse and: { name == \solo }) { self.surfCancel(uid) } { self.surfBtnMode(uid, \pattern) } };
 		true }
-	{ name == \small } { true }
 	{ on.not } { false }
 	{ down.not } { true }
 	{ s.context == \play and: { page } } { var i = self.btnModes.indexOf(s.btnMode) ? 0;
@@ -92,6 +93,7 @@
 	var st = self.lcDaw[uid], s = self.surfOf(st), col = (num - 37) % 8 + 1, b1 = num <= 44, slot = self.surfSlot(st, col);
 	case
 	{ val <= 0 } { s.swallow.remove(num).notNil }
+	{ s.context == \bind and: { col == 8 } and: { self.surfOn } } { s.swallow.add(num); self.bindPageConfirm(uid, b1); true }
 	{ slot.isNil or: { self.surfOn.not } } { false }
 	{ s.context == \browse and: { slot == s.armed } } { s.swallow.add(num);
 		if(b1) { self.surfConfirm(uid) } { self.surfCancel(uid) }; true }
@@ -142,7 +144,8 @@
 // Edit: one line per knob of the target's page, its name and a bar of its value across its range ("lowcut [==#------]")
 // a knob of the edited column: its temporary display (the LC shows it on every move) carries the Edit screen's lines
 ~ce.surfKeepScreen = { |self, st, k| var s = st.surf;
-	s.notNil and: { s.context == \edit } and: { k >= 13 } and: { self.dawCol(k) == self.surfCol(s.target) } and: { self.surfOn } };
+	s.notNil and: { self.surfOn } and: { (s.context == \bind) or: {
+		(s.context == \edit) and: { k >= 13 } and: { self.dawCol(k) == self.surfCol(s.target) } } } };
 ~ce.surfKnobB = { |self, st, k| var info = self.surfKnobInfo(st, k);
 	if(info.notNil) { (info[\v] * 127).round.asInteger.clip(0, 127) } { (self.val(k + (48 * (st.mode - 1))) * 127).round.asInteger.clip(0, 127) } };
 ~ce.surfBar = { |self, v, cells = 9| var at = (v.clip(0, 1) * (cells - 1)).round.asInteger;
@@ -184,7 +187,9 @@
 			self.surfMenuDraw(uid, turning) } } };
 // the three menu lines on an armed column's knob display (name line, value line, button line), else nil
 ~ce.surfKnobTexts = { |self, st, k| var info = st.surf !? { |s| if(s.context == \browse) { self.surfKnobInfo(st, k) } };
-	if(self.surfKeepScreen(st, k)) { self.surfEditLines(st) } { info !? { |i| i[\menu] !? { |m| self.menuLines(m) } } } };
+	case
+	{ self.surfKeepScreen(st, k) } { if(st.surf.context == \bind) { self.bindPageLines(st) } { self.surfEditLines(st) } }
+	{ info !? { |i| i[\menu] !? { |m| self.menuLines(m) } } } };
 ~ce.surfMenuDraw = { |self, uid, turning| var st = self.lcDaw[uid], s = self.surfOf(st);
 	var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
 	var lines = self.menuLines(s.menu);
@@ -230,6 +235,7 @@
 // Play line 3: a note (an arm moved to the other LC, an empty column) or the LCs off their page.
 ~ce.surfScreen = { |self, st|
 	var s = self.surfOf(st), lines = case
+	{ s.context == \bind } { self.bindPageLines(st) }
 	{ s.context == \browse and: { s.menu.notNil } } { self.menuLines(s.menu) }
 	{ s.context == \edit } { self.surfEditLines(st) }
 	{ [self.track !? { |t| t.name.asString.toLower } ? "",
@@ -252,6 +258,7 @@
 		var topMode = case
 		{ on and: { s.context == \browse } and: { slot == s.armed } } { [\pulse, c[\confirm]] }
 		{ mix.notNil and: { mix[\pendSolo] } } { [\flash, if(mix[\soloed]) { c[\roles][role][0] } { c[\soloed][0] }] }
+		{ slot.notNil and: { self.bindModulated(("cc" ++ self.slotCCs(slot)[\fader]).asSymbol) } } { [\pulse, c[\roles][role][0]] }
 		{ [\static] };
 		var bottomMode = case
 		{ on and: { s.context == \browse } and: { slot == s.armed } } { [\pulse, c[\cancel]] }
@@ -260,7 +267,12 @@
 		{ [\static, if(mix.notNil and: { mix[\muted] }) { c[\muted][0] } { c[\bottom] }] };
 		self.surfLed(st, top, topMode, { st.led !? { |l| l[top] = nil }; self.dawTopLed(st, col + 4) });
 		if(topMode[0] == \static) { self.dawTopLed(st, col + 4) };
-		self.surfLed(st, bottom, bottomMode, { self.dawSend(st, { st.out.control(0, bottom, bottomMode[1] ? c[\bottom]) }) }) } } } };
+		self.surfLed(st, bottom, bottomMode, { self.dawSend(st, { st.out.control(0, bottom, bottomMode[1] ? c[\bottom]) }) }) };
+	// the binding page: column 8's top button pulses green (confirm), its bottom button red (cancel) while a target waits
+	[[44, c[\confirm], { st.led !? { |l| l[44] = nil }; self.dawTopLed(st, 12) }],
+		[52, c[\cancel], { self.dawSend(st, { st.out.control(0, 52, c[\bottom]) }) }]].do { |x|
+		var waiting = on and: { s.context == \bind } and: { s[\bind].notNil } and: { s[\bind].target.notNil };
+		self.surfLed(st, x[0], if(waiting) { [\pulse, x[1]] } { [\static] }, x[2]) } } } };
 // a button's LED: static (its colour by the static function, sent again when the colour changes), flash or pulse
 ~ce.surfLed = { |self, st, i, mode, static|
 	st.ledMode = st.ledMode ? ();

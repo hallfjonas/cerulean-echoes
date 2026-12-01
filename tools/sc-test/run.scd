@@ -450,10 +450,11 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			~shift.(ce, 45);
 			ok and: { s.context == \play } and: { s.target.isNil } and: { track.columns['1:1'][\patLatch].pending == pattern }
 				and: { ~press.(ce, 66); ~press.(ce, 37); track.columns['1:1'][\patLatch].pending != pattern } });
-		check.("surface: Track ◀ ▶ switch Mode 1 / 2 in Play (a stem track); the small button does nothing", {
+		check.("surface: Track ◀ ▶ switch Mode 1 / 2 in Play (a stem track); the small button opens and closes the binding page", {
 			var x = ~surf.value, ce = x[0];
-			~press.(ce, 104); ~press.(ce, 102);
-			(ce.lcDaw[1].mode == 2) and: { ~press.(ce, 103); ce.lcDaw[1].mode == 1 } and: { ce.lcDaw[1].surf.btnMode == \pattern } });
+			~press.(ce, 104); ~press.(ce, 104); ~press.(ce, 102);
+			(ce.lcDaw[1].mode == 2) and: { ~press.(ce, 103); ce.lcDaw[1].mode == 1 } and: { ce.lcDaw[1].surf.btnMode == \pattern }
+				and: { ce.lcDaw[1].surf.context == \play } });
 		check.("edit: the screen shows each knob's name and a value bar; the edited knobs pulse between dark and their brightness", {
 			var x = ~surf.value, ce = x[0], sent = x[2], s = ce.lcDaw[1].surf, ok, lines, led = { |k| sent.select { |m| m[0] == \sx and: { m[1] == 1 }
 				and: { m[3] == k } }.last !? { |m| m.drop(4) } };
@@ -596,6 +597,102 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			[\k1, \k2, \k3, \k4, \k5].every { |k| ce.knobColours = k;
 				(13..36).every { |n| var l = ce.knobLook(st, n, 64); l[\rgb].size == 3 } }
 				and: { ce.knobColours = \k5; ce.knobLook(st, 13, 0)[\pulse].notNil and: { ce.knobLook(st, 13, 90)[\pulse].isNil } } });
+		// --- bindings (bindings.scd, lcxl3-bind.scd): the runner ticks per 16th (~ce.bindTick k) ---
+		~ticks = { |ce, from, to| (from..to).do { |k| ce.bindTick(k) } };
+		check.("bindings: a Fade starts at the next bar, ends on its value, the knob follows on the LC", {
+			var x = ~surf.value, ce = x[0], sent = x[2], b, ok;
+			~ticks.(ce, 0, 5);
+			b = ce.bindStart((target: "1:1 k1", source: "ramp", to: 0.8, over: 2));
+			ok = b.startK == 16;
+			~ticks.(ce, 6, 24); ok = ok and: { ce.val(13) > 0 } and: { ce.val(13) < 0.8 };
+			sent.clear; ~ticks.(ce, 25, 48);
+			ok and: { ce.val(13) == 0.8 } and: { ce.bindings.isEmpty } and: { ~knobSends.(sent).any { |m| m[2] == 13 and: { m[3] == 102 } } } });
+		check.("bindings: a hand on the control takes it back from its Fade, the other Fade goes on", {
+			var x = ~surf.value, ce = x[0], a, b;
+			a = ce.bindStart((target: "1:1 k1", source: "ramp", to: 1, over: 4));
+			b = ce.bindStart((target: "1:4 k1", source: "ramp", to: 1, over: 4));
+			~ticks.(ce, 0, 20);
+			ce.midiCC(10, 13, 1, 15); ce.midiCC(20, 13, 1, 15);
+			~ticks.(ce, 21, 30);
+			(a.state == \done) and: { b.state == \run } });
+		check.("bindings: a Fade on a fader leaves the fader to pickup; a touch of the fader ends it, the value stays (Q6)", {
+			var x = ~surf.value, ce = x[0], b, v;
+			b = ce.bindStart((target: "1:1 level", source: "ramp", to: 0.2, over: 2));
+			~ticks.(ce, 0, 12); v = ce.val(5);
+			ce.midiCC(127, 5, 1, 15);
+			(b.state == \done) and: { ce.val(5) == v } and: { v < 1 } and: { v > 0.2 } });
+		check.("bindings: a second Fade on a target replaces the first (the last start wins)", {
+			var x = ~surf.value, ce = x[0], a, b;
+			a = ce.bindStart((target: "fog", source: "ramp", to: 1, over: 8));
+			~ticks.(ce, 0, 20);
+			b = ce.bindStart((target: "fog", source: "ramp", to: 0, over: 1));
+			~ticks.(ce, 21, 70);
+			(a.state == \done) and: { ce.bindings.isEmpty } and: { ce.val(20) == 0 } });
+		check.("bindings: an LFO swings around the base, follows a hand on the knob, and lets go at its release", {
+			var x = ~surf.value, ce = x[0], vals = List[], ok;
+			ce.setCC(20, 0.5, { });
+			ce.bindStart((target: "fog", source: "sine", depth: 0.2, rate: 1));
+			(0..15).do { |k| ce.bindTick(k); vals.add(ce.val(20)) };
+			ok = (vals.maxItem > 0.65) and: { vals.minItem < 0.35 } and: { ce.baseOf(20) == 0.5 };
+			ce.setCC(20, 0.1, { }); ce.bindTick(16);
+			ok = ok and: { ce.baseOf(20) == 0.1 } and: { ce.val(20) != 0.1 };
+			ce.bindRelease("fog"); ce.bindTick(17);
+			ok and: { ce.val(20) == 0.1 } and: { ce.bindBase.isEmpty } });
+		check.("bindings: an LFO on a page knob moves the strip, the knob shows its base; its LED pulses on the LC", {
+			var x = ~surf.value(true), ce = x[0], sent = x[2], base = ce.pageValue('1:1', 2, 2), ok;
+			ce.bindStart((target: "1:1 p2 k2", source: "steps", depth: 0.3, rate: 0.25, seed: 3));
+			~ticks.(ce, 0, 9);
+			ok = (ce.pageVal["1:1 p2 k2"] != base) and: { ce.pageValue('1:1', 2, 2) == base };
+			~shift.(ce, 45); sent.clear; ~press.(ce, 106); ~shift.(ce, 45);
+			ok and: { sent.any { |m| m[0] == \cc and: { m[1] == 2 } and: { m[2] == 21 } } } });
+		check.("bindings: the cap refuses a ninth; checks refuse a wrong target, source, mode or field", {
+			var x = ~surf.value, ce = x[0], fails;
+			8.do { ce.bindStart((target: "fog", source: "sine", depth: 0.1, rate: 1)) };
+			fails = [(target: "thin", source: "sine", depth: 0.1, rate: 1), (target: "1:5 k1", source: "sine", depth: 0.1, rate: 1),
+				(target: "fog", source: "noise", depth: 0.1, rate: 1), (target: "fog", source: "sine", mode: "write", depth: 0.1, rate: 1),
+				(target: "fog", source: "ramp", to: 2, over: 1), (target: "fog", source: "sine", depth: 0.1, rate: 1, to: 1)];
+			ce.bindStart(fails[0]).isString and: { ce.bindReset; fails.drop(1).every { |f| ce.bindStart(f).isString } } });
+		check.("bindings: a track's standing bindings start at bar 0; act bind / release start and end one, echoed for takes", {
+			var ce = loadCe.value, track = ce.loadTrack(demo), echo = List[], b;
+			track.bindings = [(target: "1:4 k1", source: "drift", depth: 0.2, rate: 2)];
+			ce.prepare(ScoreStreamPlayer.new, track); ce.patterns;
+			ce.server = (sendMsg: { }); ce.uiOn = true; ce.uiAddr = (sendMsg: { |self ...m| echo.add(m) });
+			b = ce.bindings[0];
+			ce.bindTick(0);
+			ce.act(\bind, ["{\"target\":\"fog\",\"source\":\"ramp\",\"to\":\"default\",\"over\":\"2b\"}"]);
+			ce.act(\release, ["1:4 k1"]);
+			(b.startK == 0) and: { b.standing } and: { b.state == \done } and: { ce.bindings.size == 2 }
+				and: { echo.any { |m| m[0] == '/ce/act' and: { m[1] == 'bind' } } }
+				and: { echo.any { |m| m[0] == '/ce/act' and: { m[1] == 'release' } and: { m[2] == "1:4 k1" } } } });
+		check.("bindings: a seeded drift repeats in a render, another seed differs", {
+			var render = { |seed| var ce = loadCe.value, track = ce.loadTrack(demo), msgs, score, bus;
+				track.bindings = [(target: "fog", source: "drift", depth: 0.4, rate: 0.5, seed: seed)];
+				msgs = ce.prepare(ScoreStreamPlayer.new, track);
+				score = ce.makeScore(ce.patterns.asStream, 16, track.bpm / 60, msgs);
+				bus = ce.ccIndex(20);
+				score.score.collect { |e| e.drop(1).select { |m| m[0] == \c_set and: { m[1] == bus } }.collect(_[2]) }.flatten };
+			var a = render.(5);
+			(a.size > 100) and: { a == render.(5) } and: { a != render.(6) } });
+		check.("binding page: touch a knob, set a Fade on column 8's knobs, confirm on its top button; Mute/Select releases", {
+			var x = ~surf.value, ce = x[0], sent = x[2], s, b, ok;
+			~press.(ce, 104); s = ce.lcDaw[1].surf;
+			ok = s.context == \bind;
+			ce.midiCC(60, 21, 1, 15); ce.midiCC(61, 21, 1, 15);
+			ok = ok and: { s.bind.target.text == "1:1 k2" } and: { ce.val(21) == ce.knobStart(x[1], '1:1', 1, 2)[\v] };
+			sent.clear; ce.surfLeds(1);
+			ce.midiCC(10, 20, 1, 15); ce.midiCC(127, 20, 1, 15);
+			ok = ok and: { s.bind.p[0] == 1 } and: { ce.bindPageLines(ce.lcDaw[1])[2].beginsWith("127") };
+			~press.(ce, 44);
+			ok = ok and: { ce.bindings.size == 1 } and: { s.bind.target.isNil } and: { ce.bindings[0].target.text == "1:1 k2" };
+			~press.(ce, 107); ~press.(ce, 66);
+			ok and: { ce.bindRunning.isEmpty } and: { ~press.(ce, 104); s.context == \play } });
+		check.("binding page: an LFO from the page; cancel on column 8's bottom button starts nothing", {
+			var x = ~surf.value, ce = x[0], s;
+			~press.(ce, 104); s = ce.lcDaw[1].surf;
+			ce.midiCC(60, 13, 1, 15); ~press.(ce, 102);
+			~press.(ce, 52);
+			(s.bind.kind == \lfo) and: { s.bind.target.isNil } and: { ce.bindings.isEmpty }
+				and: { ce.midiCC(60, 13, 1, 15); ~press.(ce, 44); ce.bindings[0].mode == \add } });
 		// the 009 pilot: 14 stems, 13 of them column code (sc/stems/*/*.scd), the frame's harmony
 		{
 			var house = root +/+ "sc/tracks/009-house/009-house.track";

@@ -8,6 +8,7 @@ related. New here? Start with [getting started](../getting-started.md).
 - [Live tracks](live-tracks.md) - the SuperCollider tracks you play with the controllers
 - [Controllers](controllers.md) - the Launch Control XL 3 and the Launchkey, and what the knobs mean
 - [Auto-perform](auto-perform.md) - a script plays a track without hardware
+- [Bindings](bindings.md) - a Fade or an LFO latched onto a control, from the LC, a track file or a script
 - [Lab boards](lab-boards.md) - retired: the old Strudel test benches
 - [Sets](sets.md) - several tracks as one performance (planned for SuperCollider)
 - [Sound lab](sound-lab.md) - Sample Designer, Stem Designer and stem swap in the player

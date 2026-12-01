@@ -9,6 +9,7 @@
 	self.server = server;
 	self.track = track;
 	self.pressFns = (); self.latches = List[]; self.ccAlias = (); self.uiRows = (); self.ccHooks = ();   // a fresh session (re-running starts clean)
+	self.bindReset;
 	self.ccBase = ctl.(track[\ccCount] ? 128);
 	(track[\ccStart] ? ()).keysValuesDo { |c, v| self.cc[c] = v; msgs.add([\c_set, self.ccBase + c, v]) };
 	self.toneBus = ctl.(); self.fogBus = ctl.(); self.thinBus = ctl.();
@@ -180,10 +181,11 @@
 	s.sync;
 };
 
-// Language side of the track (latches, buttons) and its stem patterns, as one Ppar.
+// Language side of the track (latches, buttons, standing bindings) and its stem patterns, as one Ppar.
 ~ce.patterns = { |self|
 	var track = self.track;
 	track.build(self);
+	self.bindStanding(track);
 	Ppar(track.stems.collect { |st|
 		self.stepPattern(st.name, st[\notes], self.stemBus[st.name], self.groups.src)
 	})
