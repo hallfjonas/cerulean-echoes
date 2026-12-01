@@ -33,6 +33,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
 	var address: URL?
 	var aliveTimer: Timer?
 	var stopping = false
+	var stopStarted = Date()
 	// no App Nap and no timer throttling while the player runs (the page's clock, Strudel audio)
 	var activity: NSObjectProtocol?
 
@@ -78,7 +79,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
 			let alert = NSAlert()
 			alert.alertStyle = .critical; alert.messageText = title; alert.informativeText = text
 			alert.runModal()
-			NSApp.terminate(nil)
+			RunLoop.main.perform { NSApp.terminate(nil) }
 		}
 	}
 
@@ -141,14 +142,17 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
 		return true
 	}
 
-	// Quit: stop the player (and SuperCollider) first; launch.sh stop waits up to 10 s
+	// Quit: stop the player (and SuperCollider) first; launch.sh stop waits up to 13 s, a Cmd-Q after that quits at once.
+	// The reply goes through the run loop, not the main queue: terminate may be called from a main-queue block
+	// (fail), and that block only returns after the reply, so a main-queue reply would never run.
 	func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply {
-		if stopping { return .terminateCancel }   // already stopping (Cmd-Q twice)
+		if stopping { return Date().timeIntervalSince(stopStarted) > 15 ? .terminateNow : .terminateCancel }
 		stopping = true
+		stopStarted = Date()
 		aliveTimer?.invalidate()
 		DispatchQueue.global().async {
 			_ = launch(["stop"])
-			DispatchQueue.main.async { NSApp.reply(toApplicationShouldTerminate: true) }
+			RunLoop.main.perform(inModes: [.common, .modalPanel]) { NSApp.reply(toApplicationShouldTerminate: true) }
 		}
 		return .terminateLater
 	}

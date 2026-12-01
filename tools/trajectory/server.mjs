@@ -116,7 +116,8 @@ const server = http.createServer((request, response) => {
   () => console.log(`player: http://localhost:${port}`))
 
 // end SuperCollider with the server (Ctrl-C or kill): no sclang / scsynth left behind
-const shutdown = async () => {
+const shutdown = async signal => {
+  console.log(`player: stopping (${signal}, pid ${process.pid})`)
   await sc.close()
   server.close()
   process.exit(0)
