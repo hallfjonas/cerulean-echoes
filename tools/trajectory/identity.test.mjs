@@ -1,5 +1,5 @@
 // GET /identity says which player runs (version, branch, folder, pid); a second server on the same port names it and
-// ends with exit code 1 instead of a stack trace. No SuperCollider needed (SCLANG=none).
+// ends with exit code 1 instead of a stack trace; POST /quit ends it, own pages only. No SuperCollider (SCLANG=none).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import path from 'path'
@@ -40,5 +40,20 @@ test('identity: the running player names itself, a second one on its port says s
   } finally {
     first.kill('SIGINT')
     await new Promise(resolve => first.on('exit', resolve))
+  }
+})
+
+test('POST /quit: refused from another site, ends the player from its own page', { timeout: 30e3 }, async () => {
+  const player = spawn(process.execPath, [path.join(here, 'server.mjs'), String(PORT)], { env, stdio: 'ignore' })
+  const exited = new Promise(resolve => player.once('exit', resolve))
+  try {
+    await until(() => fetch(`http://localhost:${PORT}/identity`).then(r => r.ok))
+    const foreign = { method: 'POST', headers: { Origin: 'http://evil.test' } }
+    assert.equal((await fetch(`http://localhost:${PORT}/quit`, foreign)).status, 403)
+    assert.equal((await fetch(`http://localhost:${PORT}/quit`, { method: 'GET' })).status, 403)
+    assert.equal((await fetch(`http://localhost:${PORT}/quit`, { method: 'POST' })).status, 202)
+    assert.equal(await exited, 0)
+  } finally {
+    player.kill('SIGKILL')
   }
 })
