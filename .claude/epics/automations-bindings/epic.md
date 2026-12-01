@@ -2,7 +2,7 @@
 name: automations-bindings
 status: backlog
 created: 2026-12-01T15:00:00Z
-updated: 2026-12-01T15:00:00Z
+updated: 2026-12-01T16:00:00Z
 progress: 0%
 prd: .claude/prds/automations.md
 github: (not synced; issue sync is off, see CONTRIBUTING.md)
@@ -17,11 +17,13 @@ the base / effective value model and an LC prototype page, so a player can latch
 the controller.
 
 ## Done when (on one LC, a track playing)
-1. Touching any stem control (a column's Level fader, a knob on any page) makes it the target; the screen names it.
+1. Touching any control of phase 2 (a column's Level fader, a knob on any page, a column 8 control such as Fog) makes
+   it the target; the screen names it.
 2. The player picks Fade or LFO and sets its parameters with the knobs (Fade: `to`, `over`, `curve`; LFO: shape,
    `depth`, `rate`); the screen shows the values as they change.
 3. One button confirms the binding, another cancels it.
-4. The binding starts at the next bar and plays; the controller follows a Fade; an LFO's target LED pulses.
+4. The binding starts at the next bar and plays; a knob follows a Fade on the controller (a fader's physical position
+   waits for pickup, Q6); an LFO's target LED pulses.
 5. A hand on the control takes it back (Fade) or moves the base under the LFO; running bindings can be released from
    the same page.
 
@@ -38,7 +40,7 @@ the controller.
 2. Standing bindings in a track or set file, an auto-perform step, takes record starts and stops (Q13).
 3. LC prototype page, Fade first: target, kind, configure, confirm, release.
 4. LFO: Q10 spike, `add` mode, `sine` / `drift` / `steps`, `ramp`-as-swell, cap on running bindings (Q12), pulse and the
-   knob-shows-base rule (Q11), seeded-render test.
+   knob-shows-base rule (Q11), the LFO choice on the LC page, seeded-render test.
 
 ## Dependencies
 - Phase 2 (`lc-extended-controls`): control ids of all pages, knob defaults, the surface model.
@@ -47,7 +49,8 @@ the controller.
 
 ## Success Criteria (Technical)
 - `npm test` covers: a ramp ends on its value, hands win for `write`, an `add` binding follows a moved base, a seeded
-  drift repeats in a render, the cap holds.
+  drift repeats in a render, the cap holds, a standing binding in a track file starts with the track, an auto-perform
+  step starts a binding, a replayed take restarts its bindings.
 - `npm run verify-sc` and `npm run path-lint` clean.
 - The five "Done when" steps work on the device.
 
