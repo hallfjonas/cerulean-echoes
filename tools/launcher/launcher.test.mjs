@@ -41,13 +41,13 @@ const until = async (test, ms) => {
 
 test.after(() => { if (!process.env.KEEP) fs.rmSync(scratch, { recursive: true, force: true }) })
 
-test('check: plain messages, "install" when the helpers are missing', () => {
+test('check: plain messages when Node.js or SuperCollider is missing, "ok" otherwise', () => {
   const missing = run(['check'], { SCLANG: path.join(scratch, 'no-sclang') })
   assert.equal(missing.status, 1)
   assert.match(missing.stderr, /SuperCollider is missing\. Install it once from https:\/\/supercollider\.github\.io/)
   const ok = run(['check'], { SCLANG: process.execPath })
   assert.equal(ok.status, 0, ok.stderr)
-  assert.equal(ok.stdout.trim(), fs.existsSync(path.join(repo, 'tools', 'node_modules')) ? 'ok' : 'install')
+  assert.equal(ok.stdout.trim(), 'ok')
   assert.match(fs.readFileSync(env.CE_LOG, 'utf8'), /launcher: check: node /, 'the log names the node it found')
   assert.equal(run(['url']).stdout.trim(), `http://localhost:${PORT}`)
 })
@@ -83,6 +83,37 @@ test('a player that already runs is only opened, never stopped', { timeout: 60e3
   }
 })
 
+// a player from another folder on the port: start names it and starts nothing; --takeover asks it to quit, then starts
+// ours. The other player is a stand-in in its own process (spawnSync blocks this one).
+const STAND_IN = `
+const server = require('http').createServer((request, response) => {
+  if (request.url === '/catalogue') return response.end('[]')
+  if (request.url === '/identity') return response.end(JSON.stringify({ app: 'cerulean-echoes', version: '0.0.9',
+    branch: 'old', commit: 'abc1234', repo: '/elsewhere/cerulean-echoes' }))
+  if (request.url === '/quit' && request.method === 'POST') { response.end('quitting'); process.exit(7) }
+  response.end()
+}).listen(${PORT}, '127.0.0.1')`
+test('a player from another folder is named, and --takeover quits it and starts ours', { timeout: 60e3 }, async () => {
+  const other = spawn(process.execPath, ['-e', STAND_IN], { stdio: 'ignore' })
+  const exited = new Promise(resolve => other.once('exit', resolve))
+  try {
+    assert.ok(await until(answers, 10e3), 'the stand-in answers')
+    assert.equal(run(['start']).stdout.trim(), 'other\tv0.0.9 · old · abc1234\t/elsewhere/cerulean-echoes')
+    assert.equal(run(['stop']).stdout.trim(), 'not running', 'stop never touches the other player')
+    assert.equal(other.exitCode, null, 'the other player still runs')
+    const started = run(['start', '--takeover'])
+    assert.equal(started.status, 0, started.stderr)
+    assert.equal(await exited, 7, 'the other player was asked to quit')
+    assert.match(started.stdout, /^started \d+/)
+    const identity = await (await fetch(`http://localhost:${PORT}/identity`)).json()
+    assert.equal(identity.repo, fs.realpathSync(repo))
+  } finally {
+    other.kill('SIGKILL')
+    run(['stop'])
+  }
+  assert.deepEqual(leftovers(), [])
+})
+
 test('--watch: the player stops when the watched process (the app) ends without quitting', { timeout: 60e3 }, async () => {
   const parent = spawn('sleep', ['600'], { stdio: 'ignore' })
   try {
@@ -98,9 +129,9 @@ test('--watch: the player stops when the watched process (the app) ends without 
   }
 })
 
-// the app itself: a double-click (open), SuperCollider on the first load, Quit (the Dock's polite quit) ends all
+// the app itself (no window: CE_NO_BROWSER=1): a double-click (open), SuperCollider on the first load, Quit (the Dock's polite quit) ends all
 const appPids = () => execFileSync('ps', ['-axo', 'pid=,args='], { encoding: 'utf8' }).split('\n')
-  .filter(line => line.trimEnd().endsWith(`${app}/Contents/MacOS/applet`)).map(line => +line.trim().split(/\s+/)[0])
+  .filter(line => line.trimEnd().endsWith(`${app}/Contents/MacOS/CeruleanEchoes`)).map(line => +line.trim().split(/\s+/)[0])
 const quitApp = pid => execFileSync('osascript', ['-l', 'JavaScript', '-e',
   `ObjC.import('AppKit'); $.NSRunningApplication.runningApplicationWithProcessIdentifier(${pid}).terminate`])
 const appSkip = process.platform !== 'darwin' ? 'macOS only' : !fs.existsSync(app) ? 'no app' : false
@@ -134,9 +165,10 @@ test('the app: one double-click starts the player, SuperCollider plays on a load
   }
 })
 
-test('the committed app holds the current launcher.applescript (rebuild: npm run launcher)', { skip: appSkip }, () => {
-  const squash = text => text.replace(/\s+/g, '')
-  const compiled = execFileSync('osadecompile', [path.join(app, 'Contents/Resources/Scripts/main.scpt')], { encoding: 'utf8' })
-  assert.equal(squash(compiled), squash(fs.readFileSync(path.join(here, 'launcher.applescript'), 'utf8')))
-  assert.ok(fs.statSync(path.join(app, 'Contents/MacOS/applet')).mode & 0o111, 'the applet is executable')
+test('the committed app holds the current app/main.swift (rebuild: npm run launcher)', { skip: appSkip }, () => {
+  const hash = execFileSync('/usr/libexec/PlistBuddy', ['-c', 'Print :CESourceHash', path.join(app, 'Contents/Info.plist')],
+    { encoding: 'utf8' }).trim()
+  const source = execFileSync('shasum', ['-a', '256', path.join(here, 'app/main.swift')], { encoding: 'utf8' }).split(' ')[0]
+  assert.equal(hash, source)
+  assert.ok(fs.statSync(path.join(app, 'Contents/MacOS/CeruleanEchoes')).mode & 0o111, 'the app is executable')
 })

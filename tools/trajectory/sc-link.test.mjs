@@ -9,7 +9,7 @@ import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { encode, decode } from './osc.mjs'
-import { findSclang } from './sc-link.mjs'
+import { findSclang, loadArgs } from './sc-link.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
@@ -19,24 +19,30 @@ test('OSC: what the link sends reads back the same', () => {
   assert.deepEqual(m.args, [13, 0.5, 'x'])
 })
 
-test('track list: every SC track is a live track on engine sc; a ported track keeps its Strudel copy', async () => {
+test('load message: slots, bar-0 values, and button presses only when a script starts later', () => {
+  assert.deepEqual(loadArgs('/t.track', null, { cc: [[13, 0.5]], lk: [[1, 2]] }),
+    ['/t.track', 'cc', { i: 13 }, { f: 0.5 }, 'lk', { i: 1 }, { f: 1 }])
+  assert.deepEqual(loadArgs('/t.track', { '1:4': 'x.stem' }, { press: [[44, 2], [37, 0]] }),
+    ['/t.track', '{"1:4":"x.stem"}', 'cc', 'lk', 'press', { i: 44 }, { i: 2 }])
+})
+
+test('track list: every SC track is a live track on engine sc', async () => {
   const { scan } = await import('./catalogue.mjs')
   const live = scan().filter(entry => entry.kind === 'live')
   const sc = live.filter(entry => entry.engine === 'sc')
   assert.ok(sc.length >= 4, 'at least the four ported tracks')
   for (const entry of sc) {
     assert.match(entry.path, entry.stems ? /\.track$/ : /\.scd$/)
-    assert.ok(entry.taps, `${entry.id} playable`)
-    const copy = live.find(other => other.base === entry.id)
-    if (copy) assert.equal(copy.engine, 'strudel')
   }
   assert.equal(new Set(live.map(entry => entry.id)).size, live.length, 'ids are unique')
   assert.ok(sc.some(entry => entry.stems && entry.id === '090-stem-demo'), 'the stem demo track is listed')
 })
 
 // the set view's data path without SuperCollider: OSC /ce/setsample (as sc/lib/ui.scd sends it every 10 s) → kept by
-// the link → SSE setsample to open pages, and the whole history as one sethistory event to a page that connects later
-test('set samples: passed on as they come, and a new page gets the history', { timeout: 30e3 }, async () => {
+// the link → SSE setsample to open pages, and the whole history as one sethistory event to a page that connects later;
+// a failed column (/ce/stemerror) is passed on too
+test('set samples: passed on as they come, a new page gets the history; failed columns reach the page',
+  { timeout: 30e3 }, async () => {
   const port = 8792, osc = 57171
   const server = spawn(process.execPath, [path.join(here, 'server.mjs'), String(port)],
     { env: { ...process.env, CE_SC_PORT: String(osc), CE_SC_SERVER_PORT: '57172', SCLANG: 'none' }, stdio: 'ignore' })
@@ -86,6 +92,10 @@ test('set samples: passed on as they come, and a new page gets the history', { t
     const later = listen()
     const history = await until(() => later.find(e => e.type === 'sethistory'))
     assert.deepEqual(history?.data, live.map(e => e.data), 'a page that connects later gets the whole history')
+    const failed = ['2:1', 'pump-chords-colour-2', "Message 'atBar' not understood."]
+    await new Promise(resolve => udp.send(encode('/ce/stemerror', failed), osc, '127.0.0.1', resolve))
+    const shown = await until(() => first.find(e => e.type === 'stemerror'))
+    assert.deepEqual(shown?.data, failed, 'a failed column reaches the page')
   } finally {
     udp.close()
     for (const abort of streams) abort.abort()

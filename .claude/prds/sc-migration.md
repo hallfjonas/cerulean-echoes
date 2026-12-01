@@ -28,7 +28,7 @@ Strudel parts that need upkeep are retired. Background and earlier decisions: `S
 
 ## User Stories
 
-1. **As a player (Johannes or Jonas)** I pick any live track in the player, press Play and play it with one or two
+1. **As a player (any maintainer)** I pick any live track in the player, press Play and play it with one or two
    Launch Control XL 3 and the Launchkey, and every knob acts at once.
    - Acceptance: 001, 002, 007, 008, 009, 010, 016 are listed with engine SC; Play / Stop / switching works; a knob
      turn changes a held note audibly within a fraction of a second.
@@ -64,8 +64,8 @@ Strudel parts that need upkeep are retired. Background and earlier decisions: `S
    Strudel boards in `lab/` move to git history once it exists.
 9. Feature tests (`npm test`) for every feature above plus SC core (`UnitTest`, headless `sclang`); `verify-sc` for one
    changed SC track (loads without errors, tags parse, perform scripts valid).
-10. Retire: set 011 (`tracks/sets/`) and historic 000-006 (`tracks/historic/`); Strudel-only checks and skills
-    (`strudel-sim` checks, `verify`/`compare`/`audibility`/`measure`, `samples/sounds.json` tooling,
+10. Retire: set 011 (tracks/sets/) and historic 000-006 (tracks/historic/); Strudel-only checks and skills
+    (`strudel-sim` checks, `verify`/`compare`/`audibility`/`measure`, samples/sounds.json tooling,
     `/strudel-mix`, `/strudel-optimize`) once nothing that stays depends on them; skills that stay (`/lab-board`,
     `/lab-to-track`, `/add-sample`, `/auto-perform`) get their SC path.
 11. Source of truth (D1): a ported track's `.strudel` file is frozen; edits happen only in its `.scd`.
@@ -85,7 +85,7 @@ Strudel parts that need upkeep are retired. Background and earlier decisions: `S
 - All player features (track list, MIDI panel, auto-perform, takes, recording) pass their feature tests on SC.
 - A first-time user starts a set in under 2 minutes with the launcher and the README (tried with one person).
 - `npm test` green on `main`, run on every PR by CI (Node part).
-- Retired parts gone from the working tree: the Tools page and the Analysis page, `tracks/sets/`, `tracks/historic/`, the Strudel lab boards, the
+- Retired parts gone from the working tree: the Tools page and the Analysis page, tracks/sets/, tracks/historic/, the Strudel lab boards, the
   Strudel-only checks and skills; CLAUDE.md and docs describe the SC workflow.
 
 ## Constraints & Assumptions
@@ -114,4 +114,4 @@ Strudel parts that need upkeep are retired. Background and earlier decisions: `S
 - `sc/` on `main` (PR #42, merged); layout retirement (PR #54) and the CCPM skill (PR #55) merged first.
 - SuperCollider installed on both players' machines; Node in `tools/`.
 - GitHub Actions available on the repository (for the CI job).
-- Jonas' agreement on the plan (plan PR review), as the player features are largely his work.
+- The maintainers' agreement on the plan (plan PR review), as the player features are largely their work.

@@ -3,10 +3,13 @@
 // needed.
 // Talks OSC with the player's server on UDP <port> (default 57131; not 57130, the port of live.scd's LC view bridge,
 // so both can run), with the messages of the LC view (lib/ui.scd), plus:
-//   player → SC: /ce/load <track file path> [slots] [cc <n> <v> … lk <n> <v> …]
+//   player → SC: /ce/load <track file path> [slots] [cc <n> <v> … lk <n> <v> … press <cc> <count> …]
 //                                             stop what plays, load that track, start it at bar 0; slots (a stem
 //                                             track): JSON { "1:4": stem ref, … } in place of the file's; the CCs (0..1)
-//                                             after cc / lk are set before the first note (an auto-perform script's bar 0)
+//                                             after cc / lk are set before the first note (a script's bar 0); each
+//                                             button after press is pressed <count> times before the first note, so
+//                                             its patterns and chapters are where a script started at a later bar has
+//                                             put them
 //                /ce/swap <slot> <stem ref>   that stem takes over the slot at the next bar (~ce.swapSlot)
 //                /ce/stop                     stop what plays (the server keeps running)
 //                /ce/quit                     stop and end sclang (the server quits with it)
@@ -22,6 +25,7 @@
 //                /ce/swapped <slot> <ref>     the swap waits for the next bar line
 //                /ce/swapReload <slot> <why>  the stem cannot take over while the track plays: load it with the stem
 //                /ce/swapError <slot> <text>  the swap failed (nothing changed)
+//                /ce/stemerror <slot> <stem> <text>  the column's code failed: it is silent, the others play on
 // Controllers go straight to SC (MIDI), never through the player. Live play from the IDE stays sc/live.scd.
 (
 var here = thisProcess.nowExecutingPath.dirname, port = (thisProcess.argv[0] ? "57131").asInteger;
@@ -60,6 +64,7 @@ recStop = {
 		s.sendMsg('/n_free', r[\node]);
 		r[\buf].close;
 		r[\buf].free;
+		~ce !? { |c| c.transport.recording = false; c.dawTransportLeds };
 		{ s.sync; toPlayer.sendMsg('/ce/recorded', r[\path]) }.fork(SystemClock);   // not the default clock: a load clears it
 	};
 };
@@ -74,6 +79,7 @@ recStart = { |path|
 				s.sync;
 				s.sendMsg('/s_new', \ceRecord, recorder[\node], 1, 0, \buf, buf.bufnum);
 				toPlayer.sendMsg('/ce/recording', path, s.actualSampleRate.round.asInteger);
+				~ce !? { |c| c.transport.recording = true; c.dawTransportLeds };
 			}.try { |e|
 				recorder = nil;
 				toPlayer.sendMsg('/ce/recerror', e.errorString);
@@ -89,13 +95,17 @@ stopTrack = {
 	~ceClock !? { |c| c.clear };
 	s.freeAll;
 };
-// the values a load starts with: init = [cc, n, v, …, lk, n, v, …] as /ce/load sends them (LC CCs, Launchkey CCs)
+// the values a load starts with: init = [cc, n, v, …, lk, n, v, …, press, cc, count, …] as /ce/load sends them
+// (LC CCs, Launchkey CCs, button presses)
 setInit = { |ce, init|
 	var kind = \cc, i = 0, send = { |m| s.sendMsg(*m) };
 	while { i < init.size } {
 		if(init[i].isKindOf(Symbol) or: { init[i].isString }) { kind = init[i].asSymbol; i = i + 1 } {
-			var n = init[i].asInteger, v = init[i + 1].asFloat.clip(0, 1);
-			if(kind == \lk) { ce.setLkCC(n, v, send) } { ce.setCC(n, v, send) };
+			var n = init[i].asInteger;
+			case
+			{ kind == \press } { init[i + 1].asInteger.do { ce.setCC(n, 1, send); ce.setCC(n, 0, send) } }
+			{ kind == \lk } { ce.setLkCC(n, init[i + 1].asFloat.clip(0, 1), send) }
+			{ ce.setCC(n, init[i + 1].asFloat.clip(0, 1), send) };
 			i = i + 2
 		}
 	}
@@ -124,6 +134,7 @@ loadTrack = { |path, slots, init|
 	ce.sendInit(ce.prepare(s, track));
 	// MIDI: keep the ports already connected (connecting twice would double every message)
 	old !? { ce.midiPorts = old.midiPorts; ce.lcRaw = old.lcRaw; ce.lcOuts = old.lcOuts; ce.lcChan = old.lcChan;
+		ce.lcDaw = old.lcDaw;
 		old.midiWatch !? (_.stop) };
 	{ ce.connectMidi } .try { |e| "MIDI not available (%): the track plays, no controller".format(e.errorString).warn };
 	// a new clock per load: bar 0 = now, as the player expects (scripts and takes count bars from the load)
@@ -135,6 +146,8 @@ loadTrack = { |path, slots, init|
 	pattern = ce.patterns;
 	setInit.(ce, init ? []);
 	ce.syncKnobs;   // every Launch Control's knobs to this load's values (0, or a script's bar 0)
+	ce.transport = (playing: true, recording: false);   // for the Play and Record LEDs (a load ends a recording)
+	ce.repaint;     // LEDs, screen (this track's name and control names) and knobs of every LC in DAW mode
 	ce.player = pattern.play(~ceClock, quant: 1);
 	ce.startUI;
 	~ce = ce;
@@ -158,8 +171,9 @@ OSCdef(\ce_host_swap, { |msg| var slot = msg[1].asSymbol, ref = msg[2].asString;
 			ce.swapSlot(slot, ref, { |m, done| ce.sendInit(m); done.value; toPlayer.sendMsg('/ce/swapped', slot, ref) }) }
 	}.try { |e| e.reportError; toPlayer.sendMsg('/ce/swapError', slot, e.errorString) } }
 }, '/ce/swap').permanent_(true);
-OSCdef(\ce_host_stop, { current = nil; stopTrack.value; toPlayer.sendMsg('/ce/stopped') }, '/ce/stop').permanent_(true);
-OSCdef(\ce_host_quit, { fork { stopTrack.value; s.sync; s.quit; 0.exit } }, '/ce/quit').permanent_(true);
+OSCdef(\ce_host_stop, { current = nil; stopTrack.value; ~ce !? { |c| c.transport.playing = false; c.dawTransportLeds };
+	toPlayer.sendMsg('/ce/stopped') }, '/ce/stop').permanent_(true);
+OSCdef(\ce_host_quit, { fork { ~ce !? { |c| c.dawLeave }; stopTrack.value; s.sync; s.quit; 0.exit } }, '/ce/quit').permanent_(true);
 
 // After the laptop slept, the language catches up on everything it missed and floods the server ("scheduler queue
 // is full"): no more sound, keys and pads stay dark. A watchdog notices the jump in time (> 4 s between its 1 s

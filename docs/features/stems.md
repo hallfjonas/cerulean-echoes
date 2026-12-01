@@ -27,7 +27,7 @@ Stems play on SuperCollider only (`sc/`). The Strudel tracks are not converted.
    `bassFM/…` (three sounds, register), `sdSupersaw/…` (held chords, own echo).
 3. Name the file after the sample and the labels (naming rule below).
 4. Check it: `cd tools && npm run check-stems` (the whole library) or `node stems/check-stems.mjs <file.stem>`.
-   `npm run verify` and `npm test` run the same check.
+   `npm run verify-sc` and `npm test` run the same check.
 
 ## Words
 - **Sample**: a playable sound in `sc/sounds/<name>.scd` (a synth or audio files with named parameters). The repo calls
@@ -73,7 +73,7 @@ Schema: `sc/stems/stem.schema.json` (formats 1 and 2; format 2 adds fields, see 
 | `name` | yes | the file name without `.stem` |
 | `parent` | yes | path of the parent version under `sc/stems/`, or `null` |
 | `about` | yes | one line (at most 60 characters): what the stem is |
-| `meta` | yes | `role`, `genres`, `energy`, `tags`, `harmony` (see Metadata) |
+| `meta` | yes | `role`, `genres`, `energy`, `tags`, `harmony`, optional `label` (see Metadata) |
 | `sample` | yes | `name` of the sound in `sc/sounds/`, optional `preset` (parameter → number, only the sound's parameters), optional `extra` (further sounds a code stem plays, e.g. `["bassM1", "bassWarm"]`) |
 | `gain` | no | loudness trim (linear, default 1) that brings the stem to the common target level |
 | `pitch` | yes | how `notes` are read: `none`, `midi`, `root`, `chord`, `scale` (see Patterns) |
@@ -243,10 +243,11 @@ add-on: the code reads them (`col.knob(\k3)`, `col.held(\b2)`).
 | `start` | `{ \|col, ce\| }` after the server set-up: latches, own CC hooks; `col[\st]` holds the column's state |
 | `update` | `{ \|col, send\| }` on every move of a knob, the fader or button 2: set the column's state buses |
 | `b1` | `{ \|col\| }` button 1 instead of "next pattern at the next bar" |
+| `keys` | `{ \|col, note, vel\| notes }`: what a Launchkey key plays on this column when the frame's `lkKeys` picks it (see Stem track) |
 | `gate` | `false`: asked at fader 0 too, for state that moves every 16th (lifts, the harmony's look-ahead) |
 | `states` | `(name: start value)`: the column's state buses (`col.setState(\name, v, send)`, `col.stateMapOf(\name)`) |
 | `maps` | `(name: (ccs: [\k1 …], fn: { \|v\| ugen }))`: values the server derives from its controls (`col.mapBusOf`); a map named `trim` is the strip trim, × `gain` |
-| `strip` | `orbit`, `ownDelay` ([time in beats, feedback]), `level`, `roomR`, `echoSend`, `space`, `echo`, `trim`, `lanes`; a Symbol names one of its states, maps or controls (`\k2` = its knob 2) |
+| `strip` | `orbit`, `ownDelay` ([time in beats, feedback]), `level`, `roomR`, `echoSend`, `space`, `echo`, `trim`, `lanes` (a lane has `name`, `orbit`, `level`, `fade`, `roomR`, `echoSend`, `space`, `echo`, `trim`); a Symbol names one of its states, maps or controls (`\k2` = its knob 2) |
 
 Helpers for code files: `col.chordAt(bar)`, `col.chordAtK(k, push)` (the chord at a 16th, `push` = the next bar's chord
 two 16ths early; its `scale` is the scale of `k`'s bar), `col.tensionEcho`, `col.delayNode` (its own echo), and
@@ -276,7 +277,7 @@ taken from their `@ctl … .b2` lines:
 
 | Label | Job | Tracks | In the library |
 |---|---|---|---|
-| Drop out | the stem pauses while held (009-house.scd calls it "Drop") | 007, 008, 009, 010, 016 | `dropOut` |
+| Drop out | the stem pauses while held (009-house calls it "Drop") | 007, 008, 009, 010, 016 | `dropOut` |
 | Echo throw | long echo while held | 007, 008, 009, 010, 016 | `echoThrow` |
 | Octave | one octave up while held | 007, 008, 009, 010, 016 | `octave` |
 | Riser | a noise sweep rises over 2 (016: 4) bars | 007, 008, 009, 010, 016 | `riser` |
@@ -334,7 +335,7 @@ Stems from different tracks meet in a swap or a comparison, so each `gain` bring
 by `cd tools && node stems/stem-loudness.mjs <file.track>`: every stem alone in SuperCollider, its fader and the
 master at 1, every knob at 0, its first pattern, Vamp, 8 bars; the level is LUFS-M (the loudest 400 ms).
 
-Target LUFS-M at fader 1 = **−13.7** (the 009 kick, gain 1) + the offset of the role (the strudel-mix targets):
+Target LUFS-M at fader 1 = **−13.7** (the 009 kick, gain 1) + the offset of the role (the targets of the retired Strudel level check):
 
 | Role | Offset (dB) | Target LUFS-M |
 |---|---|---|
@@ -353,6 +354,7 @@ balance is by ear.
 | Field | What it is |
 |---|---|
 | `role` | required, one of: kick, perc, hats, clap, sub, bass, keys, chords, pad, lead, texture, fx. Decides which slots it fits and what the swap list shows |
+| `label` | optional, at most 12 characters: the column's name in the live view (Birds, Marimba); without it the role names the column |
 | `genres` | at least one of the genres in [genres.md](../reference/genres.md): ambient, ambient-house, house, techno, groove-techno, edm, classical, rock |
 | `energy` | 1 (calm) to 5 (peak), for sorting candidates for build-ups and sets |
 | `tags` | free lowercase kebab-case words; moods go here (airy, warm, 909, acid …) |
@@ -388,16 +390,25 @@ A stem track is `sc/tracks/<id>/<id>.track`, JSON, schema `sc/stems/track.schema
   The file returns an Event: `chordAt: { |frame, track, bar| chord }` (required; `track.chapterAt(bar)` is the
   chapter, a chord is made with `~ce.chordOf("Am9", "a1", "c4 e4 g4 b4", "a b c d e f# g")`), optional
   `chapterBars` (Chapter switches at the next phrase of that many bars, default 4), `orbits`, `states`, `samples`,
-  `maps`, `stems` (e.g. the Launchkey's own stem), `lkNote`, `lkCtl`, `lkPadNames`, `build: { |frame, track, ce| }`,
+  `maps`, `stems` (e.g. the Launchkey's own stem), `lkNote`, `lkCtl`, `lkPadNames`, `lkKeys` (below),
+  `build: { |frame, track, ce| }`,
   `chordAtK: { |frame, track, k, push| chord }` (the chord at a 16th: chords that change inside a bar, `push` = the next
   bar's chord two 16ths early) and `nextChords: { |frame, track| }` (what Chords on a chords stem does).
   Its `// @` comment lines (`@ctl g.…`, `@col 16:8`, `@lk …`) join the `@ctl` lines made from the stems.
-  Also optional: `masterless: true` (no master in the track: the strips ignore column 8's fader, a stem that wants it as a
+  Also optional: `global: (fog:, thin:, tension:, master:)` (the CCs the strips read instead of column 8's Fog, Thin, Tension
+  and Master: 007 makes its Room knob the strips' Tension and has no Thin), `masterless: true` (no master in the track: the strips ignore column 8's fader, a stem that wants it as a
   drive reads it itself), `tensionEchoAmt` / `tensionRoomAmt` (how far Tension opens echo and room, see mixer.scd) and
   `uiHead` / `uiGlobal: { |frame, track, ce| }` (the Live page's head line and column 8 buttons instead of the default).
   Any other key is the frame's own: column code reads it through `col[\track][\frame]` (001's `degMidi`, `rootAt`, `tonesAt`).
   Example: `sc/tracks/009-house/009-house-frame.scd` (progressions, the scale of each bar on its chords, a stem's own
   chords through `col.riffAt`).
+- `lkKeys: (slots: ['2:1', …], start: '2:4', cc: 21, level: \lkLevel, tone: \lkBright)`: the Launchkey keys
+  play one of these columns, `start` first; the Launchkey knob `cc` picks another (its range split evenly over the
+  columns that can play keys). A column can when its column code has `keys`, or when its stem is pitched JSON (no
+  column code, no kit): then a key plays one hit of its first layer at the key's note, with the knobs as they are. The
+  keys go into the column's own strip (orbit, room, echo, trim follow it, also after a swap); its fader does not reach
+  them. `level` and `tone` are state buses: the keys' level (0 = silent) and a low-pass range factor (× 0.25 … 4,
+  neutral at 0.5). `lkNote` then gets only the drum pads. Example: `sc/tracks/017-lsd-fx-2/017-lsd-fx-2-frame.scd`.
 - Fog, Thin, Tension, Master and Break are the same in every stem track (CC 20, 28, 36, 12, 52; Mode 2 + 48).
   `swing` is how far the off 16ths come late, as a fraction of a 16th.
 - A stem track is never overwritten by a swap or the designers: they write a new track file ("Save as").
@@ -405,8 +416,8 @@ A stem track is `sc/tracks/<id>/<id>.track`, JSON, schema `sc/stems/track.schema
 The 009 pilot added `chordAtK` and `nextChords` to the frame.
 
 ## The 009 pilot
-`sc/tracks/009-house/009-house.track` (catalogue `009-house-stems`, beside `009-house.scd`) is 009 rebuilt from 14
-stems. Proof, event by event against the `.scd` (every note with all its parameters):
+`sc/tracks/009-house/009-house.track` (catalogue `009-house`) is 009 rebuilt from 14 stems. The monolithic `009-house.scd` it was proven against
+is removed (git history). The proof was event by event against the `.scd` (every note with all its parameters):
 `cd tools && node sc-port/stem-compare.mjs <script.json> <workdir> --cc '<start values>'` over
 `trajectory/perform/009-house/dance-floor.json` (192 bars), `every-button.json` and `sc-port/scenarios/009-stem-check.json`
 (every row-3 sweep, every button 2 held, riffs, Sound mode, Break, Launchkey). `--audio` renders both for a null test.
@@ -429,17 +440,18 @@ notes before a riff's chord change inside the bar (format 2 takes the chord of t
 the chord of the next note). Both happen only while the keys play a riff; see task 013.
 
 ## Translated tracks
-The hand-written tracks 001, 002, 008 and 016 are stem tracks now: 14 stems each, all column code (`sc/stems/sdSynthMod/groove-*.scd`,
+The hand-written tracks 001, 002, 007, 008, 010, 016 and 017 are stem tracks now: 14 stems each, all column code (`sc/stems/sdSynthMod/groove-*.scd`,
 `techno-*.scd` and their siblings, sharing the note helpers of `~ce.grooveKit` in `sc/lib/stemkit.scd`), a frame with the moods,
 progressions and Launchkey; 001 and 002 have no master volume (`masterless`). 002 shares chords, pad, arp, hook and strings with 001 and has variants of the
-others (`parent`) and stems of its own (rumble, congas, organ). The old `.scd` files are deleted after the proof; what differs
+others (`parent`) and stems of its own (rumble, congas, organ). 007 has three moods (the chapters, one bar) and its own
+note helpers (`~ce.moodOf`, `~ce.moodFx`, `~ce.figureKit`): Eno and Shimmer share the column 2:2 (button 2 picks the layer, each layer is a lane with its own room, echo and trim). The old `.scd` files are deleted after the proof; what differs
 is listed in [scd-translation-differences](../reference/scd-translation-differences.md).
 
 ## Set (definition only)
 A **set** is a unique, ordered list of stem tracks played as one performance: track 1 runs, then the next takes over,
 column by column, with tempo and harmony moving between them, the global column 8 keeping its meaning. A set file
-would name the tracks in order and the length of each change. There is no set file format or tooling yet; set 011
-(`tracks/sets/011-combining-all/`) is the Strudel forerunner ([sets](sets.md)).
+would name the tracks in order and the length of each change. There is no set file format or tooling yet; the
+Strudel forerunner, set 011, was removed with sc-migration 010 ([sets](sets.md)).
 
 ## Good to know
 - `check-stems` checks every `.stem` under `sc/stems/` and every `.track` under `sc/tracks/`: schema, the file name
@@ -495,5 +507,4 @@ would name the tracks in order and the length of each change. There is no set fi
 - [Samples and sounds](samples-and-sounds.md)
 - [Controllers](controllers.md)
 - [Lab boards](lab-boards.md)
-- [Sets](sets.md)
 - [Checks](checks.md)

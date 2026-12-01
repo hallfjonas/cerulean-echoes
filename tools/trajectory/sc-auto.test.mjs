@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import fs from 'fs'
 import path from 'path'
 import test from 'node:test'
-import { compile, createPerformer } from './autoperform.mjs'
+import { compile, createPerformer, pressCounts } from './autoperform.mjs'
 import { PERFORM, checkTrack, scTrackFileOf } from './check-perform.mjs'
 import { createRecorder } from './take.mjs'
 import { AUTO_PORT, LK_AUTO_PORT, createScAuto, createScTap } from './sc-auto.mjs'
@@ -99,18 +99,50 @@ test('the performer plays a script into SC to its end: bar 0 with the load, then
   assert.equal(compile(script).notes.length, 2)
 })
 
+test('the performer starts at a later bar: its values with the load, earlier presses counted, earlier notes skipped',
+  async () => {
+    const { sent, post } = recordingPost()
+    const auto = createScAuto({ post })
+    let cycle = 0, done
+    const finished = new Promise(resolve => { done = resolve })
+    const bars = []
+    const performer = createPerformer({ midi: auto, engine: { cycle: () => cycle },
+      onChange: p => p ? bars.push(p.bar) : done() })
+    const script = { track: 'x', steps: [{ bar: 0, cc: 13, value: 0.2 }, { bar: 2, cc: 13, value: 1, ramp: 4 },
+      { bar: 1, press: 44 }, { bar: 3, press: 44 }, { bar: 3, press: 37 }, { bar: 5, press: 44 }, { bar: 2, pad: 36 },
+      { bar: 6, keys: 'c3' }] }
+    assert.deepEqual(pressCounts(script, 4), [[44, 2], [37, 1]])
+    assert.deepEqual(pressCounts(script, 0), [])
+    auto.hold()
+    performer.prime(script, 4)
+    assert.deepEqual(auto.loadInit().cc, [[13, 76 / 127]], 'the value half-way up the ramp at bar 4')
+    auto.live()
+    performer.start(script, 4)
+    assert.equal(bars[0], 4, 'the clock counts on from bar 4')
+    const clock = setInterval(() => { cycle += 0.25 }, 20)
+    await finished
+    clearInterval(clock)
+    await auto.idle()
+    const ccs = sent.filter(([route]) => route === 'cc').flatMap(([, pairs]) => pairs)
+    const notes = sent.filter(([route, body]) => route === 'lk' && body.note).map(([, body]) => body.note)
+    assert.deepEqual(ccs.filter(([cc]) => cc === 44).map(([, v]) => v), [1, 0], 'only the press after bar 4')
+    assert.equal(ccs.filter(([cc]) => cc === 37).length, 0)
+    assert.deepEqual(notes, [[48, 102, 0]], 'the pad before bar 4 is skipped')
+    assert.equal(ccs.filter(([cc]) => cc === 13).at(-1)[1], 1)
+  })
+
 test('SC tap: one batch per bar with controls, pattern state and the keys of the bar before', () => {
   const batches = []
   const tap = createScTap({ onBatch: batch => batches.push(batch) })
   tap.push('layout', { bpm: 124 })
   tap.push('ccs', [0, 0, 0, 0, 0, 0.5])
   tap.push('lk', { 1: 1, 21: 0 })
-  tap.push('state', { rows: { 'jojo:1': ['1', '1'] }, head: ['Vamp'] })
+  tap.push('state', { rows: { 'foundation:1': ['1', '1'] }, head: ['Vamp'] })
   tap.push('lknote', [36, 9])
   tap.push('beat', { bar: 0, beat: 0 })
   tap.push('beat', { bar: 0, beat: 1 })
   tap.push('cc', { 13: 0.3 })
-  tap.push('state', { rows: { 'jojo:1': ['1', '2'] }, head: ['Vamp'] })
+  tap.push('state', { rows: { 'foundation:1': ['1', '2'] }, head: ['Vamp'] })
   tap.push('lknote', [48, 0])
   tap.push('beat', { bar: 1, beat: 0 })
   tap.push('beat', { bar: 1, beat: 0 })
@@ -118,12 +150,12 @@ test('SC tap: one batch per bar with controls, pattern state and the keys of the
   assert.deepEqual(batches[0], [
     { stem: 'sc cc', cycle: 0, duration: 1, value: { cc5: 16 } },
     { stem: 'sc lk', cycle: 0, duration: 1, value: { lk1: 32 } },
-    { stem: 'sc state', cycle: 0, duration: 1, value: { 'rows.jojo:1': '1>1', head: '["Vamp"]' } },
+    { stem: 'sc state', cycle: 0, duration: 1, value: { 'rows.foundation:1': '1>1', head: '["Vamp"]' } },
   ])
   assert.deepEqual(batches[1][0], { stem: 'sc keys', cycle: 0, duration: 1, value: { notes: '36/9 48/0' } },
     'keys before the first bar line count to bar 0')
   assert.deepEqual(batches[1][1].value, { cc5: 16, cc13: 10 })
-  assert.equal(batches[1][3].value['rows.jojo:1'], '1>2')
+  assert.equal(batches[1][3].value['rows.foundation:1'], '1>2')
 })
 
 test('check-perform: every script of a ported track fits its SuperCollider version', () => {

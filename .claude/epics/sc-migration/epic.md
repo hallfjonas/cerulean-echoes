@@ -2,7 +2,7 @@
 name: sc-migration
 status: in-progress
 created: 2026-11-20T12:13:35Z
-updated: 2026-11-22T03:37:26Z
+updated: 2026-11-22T03:51:09Z
 progress: 64%
 prd: .claude/prds/sc-migration.md
 github: (not synced; issue sync is off, see CONTRIBUTING.md)
@@ -85,8 +85,8 @@ not the audio thread); the take ↔ WAV alignment once SC records.
   panel, auto-perform, takes, recording, producer, SC core.
 - 7 live tracks load on SC from the player; perform scripts in `tools/trajectory/perform/` play on SC to the end. (met)
 - Launcher starts and stops everything with no leftover processes.
-- `tracks/sets/`, `tracks/historic/`, Strudel lab boards and Strudel-only checks/skills removed; `npm run path-lint`
-  shows no new missing paths.
+- tracks/sets/, tracks/historic/, Strudel lab boards and Strudel-only checks/skills removed; `npm run path-lint`
+  shows no new missing paths. (met, 010)
 
 ## Estimated Effort
 
@@ -103,7 +103,8 @@ Biggest items: 002 (engine) and the ports (007, 008).
 - [ ] 007.md - Port 001-groove and 002-groove to SC (parallel: true) — ported (#85); open: the players' ear approval
 - [ ] 008.md - Port 016-grroove-opus to SC (parallel: true) — ported (#64), live check done; open: the players' ear approval
 - [x] 009.md - Archive of the Strudel lab; SC lab moved to `sound-lab` (parallel: true)
-- [ ] 010.md - Tools, skills, docs for SC; retire Strudel parts (parallel: false)
+- [ ] 010.md - Tools, skills, docs for SC; retire Strudel parts (parallel: false) — built (#94); open: its last
+  box, the epic's close and removal PR, waits for 006-008
 - [x] 011.md - Retire the Tools page and the Analysis page (parallel: true)
 
 Total tasks: 11
@@ -115,12 +116,16 @@ Estimated total effort: 107 hours
 - Closed: 001, 002, 003, 004, 005, 009, 011.
 - Built, waiting for people: 006 (one first-time user tries the launcher), 007 and 008 (the players approve 001, 002
   and 016 by ear; five Strudel quirks kept 1:1 in 001/002 are listed in `sc/PORTING.md` for a decision).
-- Open: 010 (retire the Strudel parts, SC docs and skills), last; it can start now, from `main`.
-- Merged into `main` on 2026-11-22 with #91 (the whole branch `epic/sc-migration-next`, merged with Jonas' sound lab
+- 010 built (2026-11-22): set 011, historic 000-006, the Strudel checks and skills removed; `npm run verify-sc`;
+  CLAUDE.md, CONTRIBUTING.md, docs and skills on the SC workflow. Its last box (epic closed, removal PR) waits.
+- The epic stays in-progress until 006, 007 and 008 close (people, not code). Then: the removal PR
+  `chore/remove-sc-migration-epic` (deletes this folder, the PRD and `sc/PLAN-SC-ENGINE.md`; move what is worth
+  keeping to `docs/` first, CONTRIBUTING.md "Closing").
+- Merged into `main` on 2026-11-22 with #91 (the whole branch `epic/sc-migration-next`, merged with the maintainers' sound lab
   and player pages first; it replaced #77-#81 and contained #82, #83, #85). `npm test` 113/113, muted; CI green.
   New work branches from `main`.
 - Tracks: all 7 live tracks have an SC version (001, 002, 007, 008, 009, 010, 016); their `.strudel` files are frozen
-  (D1). Not ported, by plan: set 011 and `tracks/historic/` (removed in 010), the producer songs 012/013 (test fixtures).
+  (D1). Not ported, by plan: set 011 and tracks/historic/ (removed in 010), the producer songs 012/013 (test fixtures).
 - Controllers (2026-11-22): knob feedback, SC sends every knob change and every load to each LC XL 3, so the devices
   hold the shared value (user test: custom modes take it); faders and the mod wheel use pickup (no jump, the panel
   marks an uncaught fader). Tried with one LC; two LCs not tried yet.
@@ -128,3 +133,25 @@ Estimated total effort: 107 hours
 - Known: `sc/samples/voice/david.flac` (44 MB) is not in git (over the 10 MB limit; 007's voice and sample check fail on
   other checkouts). The auto-perform test at 24 bars/s was flaky under load.
 - Tests and trial runs start SC with `CE_SC_MUTE=1` (master to a silent bus).
+
+## Strudel retirement: what is left (2026-11-22, evening)
+- **Not merged yet, in this order:**
+  1. `claude/remove-strudel-tracks` (a maintainer; contains 010 / #94): every Strudel track, set 011 and tracks/historic/
+     removed, the Strudel checks retired. Merges cleanly into `main`.
+  2. `fix/pattern-button-stem-tracks` (on top of 1): stem tracks get every per-track SC check again (1 had reduced them
+     to "loads, plays, samples exist"); the Pattern-button check skips a stem with one pattern (the groove kicks of
+     008/016/017 use button 1 only while held: double time). Waiting for `node --test sc-test/sc.test.mjs` on the Mac
+     (not run yet: no SuperCollider in the agent's shell), then push and PR.
+  3. #109 (live panel layout, native app window and icon, fader pickup across a mode switch): one conflict with 1, the
+     player/launcher paragraph of `CLAUDE.md`; resolve after 1 is in.
+- **Still on Strudel after that, to be ported to SC** (user, 2026-11-22: a SC counterpart is best; the maintainers decide how):
+  - Producer: removed on 2026-11-27 instead of ported (decided with the user; git history keeps it).
+  - Sets: 011 was retired in 010, SC has no set mode yet (Labs / Sets is a placeholder; see the `set-designer` epic).
+  - Ear-training tutorials: removed on 2026-11-26.
+- **Then the cleanup PR:** the Strudel engine in the player, the rest of `tools/strudel-sim/`, `check-sounds` and
+  `samples/sounds.json`, the Strudel hooks, the tests that load `@strudel/core`, the Strudel sections of `CLAUDE.md`;
+  `DEPRECATION.md` marks Strudel as removed.
+- **Open for the maintainers:** the groove kicks' button 1 is labelled Pattern but only acts while held (house rule: button 1 =
+  Pattern); rename it (e.g. Double) or give the kicks a second pattern.
+- **Known:** `sc/samples/voice/david.flac` (44 MB) is still not in git, so 007's sample check fails on every other
+  checkout; it needs a version under 10 MB (shorter, mono or lower rate) before it can be committed.

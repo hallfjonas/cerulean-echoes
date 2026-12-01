@@ -52,6 +52,36 @@
   #sidebar #stemLab details > summary::before { content: '+ ' }
   #sidebar #stemLab details[open] > summary::before { content: '– ' }
   #stemLab [data-part=project] .row { margin-top: 0 }
+  #spaceLab .space-stem { display: grid; grid-template-columns: 18px 24px minmax(0, 1fr); gap: 6px; align-items: center;
+    padding: 6px 0; border-top: 1px solid var(--line); font-size: 12px }
+  #spaceLab .space-swatch { width: 24px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: var(--radius) }
+  .space-colors { position: fixed; z-index: 20; display: grid; grid-template-columns: repeat(9, 22px); gap: 4px; padding: 8px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); text-transform: none }
+  .space-colors[hidden] { display: none }
+  .space-colors button { width: 22px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 4px }
+  .space-colors input { grid-column: 1 / -1; width: 100%; box-sizing: border-box }
+  #spaceLab .space-stem select { grid-column: 3; min-width: 0; width: 100% }
+  #spaceLab .space-stem details { grid-column: 1 / -1; margin-top: 2px }
+  #spaceLab .space-stem summary { margin: 0; font-size: 11px; color: var(--dim); cursor: pointer }
+  #spaceLab .space-stem details label { margin: 6px 0 0 }
+  #spaceLab .space-name small { color: var(--dim) }
+  .space-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: var(--faint) }
+  .space-dot[data-state=ready] { background: var(--accent) }
+  .space-dot[data-state=stale] { background: transparent; box-shadow: inset 0 0 0 1px var(--dim) }
+  .space-dot[data-state=rendering] { background: var(--dim) }
+  .space-dot[data-state=error] { background: var(--err) }
+  #spaceStage { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box;
+    padding: 16px 20px 16px 44px; text-transform: lowercase }
+  #spaceStage .space-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: end }
+  #spaceStage .space-bar .seg { margin: 0; min-width: 280px }
+  #spaceStage .space-bar label { display: grid; gap: 4px; font-size: 12px; color: var(--dim) }
+  #spaceStage .space-bar label:has(input[type=range]) { grid-template-columns: auto 140px auto; align-items: center; gap: 8px }
+  #spaceStage .space-bar output { color: var(--fg); min-width: 44px; text-transform: none }
+  #spaceStage .space-info { text-transform: none }
+  #spaceStage .space-map { position: relative; flex: 1; min-height: 120px }
+  #spaceStage canvas { position: absolute; inset: 0 }
+  #spaceStage .space-info { min-height: 32px; font-size: 12px; color: var(--dim) }
+  body.space #scPanel, body.space #panelEmpty { display: none }
   .script-info { margin-top: 12px; font-size: 13px }
   .script-title { font-weight: 500 }
   .script-mood { color: var(--dim); margin-top: 2px }
@@ -73,7 +103,7 @@
     background: var(--bg); text-transform: lowercase; display: grid; grid-template-columns: 180px minmax(0, 560px); gap: 40px;
     align-content: start; scroll-behavior: smooth }
   #settingsPage[hidden] { display: none }
-  body.settings-view #lcPanel, body.settings-view #scPanel, body.settings-view #panelEmpty { display: none }
+  body.settings-view #scPanel, body.settings-view #panelEmpty { display: none }
   #settingsNav { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; gap: 2px }
   #settingsNav a { padding: 6px 10px; border-radius: var(--radius); color: var(--dim) }
   #settingsNav a:hover { color: var(--fg) }
@@ -82,47 +112,46 @@
   #settingsPage section:last-child { border-bottom: 0 }
   #settingsPage h2 { margin: 0 0 4px; font-size: 15px; font-weight: 500 }
   #settingsPage section > p { margin: 0 0 16px; font-size: 13px; color: var(--dim) }
-  #shortcuts { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 8px 16px }
-  #shortcuts dt { color: var(--dim) }
-  #shortcuts dd { margin: 0; justify-self: end }
+  #shortcuts, #about { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 8px 16px }
+  #shortcuts dt, #about dt { color: var(--dim) }
+  #shortcuts dd, #about dd { margin: 0; justify-self: end }
   #shortcuts kbd { display: inline-block; min-width: 20px; padding: 1px 6px; text-align: center; font: inherit; font-size: 12px;
     background: var(--control); border-radius: var(--radius) }
   @media (max-width: 760px) {
     #settingsPage { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px }
     #settingsNav { position: static; flex-direction: row; flex-wrap: wrap }
   }
-  #lcPanel, #scPanel { width: 100%; height: 100%; border: 0; display: block }
-  #lcPanel[hidden], #scPanel[hidden] { display: none }
+  #scPanel { width: 100%; height: 100%; border: 0; display: block }
+  #scPanel[hidden] { display: none }
   #panelEmpty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     color: var(--dim); text-align: center; padding: 24px; background: var(--bg); text-transform: lowercase }
   #panelEmpty[hidden] { display: none }
   .icon.transport { background: var(--control); color: var(--fg) }
   .icon.transport:hover:not(:disabled) { background: var(--control-hi) }
-  #record.recording { background: var(--rec); color: #F1EFE8 }
+  #record.armed, #record.recording { background: var(--rec); color: var(--accent) }
+  #record.recording { animation: record-pulse 1.2s ease-in-out infinite }
+  @keyframes record-pulse { 50% { background: var(--accent); color: var(--rec) } }
+  @media (prefers-reduced-motion: reduce) { #record.recording { animation: none } }
   #recInfo { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-variant-numeric: tabular-nums }
   #recInfo[hidden] { display: none }
   #recMeter { width: 60px; height: 6px; background: var(--control); border-radius: 3px; overflow: hidden }
   #recMeter span { display: block; height: 100%; width: 0; background: var(--rec) }
   #recError { color: var(--err); font-size: 12px }
   .off-page { display: none !important }
-  #sidebar nav#subnav { display: flex; flex-direction: row; gap: 2px; margin: 0 0 14px }
-  #sidebar nav#subnav a { flex: 1; text-align: center }
+  #sidebar nav#subnav { display: grid; grid-template-columns: repeat(2, minmax(max-content, 1fr)); gap: 2px; margin: 0 0 14px }
+  #sidebar nav#subnav a { text-align: center }
   #sidebar nav#subnav a.here { background: var(--control) }
   #placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--dim) }
   #placeholder[hidden] { display: none }
-  body.placeholder #lcPanel, body.placeholder #scPanel, body.placeholder #panelEmpty { display: none }
+  body.placeholder #scPanel, body.placeholder #panelEmpty { display: none }
 </style>
-<script type="importmap">
-{ "imports": { "@strudel/core": "./strudel-globals.mjs", "@strudel/webaudio": "./strudel-globals.mjs" } }
-</script>
 </head>
 <body>
-<!-- Plays a track (tapped by server.mjs on load, make-tapped.mjs) right here: no strudel.cc needed.
-     Every control the track reads through midin() comes from the connected controllers (Web MIDI, every input except
-     DAW ports; the CC moved last per number); a control not moved yet reads 0.
+<!-- Plays a track through SuperCollider (the server starts it on the first load, sc-link.mjs). The controllers go
+     straight to SC; this page mirrors its state.
      Three pages share the page, so the sound keeps playing when switching (pages.mjs, URL hash #live, #labs/samples,
-     #labs/stems, #labs/sets, #visuals; a sidebar element lists its pages in data-pages): Live and Labs
-     show the track's LC view (drawn into the iframe #lcPanel instead of its own window) and the visuals (render.mjs on
+     #labs/stems, #labs/tracks, #labs/sets, #visuals; a sidebar element lists its pages in data-pages): Live and
+     Labs show the track's LC view (sc/ui/index.html in the iframe #scPanel) and the visuals (render.mjs on
      the canvas). The Settings view (the gear) lays over the current page.
      The sidebar (key S) holds the page links, the track, Play-Pause / Stop / Record and auto-perform.
      The handle on the sidebar edge holds the sidebar toggle, the settings gear and the help button.
@@ -131,15 +160,14 @@
      "Hard ↔ Soft" sets the character of the visuals (render.mjs setCharacter).
      "Raw ↔ Smooth" averages the signals the visuals see over a window growing exponentially up to 2^53 lines
      (smoothing.mjs); the sound is not affected.
-     Auto-perform (key P) plays a script into the virtual input 'LCXL3 Auto' (autoperform.mjs); Start reloads the
-     track so the script begins from silence. On a SuperCollider track the steps go to SC instead (sc-auto.mjs), the
-     script's bar 0 with the load, and the bar clock is SC's.
+     Auto-perform (key P) plays a script (autoperform.mjs): the steps go to SC (sc-auto.mjs), the script's bar 0 with
+     the load (Start reloads the track so the script begins from silence), and the bar clock is SC's.
      Every load (Play, Start) begins a capture of all MIDI input, the auto inputs too (take.mjs); the setting "Save take on record stop" posts
      it to the server, which writes perform/<track>/takes/<name>.json, listed with the scripts.
-     Record (key R) writes the master output to recordings/<track>/ as a WAV (recorder.mjs; a SuperCollider track is written by SC itself, recorder-sc.mjs): a human recording runs
-     from Record to Stop; with "Record audio" ticked, auto-perform records from Start to the script's end plus a 4 s
-     tail. Stop, a track change or a new auto-perform run ends a recording.
-     The track's status box (bottom right) shows only in the visuals, while the LC view is not in its own window.
+     Record (key R) is a switch (record-arm.mjs): on, it writes the master output to recordings/<track>/ as a WAV
+     (SC writes it itself, recorder-sc.mjs) whenever a track plays: a human
+     recording runs from Play to Stop; with "Record audio" ticked or the switch on, auto-perform records from Start to
+     the script's end plus a 4 s tail. Stop, a track change or switching off ends a recording; the switch stays on.
      Stem tracks: a click on a column's name in the Live panel selects the column (selection.mjs) and opens the stem
      drawer (stem-drawer.mjs): swap the column's stem, Revert, Save as (a new track file; stem-swap.mjs). -->
 <canvas id="view"></canvas>
@@ -152,7 +180,7 @@
     </nav>
   </div>
   <nav id="subnav" data-pages="labs"></nav>
-  <section>
+  <section data-pages="live labs/samples labs/stems labs/sets">
     <h2 id="trackHeading">Track</h2>
     <select id="track" data-pages="live labs/samples labs/stems"></select>
     <div class="row">
@@ -170,11 +198,18 @@
       <span id="recError"></span>
       <output id="takeState"></output>
     </div>
-    <span id="status">loading Strudel …</span>
+    <span id="status"></span>
   </section>
   <section id="sampleLab" data-pages="labs/samples" hidden></section>
   <section id="stemLab" data-pages="labs/stems"></section>
+  <section id="spaceLab" data-pages="labs/space"></section>
+  <section id="tracksLab" data-pages="labs/tracks"></section>
   <section id="autoPerform" data-pages="live"></section>
+  <section id="panelSide" data-pages="live">
+    <h2>MIDI panel</h2>
+    <div id="panelSettings"></div>
+    <output id="devices"></output>
+  </section>
   <section id="placeholderNote" data-pages="labs/sets"></section>
 </aside>
 <div id="sideHandle">
@@ -184,10 +219,11 @@
   </button>
 </div>
 <main id="stage">
-  <iframe id="lcPanel" title="Live"></iframe>
-  <iframe id="scPanel" title="Live (SuperCollider)" hidden></iframe>
+  <iframe id="scPanel" aria-label="Live (SuperCollider)" hidden></iframe>
   <div id="panelEmpty">Pick a track and press Play: its controllers show here.</div>
   <div id="placeholder" hidden></div>
+  <div id="spaceStage" data-pages="labs/space"></div>
+  <div id="tracksStage" data-pages="labs/tracks"></div>
   <div id="settingsPage" hidden>
     <nav id="settingsNav" aria-label="Settings sections"></nav>
     <div id="settingsBody">
@@ -202,31 +238,36 @@
         <p>Work in every view, not while typing in a text field.</p>
         <dl id="shortcuts"></dl>
       </section>
+      <section id="settings-about">
+        <h2>About</h2>
+        <p>Which player this is: its version, the git branch and commit it plays, and its folder.</p>
+        <dl id="about"></dl>
+      </section>
     </div>
   </div>
 </main>
 <script type="module">
 import { createRenderer } from './render.mjs'
-import { createStrudelSource } from './strudel-source.mjs'
 import { createScSource } from './sc-source.mjs'
 import { createSmoother } from './smoothing.mjs'
 import * as midi from './midi.mjs'
-import { createEngine } from './engine-strudel.mjs'
 import { createScEngine } from './engine-sc.mjs'
 import { mountSettings, SETTINGS } from './settings.mjs'
 import { mountHelp } from './help.mjs'
 import { helpFor } from './page-help.mjs'
 import { mountTheme } from './theme.mjs'
-import { createPerformer, mountAutoPerform, sectionLabel, usesLaunchkey } from './autoperform.mjs'
+import { createPerformer, mountAutoPerform, pressCounts, sectionLabel } from './autoperform.mjs'
 import { createRecorder } from './take.mjs'
 import { createScAuto, createScTap } from './sc-auto.mjs'
-import { createRecorder as createAudioRecorder } from './recorder.mjs'
 import { createScRecorder } from './recorder-sc.mjs'
+import { recordAction, recordButtonState } from './record-arm.mjs'
 import { createSelection, columnSelection } from './selection.mjs'
 import { mountStemDrawer } from './stem-drawer.mjs'
 import { mountKnobEditor } from './knob-editor.mjs'
 import { mountSampleLab } from './sample-lab-ui.mjs'
 import { mountStemLab } from './stem-lab-ui.mjs'
+import { mountSpaceLab } from './space-lab-ui.mjs'
+import { mountTracksLab } from './perform-lab-ui.mjs'
 import { toast } from './toast.mjs'
 import { PAGES, parseHash, hashFor, pageKey, placeholderFor, shownOn, entriesFor, showsShape } from './pages.mjs'
 
@@ -234,41 +275,29 @@ const $ = id => document.getElementById(id)
 const help = mountHelp(helpFor(pageKey(parseHash(location.hash))), { title: 'About this page', button: '?', startOpen: false, parent: $('sideHandle'), className: 'handle-btn' })
 const renderer = createRenderer($('view'))
 const smoother = createSmoother(renderer.push)
-let label = 'loading Strudel …', visuals = '', autoLabel = ''
-createStrudelSource({ onLine: smoother.push, onStatus: text => { visuals = text },
-  onBatch: batch => recorder.addEvents(batch) })
+let label = 'ready', autoLabel = ''
 let scVisuals = ''
 createScSource({ onLine: smoother.push, onStatus: text => { scVisuals = text } })
 
-// Two engines: Strudel in this page, SuperCollider through the server (catalogue entry engine 'sc'). `engine` forwards
-// to the one that plays, so takes, auto-perform and the recorder read one clock.
-const strudelEngine = createEngine(midi)
-// a take of an SC play keeps SC's state echoes per bar as its events (check-replay)
+// SuperCollider makes the sound, through the server (catalogue entry engine 'sc'); takes, auto-perform and the recorder
+// read its one clock. A take of an SC play keeps SC's state echoes per bar as its events (check-replay).
 const scTap = createScTap({ onBatch: batch => recorder.addEvents(batch) })
-const scEngine = createScEngine({ onEvent: (type, data) => scTap.push(type, data) })
-let current = strudelEngine
-const engine = {
-  ready: strudelEngine.ready,
-  stop: () => { strudelEngine.stop(); scEngine.stop() },
-  cycle: () => current.cycle(),
-  cps: () => current.cps(),
-  output: () => current.output(),
-}
-const onSc = () => current === scEngine
+const engine = createScEngine({ onEvent: (type, data) => {
+  if (type === 'stemerror') toast(`Slot ${data[0]} (${data[1]}) is silent: ${data[2]}`, { kind: 'error' })
+  else scTap.push(type, data)
+} })
+let scStarted = false
+const onSc = () => scStarted
 const entryOf = id => catalogue.find(entry => entry.id === id)
-// Auto-perform output: midi.mjs's virtual ports for a Strudel track, SC (over the server) for an SC track
+// Auto-perform output: SC, over the server
 const scAuto = createScAuto({ post: (route, body) => fetch('sc/' + route, { method: 'POST',
   headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) })
-let autoOut = midi
-const autoOutput = Object.fromEntries(['setAuto', 'setAutoLk', 'noteAuto', 'noteOffAuto', 'releaseAutoKeys', 'resetAuto']
-  .map(name => [name, (...args) => autoOut[name](...args)]))
-// takes hear the controllers (Web MIDI) and the script (midi.mjs's virtual ports, or the SC output); on SC the bar-0
-// snapshot is what the load set (SC starts every load from 0)
+// takes hear the controllers (Web MIDI) and the script (the SC output); the bar-0 snapshot is what the load set (SC
+// starts every load from 0)
 const recorder = createRecorder({ engine, midi: {
   onMessage: callback => { midi.onMessage(callback); scAuto.onMessage(callback) },
-  heldCcs: () => onSc() ? scAuto.heldCcs() : midi.heldCcs(),
+  heldCcs: () => scAuto.heldCcs(),
 } })
-strudelEngine.ready.then(() => { label = 'ready' })
 let catalogue = []
 const showScripts = () => {
   autoPerform.setScripts(catalogue.find(entry => entry.id === $('track').value)?.scripts ?? [])
@@ -281,14 +310,9 @@ const fillTrack = selectId => {
   const picked = $('track').value
   if (picked) picks[pageKey(page)] = picked
   const entries = entriesFor(page, catalogue)
-  $('track').replaceChildren(...entries.map(({ id, label: text, taps, noTapReason }) => {
-    const option = new Option(taps ? text : `${text} (no tap)`, id)
-    option.disabled = !taps
-    option.title = noTapReason ?? ''
-    return option
-  }))
+  $('track').replaceChildren(...entries.map(({ id, label: text }) => new Option(text, id)))
   $('track').value = [selectId, picks[pageKey(page)], '010-ambient-house', ...entries.map(entry => entry.id)]
-    .find(id => entries.some(entry => entry.id === id && entry.taps)) ?? ''
+    .find(id => entries.some(entry => entry.id === id)) ?? ''
   showScripts()
 }
 const loadCatalogue = selectId => fetch('catalogue').then(r => r.json()).then(entries => {
@@ -300,6 +324,11 @@ const sampleLab = mountSampleLab({ section: $('sampleLab'), selected: () => entr
   play: () => play(), refresh: loadCatalogue })
 const stemLab = mountStemLab({ section: $('stemLab'), selected: () => entryOf($('track').value),
   play: () => play(), refresh: loadCatalogue })
+const spaceLab = mountSpaceLab({ section: $('spaceLab'), stage: $('spaceStage') })
+const tracksLab = mountTracksLab({ section: $('tracksLab'), stage: $('tracksStage'), perform: {
+  play: (script, id, from) => playScript(script, id, { track: script.track, from, record: false }),
+  stop: () => stopTransport(),
+} })
 
 // stem tracks: a click on a column's name in the SC panel selects the column; the stem drawer acts on it
 const selection = createSelection()
@@ -353,26 +382,21 @@ addEventListener('message', async event => {
 $('track').onchange = () => {
   showScripts()
   stopRecording()
-  if (transport === 'paused') stopTransport()
 }
 
 const TAIL_SECONDS = 4
 let recordQueue = Promise.resolve(), recordError = '', lastFile = '', autoRecording = false, tailTimer = null
+let recordArmed = false
 let performing = null
 let transport = 'stopped'
 const queueRecord = task => (recordQueue = recordQueue.then(task))
 const onAudioError = error => {
   recordError = error.message
+  recordArmed = false
   stopRecording()
 }
-// Strudel records in this page (recorder.mjs); SuperCollider writes its own WAV (recorder-sc.mjs): `audio` is the one in use
-const audioWeb = createAudioRecorder({ engine, onError: onAudioError })
-const audioSc = createScRecorder({ engine, onError: onAudioError })
-const audio = new Proxy({}, { get: (_, key) => {
-  const used = audioSc.recording ? audioSc : audioWeb.recording ? audioWeb : onSc() ? audioSc : audioWeb
-  const value = used[key]
-  return typeof value === 'function' ? value.bind(used) : value
-} })
+// SuperCollider writes its own WAV (recorder-sc.mjs)
+const audio = createScRecorder({ engine, onError: onAudioError })
 const startRecording = (source, script = null) => queueRecord(async () => {
   if (audio.recording) return
   recordError = ''
@@ -382,6 +406,7 @@ const startRecording = (source, script = null) => queueRecord(async () => {
     autoRecording = source === 'auto'
   } catch (error) {
     recordError = error.message
+    recordArmed = false
   }
 })
 const stopRecording = (endedBy = 'stop') => {
@@ -400,20 +425,29 @@ const stopRecording = (endedBy = 'stop') => {
     }
   })
 }
-const toggleRecord = () => audio.recording ? stopRecording() : startRecording(performing ? 'auto' : 'human', performing)
+const reconcileRecording = () => {
+  const action = recordAction({ armed: recordArmed, transport, recording: audio.recording })
+  if (action === 'start') startRecording(performing ? 'auto' : 'human', performing)
+  else if (action === 'stop') stopRecording()
+}
+const toggleRecord = () => {
+  recordArmed = !recordArmed
+  reconcileRecording()
+}
 $('record').onclick = toggleRecord
 
 let running = false, stoppedByPage = false
-const performer = createPerformer({ midi: autoOutput, engine, onChange: progress => {
+const performer = createPerformer({ midi: scAuto, engine, onChange: progress => {
   if (!progress && running && autoRecording) {
     if (stoppedByPage) stopRecording()
-    else tailTimer = setTimeout(() => stopRecording('script-end'), TAIL_SECONDS * 1000)
+    else tailTimer = setTimeout(() => stopRecording('script-end').then(reconcileRecording), TAIL_SECONDS * 1000)
   }
   running = !!progress
   performing = progress ? performing : null
   const barText = progress ? `auto bar ${Math.floor(progress.bar) + 1} / ${Math.ceil(progress.end)}` : ''
   autoLabel = [barText, progress && sectionLabel(progress.section, progress.bar)].filter(Boolean).join(' · ')
   autoPerform.show(!!progress, barText, progress)
+  tracksLab.progress(progress)
 } })
 const stopPerformer = () => {
   stoppedByPage = true
@@ -421,13 +455,15 @@ const stopPerformer = () => {
   stoppedByPage = false
 }
 
-const playSc = async (track, script) => {
-  strudelEngine.stop()
-  current = scEngine
-  label = scEngine.host().ready ? 'loading track …' : 'starting SuperCollider …'
+// script: the id of the auto-perform script that plays (none for a plain Play); press: [[cc, count]] for a script
+// started at a later bar (autoperform.mjs pressCounts)
+const play = async (script, { track = $('track').value, press = [] } = {}) => {
+  stopPerformer()
+  scStarted = true
+  label = engine.host().ready ? 'loading track …' : 'starting SuperCollider …'
   try {
     if (!script) scAuto.clear()
-    await scEngine.load(track, scAuto.loadInit())
+    await engine.load(track, { ...scAuto.loadInit(), ...press.length && { press } })
     setPlaying(track)
     recorder.start({ track, trackHash: null, cps: engine.cps(), ...script && { script } })
     scAuto.live()
@@ -442,34 +478,6 @@ const playSc = async (track, script) => {
   attachPanel()
   return true
 }
-const play = async script => {
-  stopPerformer()
-  const track = $('track').value
-  if (entryOf(track)?.engine === 'sc') return playSc(track, script)
-  scEngine.stop()
-  setPlaying(null)
-  current = strudelEngine
-  await Promise.all([engine.ready, midi.ready])
-  label = 'loading track …'
-  const response = await fetch('track/' + encodeURIComponent(track), { cache: 'no-store' })
-  const code = await response.text()
-  try {
-    await strudelEngine.load(code)
-    const trackHash = response.headers.get('X-Track-Hash')
-    recorder.start({ track, trackHash, cps: engine.cps(), ...script && { script } })
-    hasLcView = code.includes('globalThis.lcxlView')
-    $('panelEmpty').textContent = 'This track has no Live panel: open Visuals.'
-    attachPanel()
-    label = 'playing: ' + track
-  } catch (error) {
-    hasLcView = false
-    attachPanel()
-    label = 'Error: ' + error.message
-    return false
-  }
-  transport = 'playing'
-  return true
-}
 const stopTransport = () => {
   stopPerformer()
   engine.stop()
@@ -479,38 +487,32 @@ const stopTransport = () => {
   label = 'stopped'
 }
 const togglePlay = () => {
-  if (transport === 'playing' && !onSc()) {
-    strudelEngine.pause()
-    transport = 'paused'
-    label = 'paused'
-  } else if (transport === 'paused') {
-    strudelEngine.resume()
-    transport = 'playing'
-    label = 'playing: ' + $('track').value
-  } else if (transport === 'stopped') play()
+  if (transport === 'stopped') play().then(reconcileRecording)
 }
 $('play').onclick = togglePlay
 $('stop').onclick = stopTransport
 
+// A script plays from bar `from` (0: from the start): the steps go to SC, the values at `from` and the presses before
+// it are held and sent with the load. The Tracks lab plays its own script this way (record: false, its own track).
+const playScript = async (script, id, { track = $('track').value, from = 0, record = true } = {}) => {
+  stopPerformer()
+  scAuto.hold()
+  performer.prime(script, from)
+  const recordAudio = record && ($('recordAuto').checked || recordArmed)
+  if (recordAudio) await stopRecording()
+  if (!await play(id, { track, press: pressCounts(script, from) })) return false
+  if (recordAudio) await startRecording('auto', id)
+  performing = id
+  performer.start(script, from)
+  return true
+}
 const startScript = async id => {
   const track = $('track').value
   const response = await fetch(`perform/${encodeURIComponent(track)}/${encodeURIComponent(id)}`, { cache: 'no-store' })
   if (!response.ok) return void (label = `Error: script ${id}: ${response.status}`)
   const script = await response.json()
-  const entry = entryOf(track)
-  if (script.track !== (entry?.base ?? track)) return void (label = `Error: script ${id} is for ${script.track}`)
-  stopPerformer()
-  // SC: the steps go to SC; bar 0 is held and sent with the load
-  autoOut = entry?.engine === 'sc' ? scAuto : midi
-  if (autoOut === scAuto) scAuto.hold()
-  else midi.addAuto({ launchkey: usesLaunchkey(script) })
-  performer.prime(script)
-  const recordAudio = $('recordAuto').checked
-  if (recordAudio) await stopRecording()
-  if (!await play(id)) return
-  if (recordAudio) await startRecording('auto', id)
-  performing = id
-  performer.start(script)
+  if (script.track !== track) return void (label = `Error: script ${id} is for ${script.track}`)
+  await playScript(script, id)
 }
 
 const settings = mountSettings($('settings'), { renderer, smoother })
@@ -554,54 +556,44 @@ const showTransport = () => {
   const button = $('play')
   if (button.dataset.transport !== transport) {
     button.dataset.transport = transport
-    const text = state === 'pause' ? 'Pause' : transport === 'paused' ? 'Resume' : 'Play'
+    const text = state === 'pause' ? 'Pause' : 'Play'
     button.title = text
     button.setAttribute('aria-label', text)
     button.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">${ICONS[state]}</svg>`
   }
-  button.disabled = state === 'pause' && onSc()
-  $('record').disabled = onSc()
+  button.disabled = state === 'pause'
+}
+const RECORD_TITLES = {
+  off: 'Record: off. Switch on to record whenever a track plays (key R)',
+  armed: 'Record: on, waiting for Play. Switch off (key R)',
+  recording: 'Recording. Switch off to stop (key R)',
 }
 const showRecording = () => {
   const on = audio.recording
+  const state = recordButtonState({ armed: recordArmed, recording: on })
+  $('record').classList.toggle('armed', state === 'armed')
   $('record').classList.toggle('recording', on)
-  $('record').title = on ? 'Stop recording (key R)' : 'Record (key R)'
-  $('record').setAttribute('aria-label', on ? 'Stop recording' : 'Record')
+  $('record').title = RECORD_TITLES[state]
+  $('record').setAttribute('aria-label', 'Record')
+  $('record').setAttribute('aria-pressed', String(state !== 'off'))
   $('recInfo').hidden = !on
   setText($('recError'), recordError && 'Rec error: ' + recordError)
   if (on) {
     const seconds = audio.elapsed()
     setText($('recTime'), clock(seconds))
     $('recMeter').firstChild.style.width = meterWidth(audio.level()) + '%'
-    const megabytes = (seconds * (engine.output()?.context.sampleRate ?? 48000) * 4 / 1e6).toFixed(1)
+    const megabytes = (seconds * 48000 * 4 / 1e6).toFixed(1)
     setText($('recFile'), `${audio.name}.wav · ${megabytes} MB` + (tailTimer ? ' · tail' : ''))
   } else setText($('recFile'), lastFile ? 'Last: ' + lastFile : '')
 }
 
-const panelWindow = $('lcPanel').contentWindow
-panelWindow.addEventListener('keydown', event => dispatchEvent(new KeyboardEvent('keydown', { key: event.key })))
-let hasLcView = false, currentView = 'panel'   // 'panel' on Live and Labs, 'visuals' on Visualization
-const detachPanel = () => {
-  const view = globalThis.lcxlView
-  if (view?.win === panelWindow) view.win = null
-}
+let currentView = 'panel'   // 'panel' on Live and Labs, 'visuals' on Visualization
 const attachPanel = () => {
-  // SuperCollider: the LC view of sc/ui/index.html (state from SC), loaded once
+  // the LC view of sc/ui/index.html (state from SC), loaded once, shown once a track has played
   $('scPanel').hidden = !onSc()
-  $('lcPanel').hidden = onSc()
-  if (onSc()) {
-    if (!$('scPanel').getAttribute('src')) $('scPanel').src = 'sc/'
-    $('panelEmpty').hidden = true
-    return detachPanel()
-  }
-  const view = globalThis.lcxlView
-  $('panelEmpty').hidden = hasLcView && !!view
-  if (!hasLcView || !view || currentView !== 'panel') return detachPanel()
-  const doc = panelWindow.document
-  doc.head.innerHTML = '<style>' + view.css + '</style>'
-  if (!doc.getElementById('lc')) doc.body.innerHTML = '<div id=lc></div>'
-  view.win = panelWindow
-  view.draw()
+  if (!onSc()) return
+  if (!$('scPanel').getAttribute('src')) $('scPanel').src = 'sc/'
+  $('panelEmpty').hidden = true
 }
 let settingsOpen = false
 const showSettings = open => {
@@ -622,6 +614,12 @@ const showPage = next => {
   for (const link of $('subnav').children) link.classList.toggle('here', link.dataset.sub === page.sub)
   const placeholder = placeholderFor(page)
   document.body.classList.toggle('placeholder', !!placeholder)
+  const onSpace = page.id === 'labs' && page.sub === 'space'
+  document.body.classList.toggle('space', onSpace)
+  if (onSpace) spaceLab.show()
+  const onTracks = page.id === 'labs' && page.sub === 'tracks'
+  document.body.classList.toggle('tracks', onTracks)
+  if (onTracks) tracksLab.show()
   $('placeholder').hidden = !placeholder
   $('placeholder').textContent = placeholder ?? ''
   $('placeholderNote').textContent = placeholder ?? ''
@@ -658,6 +656,16 @@ $('shortcuts').replaceChildren(...shortcuts.flatMap(([name, key]) => [
   Object.assign(document.createElement('dt'), { textContent: name }),
   Object.assign(document.createElement('dd'), { innerHTML: `<kbd>${key}</kbd>` }),
 ]))
+fetch('identity').then(r => r.json()).then(identity => {
+  const commit = identity.commit && identity.commit + (identity.dirty ? ' (changed)' : '')
+  const label = [identity.version && 'v' + identity.version, identity.branch, identity.commit].filter(Boolean).join(' · ')
+  document.title = `Cerulean Echoes · ${label}`
+  $('about').replaceChildren(...[['Version', identity.version], ['Branch', identity.branch], ['Commit', commit],
+    ['Folder', identity.repo], ['Port', identity.port]].flatMap(([name, value]) => [
+    Object.assign(document.createElement('dt'), { textContent: name }),
+    Object.assign(document.createElement('dd'), { textContent: value ?? '–' }),
+  ]))
+}).catch(() => {})
 const settingsSections = [...$('settingsBody').querySelectorAll('section')]
 $('settingsNav').replaceChildren(...settingsSections.map(section => {
   const link = Object.assign(document.createElement('a'), { href: '#' + section.id,
@@ -685,39 +693,44 @@ const toggleSidebar = () => {
 }
 $('sideToggle').onclick = toggleSidebar
 
-const hideStatusBoxWhileLcViewOpen = () => {
-  const view = globalThis.lcxlView, box = view?.link?.parentElement
-  const ownWindowOpen = !!view?.win && view.win !== panelWindow && !view.win.closed
-  if (box && box !== document.body) box.hidden = currentView === 'panel' || ownWindowOpen
-}
-
-const NO_FRAME_CSS = '.page.live{border-color:#222 !important}'
-const applyLcFrame = () => {
-  const view = globalThis.lcxlView, doc = view?.win && !view.win.closed ? view.win.document : null
-  if (!doc) return
-  const style = doc.getElementById('noFrame')
-  if (settings.get('lcFrame')) style?.remove()
-  else if (!style) doc.head.append(Object.assign(doc.createElement('style'), { id: 'noFrame', textContent: NO_FRAME_CSS }))
-}
-
-// the SuperCollider panel follows the LC frame setting too (sent on change and whenever the panel (re)loads)
-let sentLcFrame = null
+// the SuperCollider panel follows the LC frame setting (sent on change and whenever the panel (re)loads)
+let sentLcFrame = null, shownOnSc = null
 const sendLcFrame = () => { sentLcFrame = settings.get('lcFrame'); $('scPanel').contentWindow?.postMessage({ lcFrame: sentLcFrame }, location.origin) }
-$('scPanel').addEventListener('load', () => { sendLcFrame(); sendPick(); sendShape() })
+$('scPanel').addEventListener('load', () => { sendLcFrame(); sendPick(); sendShape(); sendPanelNames() })
+// the panel's section names (setting "Section names", key N): its field sits in the sidebar, sent on every (re)load
+const sendPanelNames = () => $('scPanel').contentWindow?.postMessage({ panelNames: settings.get('panelNames') }, location.origin)
+$('panelSettings').append(document.querySelector('#settings [data-setting=panelNames]'))
+// the MIDI devices SuperCollider sees (the panel sends the list on every change; the panel itself only warns when one
+// goes missing): one line per device, in the sidebar; a Launch Control with its mode ('mode 1 · foundation') and, in
+// its custom mode, 'custom mode'
+const KIND_NAMES = { lc: 'Launch Control', launchkey: 'Launchkey' }
+let scPorts = []
+const deviceLine = ({ name, kind, mode, modeName, via, note }) =>
+  [KIND_NAMES[kind] ?? kind, name, mode && ['mode ' + mode, modeName].filter(Boolean).join(' · '),
+    via === 'custom' ? 'custom mode' : '', note].filter(Boolean).join(' · ')
+const showDevices = () => {
+  const lines = !onSc() ? [] : scPorts.length ? scPorts.map(deviceLine)
+    : ['no controller found: mouse only']
+  $('devices').replaceChildren(...lines.map(line => Object.assign(document.createElement('div'), { textContent: line })))
+}
 // a click on the panel's set view label cycles the view there: keep the setting in step
 addEventListener('message', event => {
   if (event.origin !== location.origin || event.source !== $('scPanel').contentWindow) return
+  if (Array.isArray(event.data?.midiPorts)) { scPorts = event.data.midiPorts; showDevices() }
+  // Play and Record on a Launch Control (DAW mode): Play starts or stops, Record arms like key R
+  const [press, down] = Array.isArray(event.data?.press) ? event.data.press : []
+  if (down === 1 && press === 'play') transport === 'stopped' ? togglePlay() : stopTransport()
+  if (down === 1 && press === 'record') toggleRecord()
   const view = event.data?.setView
   if (typeof view === 'string' && view !== settings.get('setView')) settings.set('setView', view)
 })
 const showStatus = () => {
-  hideStatusBoxWhileLcViewOpen()
-  applyLcFrame()
   if (settings.get('lcFrame') !== sentLcFrame) sendLcFrame()
+  if (onSc() !== shownOnSc) { shownOnSc = onSc(); showDevices() }
   showTransport()
   showRecording()
   const midiText = midi.available() ? 'MIDI: ' + midi.count() + ' inputs' : 'No MIDI'
-  $('status').textContent = [label, midiText, autoLabel, onSc() ? scVisuals : visuals].filter(Boolean).join(' · ')
+  $('status').textContent = [label, midiText, autoLabel, scVisuals].filter(Boolean).join(' · ')
   requestAnimationFrame(showStatus)
 }
 showStatus()

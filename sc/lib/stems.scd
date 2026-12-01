@@ -18,6 +18,7 @@
 //   start: { |col, ce| }           after the server set-up: latches, own hooks (col.st holds the column's state)
 //   update: { |col, send| }        on every move of a knob, the fader or button 2: set the column's state buses
 //   b1: { |col| }                  button 1 instead of "next pattern at the next bar"
+//   keys: { |col, note, vel| }    a Launchkey key on this column (the frame's lkKeys, stemtrack.scd): its notes
 //   gate: false                    asked at fader 0 too (state that moves every 16th: lifts, look-ahead)
 //   states: (name: start value)    the column's state buses (col.setState, col.stateMapOf)
 //   maps: (name: (ccs: [\k1 …], fn: { |v …| ugen }))   server-side values of the column's controls (col.mapBusOf)
@@ -168,9 +169,9 @@
 			col[\thinArg] = col[\layers][0][\thinArg];
 			col[\colCode] !? { |c| c[\start] !? { |f| f.(col, ce) } };
 		}) },
-		// the MIDI panel shows the pattern of button 1 (Mode 1: jojo:<n>, Mode 2: jonas:<n>)
+		// the MIDI panel shows the pattern of button 1 (Mode 1: foundation:<n>, Mode 2: colour:<n>)
 		showRow: { |col| var s = col[\slot].asString;
-			col[\ce].uiRows[((if(s[0] == $1) { "jojo:" } { "jonas:" }) ++ s[2]).asSymbol] =
+			col[\ce].uiRows[((if(s[0] == $1) { "foundation:" } { "colour:" }) ++ s[2]).asSymbol] =
 				(latch: col[\patLatch], names: col[\pats].collect { |p| p[\label] }) },
 		pressB1: { |col|
 			var l = col[\patLatch], frame = col[\track][\frame] ? ();

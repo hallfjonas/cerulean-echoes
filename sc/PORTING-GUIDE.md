@@ -2,7 +2,7 @@
 
 Stand 18.11.2026. Aus der Portierung von 009 (alle Spalten, Launchkey, global) gelernt. Vorher lesen:
 `SC-MIGRATION.md` (Ziele, Entscheidungen), `CLAUDE.md` (Regeln, Beschriftung), `sc/README.md` (Aufbau),
-`sc/PORTING.md` (Entscheidungen bei 009), `sc/tracks/009-house/009-house.scd` (das Vorbild, ausführlich kommentiert).
+`sc/PORTING.md` (Entscheidungen bei 009), `sc/tracks/009-house/009-house.scd` (das Vorbild, ausführlich kommentiert; entfernt, nur noch in der Git-Historie).
 
 ## Ziel und Reihenfolge
 
@@ -29,14 +29,14 @@ Stand 18.11.2026. Aus der Portierung von 009 (alle Spalten, Launchkey, global) g
 3. **Danach optimieren** – nur mit Nutzer.
 
 Arbeite Spalte für Spalte: portieren → automatisch vergleichen → nächste. Erst Kick/Bass/global (das Gerüst),
-dann Jojos Spalten, dann Jonas', dann Launchkey. Neue Sounds in `sc/sounds/`, neue Bibliotheks-Funktionen in
+dann die Spalten von Mode 1, dann die von Mode 2, dann Launchkey. Neue Sounds in `sc/sounds/`, neue Bibliotheks-Funktionen in
 `sc/lib/` (nie trackspezifisch), alles Trackspezifische in `sc/tracks/NNN-name/NNN-name.scd`.
 
 ## Die Bausteine (alle schon da)
 
 | Strudel | SC |
 |---|---|
-| `midin` / `col(n)`, Mode 1/2, Spalte 8 global | Control-Busse pro CC (`ce.ccMap(cc)`), `col`/`jonas` wie in 009; Aliasse für Spalte 8 |
+| `midin` / `col(n)`, Mode 1/2, Spalte 8 global | Control-Busse pro CC (`ce.ccMap(cc)`), `col` (Mode 2: + 48) wie in 009; Aliasse für Spalte 8 |
 | `cycleButton`, `barLatch`, `change()` | `ce.cycleButton`, `ce.latch` (`atBar`), `ce.change(cc, n, label, names)` |
 | Lab-Spalte mit Startwerten (`V.val`, nur Änderungen zählen) | `self.labCol(n, start, update)` → State-Busse (`ce.setState`) |
 | `rand`, `perlin`, `irand`, `sine` …, Track-`hash` | `ce.rand(t)`, `ce.perlin(t)` … `ce.hash3(a, b, c)` – bitgenau (`lib/strudel.scd`) |
@@ -51,12 +51,12 @@ dann Jojos Spalten, dann Jonas', dann Launchkey. Neue Sounds in `sc/sounds/`, ne
 | `gm_*` | `sdFont` + `tools/sc-port/soundfont-extract.py <preset>` (erstes Preset = Strudels Standard) |
 | `phaser*` | `sdSamplePh` (Notch + Dreieck-LFO); nur verwenden, wenn der Phaser an ist |
 | Noise (`pink`/`white`/`brown`) | `sdNoise` mit superdoughs Puffern |
-| Orbit (room, roomsize, delay) | `orbits:` im Track (IR je Raumgröße: `tools/sc-port/reverb-ir.mjs <size>` messen), `ownDelay` |
+| Orbit (room, roomsize, delay) | `orbits:` im Track (IR je Raumgröße: `ir/orbit-<Größe>.wav`, die vorhandenen Größen liegen in `sc/samples/ir/`; `reverb-ir.mjs`, das sie gemessen hat, steht in der Git-Historie), `ownDelay` |
 | `postgain(level × master)`, Thin, Fog/Tension-Tiefpass | level: pro Note (`post`); master, Thin: Kanalzug (`ce_strip`); Tiefpass pro Note mit `tone`-Bus |
 | `midikeys` (Launchkey) | `lkNote` / `lkCtl` im Track, Kanal 10 = Pads |
 
-**Neu für 007/008/010** (in 009 nicht gebraucht, vor dem Einbau gegen superdough-Quellcode prüfen,
-`tools/node_modules/superdough/*.mjs`): `vowel` (Formantfilter), `shape` (Waveshaper), `penv`/`pdecay`
+**Neu für 007/008/010** (in 009 nicht gebraucht, vor dem Einbau gegen den superdough-Quellcode prüfen,
+Strudel-Repo, `packages/superdough`): `vowel` (Formantfilter), `shape` (Waveshaper), `penv`/`pdecay`
 (Tonhöhenhüllkurve), `lpenv`/`ftype` (Filterhüllkurve), `superimpose`, `slice`/`splice`, evtl. `chop`.
 Jeweils als Parameter des passenden `sd*`-Sounds oder als eigener Sound, nicht im Track.
 

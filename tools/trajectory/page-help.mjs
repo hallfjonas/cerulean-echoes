@@ -1,10 +1,10 @@
 // The "About this page" text of every player page, by page key (pages.mjs pageKey): Live, Labs / Samples,
-// Labs / Stems & Tracks, the planned Labs page and Visuals. DOM-free: a section is { heading, text } as help.mjs shows it.
+// Labs / Stems, Labs / Space, the planned Labs page and Visuals. DOM-free: a section is { heading, text } as help.mjs shows it.
 const LIVE = [
   { heading: 'What it does', text: 'Plays a live track or a lab project right here. Live shows both controller '
-    + 'pages and the Launchkey row with every control\'s name and value; Labs holds the Sample Designer and Stems & '
-    + 'Tracks (Sets is planned); Visuals draws every stem with its name and the tempo. The sidebar shows '
-    + 'only what the page needs. No strudel.cc needed.' },
+    + 'pages and the Launchkey row with every control\'s name and value; Labs holds the Sample Designer, Stems & '
+    + 'Tracks and Space (Sets is planned); Visuals draws every stem with its name and the tempo. The sidebar shows '
+    + 'only what the page needs.' },
   { heading: 'Input', text: 'A track or project from the list (the file is read again on every load, so Play plays your '
     + 'latest edit), plus every connected MIDI controller. A control not moved yet reads 0.' },
   { heading: 'Output', text: 'Sound, the Live panel and visuals. With "Save take on record stop" ticked (Settings), a '
@@ -24,8 +24,9 @@ const LIVE = [
     'Keep the player tab visible while capturing or replaying: a background tab slows the timers.',
     'A take worth keeping: move it up from perform/<track>/takes/ to perform/<track>/, give it a name and a title, '
     + 'run check-perform and commit it. Takes left in takes/ stay out of git.'] },
-  { heading: 'Recording', text: ['Record (R) writes what you hear to recordings/<track>/ as a WAV; Stop rec ends it.',
-    'Auto-perform with Record audio ticked records from Start to the end of the script plus 4 s.',
+  { heading: 'Recording', text: ['Record (R) is a switch: while it is on, whatever plays is written to recordings/<track>/ as a WAV.',
+    'White = off, steady red = on and waiting for Play, pulsing = recording. Stop leaves it on; click it again to switch off.',
+    'Auto-perform with Record audio ticked (or Record on) records from Start to the end of the script plus 4 s.',
     'Stop or another track ends a recording. Recordings stay out of git.'] },
   { heading: 'Stem swap', text: ['Stem tracks only: click a column\'s name in the Live panel.',
     'The drawer lists the library stems of that column\'s role; filter by role (any shows every role), genre, energy and tag.',
@@ -49,7 +50,7 @@ const SAMPLES = [
 ]
 
 const STEMS = [
-  { heading: 'What it does', text: 'Stems & Tracks: stems side by side on the controller columns, played against a '
+  { heading: 'What it does', text: 'Stems: stems side by side on the controller columns, played against a '
     + 'context track, to find the stem that fits; a project made from a track, and a project written back as a track.' },
   { heading: 'Input', text: 'A project from the list (sc/lab/stems/<name>.stemlab.json): its columns on '
     + 'their slots, and the context track that plays the rest. New from track starts from a stem track instead.' },
@@ -84,6 +85,46 @@ const STEMS = [
     + 'the library already has nothing to export: the symbol is grayed out.' }
 ]
 
+const SPACE = [
+  { heading: 'What it does', text: 'Shows where a stem track\'s sound space is free and where it is crowded: time '
+    + 'runs left to right, frequency bottom to top, and every cell shows which stems are there.' },
+  { heading: 'Input', text: 'A stem track and a setting for each of its stems (pattern, three knobs, level). Every '
+    + 'stem is rendered alone in SuperCollider for the chosen number of bars.' },
+  { heading: 'Output', text: 'The map and its numbers. Renders are kept in recordings/space/ (outside git): a stem '
+    + 'whose setting did not change is not rendered again.' },
+  { heading: 'How to use', text: ['Pick a track and a render length, then press Analyse. The first run renders every stem '
+    + '(a few seconds each); later runs only the stems you changed.',
+    'The tick box includes a stem in the map, the colour swatch sets its colour; neither renders anything.',
+    'Settings (pattern, knobs, level) change the stem\'s sound: its dot turns to "needs a render", Analyse renders it again.',
+    'Stems colours each cell by its loudest stem; Crowding counts the stems per cell; Free space shows only the gaps.',
+    'Cell size runs from 1/32 of a bar to a whole bar; Bars shown and From bar pick the window.',
+    '"Active within" decides how far below the loudest sound a stem still counts as there.',
+    'The strip on the right shows how much of the time each frequency band is used, the strip below how much of the '
+    + 'spectrum each cell uses. Hover the map for the stems in a cell.'] },
+  { heading: 'Good to know', text: 'Low notes below about 100 Hz are smeared over roughly 85 ms, longer than a 1/32 '
+    + 'cell: use 1/16 or coarser to judge the bass. Each cell is the loudest part of a band, not an average.' }
+]
+
+const TRACKS = [
+  { heading: 'What it does', text: 'Edits an auto-performance of a live track at five levels (Story, Sections, '
+    + 'Moves, Lanes and Steps), checks it, saves it as a new script and plays it from any bar.' },
+  { heading: 'How to use', text: ['Pick a track, then one of its performances (scripts and takes), or press New '
+    + 'performance.',
+    'Keys 1-5 pick the level; the selection stays when the level changes. Click the ruler to set the cursor: the '
+    + 'sidebar adds sections, moves or steps there.',
+    'Drag moves, section edges, energy dots and lane dots. Cmd-Z undoes, Escape clears the selection, Backspace '
+    + 'deletes the selected move or step.',
+    'Play (sidebar) plays this version, saved or not, from "From bar" (a 4-bar line). While it plays, click a '
+    + 'section or the ruler to go there.',
+    'Save as writes a new script; Save writes over one the lab saved before. Errors from check-perform show in the '
+    + 'footer and block saving.',
+    'Press and Break moves sit on the bar where the button takes over: the press goes half a bar before.',
+    'Bars count from 0, as in the script. The tempo on top is a what-if: it changes the minutes shown, not the '
+    + 'track.'] },
+  { heading: 'Output', text: 'perform/<track>/<name>.json (the script) and <name>.lab.json (sections and moves). An '
+    + 'existing script is never overwritten.' }
+]
+
 const PLANNED = [
   { heading: 'What it does', text: 'Planned: this designer is not built yet. The Labs menu keeps its place.' }
 ]
@@ -95,6 +136,7 @@ const VISUALS = [
     'S hides the sidebar, F is fullscreen.'] }
 ]
 
-const BY_PAGE = { live: LIVE, 'labs/samples': SAMPLES, 'labs/stems': STEMS, 'labs/sets': PLANNED, visuals: VISUALS }
+const BY_PAGE = { live: LIVE, 'labs/samples': SAMPLES, 'labs/stems': STEMS, 'labs/space': SPACE, 'labs/tracks': TRACKS,
+  'labs/sets': PLANNED, visuals: VISUALS }
 
 export const helpFor = key => BY_PAGE[key] ?? LIVE

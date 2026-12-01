@@ -15,11 +15,13 @@ Arguments: `$ARGUMENTS`, in any order. A token of only digits is the port (defau
 - No worktree has it: `git fetch origin <branch>` if it is not local, then
   `git worktree add .claude/worktrees/<branch with / replaced by ->  <branch>`. Never switch the branch of the main
   checkout and never touch uncommitted work. If the branch does not exist locally or on origin, stop and say so.
-- A fresh worktree has no `tools/node_modules`: run `npm ci` in its `tools/` first.
 
 ## 2. Check the port
-`lsof -nP -iTCP:<port> -sTCP:LISTEN`. If something listens, show its command and the port and ask whether to use
-another port or just open the browser on the running one (it may already be the player). Do not kill it.
+`curl -s -m 2 http://localhost:<port>/identity`. If a player answers, it names itself (version, branch, commit, folder):
+when its folder is the directory from step 1, just open it (step 3.3). Otherwise show the user its version, branch and
+folder, and ask whether to use another port, open the running one, or quit it (`curl -s -X POST
+http://localhost:<port>/quit`, only on the user's yes) and start this one. If nothing answers there but
+`lsof -nP -iTCP:<port> -sTCP:LISTEN` shows a listener, show its command and ask about another port. Never kill it.
 
 ## 3. Start and open
 1. In `<dir>/tools`, run `node trajectory/server.mjs <port>` with Bash `run_in_background: true`.

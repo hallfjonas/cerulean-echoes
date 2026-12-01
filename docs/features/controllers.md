@@ -14,11 +14,35 @@ you move something. Every control sends a number from 0 to 127.
 ## How
 
 **Launch Control XL 3**
-- Plug in one or two. The track finds every port with `LCXL3` in its name (not `DAW`). No renaming is needed.
+- Plug in one or two. The track finds every device with `LCXL3` in its name. No renaming is needed.
 - Every LC gets the full layout. Mode 1 = the foundation (beat and bass), Mode 2 = the colour (chords and melodies).
-  Mode 1 is custom mode slot 1 and Mode 2 is slot 2: pick the slot on the controller to switch. Column 8 is global in both modes.
-- Set up each LC once: load `midi-layouts/lcxl3-mode1.syx` / `-mode2.syx` into Novation Components, slot 1 and slot 2. Every track uses
-  the same controls; what each one does in a track shows in the player's Live page.
+  Column 8 is global in both modes. Every track uses the same controls; what each one does in a track shows in the
+  player's Live page.
+- In the player the LC runs in DAW mode: the player switches it on by itself, no Components work and no mode press.
+  **Page ▲ / ▼ step through the modes** (next / previous, wrapping round; with two modes each switches to the other),
+  each LC on its own (one can play Mode 1, the other Mode 2). The modes are named after the track's modes (Mode 1 =
+  foundation, Mode 2 = colour).
+- LEDs: the buttons and knob LEDs have the custom modes' colours. A knob LED glows brighter the higher its value; a
+  top button glows as bright as its column's fader in that LC's mode, so after a mode switch you see where the
+  faders of the new mode sit. Page ▲ / ▼ are lit, Play is green while the track plays, Record pulses red while it
+  records.
+- **Play** starts the track (stopped) or stops it; **Record** arms recording like key R.
+- Screen: the track name and the mode's name; while a knob or fader moves: the column's name, the control's name and
+  value, and the column's button 2 (`b2: lift`).
+- The player's MIDI panel lists each LC once with its mode (`mode 1 · foundation`); the Live view names the LCs on each
+  mode next to its title. Quit the player: the LC is back in Custom Mode 1.
+- The custom modes are the fallback, for other programs and an LC that lands in one: load
+  `midi-layouts/lcxl3-mode1.syx` / `-mode2.syx` into Novation Components, slot 1 and slot 2. In a custom mode the
+  slot picks the mode, and the panel shows the LC with `custom mode`.
+- The Mode button cannot be locked. If
+  Mode and another button are pressed together, the LC leaves its page; the player brings it back at once (that one
+  press is lost) and asks every LC its mode every 2 s. An LC away longer than a bar shows "off its page" in the
+  player's device list and on the other LC's screen.
+- Mode alone opens the LC's mode picker: the bottom buttons turn blue and do nothing for the track, knobs and faders
+  still play. The player cannot see it. Press Mode again to close it (pressing a bottom button also works: the LC
+  comes back, that press is lost).
+- For gigs: load the two `.syx` files into every custom slot (odd slots = Mode 1, even slots = Mode 2), so an LC
+  that lands in a custom mode still plays the track, and cover the Mode button (tape or a cap).
 
 **Launchkey MK4 25** (optional)
 - Keys play a sound that fits the track (a pad, a piano or a Rhodes).
@@ -40,6 +64,7 @@ you move something. Every control sends a number from 0 to 127.
 - After renaming a device in macOS or plugging in a new one, restart Chrome fully, or the browser still sees the old
   names.
 - Everything stays silent if no LC is found; the console shows a warning.
+- If the player crashes, the LC can stay in DAW mode: switch it off and on again.
 - The Launchkey has two ports. Only `Launchkey MK4 25 MIDI Out` is used, not the `DAW` one.
 
 Detail: [midi-layouts/devices.md](../../midi-layouts/devices.md).
