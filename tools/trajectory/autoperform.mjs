@@ -259,14 +259,15 @@ const scriptInfo = script => {
 
 // The Auto-perform section of the player sidebar: one script select, None by default; picking a script starts it, None
 // or key P stops it; while a script plays its title, mood and sections with the current one marked
-export const mountAutoPerform = (container, { onStart, onStop }) => {
+export const mountAutoPerform = (container, infoContainer, { onStart, onStop }) => {
   const heading = element('h2', { textContent: 'Auto-perform' })
   const select = document.createElement('select')
   const state = element('output', { textContent: '' })
   const row = document.createElement('label')
   row.append(state, select)
   const info = element('div', { className: 'script-info' })
-  container.replaceChildren(heading, row, info)
+  container.replaceChildren(heading, row)
+  infoContainer.replaceChildren(info)
   let running = false, shown = null, items = []
   const toggle = () => running ? onStop() : select.value && onStart(select.value)
   select.onchange = () => select.value ? onStart(select.value) : onStop()
