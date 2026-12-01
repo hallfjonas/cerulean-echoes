@@ -112,9 +112,9 @@
   #settingsPage section:last-child { border-bottom: 0 }
   #settingsPage h2 { margin: 0 0 4px; font-size: 15px; font-weight: 500 }
   #settingsPage section > p { margin: 0 0 16px; font-size: 13px; color: var(--dim) }
-  #shortcuts { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 8px 16px }
-  #shortcuts dt { color: var(--dim) }
-  #shortcuts dd { margin: 0; justify-self: end }
+  #shortcuts, #about { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 8px 16px }
+  #shortcuts dt, #about dt { color: var(--dim) }
+  #shortcuts dd, #about dd { margin: 0; justify-self: end }
   #shortcuts kbd { display: inline-block; min-width: 20px; padding: 1px 6px; text-align: center; font: inherit; font-size: 12px;
     background: var(--control); border-radius: var(--radius) }
   @media (max-width: 760px) {
@@ -237,6 +237,11 @@
         <h2>Keyboard shortcuts</h2>
         <p>Work in every view, not while typing in a text field.</p>
         <dl id="shortcuts"></dl>
+      </section>
+      <section id="settings-about">
+        <h2>About</h2>
+        <p>Which player this is: its version, the git branch and commit it plays, and its folder.</p>
+        <dl id="about"></dl>
       </section>
     </div>
   </div>
@@ -651,6 +656,16 @@ $('shortcuts').replaceChildren(...shortcuts.flatMap(([name, key]) => [
   Object.assign(document.createElement('dt'), { textContent: name }),
   Object.assign(document.createElement('dd'), { innerHTML: `<kbd>${key}</kbd>` }),
 ]))
+fetch('identity').then(r => r.json()).then(identity => {
+  const commit = identity.commit && identity.commit + (identity.dirty ? ' (changed)' : '')
+  const label = [identity.version && 'v' + identity.version, identity.branch, identity.commit].filter(Boolean).join(' · ')
+  document.title = `Cerulean Echoes · ${label}`
+  $('about').replaceChildren(...[['Version', identity.version], ['Branch', identity.branch], ['Commit', commit],
+    ['Folder', identity.repo], ['Port', identity.port]].flatMap(([name, value]) => [
+    Object.assign(document.createElement('dt'), { textContent: name }),
+    Object.assign(document.createElement('dd'), { textContent: value ?? '–' }),
+  ]))
+}).catch(() => {})
 const settingsSections = [...$('settingsBody').querySelectorAll('section')]
 $('settingsNav').replaceChildren(...settingsSections.map(section => {
   const link = Object.assign(document.createElement('a'), { href: '#' + section.id,

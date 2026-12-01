@@ -1,5 +1,6 @@
 {
   "name": "cerulean-echoes-tools",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Tools for the tracks: tests, the player, SuperCollider checks, sound lab",
