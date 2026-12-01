@@ -86,7 +86,9 @@ Tools (run in `tools/`):
   building blocks + every `sc/tracks` track loads, plays and reacts to its Pattern button; `tools/sc-test/run.scd`;
   every library stem in every stem track's frame against `tools/sc-test/stem-frames-known.json`).
   Runs in CI on every PR; the SC part skips without `sclang`. Feature tests only: loose checks, never "is the output
-  identical", no sound measuring.
+  identical", no sound measuring. Every run prints `test durations` (total, each file slowest first, the previous run
+  of the same files; history in `tools/.test-durations.jsonl`): whenever you report a test run, report its total and
+  the slowest files too.
 - After editing an SC track or its perform scripts: `npm run verify-sc -- [<track.scd | .track> …]` (tags parse,
   perform scripts valid, the track loads and plays headless in `sclang`; stems and Sample Designer projects too; no
   args = every changed SC track). Scripts alone: `node trajectory/check-perform.mjs [<track file>]`.
