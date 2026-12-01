@@ -32,7 +32,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
 	var web: WKWebView!
 	var address: URL?
 	var aliveTimer: Timer?
+	var titleWatch: NSKeyValueObservation?
 	var stopping = false
+	var stopStarted = Date()
 	// no App Nap and no timer throttling while the player runs (the page's clock, Strudel audio)
 	var activity: NSObjectProtocol?
 
@@ -53,7 +55,19 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
 			let install = launch(["install"])
 			if install.code != 0 { return fail("Cerulean Echoes cannot start", install.err) }
 		}
-		let started = launch(["start", "--no-browser", "--watch", String(ProcessInfo.processInfo.processIdentifier)])
+		let startArgs = ["start", "--no-browser", "--watch", String(ProcessInfo.processInfo.processIdentifier)]
+		var started = launch(startArgs)
+		if started.code == 0 && started.out.hasPrefix("other\t") {
+			let parts = started.out.components(separatedBy: "\t")
+			switch askAboutOther(label: parts[1], folder: parts.count > 2 ? parts[2] : "") {
+			case .alertFirstButtonReturn: break
+			case .alertSecondButtonReturn:
+				DispatchQueue.main.async { self.status("Quitting the other player …") }
+				started = launch(startArgs + ["--takeover"])
+			default:
+				return DispatchQueue.main.async { RunLoop.main.perform { NSApp.terminate(nil) } }
+			}
+		}
 		if started.code != 0 { return fail("Cerulean Echoes cannot start", started.err) }
 		let url = launch(["url"]).out
 		DispatchQueue.main.async {
@@ -70,6 +84,21 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
 		}
 	}
 
+	// another folder's player holds the port: open it, quit it and start this one, or cancel (headless: open it)
+	func askAboutOther(label: String, folder: String) -> NSApplication.ModalResponse {
+		if headless { return .alertFirstButtonReturn }
+		return DispatchQueue.main.sync {
+			let alert = NSAlert()
+			alert.messageText = "Another player is already running"
+			alert.informativeText = "Player \(label) from \(folder) plays on this port. Open that one, or quit it and " +
+				"start the player of this app (\(Bundle.main.bundleURL.deletingLastPathComponent().path))."
+			alert.addButton(withTitle: "Open It")
+			alert.addButton(withTitle: "Quit It and Start This One")
+			alert.addButton(withTitle: "Cancel")
+			return alert.runModal()
+		}
+	}
+
 	// an alert, then quit (from any thread)
 	func fail(_ title: String, _ text: String) {
 		DispatchQueue.main.async {
@@ -78,7 +107,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
 			let alert = NSAlert()
 			alert.alertStyle = .critical; alert.messageText = title; alert.informativeText = text
 			alert.runModal()
-			NSApp.terminate(nil)
+			RunLoop.main.perform { NSApp.terminate(nil) }
 		}
 	}
 
@@ -100,6 +129,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
 			styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
 		window.title = "Cerulean Echoes"
 		window.contentView = web
+		titleWatch = web.observe(\.title) { [weak self] web, _ in
+			if let title = web.title, !title.isEmpty { self?.window.title = title }
+		}
 		window.collectionBehavior = [.fullScreenPrimary]
 		window.isReleasedWhenClosed = false
 		window.delegate = self
@@ -141,14 +173,17 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
 		return true
 	}
 
-	// Quit: stop the player (and SuperCollider) first; launch.sh stop waits up to 10 s
+	// Quit: stop the player (and SuperCollider) first; launch.sh stop waits up to 13 s, a Cmd-Q after that quits at once.
+	// The reply goes through the run loop, not the main queue: terminate may be called from a main-queue block
+	// (fail), and that block only returns after the reply, so a main-queue reply would never run.
 	func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply {
-		if stopping { return .terminateCancel }   // already stopping (Cmd-Q twice)
+		if stopping { return Date().timeIntervalSince(stopStarted) > 15 ? .terminateNow : .terminateCancel }
 		stopping = true
+		stopStarted = Date()
 		aliveTimer?.invalidate()
 		DispatchQueue.global().async {
 			_ = launch(["stop"])
-			DispatchQueue.main.async { NSApp.reply(toApplicationShouldTerminate: true) }
+			RunLoop.main.perform(inModes: [.common, .modalPanel]) { NSApp.reply(toApplicationShouldTerminate: true) }
 		}
 		return .terminateLater
 	}
