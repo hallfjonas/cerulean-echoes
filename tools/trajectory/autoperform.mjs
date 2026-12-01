@@ -257,30 +257,29 @@ const scriptInfo = script => {
   return { nodes, items }
 }
 
-// The Auto-perform section of the player sidebar: script select, Start / Stop (key P in the player), and while a
-// script plays its title, mood and sections with the current one marked
+// The Auto-perform section of the player sidebar: one script select, None by default; picking a script starts it, None
+// or key P stops it; while a script plays its title, mood and sections with the current one marked
 export const mountAutoPerform = (container, { onStart, onStop }) => {
   const heading = element('h2', { textContent: 'Auto-perform' })
   const select = document.createElement('select')
-  const button = element('button', { textContent: 'Start', title: 'Key P' })
   const state = element('output', { textContent: '' })
   const row = document.createElement('label')
-  row.append(element('span', { textContent: 'Script' }), state, select)
+  row.append(state, select)
   const info = element('div', { className: 'script-info' })
-  container.replaceChildren(heading, row, button, info)
+  container.replaceChildren(heading, row, info)
   let running = false, shown = null, items = []
   const toggle = () => running ? onStop() : select.value && onStart(select.value)
-  button.onclick = toggle
+  select.onchange = () => select.value ? onStart(select.value) : onStop()
   return {
     toggle,
     setScripts: ids => {
-      select.replaceChildren(...ids.map(id => new Option(id, id)))
-      button.disabled = !ids.length
+      select.replaceChildren(new Option('None', ''), ...ids.map(id => new Option(id, id)))
+      select.disabled = !ids.length
       state.textContent = ids.length ? '' : 'none for this track'
     },
     show: (isRunning, text = '', progress = null) => {
+      if (running && !isRunning) select.value = ''
       running = isRunning
-      button.textContent = isRunning ? 'Stop' : 'Start'
       state.textContent = text
       if ((progress?.script ?? null) !== shown) {
         shown = progress?.script ?? null
