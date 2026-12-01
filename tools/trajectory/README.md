@@ -80,7 +80,7 @@ has a `group`); every value is kept in `localStorage`. Visuals:
   the music used).
 - MIDI panel (sidebar, Live): the devices SC sees, one line each; a Launch Control with its mode (`mode 1 · foundation`,
   `mode 2 · colour`, names from the track's `@mode` tags; `custom mode` when it plays through its custom mode, `off its page` after a Mode press). The Live
-  view names the LCs on each mode next to the mode's title. Settings: **H** LC frame (the frame around the controller page used last, on at start) · **C** set view (the
+  view names the LCs on each mode next to the mode's title. Settings: **H** LC frame (the frame around the controller page used last, off at start) · **C** set view (the
   SuperCollider panel's set view).
 - Recording: **Save take on record stop** (see Takes).
 - **F** toggles fullscreen.
