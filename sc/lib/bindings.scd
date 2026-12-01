@@ -12,6 +12,9 @@
 // binding moved its value (Q6: the base stays, the fader picks it up again).
 (
 ~ce.bindCap = 8;
+// the runner ticks with the patterns, about 0.2 s ahead of the sound (server latency): a start that arrives in the first
+// 16ths of a bar as the runner counts them (a script step on its bar line, a press just after the one) takes that bar
+~ce.bindGrace = 2;
 ~ce.bindSubSteps = 4;
 ~ce.bindModes = (ramp: [\write, \add], sine: [\add], drift: [\add], steps: [\add]);
 ~ce.bindCurveNames = [\lin, 'ease-in', 'ease-out', \exp, \hold];
@@ -103,7 +106,7 @@
 	if(b.isString) { "binding refused: %".format(b).warn; b } {
 		var q = (b.quantize * 16).round.asInteger.max(1);
 		b.id = self.bindNext; self.bindNext = self.bindNext + 1; b.json = json; b.standing = quiet;
-		b.startK = if(self.bindK < 0) { 0 } { ((self.bindK div: q) + 1) * q };
+		b.startK = case { self.bindK < 0 } { 0 } { (self.bindK % q) < self.bindGrace } { self.bindK div: q * q } { ((self.bindK div: q) + 1) * q };
 		b.state = \wait;
 		self.bindings.add(b);
 		if(quiet.not) { self.uiSend('/ce/act', 'bind', json) };

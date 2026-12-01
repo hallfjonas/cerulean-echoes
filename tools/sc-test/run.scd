@@ -607,6 +607,10 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			~ticks.(ce, 6, 24); ok = ok and: { ce.val(13) > 0 } and: { ce.val(13) < 0.8 };
 			sent.clear; ~ticks.(ce, 25, 48);
 			ok and: { ce.val(13) == 0.8 } and: { ce.bindings.isEmpty } and: { ~knobSends.(sent).any { |m| m[2] == 13 and: { m[3] == 102 } } } });
+		check.("bindings: a start in the first 16ths of a bar (the runner is ahead of the sound) takes that bar", {
+			var x = ~surf.value, ce = x[0];
+			~ticks.(ce, 0, 65);
+			ce.bindStart((target: "fog", source: "ramp", to: 1, over: 1)).startK == 64 });
 		check.("bindings: a hand on the control takes it back from its Fade, the other Fade goes on", {
 			var x = ~surf.value, ce = x[0], a, b;
 			a = ce.bindStart((target: "1:1 k1", source: "ramp", to: 1, over: 4));
