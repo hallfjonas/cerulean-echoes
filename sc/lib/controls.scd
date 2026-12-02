@@ -13,6 +13,7 @@
 ~ce.setCC = { |self, cc, v, send, force = false|
 	var c = self.ccAlias[cc] ? cc, was = self.cc[c], base = v, key = ("cc" ++ c).asSymbol;
 	self.bindHand(key);
+	if(self.bindWriting != true) { self.debugLog(\hand, "cc % %".format(c, v.round(0.001))) };
 	if(self.bindBase[c].notNil) { self.bindBase[c] = base; v = self.bindOn(key, base) };
 	self.cc[c] = v;
 	send.([\c_set, self.ccBase + c, v]);
