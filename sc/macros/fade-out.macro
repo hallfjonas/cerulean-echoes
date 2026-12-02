@@ -1,5 +1,5 @@
 {
-  "name": "Fade out",
+  "name": "Vol dn",
   "intent": "down",
   "about": "The master fades out",
   "length": 8,

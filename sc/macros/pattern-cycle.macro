@@ -1,5 +1,5 @@
 {
-  "name": "Pattern cycle",
+  "name": "Cycle",
   "intent": "pattern",
   "about": "Every pattern button but the chords steps on every 4 bars, on the phrase",
   "length": 16,

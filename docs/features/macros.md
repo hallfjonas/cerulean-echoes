@@ -13,13 +13,13 @@ on.
 1. In Play, press **Page ▲**. The column buttons switch from Pattern to the **macro banks** of the track's genre:
    Mode 1 shows bank 1, Mode 2 (Track ▶) bank 2. The screen says "macros 1" or "macros 2", and every button lights in
    the colour of its intent. The player's Live view shows the bank too. **Page ▼** (or Page ▲ again, it wraps round) goes back to Pattern.
-2. **Press a button.** Its macro starts at the next bar; the phrase macros (Build-up, Breakdown, Pattern cycle, Dawn,
-   Layer up, Climax, Groove shift, Call & answer, Off grid) wait for the next 4-bar phrase, so they end on a phrase
+2. **Press a button.** Its macro starts at the next bar; the phrase macros (Build, Breath, Cycle, Dawn,
+   Layer, Climax, Shift, Call, Skew) wait for the next 4-bar phrase, so they end on a phrase
    line too. The button flashes while it waits; while it
    runs, its colour travels from start to end. The screen names it.
-3. **Press it again** to stop it. Its Fades and LFOs end. A macro that returns (Build-up, Filter dive, Echo throw,
-   Breakdown) puts the controls it moved back where they were.
-4. Most macros end by themselves. **Wander**, **Pulse**, **Pump**, **Haze** and **Peak hold** run until you press
+3. **Press it again** to stop it. Its Fades and LFOs end. A macro that returns (Build, Dive, Throw,
+   Breath) puts the controls it moved back where they were.
+4. Most macros end by themselves. **Wander**, **Gate**, **Pump**, **Haze** and **Peak** run until you press
    them again.
 5. **Page ▲ again** opens banks 3 and 4: the ins and outs of each musical group (below). Page ▲ once more goes back
    to Pattern.
@@ -41,101 +41,102 @@ genre without banks play the house banks (`default`).
 
 | | intro | groove | groove | build | drop | peak | wind down | out |
 |---|---|---|---|---|---|---|---|---|
-| Bank 1 top | Fade in | Pump | Pattern cycle | Build-up | Drop | Climax | Strip-down | Fade out |
-| Bank 1 bottom | Entrance | Wander | Kick out | Snare climb | Double drop | Peak hold | Bed | Reset |
-| Bank 2 top | Dawn | Swell | Bass out | Tension rise | Breakdown | Pulse | Cool down | Outro |
-| Bank 2 bottom | Layer up | Filter dive | Echo throw | Riser | Anti-drop | Echo spike | Thin out | Last kick |
+| Bank 1 top | Vol up | Pump | Cycle | Build | Drop | Climax | Strip | Vol dn |
+| Bank 1 bottom | Enter | Wander | NoKick | Roll | Slam | Peak | Bed | Reset |
+| Bank 2 top | Dawn | Swell | NoBass | Tense | Breath | Gate | Cool | Outro |
+| Bank 2 bottom | Layer | Dive | Throw | Riser | NoDrop | Echo | Radio | Kick |
 
 
 ### Groove techno
 
 | | high start | groove | fun | break, confused | mysterious | high, drop | ease, end game | out |
 |---|---|---|---|---|---|---|---|---|
-| Bank 1 top | Entrance | Pattern cycle | Call & answer | Breakdown | Fog veil | Build-up | Strip-down | Fade out |
-| Bank 1 bottom | Climax | Groove shift | Pulse | Kick out | Haze | Drop | Bed | Reset |
-| Bank 2 top | Peak hold | Wander | Echo spike | Filter dive | Swell | Snare climb | Cool down | Outro |
-| Bank 2 bottom | Pump | Bass out | Echo throw | Off grid | Tension rise | Double drop | Thin out | Last kick |
+| Bank 1 top | Enter | Cycle | Call | Breath | Veil | Build | Strip | Vol dn |
+| Bank 1 bottom | Climax | Shift | Gate | NoKick | Haze | Drop | Bed | Reset |
+| Bank 2 top | Peak | Wander | Echo | Dive | Swell | Roll | Cool | Outro |
+| Bank 2 bottom | Pump | NoBass | Throw | Skew | Tense | Slam | Radio | Kick |
 
 ### Banks 3 and 4: ins and outs by group (every genre)
 
-One column per musical group, in the order they come into a set: **Low** (kick, sub, bass), **Perc** (perc, hats,
-clap), **Harm** (keys, chords, strings and pads), **Lead**, **FX** (texture and fx). Bank 3 (Mode 1) fades a group in (top) or out (bottom); bank 4
+One column per musical group, in the order they come into a set: **Low** (kick, sub, bass), **Drm** (perc, hats,
+clap), **Pad** (keys, chords, strings and pads), **Mel** (the leads), **Fx** (texture and fx). A label is the group and
+the move: In, Hit, Out, Cut. Bank 3 (Mode 1) fades a group in (top) or out (bottom); bank 4
 (Mode 2) drops it in on the phrase line (top) or cuts it (bottom). The ins bring a muted group back to its fader
-level, so they follow an out, a Mute or Strip-down; a group whose fader is down stays silent. The outs mute the group
+level, so they follow an out, a Mute or Strip; a group whose fader is down stays silent. The outs mute the group
 and keep its level for the next in.
 
-| | Low | Perc | Harm | Lead | FX |
+| | Low | Drm | Pad | Mel | Fx |
 |---|---|---|---|---|---|
-| Bank 3 top | Low fade in | Perc fade in | Harm fade in | Lead fade in | FX fade in |
-| Bank 3 bottom | Low fade out | Perc fade out | Harm fade out | Lead fade out | FX fade out |
-| Bank 4 top | Low drop in | Perc drop in | Harm drop in | Lead drop in | FX drop in |
-| Bank 4 bottom | Low cut | Perc cut | Harm cut | Lead cut | FX cut |
+| Bank 3 top | LowIn | DrmIn | PadIn | MelIn | FxIn |
+| Bank 3 bottom | LowOut | DrmOut | PadOut | MelOut | FxOut |
+| Bank 4 top | LowHit | DrmHit | PadHit | MelHit | FxHit |
+| Bank 4 bottom | LowCut | DrmCut | PadCut | MelCut | FxCut |
 
 | Kind | Length | What it does |
 |---|---|---|
-| Fade in | 1 + 8 | the group stays silent for a bar, then comes in from the bar line and rises to its fader level over 8 bars (press it in the bar before the phrase) |
-| Drop in | 1, on the phrase | the group lands on the next phrase line, its Brightness up for a bar and back over 2 |
-| Fade out | 8 | the group fades out over 8 bars and mutes |
+| In (fade in) | 1 + 8 | the group stays silent for a bar, then comes in from the bar line and rises to its fader level over 8 bars (press it in the bar before the phrase) |
+| Hit (drop in) | 1, on the phrase | the group lands on the next phrase line, its Brightness up for a bar and back over 2 |
+| Out (fade out) | 8 | the group fades out over 8 bars and mutes |
 | Cut | 1 | Low: cut on the next phrase line. The others: thrown into Space for a bar and cut on the one, the reverb tail rings |
 
 ### The macros
 
 | Macro | Length | Intent | What it does |
 |---|---|---|---|
-| Fade in | 8 | up | The master fades in |
+| Vol up | 8 | up | The master fades in |
 | Dawn | 16, on the phrase | up | Fog and Thin close, then open over 16 bars: the track comes up from under water |
-| Entrance | 4 | up | Muted stems come in one by one, kick first |
+| Enter | 4 | up | Muted stems come in one by one, kick first |
 | Bed | 8 | down | Only harmony and texture play, with more Space; all back at the end |
 | Riser | 8 | up | The texture rises: Level, Brightness and Space climb, cut on the one |
-| Layer up | 16, on the phrase | up | Muted stems come in one every 2 bars, on the phrase |
-| Build-up | 8, on the phrase | up | Thin, Tension and every Brightness rise; all snap back on the one |
-| Tension rise | 16 | up | Tension climbs slowly and stays |
+| Layer | 16, on the phrase | up | Muted stems come in one every 2 bars, on the phrase |
+| Build | 8, on the phrase | up | Thin, Tension and every Brightness rise; all snap back on the one |
+| Tense | 16 | up | Tension climbs slowly and stays |
 | Pump | open | colour | The levels above the low end dip on every beat, like a sidechain, until stopped |
 | Wander | open | colour | Brightness and Space drift gently around where they are, until stopped |
 | Swell | 8 | colour | Space swells up and back down, the low end stays dry |
-| Pulse | open | colour | The levels above the low end jump on every beat, like a gate, until stopped |
-| Pattern cycle | 16, on the phrase | pattern | Every pattern button but the chords steps on every 4 bars, on the phrase |
-| Echo throw | 1 | colour | Space thrown up on every stem but the low end for a bar, cut on the one |
-| Filter dive | 2 | colour | Fog dives in and every Brightness down, then all opens up again |
-| Bass out | 4 | down | Sub and bass leave for 4 bars, the kick plays on |
-| Strip-down | 4 | down | The stems leave one by one, texture first, kick last |
-| Cool down | 8 | down | Tension eases and a little Fog comes in, and stays |
-| Thin out | 16 | down | Thin rises slowly and stays: the low end recedes |
-| Snare climb | 4 | up | Tension to the top in 4 bars, the roll climbs; snaps back on the one |
-| Echo spike | 1 | colour | Tension spikes on the last beat: an echo tail into the next bar |
-| Peak hold | open | up | Fog and Thin open, Tension and Brightness up; held until stopped |
-| Breakdown | 8, on the phrase | down | Drums and kick out, Space up, Fog in and open again; all back at the end |
-| Kick out | 4 | down | Only the kick leaves, and comes back at the end |
+| Gate | open | colour | The levels above the low end jump on every beat, like a gate, until stopped |
+| Cycle | 16, on the phrase | pattern | Every pattern button but the chords steps on every 4 bars, on the phrase |
+| Throw | 1 | colour | Space thrown up on every stem but the low end for a bar, cut on the one |
+| Dive | 2 | colour | Fog dives in and every Brightness down, then all opens up again |
+| NoBass | 4 | down | Sub and bass leave for 4 bars, the kick plays on |
+| Strip | 4 | down | The stems leave one by one, texture first, kick last |
+| Cool | 8 | down | Tension eases and a little Fog comes in, and stays |
+| Radio | 16 | down | Thin rises slowly and stays: the low end recedes |
+| Roll | 4 | up | Tension to the top in 4 bars, the roll climbs; snaps back on the one |
+| Echo | 1 | colour | Tension spikes on the last beat: an echo tail into the next bar |
+| Peak | open | up | Fog and Thin open, Tension and Brightness up; held until stopped |
+| Breath | 8, on the phrase | down | Drums and kick out, Space up, Fog in and open again; all back at the end |
+| NoKick | 4 | down | Only the kick leaves, and comes back at the end |
 | Drop | 2 | hit | Break: the beat goes out for a bar and lands back on the one |
-| Anti-drop | 4 | hit | No drop: the low end and harmony stay out, the drums land alone; all in by bar 4 |
-| Double drop | 2 | hit | Drop, and new patterns land with the beat on the one |
+| NoDrop | 4 | hit | No drop: the low end and harmony stay out, the drums land alone; all in by bar 4 |
+| Slam | 2 | hit | Drop, and new patterns land with the beat on the one |
 | Climax | 8, on the phrase | up | Every stem in, Fog and Thin open, Tension and Brightness climb, and stay |
 | Outro | 16 | down | Fog closes and the master fades out over 16 bars |
-| Last kick | 8 | down | Only the kick plays, and after 4 bars it fades out |
-| Fade out | 8 | down | The master fades out |
+| Kick | 8 | down | Only the kick plays, and after 4 bars it fades out |
+| Vol dn | 8 | down | The master fades out |
 | Reset | 1 | reset | Every knob to its default, mutes and Break off, bindings released |
-| Groove shift | 16, on the phrase | pattern | The drums change pattern on every 8-bar phrase |
-| Call & answer | 8, on the phrase | colour | Lead and texture take turns every 2 bars |
-| Off grid | 12, on the phrase | pattern | Drums and texture change pattern every 3 bars, across the phrase |
+| Shift | 16, on the phrase | pattern | The drums change pattern on every 8-bar phrase |
+| Call | 8, on the phrase | colour | Lead and texture take turns every 2 bars |
+| Skew | 12, on the phrase | pattern | Drums and texture change pattern every 3 bars, across the phrase |
 | Haze | open | colour | Space jumps on every beat and Brightness wanders fast, until stopped |
-| Fog veil | 8 | down | Harmony and lead leave, Fog and the texture's Space come in; all back at the end |
+| Veil | 8 | down | Harmony and lead leave, Fog and the texture's Space come in; all back at the end |
 
-Last kick leaves the kick soloed at Level 0: Reset brings the track back.
+Kick leaves the kick soloed at Level 0: Reset brings the track back.
 
 Colours by intent, what the move does to the energy:
 
 | Intent | Colour | Macros |
 |---|---|---|
-| up | amber → red | Build-up, Climax, Dawn, Entrance, FX fade in, Fade in, Harm fade in, Layer up, Lead fade in, Low fade in, Peak hold, Perc fade in, Riser, Snare climb, Tension rise |
-| hit | red → white | Anti-drop, Double drop, Drop, FX drop in, Harm drop in, Lead drop in, Low drop in, Perc drop in |
-| down | blue → deep blue | Bass out, Bed, Breakdown, Cool down, FX cut, FX fade out, Fade out, Fog veil, Harm cut, Harm fade out, Kick out, Last kick, Lead cut, Lead fade out, Low cut, Low fade out, Outro, Perc cut, Perc fade out, Strip-down, Thin out |
-| colour | violet → magenta | Call & answer, Echo spike, Echo throw, Filter dive, Haze, Pulse, Pump, Swell, Wander |
-| pattern | green | Groove shift, Off grid, Pattern cycle |
+| up | amber → red | Build, Climax, Dawn, Enter, FxIn, Vol up, PadIn, Layer, MelIn, LowIn, Peak, DrmIn, Riser, Roll, Tense |
+| hit | red → white | NoDrop, Slam, Drop, FxHit, PadHit, MelHit, LowHit, DrmHit |
+| down | blue → deep blue | NoBass, Bed, Breath, Cool, FxCut, FxOut, Vol dn, Veil, PadCut, PadOut, NoKick, Kick, MelCut, MelOut, LowCut, LowOut, Outro, DrmCut, DrmOut, Strip, Radio |
+| colour | violet → magenta | Call, Echo, Throw, Dive, Haze, Gate, Pump, Swell, Wander |
+| pattern | green | Shift, Skew, Cycle |
 | reset | white | Reset |
 
 A button shows its start colour. While its macro waits for the bar it flashes; while it runs, its colour travels from
-start to end, so you see how far along it is (a Build-up turns red as it nears the drop). An open macro (Wander, Pulse, Pump, Haze,
-Peak hold) breathes in its start colour instead.
+start to end, so you see how far along it is (a Build turns red as it nears the drop). An open macro (Wander, Gate, Pump, Haze,
+Peak) breathes in its start colour instead.
 
 ## In the player
 
@@ -169,7 +170,7 @@ row first. The engine reads them again on every load, so an edit plays at the ne
 
 | Field | Value |
 |---|---|
-| `name` | what the screen shows (1-14 characters) |
+| `name` | what the screen shows (1-6 characters) |
 | `intent` | `up`, `hit`, `down`, `colour`, `pattern`, `reset`: what it does to the energy (the colour) |
 | `length` | bars, at intensity 1; the steps' `at` count in this length |
 | `steps` | the steps, below |
@@ -196,7 +197,7 @@ of:
 Presses, mutes and Break act at the bar a step names, like a hand's press just before that bar line.
 
 ```json
-{ "name": "Kick out", "intent": "down", "length": 4,
+{ "name": "NoKick", "intent": "down", "length": 4,
   "steps": [{ "at": 0, "mute": "kick" }, { "at": 4, "unmute": "kick" }] }
 ```
 

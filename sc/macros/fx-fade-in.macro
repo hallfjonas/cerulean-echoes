@@ -1,5 +1,5 @@
 {
-  "name": "FX fade in",
+  "name": "FxIn",
   "intent": "up",
   "about": "Muted the fx fade in from the next bar line to their fader level over 8 bars",
   "length": 1,

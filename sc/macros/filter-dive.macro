@@ -1,5 +1,5 @@
 {
-  "name": "Filter dive",
+  "name": "Dive",
   "intent": "colour",
   "about": "Fog dives in and every Brightness down, then all opens up again",
   "length": 2,

@@ -1,5 +1,5 @@
 {
-  "name": "Perc fade out",
+  "name": "DrmOut",
   "intent": "down",
   "about": "The percussion fade out over 8 bars and mute; their level waits for the next in",
   "length": 8,

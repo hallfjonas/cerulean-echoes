@@ -1,5 +1,5 @@
 {
-  "name": "Lead fade out",
+  "name": "MelOut",
   "intent": "down",
   "about": "The leads fade out over 8 bars and mute; their level waits for the next in",
   "length": 8,

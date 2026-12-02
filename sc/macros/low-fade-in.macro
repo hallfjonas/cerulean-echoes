@@ -1,5 +1,5 @@
 {
-  "name": "Low fade in",
+  "name": "LowIn",
   "intent": "up",
   "about": "Muted kick, sub and bass fade in from the next bar line to their fader level over 8 bars",
   "length": 1,

@@ -1,5 +1,5 @@
 {
-  "name": "FX fade out",
+  "name": "FxOut",
   "intent": "down",
   "about": "The fx fade out over 8 bars and mute; their level waits for the next in",
   "length": 8,

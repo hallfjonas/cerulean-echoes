@@ -63,7 +63,7 @@ export const checkMacro = (macro, names = new Set()) => {
   const errors = []
   const unknown = Object.keys(macro).filter(k => !FIELDS.includes(k))
   if (unknown.length) errors.push(`no field ${unknown.join(', ')} (fields: ${FIELDS.join(', ')})`)
-  if (typeof macro.name !== 'string' || !macro.name || macro.name.length > 14) errors.push('name: 1-14 characters (the screen)')
+  if (typeof macro.name !== 'string' || !macro.name || macro.name.length > 6) errors.push('name: 1-6 characters (the screen)')
   if (!INTENTS.includes(macro.intent)) errors.push(`intent must be ${INTENTS.join(', ')}`)
   const length = barsOf(macro.length)
   if (!(length > 0)) errors.push('length must be bars > 0')

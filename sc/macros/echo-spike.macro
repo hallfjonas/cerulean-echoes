@@ -1,5 +1,5 @@
 {
-  "name": "Echo spike",
+  "name": "Echo",
   "intent": "colour",
   "about": "Tension spikes on the last beat: an echo tail into the next bar",
   "length": 1,

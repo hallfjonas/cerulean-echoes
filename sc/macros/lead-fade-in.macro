@@ -1,5 +1,5 @@
 {
-  "name": "Lead fade in",
+  "name": "MelIn",
   "intent": "up",
   "about": "Muted the leads fade in from the next bar line to their fader level over 8 bars",
   "length": 1,

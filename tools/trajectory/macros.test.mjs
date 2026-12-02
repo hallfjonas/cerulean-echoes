@@ -33,7 +33,7 @@ test('macros: steps by role, every, end modes; the check names what is wrong', (
   assert.match(checkMacro(macro([{ press: 'all b3' }]), names).join(), /press is/)
   assert.match(checkMacro({ ...macro([{ break: 'on' }]), end: 'chain', chain: 'nope' }, names).join(), /chain: no macro 'nope'/)
   assert.match(checkMacro({ ...macro([{ break: 'on' }]), intent: 'loud' }, names).join(), /intent must be/)
-  assert.match(checkMacro({ ...macro([{ break: 'on' }]), name: 'A name far too long' }, names).join(), /1-14 characters/)
+  assert.match(checkMacro({ ...macro([{ break: 'on' }]), name: 'Toolong' }, names).join(), /1-6 characters/)
   assert.match(checkBanks([Array(17).fill('drop')], names).join(), /at most 16/)
   assert.match(checkBanks([['drop', 'nope']], names).join(), /no macro 'nope'/)
   assert.deepEqual(checkBanks({ house: [['drop']], techno: 'house' }, names), [])

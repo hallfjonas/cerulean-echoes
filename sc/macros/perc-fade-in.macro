@@ -1,5 +1,5 @@
 {
-  "name": "Perc fade in",
+  "name": "DrmIn",
   "intent": "up",
   "about": "Muted the percussion fade in from the next bar line to their fader level over 8 bars",
   "length": 1,

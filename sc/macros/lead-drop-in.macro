@@ -1,5 +1,5 @@
 {
-  "name": "Lead drop in",
+  "name": "MelHit",
   "intent": "hit",
   "about": "Muted the leads land on the next phrase line, bright for a bar",
   "length": 1,
