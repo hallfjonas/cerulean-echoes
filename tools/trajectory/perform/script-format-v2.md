@@ -39,7 +39,7 @@ this order: `keys`, `pad`, `lk`, `press`, else `cc`.
 - `length` of a keys step only times the note-off seen by the LC view: `midikeys` has no note-off, the sound length is
   the track's. A take writes it from the recorded note-off when one came (rounded to 0.01 bar), else leaves it out.
 - `velocity` is sent as MIDI `max(1, round(v × 127))`; takes write `byte / 127` rounded to 3 decimals.
-- A take writes one keys step per note-on (no chord merging), note names in Strudel spelling with `#` ('c#4').
+- A take writes one keys step per note-on (no chord merging), note names with `#` ('c#4').
 
 ## Virtual inputs
 
@@ -48,6 +48,15 @@ this order: `keys`, `pad`, `lk`, `press`, else `cc`.
   `midin` / `midikeys` hear it as a second Launchkey; left out of nameless lookups like the real one. In the ports
   map only while the script has Launchkey steps (`usesLaunchkey`). Both are also in the wrapped
   `navigator.requestMIDIAccess` (LC view). Not `Launchkey Auto`: that name would not match the tracks' lookup.
+
+## On SuperCollider tracks
+
+The same scripts and takes play on SC tracks (sc-migration 004), unchanged. Instead of the virtual inputs the steps go
+to SC through the player's server (`sc-auto.mjs`): LC control / press → `/ce/cc`, LK control → `/ce/lkcc`, keys and
+pads → `/ce/lknote` (note, velocity byte, channel 0-based: 9 = pads; no note-off, `length` only reaches the take).
+Bar 0 is sent with the load and set before the first note. `bar` follows SC's clock (`engine-sc.mjs` `cycle()`, from
+`/ce/beat`, when the beat sounds). A take of an SC play has `trackHash` = sha1 of the `.scd` file and keeps SC's state
+echoes per bar as its events (stems `sc cc`, `sc lk`, `sc state`, `sc keys`).
 
 ## Bar tolerance (performer)
 
@@ -85,6 +94,7 @@ take: {
 
 | File | Content |
 |---|---|
+| `tools/trajectory/perform/<track>/<name>.lab.json` | the Tracks lab's sidecar of a script it saved: `{ format, scriptHash, lab }` (sections and moves; `check-perform` skips it) |
 | `tools/trajectory/perform/<track>/takes/<YYYY-MM-DD>-<HHMMSS>-<source>.json` | the take (a script with `take`) |
 | `tools/trajectory/perform/<track>/takes/<same name>.events.jsonl` | tapped events of the play, one batch per line as posted to `/events`, `cycle` counted from the load's bar line (task 7) |
 | `recordings/<track>/<YYYY-MM-DD>-<HHMMSS>-<human\|auto>.wav` | audio, 16-bit PCM, context sample rate, stereo |

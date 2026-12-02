@@ -1,6 +1,6 @@
 # Bedienungsanleitung: Track 009 in SuperCollider
 
-Stand 18.11.2026. **Alle Spalten sind portiert**: Jojo 1–7, Jonas 1–7, die globale Spalte 8 und der Launchkey.
+Stand 18.11.2026. **Alle Spalten sind portiert**: Mode 1 · Spalte 1–7, Mode 2 · Spalte 1–7, die globale Spalte 8 und der Launchkey.
 Jede Spur wurde automatisch gegen den Strudel-Track verglichen (dieselben Noten, Lautheit meist auf 0,2 dB gleich;
 Details in `sc/PORTING.md`). Optimiert (CPU, Pegel, Klang) wird erst danach.
 
@@ -39,20 +39,20 @@ Master-Fader oben sind.
 
 ## 3. Belegung
 
-Wie im Strudel-Track: **Mode 1 = Jojo** (Fundament), **Mode 2 = Jonas** (Farbe). Spalte 8 ist auf beiden Seiten
+Wie im Strudel-Track: **Mode 1 = Fundament** (Fundament), **Mode 2 = Farbe** (Farbe). Spalte 8 ist auf beiden Seiten
 global. **Jeder Launch Control XL 3 bekommt die volle Belegung**, egal wie viele angeschlossen sind; bei
 mehreren gilt der zuletzt bewegte Regler.
 
 Andere Controller:
-- **Launchkey MK4 25:** eigene Spur wie in Strudel (Tabelle unten): Tasten = Jonas' Keys (Piano/Rhodes,
+- **Launchkey MK4 25:** eigene Spur wie in Strudel (Tabelle unten): Tasten = die Mode-2-Keys (Piano/Rhodes,
   Orgel B3/M1, Vibraphon/Marimba, wie in 008 und 010), Drum-Pads (Drum-Modus, Kanal 10) = 16 One-Shots. Jede Taste
   spielt eine Note fester Länge (Regler 5), wie in Strudel. Anders als in
   Strudel klingen Tasten und Pads **sofort** (wenige Millisekunden statt des Vorlaufs des Schedulers).
 - **Alle anderen Controller** werden erkannt und im Post-Fenster aufgelistet, aber ignoriert. Ihre CC-Nummern
-  würden sonst die Regler des Tracks verstellen. Ein neuer Controller-Typ bekommt einen Eintrag in `midiKinds`
-  (`sc/lib/controls.scd`).
+  würden sonst die Regler des Tracks verstellen. Ein neuer Controller-Typ bekommt einen Treiber
+  (eine Datei in `sc/lib/` wie `lcxl3-custom.scd`, Schnittstelle in `sc/lib/controls.scd`).
 
-### Mode 1 – Jojo (Fundament)
+### Mode 1 – Fundament
 
 Reihe 1 ist überall Brightness (dumpf ↔ hell), Reihe 2 Space (trocken ↔ Raum), der Fader der Pegel.
 Taste 1 wechselt das Pattern ab dem nächsten Takt.
@@ -67,7 +67,7 @@ Taste 1 wechselt das Pattern ab dem nächsten Takt.
 | 6 Hats / Shaker | Hats ↔ Shaker | Offbeat → + 16tel → treibend | offene Hats |
 | 7 Congas | Complexity: + Ghost Notes | Kissen → rollend → Latin | Conga-Lauf |
 
-### Mode 2 – Jonas (Farbe)
+### Mode 2 – Farbe
 
 Reihe 1 Brightness, Reihe 2 Space (erst Echo, ab gut einem Drittel auch Raum), Fader Pegel. Die Regler starten auf
 den Werten der Labs (Brightness 60 %, Reihe 3 30 %) und behalten sie, bis man sie bewegt; die LC-Ansicht zeigt diese
@@ -99,14 +99,14 @@ Werte.
 | Reihe 2 | Thin: voll ↔ dünn (alle Hochpässe hoch) |
 | Reihe 3 | Tension: Spannung – Echo, Hall, Filter auf |
 | Fader | Master |
-| Taste 1 | Chapter: Vamp (nur Am9) ↔ Progression (die Akkordfolge von Jonas 1; ab der nächsten 4-Takt-Phrase) |
+| Taste 1 | Chapter: Vamp (nur Am9) ↔ Progression (die Akkordfolge von Mode 2 · Spalte 1; ab der nächsten 4-Takt-Phrase) |
 | Taste 2 | Break: 1. Druck Kick, Pump, Sub, Bass raus, 2. Druck wieder rein auf die Eins (je ab nächstem Takt) |
 
 ### Launchkey MK4 25 (optional)
 
 | Element | Funktion |
 |---|---|
-| Tasten | Jonas' Keys: Piano, Rhodes, Orgel B3 und M1, Vibraphon, Marimba (Mischung mit Regler 2–4) |
+| Tasten | die Mode-2-Keys: Piano, Rhodes, Orgel B3 und M1, Vibraphon, Marimba (Mischung mit Regler 2–4) |
 | Modulationsrad | Pegel der Tasten (× Master), ab dem nächsten Anschlag; auf 0 schweigen die Tasten, die Pads spielen weiter |
 | Regler 1 | Helligkeit der Tasten (wirkt sofort); härterer Anschlag = heller |
 | Regler 2 | Piano → Rhodes: aus → Piano → Rhodes → aus (Start: Piano + Rhodes, bis der Regler bewegt wird) |
@@ -122,7 +122,7 @@ Werte.
 ## 4. LC-Ansicht: anzeigen und mit der Maus spielen
 
 Die Ansicht zeigt beide Seiten nebeneinander wie `▣ LC big` in Strudel: alle Werte live (auch jede Bewegung an
-einem Launch Control), oben Chapter, Akkorde, Break, Takt und den Akkord des Takts. Bei Jonas' Spalten steht der
+einem Launch Control), oben Chapter, Akkorde, Break, Takt und den Akkord des Takts. Bei den Spalten von Mode 2 steht der
 Wert, mit dem die Spur wirklich spielt (die Startwerte der Labs, bis man einen Regler bewegt).
 
 Ohne Launch Control (oder zusätzlich) lässt sich alles mit Maus oder Touch spielen:
@@ -158,10 +158,10 @@ SuperCollider). Ansicht wieder öffnen: http://localhost:7770 im Browser.
   Tension nicht übersteuern; am Interface bzw. an den Boxen entsprechend lauter drehen. Der Limiter (−1 dBFS) ist
   nur Notbremse. Anderer Wert: in `sc/lib/ce.scd` die Zeile `trimDb: -9` ändern (0 = so laut wie Strudel).
 - **Harmonie live:** Brightness und Reihe 3 (Streicher ↔ B3-Orgel) verändern auch den gerade klingenden Akkord
-  (in Strudel erst den nächsten). Die anderen Spalten von Jonas behalten den Klang vom Anschlag, wie in Strudel.
-- **Echo:** Jede Spalte von Jonas hat ihr eigenes Echo (in Strudel teilen sie sich eines, das bei jeder Note
+  (in Strudel erst den nächsten). Die anderen Spalten von Mode 2 behalten den Klang vom Anschlag, wie in Strudel.
+- **Echo:** Jede Spalte von Mode 2 hat ihr eigenes Echo (in Strudel teilen sie sich eines, das bei jeder Note
   umgestellt wird und dann knackt). Einzeln klingt jede Spalte gleich.
-- Ein Regler, der auf denselben Wert bewegt wird, zählt nicht als Bewegung (wie in Strudel): Jonas' Spalten behalten
+- Ein Regler, der auf denselben Wert bewegt wird, zählt nicht als Bewegung (wie in Strudel): die Spalten von Mode 2 behalten
   dann ihre Startwerte.
 - Der Status (welches Pattern, Chapter, Break) steht in der LC-Ansicht und zusätzlich als `▣ …`-Zeile im
   Post-Fenster.

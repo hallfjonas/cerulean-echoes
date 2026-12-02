@@ -9,13 +9,15 @@
 	self.server = server;
 	self.track = track;
 	self.pressFns = (); self.latches = List[]; self.ccAlias = (); self.uiRows = (); self.ccHooks = ();   // a fresh session (re-running starts clean)
-	self.ccBase = ctl.(128);
+	self.ccBase = ctl.(track[\ccCount] ? 128);
+	(track[\ccStart] ? ()).keysValuesDo { |c, v| self.cc[c] = v; msgs.add([\c_set, self.ccBase + c, v]) };
 	self.toneBus = ctl.(); self.fogBus = ctl.(); self.thinBus = ctl.();
 	self.masterIn = aud.();
 	self.groups = (ctl: node.(), src: node.(), strips: node.(), fx: node.(), master: node.());
 	(track.aliases ? ()).keysValuesDo { |from, to| self.ccAlias[from] = to };
 	// sounds the track uses
 	track.stems.do { |st| st.sounds.do { |snd| if(self.sounds[snd].isNil) { self.loadSound(snd) } } };
+	self.serverSounds = self.sounds.keys.copy;   // their SynthDefs go to the server below (a swap sends the ones it adds)
 	// SynthDefs (also into the SynthDescLib: events then send every control of a sound, not just freq/amp)
 	self.defs.do { |d| d.add; msgs.add([\d_recv, d.asBytes]) };
 	// samples
@@ -32,7 +34,8 @@
 		};
 		self.sampleBuffers[rel]
 	};
-	self.sounds.do { |snd| (snd.samples ? ()).do { |rel| self.loadSample(rel) } };
+	// samples: buffer args of the sound; files: the files a sound's notes pick by name (a wrapper sound, sounds/README.md)
+	self.sounds.do { |snd| ((snd.samples ? ()).values ++ (snd[\files] ? [])).do { |rel| self.loadSample(rel) } };
 	(track.samples ? []).do { |rel| self.loadSample(rel) };
 	// wavetables (sounds with `wavetables: (arg: \shape)`): 4 consecutive buffers per shape
 	self.wavetableBase = ();
@@ -59,6 +62,9 @@
 	(track.states ? ()).keysValuesDo { |name, v0|
 		var bus = ctl.(); self.stateBus[name] = bus; self.stateVal[name] = v0; msgs.add([\c_set, bus, v0]) };
 	self.stateMap = { |self, name| ("c" ++ self.stateBus[name]).asSymbol };
+	// the Launchkey's start values (track.lkStart: (cc: value), mod wheel 1, knobs 21-28): set as if moved, so the track's
+	// lkCtl derives its state buses; a load's own values (an auto-perform script's bar 0) come after
+	(track[\lkStart] ? ()).keysValuesDo { |n, v| self.setLkCC(n, v, { |m| msgs.add(m) }) };
 	self.mapBus = ();
 	(track.maps ? ()).keysValuesDo { |name, m|
 		var bus = ctl.(), def = SynthDef(("ce_map_" ++ name).asSymbol, { |out|
@@ -105,33 +111,37 @@
 		msgs.add([\s_new, \ce_delay, dnode, 1, self.groups.fx, \in, dbus, \out, self.masterIn, \time, d[0], \feedback, d[1]]) } };
 	// stems: an audio bus and a strip each; a stem with lanes (layers on other orbits or with another echo) gets
 	// one bus and strip per lane, all on the stem's fader. Notes pick their lane with \lane (default: the first).
-	self.stemBus = (); self.levelSrc = ();
+	self.stemBus = (); self.levelSrc = (); self.stripNode = ();
 	track.stems.do { |st|
 		var snd = self.sounds[st.sounds[0]], lanes = st.lanes ?? { [(name: \main)] };
 		var val = { |x| if(x.isKindOf(Symbol)) { ("c" ++ self.mapBus[x]).asSymbol } { x } };
-		self.stemBus[st.name] = (); self.levelSrc[st.name] = ();
+		self.stemBus[st.name] = (); self.levelSrc[st.name] = (); self.stripNode[st.name] = ();
 		lanes.do { |ln, i|
-			var bus = aud.(), orbit = ln.orbit ? st.orbit, space = ln.space ? st.space;
+			var bus = aud.(), orbit = ln.orbit ? st.orbit, space = ln.space ? st.space, id = node.();
 			self.stemBus[st.name][ln.name] = bus;
+			self.stripNode[st.name][ln.name] = id;
 			// the fader (a CC, a state bus or a number; a lane may have its own): read at each note's start (noteLevel)
 			self.levelSrc[st.name][ln.name] = ln[\level] ? st.level;
 			if(i == 0) { self.stemBus[st.name][\main] = bus; self.levelSrc[st.name][\main] = ln[\level] ? st.level };
-			msgs.add([\s_new, \ce_strip, node.(), 1, self.groups.strips,
+			msgs.add([\s_new, \ce_strip, id, 1, self.groups.strips,
 				\in, bus, \out, self.masterIn, \hpOwn, st.hpOwn ? snd.hpf, \thinOn, (st[\thin] != false).asInteger,
 				// the fader is not here (it acts per note, see noteLevel); fade: a lane's level that acts at once on
 				// sounding notes (a crossfade between layers): a state bus (symbol) or a number
 				\level, (ln[\fade] ? st[\fade]) !? { |x| if(x.isKindOf(Symbol)) { self.stateMap(x) } { x } } ? 1,
 				// master: a CC; a track without a master fader (global.master nil, e.g. 016: its column 8 fader is Wumms) = 1
-				\master, track.global.master !? { |m| self.ccMap(m) } ? 1,
+				\master, (st[\master] ? track.global.master) !? { |m| self.ccMap(m) } ? 1,
 				// room / echo amount of a lab column: a state bus (symbol) or a fixed number
 				\rDirect, (ln[\roomR] ? st[\roomR]) !? { |x| if(x.isKindOf(Symbol)) { self.stateMap(x) } { x } } ? -1,
 				\dDirect, (ln[\echoSend] ? st[\echoSend]) !? { |x| if(x.isKindOf(Symbol)) { self.stateMap(x) } { x } } ? -1,
 				\tEchoOn, ((ln[\tensionEcho] ? st[\tensionEcho]) != false).asInteger,
-				\trim, val.(st.trim ? 1),
+				// Tension's echo (at half the knob) and room opening: the lane's, the stem's, the track's, else 0.45 / 1
+				\tEchoAmt, ln[\tensionEchoAmt] ? st[\tensionEchoAmt] ? track[\tensionEchoAmt] ? 0.45,
+				\tRoomAmt, ln[\tensionRoomAmt] ? st[\tensionRoomAmt] ? track[\tensionRoomAmt] ? 1,
+				\trim, val.(ln[\trim] ? st.trim ? 1),
 				\thinF, ("c" ++ self.thinBus).asSymbol,
 				// space: a CC, or a fixed number when given as (fixed: 0.3)
 				\space, if(space.isKindOf(Event)) { space.fixed } { if(space.isNil) { 0 } { self.ccMap(space) } },
-				\tension, self.ccMap(track.global.tension),
+				\tension, if(st[\tension] == false) { 0 } { self.ccMap(track.global.tension) },
 				\roomOut, self.orbitBus[orbit] ? 0, \roomOn, (self.orbitBus[orbit].notNil).asInteger,
 				\delayOut, self.stemDelayBus[st.name] ? self.orbitDelayBus[orbit] ? 0,
 				\delayOn, (((ln[\echo] ? st[\echo]).notNil or: { (ln[\echoSend] ? st[\echoSend]).notNil })
@@ -139,7 +149,7 @@
 				\echo, val.(ln[\echo] ? st[\echo] ? 0)]);
 		};
 	};
-	msgs.add([\s_new, \ce_master, node.(), 0, self.groups.master, \in, self.masterIn, \trimDb, self.trimDb, \limit, self.limit]);
+	msgs.add([\s_new, \ce_master, node.(), 0, self.groups.master, \in, self.masterIn, \out, self.mainOut ? 0, \trimDb, self.trimDb, \limit, self.limit]);
 	msgs.asArray
 };
 

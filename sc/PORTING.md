@@ -6,18 +6,18 @@
 |---|---|---|
 | Kern (`lib/`): Busse, MIDI, Latches, Kanalzug, Hall, Echo, Master, Offline-Render | fertig | Live-Pfad mit Dummy-Audiotreiber |
 | Globale Spalte 8: Fog, Thin, Tension, Master, Chapter, Break | fertig | in allen Szenarien |
-| Jojo 1 Kick | fertig | 19 |
-| Jojo 2 Noise Pump, 3 Sub, 5 Clap, 6 Hats/Shaker, 7 Congas | fertig | 62 |
-| Jojo 4 Bass | fertig | 23 |
-| Jonas 1 Harmony | fertig | 12 |
-| Jonas 2 Keys (inkl. Vibraphon/Marimba im Sound-Modus) | fertig | 19 |
-| Jonas 3 Vibraphone | fertig | 15 |
-| Jonas 4 Flute | fertig | 14 |
-| Jonas 5 Brass | fertig | 18 |
-| Jonas 6 Strings | fertig | 17 |
-| Jonas 7 Guitar | fertig | 18 |
+| Mode 1 · Spalte 1 Kick | fertig | 19 |
+| Mode 1 · Spalte 2 Noise Pump, 3 Sub, 5 Clap, 6 Hats/Shaker, 7 Congas | fertig | 62 |
+| Mode 1 · Spalte 4 Bass | fertig | 23 |
+| Mode 2 · Spalte 1 Harmony | fertig | 12 |
+| Mode 2 · Spalte 2 Keys (inkl. Vibraphon/Marimba im Sound-Modus) | fertig | 19 |
+| Mode 2 · Spalte 3 Vibraphone | fertig | 15 |
+| Mode 2 · Spalte 4 Flute | fertig | 14 |
+| Mode 2 · Spalte 5 Brass | fertig | 18 |
+| Mode 2 · Spalte 6 Strings | fertig | 17 |
+| Mode 2 · Spalte 7 Guitar | fertig | 18 |
 | Launchkey MK4 25 (Tasten, Pads, Regler) | fertig | 6 |
-| Jojo 8 Tamb/Ride | im Strudel-Track stumm (Spalte 8 ist dort global): nicht portiert | – |
+| Mode 1 · Spalte 8 Tamb/Ride | im Strudel-Track stumm (Spalte 8 ist dort global): nicht portiert | – |
 | LC-Ansicht (Web-UI) mit Maus/Touch, Brücke | fertig (`ui/`); zeigt die Startwerte der Lab-Spalten, Lift % | – |
 | Cue-Bus, Pegelanzeigen in der UI, Pegelplan (Master-Trim) | offen (Optimierung) | – |
 
@@ -65,7 +65,7 @@ Bekannte Abweichungen, die an der **Referenz** liegen (Strudel in Node, nicht im
 - **Latches** (Pattern-Tasten, Chapter, Akkordfolge): 1:1 der Strudel-`barLatch`; alle werden jedes 16tel abgefragt.
 - **Hall:** Faltung mit der aus superdough gemessenen Impulsantwort (Raumgröße 0,6 / 1,2 / 2,0), ohne Vorverzögerung:
   der Anfang der Impulsantwort mit kleiner FFT, der Rest mit großer (eine FFT-Größe allein käme 20 ms zu spät).
-- **Echo, bewusst anders als Strudel (gegen Artefakte):** In Strudel teilen sich Jonas' Spalten ein Echo (Orbit 3),
+- **Echo, bewusst anders als Strudel (gegen Artefakte):** In Strudel teilen sich die Spalten von Mode 2 ein Echo (Orbit 3),
   dessen Zeit jede Note neu setzt: Spielen zwei Spalten mit verschiedenen Echozeiten, springt sie hin und her
   (Knacken, Echos im falschen Takt). Hier hat jede dieser Spalten ihr eigenes Echo (`ownDelay`). Ändert sich eine
   Echozeit (Echo-Wurf), springt sie nicht: zwei Verzögerungsleitungen, die neue wird in 60 ms eingeblendet.
@@ -94,6 +94,8 @@ Bekannte Abweichungen, die an der **Referenz** liegen (Strudel in Node, nicht im
 
 ## Track 008 (Groove Techno): Stand und Entscheidungen
 
+**Seit 2026-11-22 ist 008 ein Stem-Track** (`008-groove-techno.track`; die `.scd` ist gelöscht, [Unterschiede](../docs/reference/scd-translation-differences.md); alte Datei: `git show bdd0a4a:sc/tracks/008-groove-techno/008-groove-techno.scd`).
+
 Stand 18.11.2026: **alle Spuren portiert** (`sc/tracks/008-groove-techno/008-groove-techno.scd`), jede gegen
 `tracks/008-groove-techno/008-groove-techno.strudel` verglichen (Szenarien `tools/sc-port/scenarios/008-*.json`,
 `CE_TRACK=008-groove-techno/008-groove-techno python3 batch.py scenarios/008-kick.json /tmp/cmp-008-kick`).
@@ -102,17 +104,17 @@ Bedienung: `sc/ANLEITUNG-008.md`.
 | Teil | Szenarien | Ergebnis |
 |---|---|---|
 | Global (Fog, Thin, Tension, Master, Chapter, Break) | in allen | – |
-| Jojo 1 Kick, 3 Sub, 7 Percussion | 17 je | dieselben Noten; Null-Test −30 bis −54 dB (ohne Hall) |
-| Jojo 2 Rumble | 17 | dieselben Noten; immer mit Hall (Orbit 3), trocken nachgeprüft: −45 bis −49 dB |
-| Jojo 4 Bassline | 17 | dieselben Noten; −25 bis −32 dB (Filterhüllkurve + Shape, s. u.) |
-| Jojo 5 Clap, 6 Hats | 17 je | dieselben Noten; 44,1-kHz-Samples, s. u. |
-| Jonas 1 Pads, 3 Sequence | 18 / 17 | dieselben Noten; trocken −29 bis −39 dB |
-| Jonas 2 Strings | 21 | dieselben Noten; analog trocken −30 dB, JX-10 (Supersaw) Lautheit ±0,5 dB |
-| Jonas 4 Stab, 5 Answer | 17 / 13 | dieselben Noten; trocken −22 bis −28 dB bzw. −14 bis −25 dB |
-| Jonas 6 Dark Perc, 7 FX / Breath | 13 je | dieselben Noten; Rauschen (nicht nullbar), Lautheit ±0,3 dB |
+| Mode 1 · Spalte 1 Kick, 3 Sub, 7 Percussion | 17 je | dieselben Noten; Null-Test −30 bis −54 dB (ohne Hall) |
+| Mode 1 · Spalte 2 Rumble | 17 | dieselben Noten; immer mit Hall (Orbit 3), trocken nachgeprüft: −45 bis −49 dB |
+| Mode 1 · Spalte 4 Bassline | 17 | dieselben Noten; −25 bis −32 dB (Filterhüllkurve + Shape, s. u.) |
+| Mode 1 · Spalte 5 Clap, 6 Hats | 17 je | dieselben Noten; 44,1-kHz-Samples, s. u. |
+| Mode 2 · Spalte 1 Pads, 3 Sequence | 18 / 17 | dieselben Noten; trocken −29 bis −39 dB |
+| Mode 2 · Spalte 2 Strings | 21 | dieselben Noten; analog trocken −30 dB, JX-10 (Supersaw) Lautheit ±0,5 dB |
+| Mode 2 · Spalte 4 Stab, 5 Answer | 17 / 13 | dieselben Noten; trocken −22 bis −28 dB bzw. −14 bis −25 dB |
+| Mode 2 · Spalte 6 Dark Perc, 7 FX / Breath | 13 je | dieselben Noten; Rauschen (nicht nullbar), Lautheit ±0,3 dB |
 | Launchkey (Tasten, Pads) | 9 | dieselben Noten; Supersaw mit Zufallsphasen, s. u. |
 
-Jojo 8 Ride ist im Strudel-Track aus (Spalte 8 ist global): nicht portiert.
+Mode 1 · Spalte 8 Ride ist im Strudel-Track aus (Spalte 8 ist global): nicht portiert.
 
 **Neue Klänge** (eigene Dateien, damit 009s Stimmen unverändert bleiben; später zusammenlegbar):
 - `sdSynthMod`: sdSynth + FM (`fm`/`fmh`, Modulator-Phase wie 009s FM-Bass), Tonhöhenhüllkurve (`penv`, `pdecay` …,
@@ -133,7 +135,7 @@ Jojo 8 Ride ist im Strudel-Track aus (Spalte 8 ist global): nicht portiert.
 - **Space mit Skalierung** (Strudel `bus`/`dryBus` mit z. B. 0,3 + 0,7 × Space) und Echo-Würfe: State-Busse, die
   die Sprache beim Reglerereignis setzt (`spaceState`, `throwState`); Tension-Echo nur auf `bus()`-Spalten
   (Rumble, Riser, Sequence, Answer), wie in Strudel.
-- **Orbits:** 1 = Raum 1,6 (Drums, Bass, Launchkey-Pads), 2 = Raum 4 (Jonas, Riser, Launchkey-Tasten), 3 = Raum 2,6
+- **Orbits:** 1 = Raum 1,6 (Drums, Bass, Launchkey-Pads), 2 = Raum 4 (Mode 2, Riser, Launchkey-Tasten), 3 = Raum 2,6
   (Rumble), Impulsantworten neu gemessen (`ir/orbit-1.6`, `-2.6`, `-4`). Alle Spalten eines Orbits haben dieselbe
   Echozeit: kein `ownDelay` nötig.
 - **Sequence-Extras:** Strudel erzeugt sie mit `Array.sort` und Zufallsvergleich (Reihenfolge von V8); die Tabelle
@@ -208,7 +210,7 @@ coarse/crush/shape/distort in superdoughs Reihenfolge, alles als Bus: Voice live
 
 ## 008 Launchkey neu (18.11.2026)
 
-Der Strudel-008 hat einen neuen Launchkey: Tasten = Jonas' Keys aus 009 (Regler 2–4 je ein Paar: Piano → Rhodes,
+Der Strudel-008 hat einen neuen Launchkey: Tasten = die Mode-2-Keys aus 009 (Regler 2–4 je ein Paar: Piano → Rhodes,
 B3 → M1, Vibraphon → Marimba, Drittel-Überblendung; Regler 2 steht auf 0,5, bis er gedreht wird), Pads neu (Stimmen,
 Toms, „Braaam“-Drop). Portiert; die Tasten liegen als gemeinsames Stück in `sc/lib/lkkeys.scd` (`~ce.lkKeysNotes`,
 vom Track geladen, für 008 / 009 / 010). Regler auf CC 21–28. Vergleich `scenarios/008-lk.json`: Ereignisse gleich,
@@ -304,3 +306,46 @@ Das liegt am gemeinsamen Hall (Impulsantwort `ir/orbit-4.wav` / Faltung), nicht 
   Hall-Pegel prüfen? Betrifft auch 008.
 - Accents: so lassen (1:1) oder wie gemeint (verschiedene Schüsse/Tonhöhen, mit FM) — dann in Strudel und SC ändern?
 - Wumms pro Note (wie Strudel) oder live wie früher Master?
+
+## 001 / 002 Groove (80s groove house) (as of 2026-11-21)
+
+**Since 2026-11-22 both are stem tracks** (`001-groove.track`, `002-groove.track`; the `.scd` files are deleted after the proof,
+[what differs](../docs/reference/scd-translation-differences.md); the old files: `git show 7444173:sc/tracks/001-groove/001-groove.scd`).
+The notes below describe the hand-written version.
+
+Both tracks ported (`sc/tracks/001-groove/`, `sc/tracks/002-groove/`), scenarios for both (removed with the stem-track translation, see git history; `CE_TRACK=001-groove/001-groove`, one base and one "moved" scenario per stem: knobs, pattern press, button
+2 held, Tension, Master, Break). **Not yet checked by ear** (`feedback.md` in each folder lists what to listen for).
+Built like 016 (the Strudel tracks are built on 016's code): Master is Wumms-like (no master volume), Chapter = mood,
+the FX column is 016's; the Launchkey is 016's with the orchestra hit on pad 11.
+
+| | Events | Loudness Δ (SC − Strudel) |
+|---|---|---|
+| 001 all 14 stems | same (28 scenarios) | dry ≤ 0.1 dB (null −20 … −45 dB); hats +1.0 / +1.5 dB (44.1 kHz samples, as 008 / 016); pad, strings −0.4 … +0.1 dB (supersaw random phases) |
+| 002 all 14 stems | same, except two notes at a button press in the middle of a 16th (see below) | dry ≤ 0.1 dB; rumble −0.1 / −0.4 dB (always reverb); hats as 001; pad, strings −0.2 … −0.5 dB |
+
+Differences seen only where a button is pressed inside a 16th: SC decides a 16th's notes at its start, Strudel at its
+scheduler query (hats: one extra unheld hat, arp: one note without the octave). A press exactly on a bar line also
+switches one bar earlier in SC than in the offline reference (scenarios press at 3.2, not 3).
+
+**Library** (generic, used by these two tracks):
+- `lib/mini.scd`: `*n` (whole numbers), checked against Strudel's parser for all 80 strings of both tracks.
+- Strip: `tensionEchoAmt` (Tension's echo at half the knob; 001: 0.4, 002: 0.2, default 0.45) and `tensionRoomAmt` (how far
+  Tension opens the room; 002: 0.35, Strudel's `roomOf`; the drum pads keep 1, their own formula), per track, stem or lane.
+- New impulse responses `ir/orbit-0.9`, `-1.4`, `-2.2`, `-3.5` (+ `-44100`).
+
+**Decisions**
+- Live as in 016: Space, echo, Fog, Thin, Tension act at once; Tension brings the pad in live (map `padIn` on the trim);
+  Brightness live on pad and strings (long notes), from the next note elsewhere; Level and Master per note.
+- Knob defaults of the Strudel tracks (pad Space 0.5; 002 also kick Ghosts 0.3) only live (`ce.log` nil), set after the
+  columns' hooks (so the pad's room follows; 016 sets its default before them).
+
+**Strudel quirks kept 1:1** (open questions for the players)
+- Chords: the saw copy 0.1 semitone up was meant to be panned right (0.7), but `pan(0.3)` after `superimpose` sets both
+  saws to 0.3.
+- 002 rumble Motion: the "breathing" sine `sin(π t)` is read at the bar start, where it is 0: Motion is a steady
+  0 … 27.5 % darker filter, it does not breathe over 2 bars.
+- 002 kick ghosts: their own low-pass (380 Hz) is overridden by the column's (600 … 9000 Hz), so they are brighter
+  than written.
+- 002 organ stab: the high sine's own short decay (0.05 s, "a quick high click") is overridden by Decay (row 3).
+- 002 percussion: `pan(sine.slow(11))` after the stack overrides the cowbell's (0.65) and shaker's (0.35) own pans.
+- 001 FX: the rising saw's own low-pass is overridden by the column's (as 016).

@@ -32,7 +32,7 @@ fallback and list it as an open point; do not invent a new protocol on your own.
  mod │ 8 knobs over 2 × 8 pads     energy over frequency  set over time (4 views)
 ```
 
-- **Two LC panels** side by side: Mode 1 (Jojo's foundation) and Mode 2 (Jonas' colour), as in the current LC
+- **Two LC panels** side by side: Mode 1 (foundation) and Mode 2 (colour), as in the current LC
   view (`CLAUDE.md` "Live tracks"). Keep the existing "moved last" frame: the page the player touched last is
   framed. A small label above each panel (`mode 1 · foundation`, `mode 2 · colour`).
 - Each LC panel: 8 columns. Columns 1–7 are stems, column 8 is global (separated by a 1 px vertical line in
@@ -185,7 +185,18 @@ Same tokens and components as the active theme, on the same 8-column grid as the
 - 8 knobs (CC 31–38), one per column, each with its label; in TE the row-3 disc.
 - 16 drum pads as 2 × 8, two per column under its knob. Black: square outline in `off`, filled `text` while hit.
   TE: round, filled `track`, `#D85A30` while hit. Hit = short flash.
-- Keys: not in the mockup. Keep whatever the current view shows, restyled with the tokens.
+- Keys (on-screen keyboard, 25 keys) — decided 2026-11-20:
+  - Black: **white keys dim filled `#2C2C2A`, black keys cut out in the background colour `#0b0b0b`** (normal
+    light/dark order, so the 2-and-3 grouping reads at a glance); held keys, white or black, fill `#F1EFE8`.
+    Replaces the current inverted look (dark white keys, lighter black keys).
+  - TE: cream white keys `#F1EFE8` with a `#B4B2A9` outline, black keys `#2C2C2A`, held keys `#D85A30`.
+- Octave buttons (replace the grey `◀ oct` / `oct ▶` boxes; proposal, try in practice):
+  - Black: thin chevrons (stroke like the knob arcs) around five small LED dots showing the octave position
+    (current dot `#F1EFE8`, others `#2C2C2A`), the lowest note shown (`C3`) underneath.
+  - TE: two round buttons like the pads (`#B4B2A9` discs with a `#2C2C2A` chevron), the lowest note (`C3`) between
+    them.
+  - Fallback for both: thin chevrons with the note name between (`‹ C3 ›`).
+  - Clicking keeps the current step size of the existing buttons; only the look changes.
 - Show sample names under pads only if the current view already has them.
 
 ## Spectrum
@@ -358,15 +369,15 @@ cross data (halo in background colour if it must sit on top).
   at load), static = from the track file.
   - 007: columns `Sea / Wind`, `Wood / Drops`, `Eno / Shimmer`; button 2 `Drop out`, `Echo throw` (×3), `Full choir`,
   `Stutter`; patterns `Heartbeat`, `Quarters`, `Very high`, `Rocking 3-3-2`, `I–iii–IV–ii`, `I–vi–IV–vii`; chapter
-  `D Floating` (and the other `D …` moods). Without names: jojo 2, 4, 5, 7.
+  `D Floating` (and the other `D …` moods). Without names: Mode 1 col 2, 4, 5, 7.
   - 008: columns `Bassline`, `Percussion`, `Sequence`, `Dark Perc`, `FX / Breath`; button 2 `Drop out`, `Echo throw`
   (×2); patterns `4/4 (held: 8/4)`, `Fm → D♭`, `Driving`, `Open + 16ths`, `Rolling`, `Syncopated`. Without names:
-  jonas 1, 3, 4, 5, 6.
+  Mode 2 col 1, 3, 4, 5, 6.
   - 009: columns `Noise Pump`, `Hats / Shaker`, `Vibraphone`; knobs `Hats ↔ Shaker`, `Strings ↔ B3`; button 2
   `Echo throw` (×3), texts `Lift 0 %` (cols 5-7, Mode 2); patterns `Off-beat`, `Echo stab`, `Stardust`, `+ 16ths`,
   `Driving`, `Rolling`; knob renames with Sound on `Piano → Rhodes` etc.
   - 010: columns `Noise Pump`, `Bassline`, `Clap / Rim`, `Deep Chords`, `Pluck Arp`, `Glockenspiel`; button 2
-  `Drop out`, `Echo throw`; patterns `Straight`, `Rolling`, `Off-beat`, `Melodic`, `Shuffle`. Without names: jonas 2-7.
+  `Drop out`, `Echo throw`; patterns `Straight`, `Rolling`, `Off-beat`, `Melodic`, `Shuffle`. Without names: Mode 2 col 2-7.
   - 016 (static only, not on this branch): columns `Percussion`, `Stab Shape`; button 2 `Drop out`, `Echo throw` (×2),
   `Ratchet`; patterns `Syncopated`, `Stab in`, `Stab out`, `16 bars`. Without names: Stab, Answer, Accents.
   - Launchkey knobs (008, 009, 010, 016): `Piano → Rhodes`, `Vibes → Marimba`.
@@ -397,7 +408,8 @@ cross data (halo in background colour if it must sit on top).
     moved to the top-right corner of the board (right end of the `mode 2` label line; user request).
   - **Labels (user):** the default view is the ring, labelled `energy`; the others are labelled `energy · area` (the
     energy strip), `map`, `spectrogram`. The label is the click target that cycles the views (ring → map → energy area →
-    spectrogram).
+    spectrogram). A row of small dots under the box, evenly spaced across its full width, has one dot per view; the current view's dot is
+    highlighted and a click on a dot shows that view.
   - **Data path.** `sc/lib/ui.scd`: the existing spectrum analyser (no new synth) also sends `/ce/lvl` 10×/s: loudness
     power of both channels (roughly K-weighted: +4 dB shelf above 1.5 kHz, high-pass 40 Hz, ~100 ms window), peak and
     RMS of the mono sum over the last 100 ms. `uiSetFrame` sums 100 such frames (10 s) plus the 20 spectrum frames a

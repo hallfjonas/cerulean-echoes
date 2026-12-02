@@ -5,12 +5,17 @@
 //                  /ce/spectrum 48 floats (the master output, 20 Hz-20 kHz log, 0..1 = -60..0 dB, ~20 times a second)
 //                  /ce/setsample energy punch tension b1..b64 (every 10 s, for the set view: energy in dB, punch and
 //                  tension 0..1, 64 bands 20 Hz-20 kHz log, 0..1 = -60..0 dB; see uiSetFrame)
+//                  /ce/level peak (the master's peak 0..1 of the last 100 ms, 10 times a second: the recording meter)
+//                  /ce/press name 1|0 (a Launch Control button without a job: page-up, track-left, shift …)
 // bridge → SC: /ce/hello (send everything again) · /ce/cc cc value (a click in the UI: the same as a MIDI message)
 //              /ce/lkcc num value · /ce/lknote note velocity chan (the Launchkey row: as the device would send)
 (
 ~ce.uiAddr = NetAddr("127.0.0.1", 57130);
 ~ce.uiOn = false;
 ~ce.uiSend = { |self ... msg| if(self.uiOn) { try { self.uiAddr.sendMsg(*msg) } } };
+// a controller button press also while nothing plays (the UI is off after a stop): Play on an LC starts the track
+~ce.uiPress = { |self, name, v|
+	if(self.uiOn) { self.uiSend('/ce/press', name, v) } { self.uiAddr !? { |a| try { a.sendMsg('/ce/press', name, v) } } } };
 
 // Tiny JSON writer (Events/Dictionaries, Arrays, Strings/Symbols, numbers, booleans, nil)
 ~ce.toJSON = { |self, x|
@@ -25,15 +30,16 @@
 	{ self.toJSON(x.asString) }
 };
 
-// Layout tags from the track file: // @mode, @col, @ctl lines (same format as the Strudel tracks)
+// Layout tags from the track file: // @mode, @col, @ctl lines (same format as the Strudel tracks); a stem track
+// brings them as tagLines (made from its stems and frame, see stemtrack.scd)
 ~ce.uiTags = { |self|
-	var tags = ();
-	if(self.trackFile.notNil) {
-		File.readAllString(self.trackFile).split($\n).do { |line|
-			var m = line.findRegexp("^// @(layout|mode|col|ctl|lk) ([^ ]+) (.*)$");
-			// @lk lines (the Launchkey row) as lk.<key>, as the Strudel view reads them
-			if(m.notEmpty) { tags[if(m[1][1] == "lk") { "lk." ++ m[2][1] } { m[2][1] }] = m[3][1] };
-		}
+	var tags = (self.track !? { |t| t[\tags] } ? ()).copy;   // a track without a file of its own (Sample Designer)
+	var lines = self.track !? { |t| t[\tagLines] } ?? {
+		if(self.trackFile.notNil) { File.readAllString(self.trackFile).split($\n) } { [] } };
+	lines.do { |line|
+		var m = line.findRegexp("^// @(layout|mode|col|ctl|lk) ([^ ]+) (.*)$");
+		// @lk lines (the Launchkey row) as lk.<key>, as the Strudel view reads them
+		if(m.notEmpty) { tags[if(m[1][1] == "lk") { "lk." ++ m[2][1] } { m[2][1] }] = m[3][1] };
 	};
 	tags
 };
@@ -49,12 +55,31 @@
 		var show = { |i| r.names !? { r.names[i] } ? (i + 1).asString };
 		rows[key] = [show.(r.latch.now), show.(r.latch.pending)]
 	};
-	// cols: what a lab column really uses (its start values until a control moves), button texts: track.uiCols
+	// cols: what a lab column really uses (its start values until a control moves), button texts: track.uiCols;
+	// keys: the column the Launchkey keys play (a stem track's lkKeys) and the knob that picks it
 	(rows: rows, head: head, global: self.track[\uiGlobal] !? { |f| f.(self.track, self) })
 		++ (self.track[\uiCols] !? { |f| f.(self.track, self) } ? ())
+		++ (self.track[\lkKeys] !? { |k| (keys: (slot: self.track[\lkKeysSlot].asString, label: self.lkColumnLabel,
+			cc: k[\cc])) } ? ())
 };
 ~ce.uiPush = { |self| if(self.uiOn) { self.uiSend('/ce/state', self.toJSON(self.uiState)) } };
-~ce.uiPorts = { |self| self.uiSend('/ce/midi', self.toJSON(self.midiPorts.values.asArray.collect { |p| [p.name, p.kind] })) };
+// One entry per device (its ports grouped by the name before " / "): (name, kind, note) and for a Launch Control its
+// mode (1 | 2), the mode's name (the track's @mode tag) and how it plays: via daw (the engine keeps it in DAW mode)
+// or custom (its custom mode; mode unknown until it sends a CC).
+~ce.uiDevices = { |self|
+	var devs = ();
+	self.midiPorts.keysValuesDo { |uid, p|
+		var dev = p.name.asString.split($/)[0].stripWhiteSpace.asSymbol;
+		var e = devs[dev] ?? { var n = (name: dev.asString); devs[dev] = n; n }, st = self.lcDaw[uid];
+		e.kind = e.kind ? p.kind;
+		p.note !? { e.note = p.note };
+		case
+		{ p.kind != \lc } { }
+		{ st.notNil and: { st.state == \on } } { e.via = "daw"; e.mode = st.mode }
+		{ e.via != "daw" } { e.via = "custom"; self.lcMode[uid] !? { |m| e.mode = m } } };
+	devs.do { |e| e.mode !? { |m| e.modeName = self.modeName(m) } };
+	devs.keys.asArray.sort.collect { |k| devs[k] } };
+~ce.uiPorts = { |self| self.uiSend('/ce/midi', self.toJSON(self.uiDevices)) };
 
 // Spectrum of the master output for the UI: an analyser at the tail of the server's root group (after every track
 // synth) reads the output bus (mono sum), 48 band-passes, logarithmic 20 Hz-20 kHz, each band's level as 0..1
@@ -81,7 +106,7 @@
 		self.uiSend('/ce/spectrum', *msg.drop(3));
 		self.uiSetFrame(\spec, msg.drop(3));
 	} }, '/ce/spec').permanent_(true);
-	OSCdef(\ce_ui_lvl, { |msg| if(msg[1] == self.uiSpec) { self.uiSetFrame(\lvl, msg.drop(3)) } }, '/ce/lvl').permanent_(true);
+	OSCdef(\ce_ui_lvl, { |msg| if(msg[1] == self.uiSpec) { self.uiSetFrame(\lvl, msg.drop(3)); self.uiSend('/ce/level', msg[4]) } }, '/ce/lvl').permanent_(true);
 	def.send(srv, ['/s_new', \ceSpectrum, self.uiSpec, 1, 0]);   // add to the tail of the root group (node 0)
 };
 ~ce.uiSpecStop = { |self|
@@ -154,7 +179,7 @@
 ~ce.uiHello = { |self|
 	self.uiLayout;
 	self.uiSend('/ce/ccs', self.toJSON(self.cc));
-	self.uiSend('/ce/lkccs', self.toJSON(([1] ++ (21..28)).collect { |n| n -> self.lkCC[n] }.asDict));
+	self.uiSend('/ce/lkccs', self.toJSON(([1] ++ (21..28) ++ (31..38)).collect { |n| n -> self.lkCC[n] }.asDict));
 	self.uiPush;
 	self.uiPorts;
 };

@@ -1,15 +1,13 @@
 # Bedienungsanleitung: Track 007 (Ambient) in SuperCollider
 
-Stand 18.11.2026. **Alle Spalten sind portiert**: Jojo 1–7, Jonas 1–7, die globale Spalte 8 und der Launchkey.
-Jede Spur wurde automatisch gegen den Strudel-Track `tracks/ambient/007-ambient-soundscape/007-ambient.strudel`
+Stand 18.11.2026. **Alle Spalten sind portiert**: Mode 1 · Spalte 1–7, Mode 2 · Spalte 1–7, die globale Spalte 8 und der Launchkey.
+Jede Spur wurde automatisch gegen den Strudel-Track `(git history) tracks/ambient/007-ambient-soundscape/007-ambient.strudel`
 verglichen (dieselben Noten, Details in `sc/PORTING.md`, Abschnitt 007). Optimiert wird erst danach.
 
 Einrichten, Starten, Stoppen und Probleme wie bei 009 (`sc/ANLEITUNG.md`). Unterschiede:
 
 - **Track wählen:** in `sc/live.scd` die Zeile `var trackName = …;` auf `"007-ambient"` ändern.
 - **Custom Modes:** die gemeinsamen (`midi-layouts/lcxl3-mode1.syx` / `-mode2.syx`, Slots 1 und 2). Die Belegung ändert sich nicht.
-- **Samples:** `sc/samples/voice/david.flac` (Jonas 7, die gesprochene Aufnahme, 9:13 min) ist 46 MB groß und wird
-  beim Start geladen (ein, zwei Sekunden).
 
 ## Was sofort wirkt
 
@@ -24,13 +22,13 @@ Einrichten, Starten, Stoppen und Probleme wie bei 009 (`sc/ANLEITUNG.md`). Unter
 - **Ab dem nächsten Ton:** Brightness der kurzen Klänge (Pulse, Rim, Shaker, Wood, Marimba, Toms, Glitter), Reihe 3
   von Pulse, Bass (Groove), Rim, Shaker, Wood, Pad (Swell), Eno, Marimba, Toms, Choir, Glitter; Launchkey Attack
   und Länge.
-- **Ab dem nächsten Takt:** alle Pattern-Tasten (Taste 1), Chapter, Break, Eno / Shimmer (Jonas 2, Taste 2).
+- **Ab dem nächsten Takt:** alle Pattern-Tasten (Taste 1), Chapter, Break, Eno / Shimmer (Mode 2 · Spalte 2, Taste 2).
 
 ## Belegung
 
-Dieselbe wie im Strudel-Track (die `@ctl`-Texte im Track, in der LC-Ansicht). Mode 1 = Jojo (Pulse, Sea / Wind, Drone, Bass, Rim,
-Shaker, Wood / Drops), Mode 2 = Jonas (Pad, Eno / Shimmer, Marimba, Toms, Choir, Glitter, Voice), Spalte 8 global:
-Fog, Room, Tension, Master, Chapter (schwebend → melancholisch → seltsam), Break. Jojos Spalte 8 (Crackle) ist wie
+Dieselbe wie im Strudel-Track (die `@ctl`-Texte im Track, in der LC-Ansicht). Mode 1 = Fundament (Pulse, Sea / Wind, Drone, Bass, Rim,
+Shaker, Wood / Drops), Mode 2 = Farbe (Pad, Eno / Shimmer, Marimba, Toms, Choir, Glitter, Voice), Spalte 8 global:
+Fog, Room, Tension, Master, Chapter (schwebend → melancholisch → seltsam), Break. Spalte 8 von Mode 1 (Crackle) ist wie
 in Strudel aus.
 
 Launchkey MK4 25: Tasten = weiches Glas-Pad (Modrad = Lautstärke), Drum-Pads (Kanal 10) = 16 Ambient-One-Shots
