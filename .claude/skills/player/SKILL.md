@@ -1,12 +1,13 @@
 ---
 name: player
-description: Start the player (tools/trajectory/server.mjs) and open it in the default browser, optionally on a given port and a given branch. Use for "start the player", "open the player", "launch the player on port 8800", "player for branch epic/sound-lab". Arguments, both optional - port (digits, default 8766) and branch (anything else, default the current checkout).
+description: Start the player by opening Cerulean Echoes.app of the current checkout or of a given branch's worktree. One player only, on port 8766, in the app's own window, never in a browser. Use for "start the player", "open the player", "player for branch epic/sound-lab". Argument, optional - a branch (default the current checkout).
 ---
 
 # Launch the player
 
-Arguments: `$ARGUMENTS`, in any order. A token of only digits is the port (default `8766`); any other token is the branch
-(default: the current checkout).
+Arguments: `$ARGUMENTS`: a branch (default: the current checkout). There is no port argument: one player runs at a
+time, on port 8766, in the app's window. Never start `tools/trajectory/server.mjs` by hand and never open the player
+in a browser.
 
 ## 1. Pick the directory
 - No branch, or the branch is the one checked out here: the repo root.
@@ -16,17 +17,14 @@ Arguments: `$ARGUMENTS`, in any order. A token of only digits is the port (defau
   `git worktree add .claude/worktrees/<branch with / replaced by ->  <branch>`. Never switch the branch of the main
   checkout and never touch uncommitted work. If the branch does not exist locally or on origin, stop and say so.
 
-## 2. Check the port
-`curl -s -m 2 http://localhost:<port>/identity`. If a player answers, it names itself (version, branch, commit, folder):
-when its folder is the directory from step 1, just open it (step 3.3). Otherwise show the user its version, branch and
-folder, and ask whether to use another port, open the running one, or quit it (`curl -s -X POST
-http://localhost:<port>/quit`, only on the user's yes) and start this one. If nothing answers there but
-`lsof -nP -iTCP:<port> -sTCP:LISTEN` shows a listener, show its command and ask about another port. Never kill it.
+## 2. Check what runs
+`curl -s -m 2 http://localhost:8766/identity` names the running player (version, branch, commit, folder). If the folder
+is the directory from step 1, the app is already showing it: say so and stop. If another folder's player answers, do
+not quit it yourself: the app asks the user whether to open that one or quit it and start this one.
 
-## 3. Start and open
-1. In `<dir>/tools`, run `node trajectory/server.mjs <port>` with Bash `run_in_background: true`.
-2. Wait until `curl -sf http://localhost:<port>/ -o /dev/null` succeeds (poll up to about 15 s). On failure read the
-   background output and report the error.
-3. `open http://localhost:<port>` (macOS default browser).
+## 3. Open the app
+`open -n "<dir>/Cerulean Echoes.app"` (quote the path, it has a space; `-n` so a copy from another folder opens its own
+window instead of focusing the running one). The app starts the server of its own folder, shows the player and stops
+the server when it quits (`tools/launcher/launch.sh`, log `~/Library/Logs/cerulean-echoes.log`).
 
-Report in one line: URL, directory, branch. Stopping: the background task ends with the session, or kill that task.
+Report in one line: directory, branch. If the app reports a missing Node.js or SuperCollider, relay its message.
