@@ -1,6 +1,8 @@
 // Notifications over the page, top center. An error or a question stays until it is closed or answered; a plain
 // message goes after a few seconds. toast(text, { kind: 'info' | 'error' | 'ask', actions: ['Promote and export'] })
 // resolves with the label of the action pressed, or null when it was closed or timed out.
+import { pageLog } from './page-log.mjs'
+
 const SECONDS = 6
 
 const host = () => {
@@ -13,6 +15,7 @@ const host = () => {
 }
 
 export const toast = (text, { kind = 'info', actions = [] } = {}) => new Promise(resolve => {
+  if (kind === 'error') pageLog('ui-error', { text })
   const element = Object.assign(document.createElement('div'), { className: `toast ${kind}`, role: kind === 'info' ? 'status' : 'alert' })
   const finish = value => {
     clearTimeout(timer)
