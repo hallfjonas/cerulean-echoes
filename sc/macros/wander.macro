@@ -1,0 +1,29 @@
+{
+  "name": "Wander",
+  "kind": "lfo",
+  "about": "Brightness and Space drift gently around where they are, until stopped",
+  "length": 8,
+  "open": true,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "all k1",
+        "source": "drift",
+        "depth": 0.12,
+        "rate": 2,
+        "seed": 1
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "all k2",
+        "source": "drift",
+        "depth": 0.1,
+        "rate": 4,
+        "seed": 2
+      }
+    }
+  ]
+}

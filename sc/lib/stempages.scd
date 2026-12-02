@@ -94,7 +94,7 @@
 			if(page == 1) { self.setCC(col[\ccs][[\k1, \k2, \k3][n - 1]], s[\v], send) } {
 				self.setPage(self.pageId(slot, page, n), s[\v], send) } } };
 		text = if(from.includes(\track)) { "track default" } { "default" };
-		self.uiSend('/ce/act', 'reset', slot.asString, page);
+		if(self.macroActing != true) { self.uiSend('/ce/act', 'reset', slot.asString, page) };
 		self.status(slot, "page % to %".format(page, text));
 		self.lcDaw.do { |st| st.surf !? { |sf| if(sf.target == slot) { self.surfTell(st, text) } } } } };
 
@@ -135,7 +135,8 @@
 ~ce.slotOfCode = { |self, n| "%:%".format(n div: 10, n % 10).asSymbol };
 ~ce.pageIdOfCode = { |self, n| self.pageId(self.slotOfCode(n div: 100), n div: 10 % 10, n % 10) };
 // what a player did on the LC surface, from a script or the web view: knob id v, mute slot, solo slot, reset slot
-// page, swap slot ref, bind json, release what (bindings.scd)
+// page, swap slot ref, bind json, release what (bindings.scd), macro json (name, length, intensity), unmacro name
+// (macros.scd)
 ~ce.act = { |self, kind, args, send|
 	send = send ? { |m| self.server.sendMsg(*m) };
 	switch(kind.asSymbol,
@@ -146,5 +147,7 @@
 		\swap, { self.menuSwap(args[0].asSymbol, args[1].asString) },
 		\bind, { self.bindStart(args[0].asString) },
 		\release, { self.bindRelease(args[0].asString) },
+		\macro, { var x = self.jsonEvent(args[0].asString.parseJSON); self.macroStart(x[\name], x[\length], x[\intensity]) },
+		\unmacro, { self.macroStop(args[0].asString) },
 		{ "unknown act %".format(kind).warn }) };
 )

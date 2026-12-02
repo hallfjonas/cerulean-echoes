@@ -13,6 +13,8 @@
 //   { bar, swap, stem }                  that stem (a path under sc/stems/) takes over the slot at the next bar
 //   { bar, bind }                        a binding (docs/features/bindings.md) starts at the next bar
 //   { bar, release }                     the bindings on a target ('fog', '1:3 k1'), or 'all', end
+//   { bar, macro, length?, intensity? }  a macro (sc/macros, docs/features/macros.md) starts at the next bar
+//   { bar, stop }                        a running macro (its name, or 'all') stops
 // Bars of the playing track (1 cycle = 1 bar in every live track), counted from the start; ramp = bars to move from
 // the control's value at `bar` to `value`. A control the script never sets stays at 0. velocity 0..1 (default 0.8);
 // length = bars a key is held (default 1): the tracks' midikeys has no note-off, so the sound's length is the track's
@@ -58,11 +60,13 @@ export const keyNotes = keys => {
 }
 
 export const isLaunchkeyStep = step => step.keys !== undefined || step.pad !== undefined || step.lk !== undefined
-export const ACTS = ['mute', 'solo', 'reset', 'swap', 'bind', 'release']
+export const ACTS = ['mute', 'solo', 'reset', 'swap', 'bind', 'release', 'macro', 'stop']
 export const actOf = step => {
   const kind = ACTS.find(k => step[k] !== undefined)
   if (!kind) return null
   if (kind === 'bind') return { kind, args: [JSON.stringify(step.bind)] }
+  if (kind === 'macro') return { kind, args: [JSON.stringify({ name: step.macro, length: step.length, intensity: step.intensity })] }
+  if (kind === 'stop') return { kind: 'unmacro', args: [step.stop] }
   return { kind, args: kind === 'reset' ? [step.reset, step.page] : kind === 'swap' ? [step.swap, step.stem] : [step[kind]] }
 }
 export const usesLaunchkey = script => (script.steps ?? []).some(isLaunchkeyStep)

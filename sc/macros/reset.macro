@@ -1,0 +1,12 @@
+{
+  "name": "Reset",
+  "kind": "reset",
+  "about": "Every knob to its default, mutes and Break off, bindings released",
+  "length": 1,
+  "steps": [
+    {
+      "at": 0,
+      "reset": "all"
+    }
+  ]
+}

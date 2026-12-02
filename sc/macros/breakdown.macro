@@ -1,0 +1,46 @@
+{
+  "name": "Breakdown",
+  "kind": "cut",
+  "about": "Drums and kick out, pads and Space up; all back at the end",
+  "length": 8,
+  "end": "return",
+  "returnOver": 0,
+  "steps": [
+    {
+      "at": 0,
+      "mute": "drums"
+    },
+    {
+      "at": 0,
+      "mute": "kick"
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "harmony k2",
+        "source": "ramp",
+        "to": "+0.3",
+        "over": 4,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "fog",
+        "source": "ramp",
+        "to": "+0.2",
+        "over": 4,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 8,
+      "unmute": "drums"
+    },
+    {
+      "at": 8,
+      "unmute": "kick"
+    }
+  ]
+}

@@ -16,6 +16,7 @@ import { parse } from '../lcxl-layout/ctl.mjs'
 import { LK_CCS, PADS, isLaunchkeyStep, keyNotes } from './autoperform.mjs'
 import { trackTags } from '../stems/stem-tags.mjs'
 import { checkBinding, checkRelease } from './bindings.mjs'
+import { checkMacroStep, loadLibrary } from './macros.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repo = path.resolve(here, '..', '..')
@@ -82,6 +83,8 @@ const checkSurfaceStep = (step, at, surface) => {
   }
   return errors
 }
+let macroNamesCache = null
+const macroNames = () => macroNamesCache ??= new Set(loadLibrary().macros.keys())
 const isSurfaceStep = step => ['knob', 'mute', 'solo', 'reset', 'swap'].some(k => step[k] !== undefined)
 // a binding's target is a knob or fader of the track's @ctl tags, or one of its page knobs
 const bindTargetOf = controls => ({ cc, page }) => page !== undefined
@@ -175,6 +178,8 @@ export const checkScript = (script, controls, trackId) => {
     if (step.bind !== undefined) {
       if (keys !== 'bar,bind') errors.push(`${at}: a bind step has only bar and bind`)
       errors.push(...checkBinding(step.bind, bindTargetOf(controls)).map(e => `${at}: ${e}`))
+    } else if (step.macro !== undefined || step.stop !== undefined) {
+      errors.push(...checkMacroStep(step, macroNames()).map(e => `${at}: ${e}`))
     } else if (step.release !== undefined) {
       if (keys !== 'bar,release') errors.push(`${at}: a release step has only bar and release`)
       errors.push(...checkRelease(step.release).map(e => `${at}: ${e}`))

@@ -696,6 +696,83 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			~press.(ce, 52);
 			(s.bind.kind == \lfo) and: { s.bind.target.isNil } and: { ce.bindings.isEmpty }
 				and: { ce.midiCC(60, 13, 1, 15); ~press.(ce, 44); ce.bindings[0].mode == \add } });
+		// --- macros (macros.scd, sc/macros/): a press starts a recipe at the next bar, again stops it ---
+		check.("macros: targets by role (all, a role, a group, a slot); the library and bank 1 load", {
+			var x = ~surf.value, ce = x[0];
+			(ce.macroSlots("all") == ['1:1', '1:4']) and: { ce.macroSlots("kick") == ['1:1'] } and: { ce.macroSlots("low") == ['1:1', '1:4'] }
+				and: { ce.macroSlots("pad") == [] } and: { ce.macroSlots("nope").isNil }
+				and: { ce.macroTargets("all k1") == ["1:1 k1", "1:4 k1"] } and: { ce.macroTargets("fog") == ["fog"] }
+				and: { ce.macroBanks[0].size == 16 } and: { ce.macroBanks[0].every { |n| ce.macros[n].notNil } } });
+		check.("macros: kick-out mutes the kick at the next bar and brings it back at its end; the macro ends", {
+			var x = ~surf.value, ce = x[0], r, ok;
+			~ticks.(ce, 0, 5); r = ce.macroStart("kick-out");
+			ok = (r.startK == 16) and: { ce.mixState('1:1')[\pendMute] };
+			ce.mixApply(x[1]); ok = ok and: { ce.mixState('1:1')[\muted] };
+			~ticks.(ce, 6, 78); ok = ok and: { ce.mixState('1:1')[\pendMute].not };
+			~ticks.(ce, 79, 79); ok = ok and: { ce.mixState('1:1')[\pendMute] };
+			~ticks.(ce, 80, 81);
+			ok and: { ce.macroRuns.isEmpty } });
+		check.("macros: filter-dive takes every Brightness down and returns each to where it was", {
+			var x = ~surf.value, ce = x[0], ok;
+			ce.setCC(13, 0.6, { }); ce.setCC(16, 0.4, { });
+			~ticks.(ce, 0, 3); ce.macroStart("filter-dive");
+			~ticks.(ce, 4, 47); ok = (ce.val(13) < 0.2) and: { ce.val(16) < 0.2 };
+			~ticks.(ce, 48, 100);
+			ok and: { (ce.val(13) - 0.6).abs < 0.01 } and: { (ce.val(16) - 0.4).abs < 0.01 } and: { ce.bindings.isEmpty } });
+		check.("macros: half the length ends sooner, half the intensity moves half as far", {
+			var x = ~surf.value, ce = x[0], r;
+			ce.setCC(13, 0.6, { });
+			~ticks.(ce, 0, 3); r = ce.macroStart("filter-dive", 1, 0.5);
+			~ticks.(ce, 4, 31);
+			(r.endK == 32) and: { (ce.val(13) - 0.35).abs < 0.02 } });
+		check.("macros: an open macro runs until pressed again; then its LFOs end and the base is back", {
+			var x = ~surf.value, ce = x[0], ok;
+			ce.setCC(13, 0.5, { });
+			~ticks.(ce, 0, 3); ce.macroPress("wander"); ~ticks.(ce, 4, 300);
+			ok = (ce.bindRunning.size == 4) and: { ce.macroRuns.size == 1 };
+			ce.macroPress("wander"); ~ticks.(ce, 301, 302);
+			ok and: { ce.bindings.isEmpty } and: { ce.val(13) == 0.5 } and: { ce.macroRuns.isEmpty } });
+		check.("macros: drop sets Break for the next bar and takes it off a bar later", {
+			var x = ~surf.value, ce = x[0], t = x[1], ok;
+			~ticks.(ce, 0, 3); ce.macroStart("drop");
+			ok = t.breakL.pending == 1;
+			~ticks.(ce, 4, 31);
+			ok and: { t.breakL.pending == 0 } });
+		check.("macros: act macro starts one (echoed for takes), act unmacro stops it; a macro's mutes are not echoed", {
+			var x = ~surf.value, ce = x[0], echo = List[];
+			ce.uiOn = true; ce.uiAddr = (sendMsg: { |self ...m| echo.add(m) });
+			ce.act(\macro, ["{\"name\":\"kick-out\",\"length\":4,\"intensity\":0.5}"]);
+			ce.act(\unmacro, ["kick-out"]);
+			echo.any { |m| m[0] == '/ce/act' and: { m[1] == 'macro' } } and: { echo.any { |m| m[1] == 'unmacro' } }
+				and: { echo.any { |m| m[1] == 'mute' }.not } and: { ce.macroRuns.isEmpty } });
+		check.("macro banks: Page ▲ opens bank 1, a button fires its macro (flash, then pulse), again stops it; Page ▼ back", {
+			var x = ~surf.value, ce = x[0], sent = x[2], s = ce.lcDaw[1].surf, ok;
+			~press.(ce, 106); ok = s.layer == 1;
+			sent.clear; ~press.(ce, 40);
+			ok = ok and: { ce.macroRunning('kick-out').notNil } and: { sent.includesEqual([\cc, 1, 40, ce.macroKinds[\cut]]) };
+			~ticks.(ce, 0, 17); ok = ok and: { sent.includesEqual([\cc, 2, 40, ce.macroKinds[\cut]]) };
+			~press.(ce, 40); ok = ok and: { ce.macroRuns.isEmpty };
+			~press.(ce, 107);
+			ok and: { s.layer == 0 } and: { ~press.(ce, 37); ce.macroRuns.isEmpty } });
+		check.("macro banks: Track still switches the mode; a bottom button fires; Shift + button 2 still edits", {
+			var x = ~surf.value, ce = x[0], s = ce.lcDaw[1].surf;
+			~press.(ce, 106); ~press.(ce, 102);
+			(ce.lcDaw[1].mode == 2) and: { ~press.(ce, 103); ~press.(ce, 49); ce.macroRunning('wander').notNil }
+				and: { ~shift.(ce, 45); s.context == \edit } });
+		check.("macros: every macro of bank 1 plays on 009-house-2 without an error; open ones keep running", {
+			var ce = loadCe.value, track = ce.loadTrack(root +/+ "sc/tracks/009-house-2/009-house-2.track");
+			ce.prepare(ScoreStreamPlayer.new, track); ce.patterns; ce.server = (sendMsg: { }, latency: 0);
+			ce.macroBanks[0].every { |name| var open = ce.macros[name][\open].asString == "true";
+				ce.macroReset; ce.bindReset; (0..3).do { |k| ce.bindTick(k) };
+				ce.macroStart(name).isString.not and: { (4..400).do { |k| ce.bindTick(k); ce.tickLatches(k div: 16) };
+					(ce.macroRuns.size == open.binaryValue) } } });
+		check.("macros: a macro plays in an offline render", {
+			var ce = loadCe.value, track = ce.loadTrack(demo), msgs, score, bus;
+			msgs = ce.prepare(ScoreStreamPlayer.new, track);
+			ce.macroStart("filter-dive");
+			score = ce.makeScore(ce.patterns.asStream, 8, track.bpm / 60, msgs);
+			bus = ce.ccIndex(13);
+			score.score.collect { |e| e.drop(1).select { |m| m[0] == \c_set and: { m[1] == bus } } }.flatten(1).size > 10 });
 		// the 009 pilot: 14 stems, 13 of them column code (sc/stems/*/*.scd), the frame's harmony
 		{
 			var house = root +/+ "sc/tracks/009-house/009-house.track";

@@ -104,9 +104,11 @@ export const pageCode = id => {
   if (!slot) throw new Error(`page knob '${id}': '<slot> p<page> k<knob>', e.g. '1:3 p2 k1'`)
   return slotCode(slot) * 100 + Number(page) * 10 + Number(knob)
 }
-// /sc/act body { kind, args } as OSC arguments: knob id value, mute slot, solo slot, reset slot page, swap slot stem
+// /sc/act body { kind, args } as OSC arguments: knob id value, mute slot, solo slot, reset slot page, swap slot stem,
+// bind json, release what, macro json (name, length, intensity), unmacro name
 export const actArgs = ({ kind, args = [] }) => {
-  const shapes = { knob: ['s', 'f'], mute: ['s'], solo: ['s'], reset: ['s', 'i'], swap: ['s', 's'], bind: ['s'], release: ['s'] }
+  const shapes = { knob: ['s', 'f'], mute: ['s'], solo: ['s'], reset: ['s', 'i'], swap: ['s', 's'], bind: ['s'], release: ['s'],
+    macro: ['s'], unmacro: ['s'] }
   const shape = shapes[kind]
   if (!shape || args.length !== shape.length) throw new Error(`act '${kind}': ${Object.keys(shapes).join(', ')}`)
   return [kind, ...args.map((a, i) => shape[i] === 's' ? String(a) : shape[i] === 'i' ? { i: a | 0 } : { f: clamp01(a) })]

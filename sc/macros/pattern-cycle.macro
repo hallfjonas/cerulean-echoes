@@ -1,0 +1,13 @@
+{
+  "name": "Pattern cycle",
+  "kind": "pattern",
+  "about": "Every pattern button steps on every 4 bars",
+  "length": 16,
+  "steps": [
+    {
+      "at": 0,
+      "every": 4,
+      "press": "all b1"
+    }
+  ]
+}

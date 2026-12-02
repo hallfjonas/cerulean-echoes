@@ -286,7 +286,7 @@
 	if(m.isNil or: { t[\columns][slot].isNil }) { false } {
 		key = kind.asString ++ " " ++ slot;
 		if(m.pend.includes(key)) { m.pend.remove(key) } { m.pend.add(key) };
-		self.uiSend('/ce/act', kind, slot.asString);
+		if(self.macroActing != true) { self.uiSend('/ce/act', kind, slot.asString) };
 		if(self.muteTiming == \now) { self.mixApply(t);
 			self.stemSlots.do { |s| self.mixMsgs(t, s).do { |e| self.server.sendMsg(*e[\msg]) } } };
 		self.mixChanged;

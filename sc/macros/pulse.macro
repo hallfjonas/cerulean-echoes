@@ -1,0 +1,19 @@
+{
+  "name": "Pulse",
+  "kind": "lfo",
+  "about": "The levels jump on every beat, like a gate, until stopped",
+  "length": 4,
+  "open": true,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "all level",
+        "source": "steps",
+        "depth": 0.3,
+        "rate": "1b",
+        "seed": 3
+      }
+    }
+  ]
+}

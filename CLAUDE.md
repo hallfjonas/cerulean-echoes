@@ -26,6 +26,7 @@ User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms
 - `docs/reference/genres.md` — what each genre is (tempo, must-have / must-not-have, groove techno stem by stem); use it
   to pick a track's genre and to judge a stem
 - `docs/reference/listening-list.md` — links to tracks and sets to listen to, by genre, optional note on what to listen for
+- `sc/macros/` — the macro library (`<name>.macro`, `banks.json`: the LC's macro banks); docs `docs/features/macros.md`
 - `sc/stems/` — the stem library (`<sample>/<name>.stem`, one LC column as JSON; schema, add-ons); `sc/lab/samples/` (Sample Designer projects), `sc/lab/stems/` (Stem Designer projects);
   docs: `docs/features/stems.md`, `docs/features/sound-lab.md`
 - `samples/` — audio recordings
@@ -95,6 +96,7 @@ Tools (run in `tools/`):
   perform scripts valid, the track loads and plays headless in `sclang`; stems and Sample Designer projects too; no
   args = every changed SC track). Scripts alone: `node trajectory/check-perform.mjs [<track file>]`.
 - Outline a long track before reading it: `npm run track-map -- <track.scd>`, then `sed -n` ranges
+- Macro library (`sc/macros/`): `npm run check-macros`
 - Stem library (`sc/stems/`, `docs/features/stems.md`): `npm run check-stems [-- <file…>]`, `npm run stems` (list,
   filter, used-by); designers from the terminal: `npm run sample-lab`, `npm run stem-lab`
 - Offline render: `sclang sc/tools/render.scd <track.scd|.track> <scenario.json> <out-prefix>`; scenarios,

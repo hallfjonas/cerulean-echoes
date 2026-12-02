@@ -1,0 +1,16 @@
+{
+  "name": "Kick out",
+  "kind": "cut",
+  "about": "Only the kick leaves, and comes back at the end",
+  "length": 4,
+  "steps": [
+    {
+      "at": 0,
+      "mute": "kick"
+    },
+    {
+      "at": 4,
+      "unmute": "kick"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Tension rise",
+  "kind": "tension",
+  "about": "Tension climbs slowly and stays",
+  "length": 16,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "tension",
+        "source": "ramp",
+        "to": "+0.4",
+        "over": 16
+      }
+    }
+  ]
+}

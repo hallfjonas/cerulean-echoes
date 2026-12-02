@@ -9,6 +9,7 @@ related. New here? Start with [getting started](../getting-started.md).
 - [Controllers](controllers.md) - the Launch Control XL 3 and the Launchkey, and what the knobs mean
 - [Auto-perform](auto-perform.md) - a script plays a track without hardware
 - [Bindings](bindings.md) - a Fade or an LFO latched onto a control, from the LC, a track file or a script
+- [Macros](macros.md) - a move of the whole track on one press (drop, build-up, breakdown), from a bank on the LC or a script
 - [Lab boards](lab-boards.md) - retired: the old Strudel test benches
 - [Sets](sets.md) - several tracks as one performance (planned for SuperCollider)
 - [Sound lab](sound-lab.md) - Sample Designer, Stem Designer and stem swap in the player

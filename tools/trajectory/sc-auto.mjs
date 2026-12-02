@@ -88,7 +88,7 @@ export const createScAuto = ({ post, now = () => performance.now(), onError = ()
   }
   // the LC surface's moves (a page knob, mute, solo, reset, swap, bind, release): SC echoes each as /ce/act, which a
   // take keeps. While holding, page knobs, mutes / solos and bindings go with the load (bindings start at bar 0);
-  // resets and swaps right after it (live)
+  // resets and swaps right after it (live); macros before the start bar are dropped (a macro is a moment, not a state)
   const setAutoKnob = (id, value) => {
     knobs.set(id, value)
     if (!holding) enqueue({ kind: 'act', act: { kind: 'knob', args: [id, value] } })
@@ -98,6 +98,7 @@ export const createScAuto = ({ post, now = () => performance.now(), onError = ()
     if (holding) {
       if (kind === 'bind') binds.push(args[0])
       else if (kind === 'release') releaseHeld(args[0])
+      else if (kind === 'macro' || kind === 'unmacro') return
       else if (toggled[kind]) toggled[kind].has(args[0]) ? toggled[kind].delete(args[0]) : toggled[kind].add(args[0])
       else afterLoad.push({ kind, args })
       return

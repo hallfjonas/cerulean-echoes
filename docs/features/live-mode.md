@@ -67,23 +67,22 @@ Mode 1 is the foundation (beat and bass). Mode 2 is the colour (chords and melod
 - **Record** saves what you play as a sound file (it pulses red while it records). Recordings go to `recordings/`.
 - Everything starts quiet. Raise the master fader in column 8 first.
 
-## Column buttons: two modes
-
-The two rows of column buttons have two modes. **Page ▲ / ▼** switch between them.
+## Column buttons: Pattern and macros
 
 ```
-   Pattern mode (the start)              Solo / Mute mode
-   +--------+                            +--------+
-   | button1| next pattern               | button1| SOLO this part
-   | button2| special move (add-on)      | button2| MUTE this part
-   +--------+                            +--------+
+   Pattern (the start)                    held Solo/Arm / Mute/Select
+   +--------+                             +--------+
+   | button1| next pattern                | button1| hold Solo/Arm: SOLO this part
+   | button2| special move (add-on)       | button2| hold Mute/Select: MUTE this part
+   +--------+                             +--------+
 ```
 
-- The **Mute/Select** and **Solo/Arm** buttons light up when you are in Solo / Mute mode. Tap either one to go back to
-  Pattern mode.
 - **Mute** silences a part. **Solo** keeps only that part (the others go quiet). Both happen at the next bar, so
   they stay in time. While they wait, the button flashes.
-- Press a muted part again to bring it back. Press solo again to end the solo.
+- Do it again to bring a muted part back, or to end the solo.
+- **Page ▲ / ▼** switch the buttons to **macro bank 1** and back. In a bank, each of the 16 buttons (column 8 too)
+  starts a move of the whole track at the next bar: a drop, a build-up, a fade. Press it again to stop it.
+  See [macros](macros.md).
 
 ### What the lights tell you
 
@@ -213,7 +212,8 @@ A stem is one part as a file (for example "kick 909 punch"). You can swap a part
 
 1. Open a stem track in the player and press Play. Raise the master fader (column 8).
 2. Bring in a part with its fader. Turn its three knobs. Press button 1 for the next pattern.
-3. Press **Page ▲** once for Solo / Mute mode. Mute the hats, bring them back.
+3. Hold **Mute/Select** and press the hats' button 2. Do it again to bring them back.
+   Press **Page ▲** for the macro bank, try Drop (top row, button 2), then **Page ▼** back.
 4. **Shift + button 2** on a column. Press Page ▲ to see more knobs. Turn them. Leave with Shift + button 2.
 5. **Shift + button 1** on a column. Turn knob 2 to see other stems. Press button 1 to swap.
 

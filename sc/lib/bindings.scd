@@ -11,6 +11,7 @@
 // write binding; under an add binding it moves the base. A fader's physical position waits for pickup after a write
 // binding moved its value (Q6: the base stays, the fader picks it up again).
 (
+// the cap counts the bindings started by hand, a script or a track; a macro's own count against bindCapAll (macros.scd)
 ~ce.bindCap = 8;
 // the runner ticks with the patterns, about 0.2 s ahead of the sound (server latency): a start that arrives in the first
 // 16ths of a bar as the runner counts them (a script step on its bar line, a press just after the one) takes that bar
@@ -101,7 +102,7 @@
 	var b, json = if(spec.isString) { spec } { self.toJSON(spec) }, running;
 	if(spec.isString) { spec = { self.jsonEvent(spec.parseJSON) }.try { nil } };
 	b = if(spec.isKindOf(Dictionary)) { self.bindMake(spec) } { "not a binding: %".format(json) };
-	running = self.bindings.count { |x| x.state != \done };
+	running = self.bindings.count { |x| x.state != \done and: { x[\macro].isNil } };
 	if(b.isString.not and: { running >= self.bindCap }) { b = "% bindings run already (the cap)".format(self.bindCap) };
 	if(b.isString) { "binding refused: %".format(b).warn; b } {
 		var q = (b.quantize * 16).round.asInteger.max(1);
@@ -200,6 +201,7 @@
 	var msgs = List[], changed = false;
 	if(k > self.bindK) {
 		self.bindK = k;
+		if(self.macroRuns.notEmpty) { self.macroTick(k, { |m| msgs.add((msg: m, at: 0)) }) };
 		if(self.bindings.notEmpty) {
 			var now = { |at| { |m| msgs.add((msg: m, at: at)) } }, adds;
 			self.bindings.do { |b| if(b.state == \wait and: { k >= b.startK }) { self.bindBegin(b); changed = true } };

@@ -209,3 +209,16 @@ test('bindings: a take keeps the bindings started and released on the LC as bind
   assert.match(check([{ bar: 0, bind: { target: 'fog', source: 'sine', depth: 0.2, rate: 1 }, value: 1 }]).join(), /only bar and bind/)
   assert.match(check([{ bar: 0, release: 'nothing' }]).join(), /release 'nothing'/)
 })
+
+test('macros: a take keeps the macros started and stopped on the LC as macro / stop steps; check-perform checks them', () => {
+  const s = createSession({ track: 'test', trackHash: 'abc', cps: 0.5, recordedAt: '2026-11-17T20:00:00Z', snapshot: [] })
+  const act = (data, bar) => addMessage(s, { port: SURFACE_PORT, status: 'act', data, time: bar * 2000 }, bar)
+  act(['macro', '{"name":"wander","length":8,"intensity":1}'], 1)
+  act(['unmacro', 'wander'], 5)
+  assert.deepEqual(toScript(s, new Map()).steps, [{ bar: 1, macro: 'wander', length: 8, intensity: 1 }, { bar: 5, stop: 'wander' }])
+  const track = '018-acid-tech-house'
+  const check = steps => checkScript({ track, steps }, controlsOf(tagSource(trackFileOf(track))), track)
+  assert.deepEqual(check([{ bar: 0, macro: 'drop' }, { bar: 4, macro: 'filter-dive', length: 2, intensity: 0.5 },
+    { bar: 8, stop: 'all' }]), [])
+  assert.match(check([{ bar: 0, macro: 'nope' }]).join(), /no macro 'nope'/)
+})

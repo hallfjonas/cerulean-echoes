@@ -1,0 +1,20 @@
+{
+  "name": "Echo throw",
+  "kind": "space",
+  "about": "Space thrown up on every stem for a bar, cut on the one",
+  "length": 1,
+  "end": "return",
+  "returnOver": 0,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "all k2",
+        "source": "ramp",
+        "to": "+0.5",
+        "over": 1,
+        "curve": "ease-in"
+      }
+    }
+  ]
+}

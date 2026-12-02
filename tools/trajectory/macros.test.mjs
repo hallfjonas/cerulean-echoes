@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { actOf } from './autoperform.mjs'
+import { BANK_SIZE, checkBanks, checkMacro, checkMacroStep, loadLibrary } from './macros.mjs'
+
+const names = new Set(['drop', 'reset'])
+const macro = steps => ({ name: 'Test', kind: 'drop', length: 4, steps })
+
+test('macros: the library in sc/macros passes, bank 1 holds 16 different macros', () => {
+  const { macros, banks, errors } = loadLibrary()
+  assert.deepEqual(errors, [])
+  assert.equal(banks[0].length, BANK_SIZE)
+  assert.equal(new Set(banks[0]).size, BANK_SIZE)
+  assert.ok(banks[0].every(name => macros.has(name)))
+})
+
+test('macros: steps by role, every, end modes; the check names what is wrong', () => {
+  assert.deepEqual(checkMacro(macro([{ at: 0, bind: { target: 'drums k1', source: 'ramp', to: 0.2, over: 2 } },
+    { at: 0, every: 1, leave: 'one' }, { at: 2, mute: 'kick' }, { at: 4, press: 'all b1' }, { at: 1, macro: 'drop' }]), names), [])
+  assert.match(checkMacro(macro([{ at: 0, mute: 'kick', solo: 'pad' }]), names).join(), /one of/)
+  assert.match(checkMacro(macro([{ at: 5, mute: 'kick' }]), names).join(), /at must be bars 0-4/)
+  assert.match(checkMacro(macro([{ bind: { target: 'drums k9', source: 'ramp', to: 0.2, over: 2 } }]), names).join(), /target/)
+  assert.match(checkMacro(macro([{ mute: 'nobody' }]), names).join(), /names a slot/)
+  assert.match(checkMacro(macro([{ press: 'all b3' }]), names).join(), /press is/)
+  assert.match(checkMacro({ ...macro([{ break: 'on' }]), end: 'chain', chain: 'nope' }, names).join(), /chain: no macro 'nope'/)
+  assert.match(checkMacro({ ...macro([{ break: 'on' }]), kind: 'loud' }, names).join(), /kind must be/)
+  assert.match(checkMacro({ ...macro([{ break: 'on' }]), name: 'A name far too long' }, names).join(), /1-14 characters/)
+  assert.match(checkBanks([Array(17).fill('drop')], names).join(), /at most 16/)
+  assert.match(checkBanks([['drop', 'nope']], names).join(), /no macro 'nope'/)
+})
+
+test('macros: script steps start and stop a macro; they go to SC as macro / unmacro acts', () => {
+  assert.deepEqual(checkMacroStep({ bar: 4, macro: 'drop', length: 2, intensity: 0.5 }, names), [])
+  assert.deepEqual(checkMacroStep({ bar: 8, stop: 'all' }, names), [])
+  assert.match(checkMacroStep({ bar: 4, macro: 'nope' }, names).join(), /no macro 'nope'/)
+  assert.match(checkMacroStep({ bar: 4, macro: 'drop', intensity: 2 }, names).join(), /intensity/)
+  assert.deepEqual(actOf({ bar: 4, macro: 'drop', length: 2 }), { kind: 'macro', args: ['{"name":"drop","length":2}'] })
+  assert.deepEqual(actOf({ bar: 8, stop: 'drop' }), { kind: 'unmacro', args: ['drop'] })
+})

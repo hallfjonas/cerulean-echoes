@@ -9,7 +9,9 @@
 // Shift + button 1 arms the column for a swap (Browse), Shift + button 2 edits it (Edit; again: ends Edit).
 // The Solo/Arm LED always shines blue, Mute/Select red.
 // Contexts:
-//   Play    knobs = each column's page (1 until Edit pages it); Page ▲ / ▼ and Track ◀ ▶ = Mode 1 / 2
+//   Play    knobs = each column's page (1 until Edit pages it); Track ◀ ▶ = Mode 1 / 2; Page ▲ / ▼ step the column
+//           buttons' layer: Pattern → macro bank 1 → … → Pattern (macros.scd). In a bank each of the 16 buttons (column 8
+//           too) fires its macro, again stops it; Shift + button 1 / 2 of columns 1-7 still arm / edit
 //   Edit    the target's bottom button pulses; Page ▲ / ▼ step its knob page, Track ◀ ▶ move the target, Shift +
 //           Track ◀ sets its page back to its defaults, Shift + Track ▶ steps every column's page. A column keeps its
 //           page after Edit (its knobs stay on it in Play)
@@ -35,7 +37,7 @@
 	t.notNil and: { t[\mix].notNil } and: { t[\lab] != true } and: { t[\surface] != false }
 		and: { (t[\frame] ? ())[\surface] != false } };
 ~ce.surfFresh = { |self| (context: \play, target: nil, armed: nil, held: nil, pages: (),
-	shift: false, swallow: Set[], note: nil, menu: nil, showSoon: false) };
+	shift: false, swallow: Set[], note: nil, menu: nil, showSoon: false, layer: 0, shown: nil) };
 ~ce.surfOf = { |self, st| st.surf ?? { var s = self.surfFresh; st.surf = s; s } };
 // a load: every LC back to Play and Pattern
 ~ce.surfLoad = { |self| self.lcDaw.do { |st| st.surf = self.surfFresh; st.ledMode = () } };
@@ -60,6 +62,7 @@
 		true }
 	{ on.not } { false }
 	{ down.not } { true }
+	{ s.context == \play and: { page } } { self.surfLayer(uid, if(up) { 1 } { -1 }); true }
 	{ s.context == \play and: { ['track-left', 'track-right'].includes(name) } } {
 		self.dawMode(uid, (st.mode - 1 + if(name == 'track-right') { 1 } { -1 }) % self.dawModes + 1); true }
 	{ s.context == \play } { false }
@@ -87,6 +90,8 @@
 	case
 	{ val <= 0 } { s.swallow.remove(num).notNil }
 	{ s.context == \bind and: { col == 8 } and: { self.surfOn } } { s.swallow.add(num); self.bindPageConfirm(uid, b1); true }
+	{ self.surfOn and: { s.context == \play } and: { s.layer > 0 } and: { (s.shift and: { col <= 7 }).not } } {
+		s.swallow.add(num); self.surfMacro(uid, if(b1) { col - 1 } { col + 7 }); true }
 	{ slot.isNil or: { self.surfOn.not } } { false }
 	{ s.context == \browse and: { slot == s.armed } } { s.swallow.add(num);
 		if(b1) { self.surfConfirm(uid) } { self.surfCancel(uid) }; true }
@@ -114,6 +119,32 @@
 		if(info[\id].notNil and: { last.notNil } and: { val != last }) {
 			self.setPage(info[\id], self.knobNext(last, val, info[\v]), { |m| self.server.sendMsg(*m) }) };
 		true } };
+
+// --- macro banks (macros.scd) ---
+~ce.surfLayer = { |self, uid, dir| var st = self.lcDaw[uid], s = self.surfOf(st), n = (self.macroBanks ? []).size + 1;
+	s.layer = (s.layer + dir) % n; s.shown = nil; s.note = nil;
+	self.status(st.name, if(s.layer == 0) { "pattern" } { "macros %".format(s.layer) });
+	self.surfShow(uid) };
+~ce.surfBankName = { |self, layer, i| (self.macroBanks ? []).at(layer - 1) !? { |b| b[i] } };
+// a bank button: its macro starts at the next bar, or stops if it runs
+~ce.surfMacro = { |self, uid, i| var st = self.lcDaw[uid], s = self.surfOf(st), name = self.surfBankName(s.layer, i);
+	if(name.isNil) { self.surfTell(st, "empty") } {
+		var r = self.macroPress(name);
+		s.shown = name; s.note = if(r.isString) { r };
+		self.surfLeds(uid); self.surfScreen(st) } };
+~ce.surfBankLines = { |self, st| var s = self.surfOf(st), run = self.macroRuns ? [];
+	var m = s.shown !? { |n| self.macros !? { |x| x[n] } };
+	["macros %".format(s.layer),
+		s.shown !? { |n| var r = self.macroRunning(n);
+			"% %".format(m !? { |x| x[\name] } ? n, case { r.isNil } { "" } { r.state == \wait } { "next" } { "on" }) } ? "press to start",
+		s.note ?? { if(run.isEmpty) { "" } { run.collect { |r| r.name }.join(" ") } }] };
+// a bank's 16 buttons: the macro's kind colour, pulsing while it runs, flashing while it waits for its bar, dark if empty
+~ce.surfBankLeds = { |self, st, s|
+	(0..15).do { |i| var num = if(i < 8) { 37 + i } { 45 + i - 8 }, name = self.surfBankName(s.layer, i);
+		var m = name !? { self.macros !? { |x| x[name] } }, c = m !? { self.macroKinds[(m[\kind] ? "").asSymbol] ? 3 } ? 0;
+		var r = name !? { self.macroRunning(name) };
+		var mode = case { r.isNil } { [\static, c] } { r.state == \wait } { [\flash, c] } { [\pulse, c] };
+		self.surfLed(st, num, mode, { self.dawSend(st, { st.out.control(0, num, c) }) }) } };
 
 // --- contexts ---
 ~ce.surfTarget = { |self, uid, slot|
@@ -232,6 +263,7 @@
 	{ s.context == \bind } { self.bindPageLines(st) }
 	{ s.context == \browse and: { s.menu.notNil } } { self.menuLines(s.menu) }
 	{ s.context == \edit } { self.surfEditLines(st) }
+	{ s.layer > 0 and: { self.surfOn } } { self.surfBankLines(st) }
 	{ [self.track !? { |t| t.name.asString.toLower } ? "",
 		self.modeName(st.mode), s.note ?? { self.dawAwayText(self.lcDaw.findKeyForValue(st)) }] };
 	if(st.state == \on) {
@@ -246,26 +278,27 @@
 	self.dawSend(st, {
 		st.out.control(0, 66, if(on) { c[\mute] } { 0 }); st.out.control(0, 65, if(on) { c[\arm] } { 0 });
 		[102, 103].do { |b| st.out.control(0, b, if(on) { self.dawPageColour } { 0 }) } });
-	(1..7).do { |col| var slot = self.surfSlot(st, col), top = 36 + col, bottom = 44 + col;
-		var mix = if(on) { self.mixState(slot) }, role = self.surfRole(slot);
-		var topMode = case
-		{ on and: { s.context == \browse } and: { slot == s.armed } } { [\pulse, c[\confirm]] }
-		{ mix.notNil and: { mix[\pendSolo] } } { [\flash, if(mix[\soloed]) { c[\roles][role][0] } { c[\soloed][0] }] }
-		{ slot.notNil and: { self.bindModulated(("cc" ++ self.slotCCs(slot)[\fader]).asSymbol) } } { [\pulse, c[\roles][role][0]] }
-		{ [\static] };
-		var bottomMode = case
-		{ on and: { s.context == \browse } and: { slot == s.armed } } { [\pulse, c[\cancel]] }
-		{ on and: { s.context == \edit } and: { slot == s.target } } { [\pulse, c[\roles][role][0]] }
-		{ mix.notNil and: { mix[\pendMute] } } { [\flash, if(mix[\muted]) { c[\bottom] } { c[\muted][0] }] }
-		{ [\static, if(mix.notNil and: { mix[\muted] }) { c[\muted][0] } { c[\bottom] }] };
-		self.surfLed(st, top, topMode, { st.led !? { |l| l[top] = nil }; self.dawTopLed(st, col + 4) });
-		if(topMode[0] == \static) { self.dawTopLed(st, col + 4) };
-		self.surfLed(st, bottom, bottomMode, { self.dawSend(st, { st.out.control(0, bottom, bottomMode[1] ? c[\bottom]) }) }) };
-	// the binding page: column 8's top button pulses green (confirm), its bottom button red (cancel) while a target waits
-	[[44, c[\confirm], { st.led !? { |l| l[44] = nil }; self.dawTopLed(st, 12) }],
-		[52, c[\cancel], { self.dawSend(st, { st.out.control(0, 52, c[\bottom]) }) }]].do { |x|
-		var waiting = on and: { s.context == \bind } and: { s[\bind].notNil } and: { s[\bind].target.notNil };
-		self.surfLed(st, x[0], if(waiting) { [\pulse, x[1]] } { [\static] }, x[2]) } } } };
+	if(on and: { s.context == \play } and: { s.layer > 0 }) { self.surfBankLeds(st, s) } {
+		(1..7).do { |col| var slot = self.surfSlot(st, col), top = 36 + col, bottom = 44 + col;
+			var mix = if(on) { self.mixState(slot) }, role = self.surfRole(slot);
+			var topMode = case
+			{ on and: { s.context == \browse } and: { slot == s.armed } } { [\pulse, c[\confirm]] }
+			{ mix.notNil and: { mix[\pendSolo] } } { [\flash, if(mix[\soloed]) { c[\roles][role][0] } { c[\soloed][0] }] }
+			{ slot.notNil and: { self.bindModulated(("cc" ++ self.slotCCs(slot)[\fader]).asSymbol) } } { [\pulse, c[\roles][role][0]] }
+			{ [\static] };
+			var bottomMode = case
+			{ on and: { s.context == \browse } and: { slot == s.armed } } { [\pulse, c[\cancel]] }
+			{ on and: { s.context == \edit } and: { slot == s.target } } { [\pulse, c[\roles][role][0]] }
+			{ mix.notNil and: { mix[\pendMute] } } { [\flash, if(mix[\muted]) { c[\bottom] } { c[\muted][0] }] }
+			{ [\static, if(mix.notNil and: { mix[\muted] }) { c[\muted][0] } { c[\bottom] }] };
+			self.surfLed(st, top, topMode, { st.led !? { |l| l[top] = nil }; self.dawTopLed(st, col + 4) });
+			if(topMode[0] == \static) { self.dawTopLed(st, col + 4) };
+			self.surfLed(st, bottom, bottomMode, { self.dawSend(st, { st.out.control(0, bottom, bottomMode[1] ? c[\bottom]) }) }) };
+		// the binding page: column 8's top button pulses green (confirm), its bottom button red (cancel) while a target waits
+		[[44, c[\confirm], { st.led !? { |l| l[44] = nil }; self.dawTopLed(st, 12) }],
+			[52, c[\cancel], { self.dawSend(st, { st.out.control(0, 52, c[\bottom]) }) }]].do { |x|
+			var waiting = on and: { s.context == \bind } and: { s[\bind].notNil } and: { s[\bind].target.notNil };
+			self.surfLed(st, x[0], if(waiting) { [\pulse, x[1]] } { [\static] }, x[2]) } } } } };
 // a button's LED: static (its colour by the static function, sent again when the colour changes), flash or pulse
 ~ce.surfLed = { |self, st, i, mode, static|
 	st.ledMode = st.ledMode ? ();

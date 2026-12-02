@@ -38,7 +38,8 @@ What you see while bindings run:
   that has not picked up yet: touching it ends the Fade.
 - Move a control that an LFO swings: you move the base, and the swing goes on around the new value.
 - A second Fade on the same control replaces the first. LFOs on one control add up.
-- At most 8 bindings run at once. A ninth is refused, with the reason on the screen.
+- At most 8 bindings made by hand, a script or a track run at once. A ninth is refused, with the reason on the
+  screen. A [macro](macros.md)'s own bindings do not count; all together stop at 64.
 
 ## In a file or a script
 

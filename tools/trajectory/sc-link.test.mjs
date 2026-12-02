@@ -37,6 +37,8 @@ test('surface: page knobs, mutes and solos with the load as numbers; acts as OSC
   assert.deepEqual(actArgs({ kind: 'reset', args: ['1:3', 2] }), ['reset', '1:3', { i: 2 }])
   assert.deepEqual(actArgs({ kind: 'bind', args: ['{"target":"fog"}'] }), ['bind', '{"target":"fog"}'])
   assert.deepEqual(actArgs({ kind: 'release', args: ['all'] }), ['release', 'all'])
+  assert.deepEqual(actArgs({ kind: 'macro', args: ['{"name":"drop"}'] }), ['macro', '{"name":"drop"}'])
+  assert.deepEqual(actArgs({ kind: 'unmacro', args: ['drop'] }), ['unmacro', 'drop'])
   assert.deepEqual(loadArgs('/t.track', null, { bind: ['{}'] }), ['/t.track', 'cc', 'lk', 'bind', '{}'])
   assert.throws(() => actArgs({ kind: 'nope', args: [] }), /act 'nope'/)
 })

@@ -1,0 +1,13 @@
+{
+  "name": "Entrance",
+  "kind": "mix",
+  "about": "Muted stems come in one by one, kick first",
+  "length": 4,
+  "steps": [
+    {
+      "at": 0,
+      "every": 1,
+      "enter": "one"
+    }
+  ]
+}

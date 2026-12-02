@@ -1,0 +1,128 @@
+// Checks the macro library (sc/macros/*.macro and banks.json, docs/features/macros.md) as SuperCollider reads it
+// (sc/lib/macros.scd): fields, steps, binding targets by role, chains and banks. CLI: npm run check-macros
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { barsOf, checkBinding } from './bindings.mjs'
+
+export const MACRO_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'sc', 'macros')
+export const KINDS = ['build', 'drop', 'cut', 'sweep', 'space', 'mix', 'fade', 'pattern', 'lfo', 'tension', 'reset']
+const FIELDS = ['name', 'kind', 'length', 'steps', 'end', 'returnOver', 'chain', 'open', 'quantize', 'about']
+const STEPS = ['bind', 'mute', 'unmute', 'solo', 'unsolo', 'break', 'chapter', 'press', 'enter', 'leave', 'reset',
+  'release', 'macro']
+const ROLES = ['kick', 'sub', 'bass', 'perc', 'hats', 'clap', 'keys', 'chords', 'pad', 'lead', 'texture', 'fx']
+const GROUPS = ['low', 'drums', 'harmony', 'lead', 'texture']
+export const BANK_SIZE = 16
+
+// a word that names slots: a slot ('1:3'), 'all', a role or a role group
+export const isSlots = word => /^[12]:[1-7]$/.test(word) || word === 'all' || ROLES.includes(word) || GROUPS.includes(word)
+// a binding target by role ('drums k1') as a slot target the binding check reads; anything else stays
+const bySlot = target => {
+  const [word, row, ...rest] = String(target ?? '').trim().toLowerCase().split(/\s+/)
+  return !rest.length && isSlots(word) && ['k1', 'k2', 'k3', 'level'].includes(row) ? `1:1 ${row}` : target
+}
+
+const checkStep = (step, i, length, names) => {
+  const at = `step ${i + 1}`, errors = []
+  const kinds = STEPS.filter(k => step?.[k] !== undefined)
+  if (kinds.length !== 1) return [`${at}: has one of ${STEPS.join(', ')}`]
+  const [kind] = kinds, value = step[kind]
+  const unknown = Object.keys(step).filter(k => !['at', 'every', kind].includes(k))
+  if (unknown.length) errors.push(`${at}: no ${unknown.join(', ')}`)
+  const bar = step.at === undefined ? 0 : barsOf(step.at)
+  if (!(bar >= 0 && bar <= length)) errors.push(`${at}: at must be bars 0-${length}`)
+  if (step.every !== undefined && !(barsOf(step.every) > 0)) errors.push(`${at}: every must be bars > 0`)
+  const word = String(value).toLowerCase()
+  if (kind === 'bind') {
+    if (value === null || typeof value !== 'object') errors.push(`${at}: bind is a binding`)
+    else errors.push(...checkBinding({ ...value, target: bySlot(value.target) }).map(e => `${at}: ${e}`))
+  } else if (['mute', 'unmute', 'solo', 'unsolo'].includes(kind)) {
+    if (!isSlots(word)) errors.push(`${at}: ${kind} names a slot, 'all', a role or a group`)
+  } else if (kind === 'break') {
+    if (!['on', 'off'].includes(word)) errors.push(`${at}: break is 'on' or 'off'`)
+  } else if (kind === 'chapter') {
+    if (word !== 'next') errors.push(`${at}: chapter is 'next'`)
+  } else if (kind === 'press') {
+    const [who, button, ...rest] = word.split(/\s+/)
+    if (rest.length || !isSlots(who) || !['b1', 'b2'].includes(button)) errors.push(`${at}: press is '<slots> b1' or '<slots> b2'`)
+  } else if (['enter', 'leave'].includes(kind)) {
+    if (word !== 'one') errors.push(`${at}: ${kind} is 'one'`)
+  } else if (kind === 'reset') {
+    if (word !== 'all') errors.push(`${at}: reset is 'all'`)
+  } else if (kind === 'release') {
+    if (word !== 'all' && checkBinding({ target: bySlot(word), source: 'sine', depth: 0.1, rate: 1 }).length)
+      errors.push(`${at}: release is 'all' or a target`)
+  } else if (kind === 'macro' && !names.has(word)) errors.push(`${at}: no macro '${value}'`)
+  return errors
+}
+
+// A macro's problems; names = the library's macro names (for chains and macro steps)
+export const checkMacro = (macro, names = new Set()) => {
+  if (macro === null || typeof macro !== 'object' || Array.isArray(macro)) return ['a macro is an object']
+  const errors = []
+  const unknown = Object.keys(macro).filter(k => !FIELDS.includes(k))
+  if (unknown.length) errors.push(`no field ${unknown.join(', ')} (fields: ${FIELDS.join(', ')})`)
+  if (typeof macro.name !== 'string' || !macro.name || macro.name.length > 14) errors.push('name: 1-14 characters (the screen)')
+  if (!KINDS.includes(macro.kind)) errors.push(`kind must be ${KINDS.join(', ')}`)
+  const length = barsOf(macro.length)
+  if (!(length > 0)) errors.push('length must be bars > 0')
+  if (macro.end !== undefined && !['stay', 'return', 'chain'].includes(macro.end)) errors.push("end is 'stay', 'return' or 'chain'")
+  if (macro.end === 'chain' && !names.has(macro.chain)) errors.push(`chain: no macro '${macro.chain}'`)
+  if (macro.chain !== undefined && macro.end !== 'chain') errors.push("chain needs end 'chain'")
+  if (macro.returnOver !== undefined && !(barsOf(macro.returnOver) >= 0)) errors.push('returnOver must be bars ≥ 0')
+  if (macro.open !== undefined && typeof macro.open !== 'boolean') errors.push('open is true or false')
+  if (macro.quantize !== undefined && !(barsOf(macro.quantize) > 0)) errors.push('quantize must be bars > 0')
+  if (!Array.isArray(macro.steps) || !macro.steps.length) return [...errors, 'steps is a list of at least one step']
+  macro.steps.forEach((step, i) => errors.push(...checkStep(step, i, length, names)))
+  return errors
+}
+
+export const checkBanks = (banks, names) => {
+  if (!Array.isArray(banks) || !banks.length) return ['banks is a list of banks']
+  return banks.flatMap((bank, b) => !Array.isArray(bank) || bank.length > BANK_SIZE
+    ? [`bank ${b + 1}: a list of at most ${BANK_SIZE} macro names`]
+    : bank.flatMap(name => name === null || name === '' || names.has(name) ? [] : [`bank ${b + 1}: no macro '${name}'`]))
+}
+
+// the library: { macros: Map(name → macro), banks, errors: ['<file>: …'] }
+export const loadLibrary = (dir = MACRO_DIR) => {
+  const macros = new Map(), errors = []
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.macro')).sort() : []
+  for (const file of files) {
+    try { macros.set(path.basename(file, '.macro'), JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'))) } catch (error) {
+      errors.push(`${file}: not JSON (${error.message})`)
+    }
+  }
+  const names = new Set(macros.keys())
+  for (const [name, macro] of macros) errors.push(...checkMacro(macro, names).map(e => `${name}.macro: ${e}`))
+  let banks = []
+  const banksFile = path.join(dir, 'banks.json')
+  if (fs.existsSync(banksFile)) {
+    try { banks = JSON.parse(fs.readFileSync(banksFile, 'utf8')) } catch (error) { errors.push(`banks.json: not JSON (${error.message})`) }
+    errors.push(...checkBanks(banks, names).map(e => `banks.json: ${e}`))
+  }
+  return { macros, banks, errors }
+}
+
+// a script step { bar, macro, length?, intensity? } or { bar, stop }
+export const checkMacroStep = (step, names) => {
+  const errors = []
+  if (step.macro !== undefined) {
+    const extra = Object.keys(step).filter(k => !['bar', 'macro', 'length', 'intensity'].includes(k))
+    if (extra.length) errors.push(`a macro step has bar, macro (length, intensity), not ${extra.join(', ')}`)
+    if (!names.has(step.macro)) errors.push(`no macro '${step.macro}' in sc/macros`)
+    if (step.length !== undefined && !(barsOf(step.length) > 0)) errors.push('length must be bars > 0')
+    if (step.intensity !== undefined && !(step.intensity >= 0 && step.intensity <= 1)) errors.push('intensity must be 0..1')
+  } else {
+    if (Object.keys(step).sort().join(',') !== 'bar,stop') errors.push('a stop step has only bar and stop')
+    if (step.stop !== 'all' && !names.has(step.stop)) errors.push(`stop: no macro '${step.stop}' in sc/macros ('all': every one)`)
+  }
+  return errors
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  const { macros, banks, errors } = loadLibrary()
+  for (const e of errors) console.log(`✗ ${e}`)
+  console.log(`${macros.size} macros, ${banks.length} bank(s): ${errors.length ? `${errors.length} problem(s)` : 'ok'}`)
+  process.exit(errors.length ? 1 : 0)
+}
