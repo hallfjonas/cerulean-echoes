@@ -224,17 +224,18 @@ A macro may hold any of these, bindings included (a drop that also starts an LFO
   return over one bar when stopped (Q3). A standing binding is released from the LC.
 
 ### On the LC
-- FR19 **The macro page:** the small button (CC 104) opens and closes it (phase 2 surface model). It has no LED
-  (measured in the spike), so the page names itself on the screen and the Page / Track buttons stay lit. Page ▲ / ▼ in
-  Play switch the button mode and Track ◀ ▶ the controller mode (decided in phase 2); the macro page does not change
-  that. It holds the set-wide controls from phase 3 (tempo, glide, back to start), the set's or track's macros on the
-  column buttons, column 8 included (proposed: top row build-ups and drops, bottom row slow moves, fades and
-  LFOs; layout decided in the epic), and the list of running bindings with a release action. A macro's column knobs
-  set `length` and `intensity` of its next start; the screen names the macro under the last button touched and shows
-  its variant.
-- FR20 **A quick start from Play:** Shift + a column 8 button starts that job's macro (Break → the chosen drop,
-  Chapter → the chosen build-up), so a drop does not need a page change (Q2). Shift + button 1 / 2 of columns 1-7 stay
-  arm / edit (phase 2).
+- FR19 **Macro banks (Q2):** in Play, Page ▲ / ▼ step the column buttons through layers, wrapping round: Pattern
+  (the default, phase 2) → macro bank 1 → macro bank 2 → … → Pattern. In a macro bank each of the 16 column buttons
+  (columns 1-8, both rows) fires one macro; pressing it again stops it (Q3). The screen names the layer, and the
+  buttons' colours show it (a bank's buttons lit in their macro's colour, a running macro's button pulsing). Mode 1 / 2
+  stays on Track ◀ ▶ (on hand-written tracks too, which today switch it with Page). A bank holds the set's or track's
+  macros (proposed: top row build-ups and drops, bottom row slow moves, fades and LFOs; layout decided in the epic);
+  later banks may hold the set-wide controls from phase 3 (tempo, glide, back to start). A macro's column knobs set
+  `length` and `intensity` of its next start; the screen names the macro under the last button touched and shows
+  its variant. The small button (CC 104) stays the binding page (epic 1), with the list of running bindings and a
+  release action.
+- FR20 **Shift + button 1 / 2** of columns 1-7 stay arm / edit (phase 2) in every layer; held Solo/Arm and
+  Mute/Select act on the column buttons only in the Pattern layer.
 - FR21 **Colours:** a running macro's button pulses (ch 3, measured); a target a binding moves pulses its LED; the
   screen shows the macro's bar ("drop 5 / 8") in the three-line style of phase 2.
 
@@ -310,23 +311,23 @@ Scope, in the order to build it (simple to hard; each milestone is testable on i
 Goal: a player starts a build-up or a drop with one press and it lands on the bar it says.
 - The macro format and schema (FR5), parameters `length` and `intensity`, discrete actions (press, mute / solo, Break,
   reset, macro start), bindings inside a macro, the end modes (FR7), targets by role (FR6), stop (FR18).
-- The Shift + column 8 quick start (FR20), the only LC surface in this epic besides the epic 1 page.
+- Macro banks on Page ▲ / ▼ (FR19), the only LC surface in this epic besides the epic 1 page.
 - The first library from `drop-buildup`: fades, build-ups, drops, entrances, pattern cycle, reset, and the LFO
   presets (FR22). Swap sequence and tempo glide join when phase 3's tempo has landed.
 - Macro checks and the headless test: a macro ends on its values, a `return`, a chain (FR23). Takes record macro
   starts (FR25).
 - Decides Q1, Q2, Q3.
-- Done when: three kinds of drops and two build-ups, each at two lengths and two intensities, play from the Shift +
-  column 8 start.
+- Done when: three kinds of drops and two build-ups, each at two lengths and two intensities, play from a macro
+  bank.
 
 ### Epic 3: `automations-lc` - see and steer on the controller
 Goal: a player picks, varies and releases macros and bindings on the LC without the screen.
-- The macro page (small button), built from the epic 1 page (kept where it worked, redesigned where it did not): the
-  set's macros on the column buttons, `length` and `intensity` on the knobs, the set-wide controls from phase 3, the
-  list of running bindings with a release action (FR19).
+- The macro banks made complete (FR19): `length` and `intensity` on the knobs, the set-wide controls from phase 3;
+  the binding page (small button) rebuilt from the epic 1 prototype (kept where it worked, redesigned where it did
+  not), with the list of running bindings and a release action.
 - Pulses for running macros and modulated controls, and the three-line screen (FR21); decides Q11 on the LC side.
 - The user docs for macros and bindings (FR27).
-- Done when: the drop and build-up success criteria pass from the macro page on one LC, and a running LFO can be seen
+- Done when: the drop and build-up success criteria pass from the macro banks on one LC, and a running LFO can be seen
   and released from the LC.
 
 ### Epic 4: `automations-rules` - parts listen to each other
@@ -356,8 +357,8 @@ Why this order: first bindings, then macros, then rules, then the lab.
 
 ## Open Questions
 - **Q1 Targets by role** (FR6): **decided 2026-12-02: by role**, resolved when the macro starts; slots still work.
-- **Q2 Where macros start:** the macro page (small button) and the quick start (Shift + column 8, proposed), or the
-  macro page only?
+- **Q2 Where macros start:** **decided 2026-12-02: macro banks.** Page ▲ / ▼ step the column buttons from Pattern
+  through the macro banks; each of the 16 buttons fires one macro (FR19). No Shift + column 8 quick start.
 - **Q3 Stop:** **decided 2026-12-02: pressing again** stops the macro and releases its bindings; a hand on a target
   takes back only that control.
 - **Q4 Authoring:** a Macro lab of its own (proposed), macros inside the Tracks lab, or files and a `/macro` skill

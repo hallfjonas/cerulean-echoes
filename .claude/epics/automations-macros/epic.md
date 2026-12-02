@@ -16,8 +16,8 @@ solo, Break, reset, macro start) with a `length` and an `intensity`. This epic a
 of the bindings, and the first library from the `drop-buildup` epic's recipes, so a drop or build-up is one press.
 
 ## Done when
-Three kinds of drops and two build-ups, each at two lengths and two intensities, play from the Shift + column 8 quick
-start on one LC; a hand on a knob takes it back.
+Three kinds of drops and two build-ups, each at two lengths and two intensities, play from a macro bank (Page ▲ / ▼)
+on one LC; a hand on a knob takes it back.
 
 ## Architecture Decisions
 - `sc/macros/<name>.macro` (JSON, schema `sc/macros/macro.schema.json`); a `bind` entry, the move short form and
@@ -29,7 +29,8 @@ start on one LC; a hand on a knob takes it back.
 ## Task Breakdown Preview
 1. Macro format, schema and runner on the binding runner; parameters `length` and `intensity`.
 2. Discrete actions, targets by role, the end modes, stop.
-3. Shift + column 8 quick start (Q2).
+3. Macro banks: Page ▲ / ▼ step the column buttons Pattern → bank 1 → … (wrapping); each of the 16 buttons fires
+   one macro, again stops it; Mode 1 / 2 moves to Track ◀ ▶ on hand-written tracks (Q2, FR19).
 4. First library: fades, build-ups, drops, entrances, pattern cycle, reset, LFO presets.
 5. Macro checks, headless test, takes record macro starts.
 6. Swap sequence and tempo glide, when phase 3's tempo has landed.
