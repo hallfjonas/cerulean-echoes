@@ -22,9 +22,9 @@
 //   POST /sc/hello    SC sends its full state again (own pages only)
 //   POST /sc/stop     stop what plays (SC keeps running)                                      (own pages only)
 //   GET  /sc/devices  the audio outputs → { current, outputs } ('' = the system default; SC is started first if needed)
-//   POST /sc/device   { name } play through that output ('' = the system default): SC restarts its sound server and
-//                     plays the track again at bar 0; before SC runs, the name is used at its start → { device }
-//                     (own pages only); host.device tells every page which output is in use
+//   POST /sc/device   { name } play through that output ('' = the system default): SC restarts its sound server on it;
+//                     409 while a track plays (stop it first) → { device } (own pages only); host.device tells every
+//                     page which output is in use
 // load(id, slots) also takes a stem track's slots in place of its file's ({ '1:4': stem }); swap(slot, stem) puts a stem
 // on a slot of the stem track that plays → { live: true } (from the next bar) or { live: false, reason } (load it
 // instead). onLoaded(id, slots) is called after every load SC answers.
@@ -254,8 +254,9 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     return { current, outputs }
   }
   const setDevice = async (name = '') => {
+    if (host.track) throw Object.assign(new Error('Stop the track to change the output'), { status: 409 })
     if (!host.ready) { setHost({ device: name }); return name }
-    const answered = waitFor(m => m.address === '/ce/device' || m.address === '/ce/deviceError', BOOT_TIMEOUT + LOAD_TIMEOUT,
+    const answered = waitFor(m => m.address === '/ce/device' || m.address === '/ce/deviceError', 30e3,
       'answer to the output change')
     toSc('/ce/device', name)
     const answer = await answered
@@ -347,7 +348,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       if (route === '/stop') { stop(); return json(200, { stopped: true }) }
       return response.writeHead(404).end('not found')
     } catch (error) {
-      return json(500, { error: error.message })
+      return json(error.status ?? 500, { error: error.message })
     }
   }
 

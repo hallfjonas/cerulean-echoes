@@ -256,19 +256,12 @@ test('SuperCollider in the player: start, play, click, switch, stop, quit', { sk
     assert.deepEqual(swapped.body.slots, JSON.parse(demoText).slots)
     assert.equal(fs.readFileSync(demoFile, 'utf8'), demoText, 'the track file is unchanged')
 
-    // the audio output: SC lists its outputs; switching to the one in use restarts the sound server and plays the
-    // track again from bar 0
+    // the audio output: SC lists its outputs; while a track plays it cannot change
     const listed = await (await fetch(base + '/sc/devices')).json()
     assert.equal(typeof listed.current, 'string')
     assert.ok(Array.isArray(listed.outputs), 'SC lists its outputs')
     assert.equal((await fetch(base + '/sc/device', { method: 'POST', headers: { Origin: 'http://example.test' }, body: '{}' })).status, 403, 'only own pages switch the output')
-    mark = since()
-    response = await post('device', { name: listed.current })
-    assert.equal(response.status, 200, await response.clone().text())
-    assert.deepEqual(await response.json(), { device: listed.current })
-    assert.ok(await waitFor(e => e.type === 'beat', mark, 30000), 'the track plays again on the new output')
-    assert.equal(bars(mark)[0], 0, 'a new output starts the track at bar 0')
-    assert.ok(await waitFor(e => e.type === 'spectrum', mark), 'the spectrum comes back on the new output')
+    assert.equal((await post('device', { name: listed.current })).status, 409, 'no switch while a track plays')
 
     // stop: no more bars
     assert.equal((await post('stop')).status, 200)
@@ -276,6 +269,15 @@ test('SuperCollider in the player: start, play, click, switch, stop, quit', { sk
     mark = since()
     await new Promise(resolve => setTimeout(resolve, 1500))
     assert.equal(bars(mark).length, 0, 'nothing plays after Stop')
+
+    // stopped: the output can change (SC restarts its sound server) and a track plays on it
+    response = await post('device', { name: listed.current })
+    assert.equal(response.status, 200, await response.clone().text())
+    assert.deepEqual(await response.json(), { device: listed.current })
+    mark = since()
+    assert.equal((await post('load', { id: '009-house' })).status, 200, 'a track plays on the new output')
+    assert.ok(await waitFor(e => e.type === 'spectrum', mark), 'the spectrum comes back on the new output')
+    assert.equal((await post('stop')).status, 200)
 
     // an unknown track is an error, not a hang
     response = await post('load', { id: 'no-such-track' })

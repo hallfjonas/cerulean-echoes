@@ -13,12 +13,8 @@ export const createScEngine = ({ onEvent = () => {} } = {}) => {
     source = new EventSource('sc/events')
     source.onmessage = event => {
       const { type, data } = JSON.parse(event.data)
-      if (type === 'host') {
-        // another output restarts the track at bar 0 (SC loads it again): the clock starts over
-        if (playing && data.device !== host.device) { beat = null; lastCycle = 0; loadedAt = performance.now() }
-        host = data
-      }
-      if (type === 'layout' && data?.bpm) bpm = data.bpm
+      if (type === 'host') host = data
+      else if (type === 'layout' && data?.bpm) bpm = data.bpm
       else if (type === 'beat') {
         // a beat of the track before (on its way during a load, or sent on connect) is not this load's: this load's
         // beats start at 0 and never run ahead of the time since the load

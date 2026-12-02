@@ -83,9 +83,9 @@ has a `group`); every value is kept in `localStorage`. Visuals:
   view names the LCs on each mode next to the mode's title. Settings: **H** LC frame (the frame around the controller page used last, on at start) · **C** set view (the
   SuperCollider panel's set view).
 - Recording: **Save take on record stop** (see Takes).
-- Sound output (Settings): the audio output SuperCollider plays through. The list comes from SC, so it fills once a
-  track has started (`GET /sc/devices`); a change (`POST /sc/device`) ends a recording, restarts SC's sound server on the
-  output and plays the track again from bar 0 (knobs back at their start values). The choice lasts for the session of
+- Sound output (Settings): the audio output SuperCollider plays through. The list comes from SC (`GET /sc/devices`;
+  opening Settings starts SC, and the list is read again every 3 s); a change (`POST /sc/device`) restarts SC's sound
+  server on the output and is only possible while no track plays (Stop first). The choice lasts for the session of
   the player; a new player starts on the system default (`CE_SC_OUT_DEVICE=<name>` picks another at start). An output
   that cannot be opened leaves the previous one in use.
 - **F** toggles fullscreen.

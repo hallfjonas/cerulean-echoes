@@ -1,6 +1,6 @@
 // The Sound output section of Settings: which audio output SuperCollider plays through. The outputs come from SC
-// (engine.devices), so the list fills once SC runs (a track was started); a change restarts SC's sound server on the
-// new output and plays the track again from bar 0 (engine.setDevice, sc-link.mjs).
+// (engine.devices; opening Settings starts SC), a change restarts SC's sound server on the new output
+// (engine.setDevice, sc-link.mjs) and is only possible while no track plays.
 const DEFAULT_LABEL = 'System default'
 
 export const outputOptions = ({ current, outputs }) => {
@@ -24,18 +24,13 @@ export const mountOutputDevice = (container, engine) => {
   }
   const refresh = async () => {
     if (busy) return
-    const current = engine.host().device ?? ''
-    if (!engine.host().ready) {
-      show([{ value: current, label: current || DEFAULT_LABEL }], current)
-      select.disabled = true
-      status.textContent = 'Start a track to list the outputs'
-      return
-    }
     try {
+      if (!engine.host().ready) status.textContent = 'Starting the sound …'
       const result = await engine.devices()
       show(outputOptions(result), result.current)
-      select.disabled = false
-      status.textContent = ''
+      const playing = Boolean(engine.host().track)
+      select.disabled = playing
+      status.textContent = playing ? 'Stop the track to change the output' : ''
     } catch (error) {
       status.textContent = error.message
     }
@@ -56,5 +51,10 @@ export const mountOutputDevice = (container, engine) => {
     }
   }
   refresh()
+  // outputs come and go (headphones, an iPad over USB): the list is read again every few seconds while Settings is
+  // open, except while the list is in use
+  setInterval(() => {
+    if (container.offsetParent !== null && document.activeElement !== select) refresh()
+  }, 3000)
   return { refresh }
 }

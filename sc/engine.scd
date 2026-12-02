@@ -14,8 +14,8 @@
 //                /ce/stop                     stop what plays (the server keeps running)
 //                /ce/quit                     stop and end sclang (the server quits with it)
 //                /ce/devices                  ask for the audio outputs (answer: /ce/devices)
-//                /ce/device <name>            play through that output ("" = the system default): ends a recording, restarts
-//                                             the sound server on the device, starts the track that played again at bar 0
+//                /ce/device <name>            play through that output ("" = the system default): restarts the sound server on
+//                                             the device (the player only asks while no track plays)
 //                /ce/record start <wav path>  record the master output (bus 0, 2 channels, 16 bit, the server's own sample
 //                                             rate) to that file with DiskOut; /ce/record stop closes it
 //   SC → player: /ce/ready                    booted, waiting for a track
@@ -192,7 +192,8 @@ bootOn = { |device|
 	s.serverRunning
 };
 switchDevice = { |name|
-	var before = s.options.outDevice, track = current, slots = currentSlots, answer = name ? "", failed = false;
+	var before = s.options.outDevice, answer = name ? "", failed = false;
+	"output: switching to %".format(if(answer.isEmpty) { "the system default" } { answer }).postln;
 	stopTrack.value;
 	s.sync;
 	s.quit;
@@ -207,14 +208,14 @@ switchDevice = { |name|
 	};
 	addRecorder.value;
 	s.sync;
-	track !? { loadTrack.(track, slots) };
 	if(failed.not) { toPlayer.sendMsg('/ce/device', answer) };
+	"output: now %".format(s.options.outDevice ? "the system default").postln;
 };
 OSCdef(\ce_host_devices, {
 	toPlayer.sendMsg('/ce/devices', s.options.outDevice ? "", *ServerOptions.outDevices);
 }, '/ce/devices').permanent_(true);
 OSCdef(\ce_host_device, { |msg|
-	fork { { switchDevice.(msg[1].asString) }.try { |e| e.reportError; toPlayer.sendMsg('/ce/deviceError', msg[1].asString, e.errorString) } }
+	{ { switchDevice.(msg[1].asString) }.try { |e| e.reportError; toPlayer.sendMsg('/ce/deviceError', msg[1].asString, e.errorString) } }.fork(SystemClock)
 }, '/ce/device').permanent_(true);
 OSCdef(\ce_host_quit, { fork { ~ce !? { |c| c.dawLeave }; stopTrack.value; s.sync; s.quit; 0.exit } }, '/ce/quit').permanent_(true);
 
