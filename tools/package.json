@@ -9,6 +9,7 @@
     "path-lint": "node path-lint.mjs",
     "track-map": "node track-map.mjs",
     "test": "node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./test-durations.mjs --test-reporter-destination=stdout 'trajectory/*.test.mjs' 'sc-test/*.test.mjs' 'stems/*.test.mjs' 'sound-lab/*.test.mjs' 'launcher/*.test.mjs'",
+    "test:quick": "SCLANG=none npm test",
     "check-stems": "node stems/check-stems.mjs",
     "stems": "node stems/stems.mjs",
     "sample-lab": "node sound-lab/sample-lab.mjs",
