@@ -702,6 +702,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			(ce.macroSlots("all") == ['1:1', '1:4']) and: { ce.macroSlots("kick") == ['1:1'] } and: { ce.macroSlots("low") == ['1:1', '1:4'] }
 				and: { ce.macroSlots("pad") == [] } and: { ce.macroSlots("nope").isNil }
 				and: { ce.macroTargets("all k1") == ["1:1 k1", "1:4 k1"] } and: { ce.macroTargets("fog") == ["fog"] }
+				and: { ce.macroTargets("master") == ["master"] }
+				and: { x[1].global.removeAt(\master); ce.macroTargets("master") == ["1:1 level", "1:4 level"] }
 				and: { ce.macroBanks[0].size == 16 } and: { ce.macroBanks[0].every { |n| ce.macros[n].notNil } } });
 		check.("macros: kick-out mutes the kick at the next bar and brings it back at its end; the macro ends", {
 			var x = ~surf.value, ce = x[0], r, ok;

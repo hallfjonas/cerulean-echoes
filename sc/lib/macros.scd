@@ -58,9 +58,11 @@
 	{ self.roleGroup[w.asSymbol].notNil } { slots.select { |s| roleOf.(s) == w.asSymbol } }
 	{ self.roleGroup.values.includes(w.asSymbol) } { slots.select { |s| self.roleGroup[roleOf.(s)] == w.asSymbol } }
 	{ nil } };
-// a binding target as targets of the track: "drums k1" → ["1:4 k1", "1:5 k1"]; any other text stays as it is
+// a binding target as targets of the track: "drums k1" → ["1:4 k1", "1:5 k1"]; "master" on a masterless track → every
+// column's Level; any other text stays as it is
 ~ce.macroTargets = { |self, text|
 	var t = text.asString.stripWhiteSpace.toLower, w = t.split($ ), slots;
+	if(t == "master" and: { ((self.track !? { |x| x[\global] }) ? ())[\master].isNil }) { t = "all level"; w = ["all", "level"] };
 	if(w.size == 2 and: { [\k1, \k2, \k3, \level].includes(w[1].asSymbol) } and: { (slots = self.macroSlots(w[0])).notNil }) {
 		slots.collect { |s| "% %".format(s, w[1]) } } { [t] } };
 

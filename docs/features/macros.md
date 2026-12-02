@@ -67,7 +67,8 @@ A step names stems by role, so one macro works in every track:
   (texture, fx)
 
 A binding's target is the word and a row: `drums k1`, `all level`, `pad k2`. Column 8's `fog`, `thin`, `tension`,
-`master` work as in a binding. A role the track does not have is skipped.
+`master` work as in a binding; on a track without a master fader (masterless, such as 018) `master` means every
+column's Level. A role the track does not have is skipped.
 
 ## The file
 
