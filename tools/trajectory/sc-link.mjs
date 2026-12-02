@@ -104,7 +104,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   let sc = { address: '127.0.0.1', port: 57120 }   // learnt from SC's first message
   let child = null, bound = false, bindError = null
   const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null }
-  const host = { running: false, ready: false, track: null, error: null, device: process.env.CE_SC_OUT_DEVICE ?? '' }
+  const host = { running: false, ready: false, track: null, error: null, device: process.env.CE_SC_OUT_DEVICE ?? '', switching: false }
   const clients = new Set()
   const waiters = new Set()
   // the set's history for the set view: kept for the whole server session (survives track loads and SC restarts),
@@ -227,10 +227,9 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     return waitFor(m => m.address === '/ce/ready', BOOT_TIMEOUT, 'boot')
   }
 
-  // while SC restarts its sound server on another output, nothing else may reach it
-  let switching = false
+  // while SC restarts its sound server on another output, nothing else may reach it (host.switching: pages lock Play)
   const notWhileSwitching = () => {
-    if (switching) throw Object.assign(new Error('The sound output is changing: try again in a moment'), { status: 409 })
+    if (host.switching) throw Object.assign(new Error('The sound output is changing: try again in a moment'), { status: 409 })
   }
 
   const load = async (id, slots, init = {}) => {
@@ -267,7 +266,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     notWhileSwitching()
     if (host.track) throw Object.assign(new Error('Stop the track to change the output'), { status: 409 })
     if (!host.ready) { setHost({ device: name }); return name }
-    switching = true
+    setHost({ switching: true })
     try {
       const answered = waitFor(m => m.address === '/ce/device' || m.address === '/ce/deviceError', SWITCH_TIMEOUT,
         'answer to the output change')
@@ -280,7 +279,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       setHost({ device: name })
       return name
     } finally {
-      switching = false
+      setHost({ switching: false })
     }
   }
 
