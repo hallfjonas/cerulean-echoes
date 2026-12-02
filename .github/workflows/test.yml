@@ -1,9 +1,14 @@
-# Feature tests on every pull request: the Node part of `npm test` (the SuperCollider part skips without sclang).
+# Feature tests. `node` runs the Node part of `npm test` (the SuperCollider part skips without sclang); `supercollider`
+# installs sclang and runs the SuperCollider tests too, so every track is loaded and played. Pull requests run a light
+# scope there (CE_SC_LIGHT=1: one script per track, no stem-frame matrix) unless stems, sounds, the SC library, stem
+# tracks or perform scripts changed; main and the nightly run are always full.
 name: test
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '0 3 * * *'
 jobs:
   node:
     runs-on: ubuntu-latest
@@ -16,7 +21,41 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: tools/package-lock.json
-      - run: npm ci
       - run: npm test
+  supercollider:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      QT_QPA_PLATFORM: offscreen
+      CE_SC_MUTE: '1'
+      SCLANG: /usr/bin/sclang
+      DEBIAN_FRONTEND: noninteractive
+    defaults:
+      run:
+        working-directory: tools
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Choose scope
+        run: |
+          light=0
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            light=1
+            if git diff --name-only "origin/${{ github.base_ref }}...HEAD" |
+              grep -qE '^(sc/(lib|stems|sounds)/|tools/trajectory/perform/|tools/sc-test/)|\.track$'; then
+              light=0
+            fi
+          fi
+          echo "CE_SC_LIGHT=$light" >> "$GITHUB_ENV"
+        working-directory: .
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends supercollider-language supercollider-server jackd2 xvfb
+        working-directory: .
+      - run: |
+          export JACK_NO_AUDIO_RESERVATION=1
+          jackd -r -d dummy -r 48000 -p 1024 &
+          sleep 3
+          xvfb-run -a npm test

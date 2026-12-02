@@ -19,8 +19,12 @@ Then open **http://localhost:8766** in Chrome. Or without a Terminal: double-cli
 repo folder (the launcher, `tools/launcher/`): it starts this server, shows the player in its own window (WKWebView; no Web MIDI, which SC tracks do not need: the
 controllers go straight to SC) and
 stops the server and its SuperCollider when it is quit (Dock: Quit; also on a force quit). An already running player
-on the port is only opened. First start: `npm ci` once, with a message. Log: `~/Library/Logs/cerulean-echoes.log`.
-`tools/launcher/launch.sh check|install|start|open|alive|url|stop [--port N] [--no-browser]` does the work (also
+of the same folder is only opened; one from another folder is named in a dialog: Open It, Quit It and Start This One
+(`launch.sh start --takeover`, which sends it `POST /quit`), or Cancel. Each app copy keeps its own pid file (per port
+and folder), so quitting one copy never stops another copy's player. Log: `~/Library/Logs/cerulean-echoes.log`.
+Which player runs: Settings → About (version from `tools/package.json`, git branch and commit, folder, port), the
+window title, `GET /identity`. A second server on a taken port names the running player and exits.
+`tools/launcher/launch.sh check|install|start|open|alive|url|stop [--port N] [--no-browser] [--takeover]` does the work (also
 `CE_PORT`, `CE_NO_BROWSER=1`); after changing `launcher.applescript`, rebuild the app with `npm run launcher` and commit it.
 The player is the repo's main tool: it plays a track through SuperCollider on localhost and shows the Live page full
 size: both LC pages and the Launchkey row with every control's name and value (the track's LC view). The visuals

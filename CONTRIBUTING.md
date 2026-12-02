@@ -7,7 +7,7 @@ tracks safe. For what the project does, start at [docs/README.md](docs/README.md
 
 1. Install [SuperCollider](https://supercollider.github.io/downloads) (3.13 or newer) and Node.js. The live tracks
    play on SuperCollider.
-2. Clone the repo and run `npm install` once in `tools/`. The checks and the player need it.
+2. Clone the repo. The tools in `tools/` need nothing installed beyond Node.js.
 3. Start the player: double-click `Cerulean Echoes.app`, or `cd tools && node trajectory/server.mjs` and open
    http://localhost:8766. It plays any track without controllers (auto-perform). See
    [getting started](docs/getting-started.md).
@@ -39,7 +39,8 @@ Run these in `tools/`:
 
 - `npm test` before every PR. It runs the feature tests: player, takes, recording, launcher, stems, sound
   lab and SuperCollider (every SC track loads, plays and answers its Pattern button). CI runs the Node part on every
-  PR; the SuperCollider part needs `sclang` and runs on your machine.
+  PR; the SuperCollider part needs `sclang` and runs on your machine. It ends with `test durations`: the total and
+  each file's time, slowest first (CI: in the job summary). Put the total in the PR description.
 - `npm run verify-sc -- <track.scd>` after editing an SC track or its auto-perform scripts. It checks the `@ctl`
   tags, the scripts, and that the track loads and plays headless in SuperCollider. With no argument it checks every
   changed SC track.

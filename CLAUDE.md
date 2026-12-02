@@ -30,7 +30,7 @@ User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms
   docs: `docs/features/stems.md`, `docs/features/sound-lab.md`
 - `samples/` — audio recordings
 - `recordings/<track>/` — WAV recordings (+ `.json` sidecar) of the player's output, written by the player, outside git
-- `tools/` — Node tools (run `npm install` in `tools/` once): the player, `npm test`, checks, sound lab, launcher
+- `tools/` — Node tools (no packages to install): the player, `npm test`, checks, sound lab, launcher
 
 ## Rules
 - **Non-destructive:** a new version of a track goes into a new file; never overwrite an existing track unless asked.
@@ -79,14 +79,16 @@ Use them instead of redoing the steps by hand:
   performance"): `/auto-perform`.
 - Start the player on a port or branch: `/player`. Review past sessions ("workflow review", "retro"): `/workflow-review`.
 
-Hooks: a commit with a staged file over 10 MB is refused; a fresh worktree gets `npm ci` in `tools/` at session start.
+Hooks: a commit with a staged file over 10 MB is refused.
 
 Tools (run in `tools/`):
 - Does every feature still work? `npm test` (player, takes, recording, launcher, stems, sound lab, and SC:
   building blocks + every `sc/tracks` track loads, plays and reacts to its Pattern button; `tools/sc-test/run.scd`;
   every library stem in every stem track's frame against `tools/sc-test/stem-frames-known.json`).
   Runs in CI on every PR; the SC part skips without `sclang`. Feature tests only: loose checks, never "is the output
-  identical", no sound measuring.
+  identical", no sound measuring. Every run prints `test durations` (total, each file slowest first, the previous run
+  of the same files; history in `tools/.test-durations.jsonl`): whenever you report a test run, report its total and
+  the slowest files too.
 - After editing an SC track or its perform scripts: `npm run verify-sc -- [<track.scd | .track> …]` (tags parse,
   perform scripts valid, the track loads and plays headless in `sclang`; stems and Sample Designer projects too; no
   args = every changed SC track). Scripts alone: `node trajectory/check-perform.mjs [<track file>]`.
@@ -106,7 +108,8 @@ The player is the main tool: `cd tools && node trajectory/server.mjs`, then http
   `tools/launcher/`, rebuild with `npm run launcher`) starts the server, shows the player in its own window (Swift/WKWebView, no Web MIDI: SC tracks only for controllers), quitting stops server + SC.
 - Whenever the user should listen to something, or asks to start the player, offer the command that opens
   `Cerulean Echoes.app` with its absolute path, quoted because of the space. The app plays the code of the folder
-  it sits in; if a player already answers on port 8766 (another app), it shows that one: quit it first.
+  it sits in. If a player from another folder already answers on 8766, the app names it (version, branch, folder)
+  and asks: open that one, or quit it and start this one. Which player runs: `curl -s localhost:8766/identity`.
 - SuperCollider tracks (`sc/tracks/`, catalogue `engine: 'sc'`, plain id): the server starts `sclang sc/engine.scd` on the first SC load and ends it with itself (own ports:
   OSC 57131, server 57140, so an IDE session with `live.scd` can run beside it; `CE_SC_PORT`, `CE_SC_SERVER_PORT`);
   `tools/trajectory/sc-link.mjs`, `engine-sc.mjs`. Controllers go straight to SC; the page mirrors SC's state.
