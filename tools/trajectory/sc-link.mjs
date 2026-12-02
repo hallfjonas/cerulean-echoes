@@ -25,6 +25,8 @@
 // on a slot of the stem track that plays → { live: true } (from the next bar) or { live: false, reason } (load it
 // instead). onLoaded(id, slots) is called after every load SC answers.
 // SC → here: /ce/save <json> (the Save button of a Sample Designer project) calls onSave(values).
+// events (event-log.mjs): SC's start, end, answers, errors, timeouts, MIDI device changes and job-less button presses
+// go to events.log('sc', kind, data).
 import { spawn, execFileSync } from 'child_process'
 import dgram from 'dgram'
 import fs from 'fs'
@@ -87,9 +89,13 @@ export const setSample = (args, t = Date.now()) => ({ t, e: round(+args[0], 2), 
 // a fast sample from /ce/setfast (every second): t (ms since 1970), e = energy in dB, g = 12 band groups 0..1
 export const setFastSample = (args, t = Date.now()) => ({ t, e: round(+args[0], 2), g: args.slice(1, 13).map(v => round(clamp01(v), 3)) })
 export const FAST_KEEP = 3 * 3600   // fast samples kept: 3 hours
+// the OSC messages from SC that go to the event log, by the event's kind (their arguments as args)
+const LOGGED = { '/ce/ready': 'ready', '/ce/loaded': 'loaded', '/ce/stopped': 'stopped', '/ce/error': 'error',
+  '/ce/stemerror': 'stemerror', '/ce/recording': 'recording', '/ce/recerror': 'recerror', '/ce/recorded': 'recorded',
+  '/ce/swapped': 'swapped', '/ce/swapReload': 'swap-reload', '/ce/swapError': 'swap-error', '/ce/press': 'press' }
 
 export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findSclang(), log = console.log,
-  onLoaded = () => {} }) => {
+  onLoaded = () => {}, events = { log() {} } }) => {
   const engineFile = path.join(repo, 'sc', 'engine.scd')
   const viewFile = path.join(repo, 'sc', 'ui', 'index.html')
   let oscPort = OSC_PORT, serverPort = SERVER_PORT
@@ -98,6 +104,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   let child = null, bound = false, bindError = null
   const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null }
   const host = { running: false, ready: false, track: null, error: null }
+  let lastMidi = null
   const clients = new Set()
   const waiters = new Set()
   // the set's history for the set view: kept for the whole server session (survives track loads and SC restarts),
@@ -110,7 +117,11 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   // resolves with the first OSC message for which test(message) is true; rejects after ms
   const waitFor = (test, ms, what) => new Promise((resolve, reject) => {
     const waiter = { test, resolve, reject }
-    waiter.timer = setTimeout(() => { waiters.delete(waiter); reject(new Error(`SuperCollider: no ${what} after ${ms / 1000} s (log: ${logFile})`)) }, ms)
+    waiter.timer = setTimeout(() => {
+      waiters.delete(waiter)
+      events.log('sc', 'timeout', { what, ms })
+      reject(new Error(`SuperCollider: no ${what} after ${ms / 1000} s (log: ${logFile})`))
+    }, ms)
     waiters.add(waiter)
   })
 
@@ -149,6 +160,8 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     try { m = decode(buf) } catch { return }
     sc = { address: rinfo.address, port: rinfo.port }
     const json = () => JSON.parse(m.args[0])
+    if (LOGGED[m.address]) events.log('sc', LOGGED[m.address], { args: m.args })
+    if (m.address === '/ce/midi' && m.args[0] !== lastMidi) { lastMidi = m.args[0]; events.log('sc', 'midi', { devices: lastMidi }) }
     switch (m.address) {
       case '/ce/ready': setHost({ running: true, ready: true, error: null }); break
       case '/ce/loaded': setHost({ track: m.args[0], error: null }); break
@@ -204,14 +217,19 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   const begin = async () => {
     await binding
     if (bindError) throw new Error(`SuperCollider link: UDP ${oscPort}: ${bindError.message}`)
-    if (!sclang) throw new Error('SuperCollider is not installed (no sclang found)')
+    if (!sclang) {
+      events.log('sc', 'no-sclang')
+      throw new Error('SuperCollider is not installed (no sclang found)')
+    }
     if (!PORTS_PINNED) serverPort = await firstFreePort(SERVER_PORT, [oscPort])
     const out = fs.openSync(logFile, 'w')
     child = spawn(sclang, [engineFile, String(oscPort), String(serverPort)], { cwd: path.dirname(engineFile), stdio: ['ignore', out, out] })
     fs.closeSync(out)
     setHost({ running: true, ready: false, track: null, error: null })
     log(`SuperCollider: starting (log: ${logFile})`)
-    child.on('exit', code => {
+    events.log('sc', 'spawn', { sclang, osc: oscPort, server: serverPort, log: logFile })
+    child.on('exit', (code, signal) => {
+      events.log('sc', 'exit', { code, signal })
       child = null
       starting = null
       recordEnded()

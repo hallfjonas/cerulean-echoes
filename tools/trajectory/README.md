@@ -229,6 +229,25 @@ take's events are SC's state echoes, one batch per bar (`sc-auto.mjs` `createScT
 steps), Launchkey controls, pattern choices and head line, and the keys and pads of each bar; the server fills in the
 sha1 of the `.scd` file as `trackHash`. `check-replay` compares them bar by bar.
 
+### Event log
+
+Every player session writes what happened to one JSONL file, for debugging a try-out (a person's or an agent's):
+`$TMPDIR/cerulean-echoes/events-<start>-<pid>.jsonl` (`CE_EVENT_LOG_DIR` moves it; the newest 10 sessions stay; a file
+stops at 20 MB). One line per event: `{ seq, t, src, kind, … }`, `src` = `server`, `sc` or `page`.
+
+- **server:** `start` (identity, Node version), `stop`, `port-taken`, `http` for every request that changes something
+  (method, path, status, ms; not the controls an auto-perform sends) and every failed request.
+- **sc:** `spawn` (sclang, ports, SC's own log file), `ready`, `exit`, `no-sclang`, `loaded`, `stopped`, `error`,
+  `stemerror`, `timeout`, recording and swap answers, `midi` (the devices, when they change), `press` (buttons without
+  a job).
+- **page:** `page-load`, uncaught `error` and `rejection` (message, place, stack), `ui-error` (every error the page
+  shows: error toasts, a failed load, script, recording or take save).
+
+Reading it: `curl -s localhost:8766/log` (the newest 2000 events and the file's path), filters `?since=<seq>`,
+`?kind=error,ui-error`, `?limit=50`; `GET /identity` names the file too. The log never breaks the player: a failed
+write drops the file and keeps the events in memory, a failed page post is dropped. Continuous controls (faders,
+knobs) are not logged: a take holds them (Takes and replay).
+
 ### Help panel
 
 Every page has a **Help** button (key **?**) that opens a collapsible panel on the right (open by default): what the page does, its input

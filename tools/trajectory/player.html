@@ -247,6 +247,7 @@
   </div>
 </main>
 <script type="module">
+import { pageLog, watchPageErrors } from './page-log.mjs'
 import { createRenderer } from './render.mjs'
 import { createScSource } from './sc-source.mjs'
 import { createSmoother } from './smoothing.mjs'
@@ -270,6 +271,7 @@ import { mountSpaceLab } from './space-lab-ui.mjs'
 import { mountTracksLab } from './perform-lab-ui.mjs'
 import { toast } from './toast.mjs'
 import { PAGES, parseHash, hashFor, pageKey, placeholderFor, shownOn, entriesFor, showsShape } from './pages.mjs'
+watchPageErrors()
 
 const $ = id => document.getElementById(id)
 const help = mountHelp(helpFor(pageKey(parseHash(location.hash))), { title: 'About this page', button: '?', startOpen: false, parent: $('sideHandle'), className: 'handle-btn' })
@@ -406,6 +408,7 @@ const startRecording = (source, script = null) => queueRecord(async () => {
     autoRecording = source === 'auto'
   } catch (error) {
     recordError = error.message
+    pageLog('ui-error', { text: 'record start: ' + recordError })
     recordArmed = false
   }
 })
@@ -422,6 +425,7 @@ const stopRecording = (endedBy = 'stop') => {
       if (settings.get('saveTake')) await saveTake()
     } catch (error) {
       recordError = error.message
+      pageLog('ui-error', { text: 'record stop: ' + recordError })
     }
   })
 }
@@ -471,6 +475,7 @@ const play = async (script, { track = $('track').value, press = [] } = {}) => {
   } catch (error) {
     scAuto.live()
     label = 'Error: ' + error.message
+    pageLog('ui-error', { text: label, track })
     attachPanel()
     return false
   }
@@ -509,9 +514,9 @@ const playScript = async (script, id, { track = $('track').value, from = 0, reco
 const startScript = async id => {
   const track = $('track').value
   const response = await fetch(`perform/${encodeURIComponent(track)}/${encodeURIComponent(id)}`, { cache: 'no-store' })
-  if (!response.ok) return void (label = `Error: script ${id}: ${response.status}`)
+  if (!response.ok) return void pageLog('ui-error', { text: label = `Error: script ${id}: ${response.status}` })
   const script = await response.json()
-  if (script.track !== track) return void (label = `Error: script ${id} is for ${script.track}`)
+  if (script.track !== track) return void pageLog('ui-error', { text: label = `Error: script ${id} is for ${script.track}` })
   await playScript(script, id)
 }
 
@@ -532,7 +537,7 @@ const saveTake = async () => {
   const response = await fetch('take/' + encodeURIComponent(session.track), { method: 'POST',
     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(session) })
   const result = await response.json()
-  if (!response.ok) return void ($('takeState').textContent = 'Error: ' + result.error)
+  if (!response.ok) return void pageLog('ui-error', { text: $('takeState').textContent = 'Error: ' + result.error })
   const scripts = catalogue.find(entry => entry.id === session.track)?.scripts
   if (scripts) {
     const firstTake = scripts.findIndex(id => id.startsWith('takes/'))
