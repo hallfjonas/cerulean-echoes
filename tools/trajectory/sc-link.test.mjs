@@ -256,6 +256,20 @@ test('SuperCollider in the player: start, play, click, switch, stop, quit', { sk
     assert.deepEqual(swapped.body.slots, JSON.parse(demoText).slots)
     assert.equal(fs.readFileSync(demoFile, 'utf8'), demoText, 'the track file is unchanged')
 
+    // the audio output: SC lists its outputs; switching to the one in use restarts the sound server and plays the
+    // track again from bar 0
+    const listed = await (await fetch(base + '/sc/devices')).json()
+    assert.equal(typeof listed.current, 'string')
+    assert.ok(Array.isArray(listed.outputs), 'SC lists its outputs')
+    assert.equal((await fetch(base + '/sc/device', { method: 'POST', headers: { Origin: 'http://example.test' }, body: '{}' })).status, 403, 'only own pages switch the output')
+    mark = since()
+    response = await post('device', { name: listed.current })
+    assert.equal(response.status, 200, await response.clone().text())
+    assert.deepEqual(await response.json(), { device: listed.current })
+    assert.ok(await waitFor(e => e.type === 'beat', mark, 30000), 'the track plays again on the new output')
+    assert.equal(bars(mark)[0], 0, 'a new output starts the track at bar 0')
+    assert.ok(await waitFor(e => e.type === 'spectrum', mark), 'the spectrum comes back on the new output')
+
     // stop: no more bars
     assert.equal((await post('stop')).status, 200)
     await new Promise(resolve => setTimeout(resolve, 1500))

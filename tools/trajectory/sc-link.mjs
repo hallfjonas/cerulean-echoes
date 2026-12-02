@@ -21,6 +21,10 @@
 //   load or SC ending did it; the master's peak comes as SSE `level`, 0..1, 10 times a second)
 //   POST /sc/hello    SC sends its full state again (own pages only)
 //   POST /sc/stop     stop what plays (SC keeps running)                                      (own pages only)
+//   GET  /sc/devices  the audio outputs → { current, outputs } ('' = the system default; SC is started first if needed)
+//   POST /sc/device   { name } play through that output ('' = the system default): SC restarts its sound server and
+//                     plays the track again at bar 0; before SC runs, the name is used at its start → { device }
+//                     (own pages only); host.device tells every page which output is in use
 // load(id, slots) also takes a stem track's slots in place of its file's ({ '1:4': stem }); swap(slot, stem) puts a stem
 // on a slot of the stem track that plays → { live: true } (from the next bar) or { live: false, reason } (load it
 // instead). onLoaded(id, slots) is called after every load SC answers.
@@ -97,7 +101,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   let sc = { address: '127.0.0.1', port: 57120 }   // learnt from SC's first message
   let child = null, bound = false, bindError = null
   const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null }
-  const host = { running: false, ready: false, track: null, error: null }
+  const host = { running: false, ready: false, track: null, error: null, device: process.env.CE_SC_OUT_DEVICE ?? '' }
   const clients = new Set()
   const waiters = new Set()
   // the set's history for the set view: kept for the whole server session (survives track loads and SC restarts),
@@ -207,7 +211,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     if (!sclang) throw new Error('SuperCollider is not installed (no sclang found)')
     if (!PORTS_PINNED) serverPort = await firstFreePort(SERVER_PORT, [oscPort])
     const out = fs.openSync(logFile, 'w')
-    child = spawn(sclang, [engineFile, String(oscPort), String(serverPort)], { cwd: path.dirname(engineFile), stdio: ['ignore', out, out] })
+    child = spawn(sclang, [engineFile, String(oscPort), String(serverPort), ...host.device ? [host.device] : []], { cwd: path.dirname(engineFile), stdio: ['ignore', out, out] })
     fs.closeSync(out)
     setHost({ running: true, ready: false, track: null, error: null })
     log(`SuperCollider: starting (log: ${logFile})`)
@@ -241,6 +245,24 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     return answer.address === '/ce/swapped' ? { live: true } : { live: false, reason: answer.args[1] }
   }
   const stop = () => { if (host.ready) toSc('/ce/stop') }
+
+  const devices = async () => {
+    await start()
+    const answer = waitFor(m => m.address === '/ce/devices', 10e3, 'list of outputs')
+    toSc('/ce/devices')
+    const [current, ...outputs] = (await answer).args
+    return { current, outputs }
+  }
+  const setDevice = async (name = '') => {
+    if (!host.ready) { setHost({ device: name }); return name }
+    const answered = waitFor(m => m.address === '/ce/device' || m.address === '/ce/deviceError', BOOT_TIMEOUT + LOAD_TIMEOUT,
+      'answer to the output change')
+    toSc('/ce/device', name)
+    const answer = await answered
+    if (answer.address === '/ce/deviceError') throw new Error(`SuperCollider: ${answer.args[0] || 'system default'}: ${answer.args[1]}`)
+    setHost({ device: name })
+    return name
+  }
 
   // the WAV is written by SC itself (DiskOut), at the path given
   const record = {
@@ -297,6 +319,13 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       if (host.ready && !state.layout) toSc('/ce/hello')
       return
     }
+    if (request.method === 'GET' && route === '/devices') {
+      try {
+        return response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(await devices()))
+      } catch (error) {
+        return response.writeHead(500, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: error.message }))
+      }
+    }
     if (request.method !== 'POST' || !fromOwnPage(request)) return response.writeHead(403).end('forbidden')
     const json = (status, body) => response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body))
     try {
@@ -314,6 +343,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
         return response.writeHead(204).end()
       }
       if (route === '/load') { const b = JSON.parse(body); dropSettle(); return json(200, { track: await load(b.id, b.slots, b) }) }
+      if (route === '/device') { dropSettle(); return json(200, { device: await setDevice(String(JSON.parse(body).name ?? '')) }) }
       if (route === '/stop') { stop(); return json(200, { stopped: true }) }
       return response.writeHead(404).end('not found')
     } catch (error) {

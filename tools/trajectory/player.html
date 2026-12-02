@@ -233,6 +233,11 @@
         <div id="theme"></div>
       </section>
       <div id="settings"></div>
+      <section id="settings-audio">
+        <h2>Sound output</h2>
+        <p>The audio output SuperCollider plays through. Switching restarts the sound and the track from bar 0.</p>
+        <div id="outputDevice"></div>
+      </section>
       <section id="settings-shortcuts">
         <h2>Keyboard shortcuts</h2>
         <p>Work in every view, not while typing in a text field.</p>
@@ -253,6 +258,7 @@ import { createSmoother } from './smoothing.mjs'
 import * as midi from './midi.mjs'
 import { createScEngine } from './engine-sc.mjs'
 import { mountSettings, SETTINGS } from './settings.mjs'
+import { mountOutputDevice } from './output-device.mjs'
 import { mountHelp } from './help.mjs'
 import { helpFor } from './page-help.mjs'
 import { mountTheme } from './theme.mjs'
@@ -516,6 +522,7 @@ const startScript = async id => {
 }
 
 const settings = mountSettings($('settings'), { renderer, smoother })
+const outputDevice = mountOutputDevice($('outputDevice'), engine)
 const theme = mountTheme($('theme'), { panel: () => $('scPanel') })
 $('scPanel').addEventListener('load', theme.sendTheme)
 const autoPerform = mountAutoPerform($('autoPerform'), { onStart: startScript, onStop: stopPerformer })
@@ -601,6 +608,7 @@ const showSettings = open => {
   document.body.classList.toggle('visuals', currentView === 'visuals' && !open)
   document.body.classList.toggle('settings-view', open)
   $('settingsPage').hidden = !open
+  if (open) outputDevice.refresh()
   renderer.setPaused(open || currentView !== 'visuals')
   document.querySelector('[data-view=settings]').classList.toggle('here', open)
 }
