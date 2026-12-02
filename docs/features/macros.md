@@ -30,46 +30,46 @@ track has no banks: there Page ▲ / ▼ switch the mode, as before.
 
 ## The banks, by genre
 
-`sc/macros/banks.json` gives each genre its banks of 16: two for the moves, two for the group ins and outs. The columns run from low energy on the left to the way out
-on the right: **low** (columns 1-2), **groovy** (3-4), **high** (5-6), **funky** (7), **out** (8: the endings and
-Reset, on the global column). Bank 1 (Mode 1) holds the main moves of each zone, bank 2 (Mode 2) the rest. Techno
-plays the groove techno banks; ambient, ambient house and any genre without banks play the house banks (`default`).
-The order a set plays them in is its set arc ([genres](../reference/genres.md), Set arc).
+`sc/macros/banks.json` gives each genre its banks of 16: two for the moves, two for the group ins and outs.
+In banks 1 and 2 the columns are time in a set: **left is early, right is late**, following the genre's set arc
+([genres](../reference/genres.md), Set arc). A column holds four moves of one phase: bank 1 (Mode 1) the main two, bank
+2 (Mode 2) two more. Reset stays on column 8. Techno plays the groove techno banks; ambient, ambient house and any
+genre without banks play the house banks (`default`).
 
 
 ### House
 
-| | low | | groovy | | high | | funky | out |
+| | intro | groove | groove | build | drop | peak | wind down | out |
 |---|---|---|---|---|---|---|---|---|
-| Bank 1 top | Fade in | Dawn | Entrance | Layer up | Build-up | Drop | Pulse | Fade out |
-| Bank 1 bottom | Bed | Breakdown | Pump | Wander | Snare climb | Double drop | Swell | Reset |
-| Bank 2 top | Filter dive | Cool down | Pattern cycle | Kick out | Tension rise | Riser | Echo throw | Outro |
-| Bank 2 bottom | Strip-down | Thin out | Bass out | Anti-drop | Peak hold | Climax | Echo spike | Last kick |
+| Bank 1 top | Fade in | Pump | Pattern cycle | Build-up | Drop | Climax | Strip-down | Fade out |
+| Bank 1 bottom | Entrance | Wander | Kick out | Snare climb | Double drop | Peak hold | Bed | Reset |
+| Bank 2 top | Dawn | Swell | Bass out | Tension rise | Breakdown | Pulse | Cool down | Outro |
+| Bank 2 bottom | Layer up | Filter dive | Echo throw | Riser | Anti-drop | Echo spike | Thin out | Last kick |
 
 
 ### Groove techno
 
-| | low | | groovy | | high | | funky | out |
+| | high start | groove | fun | break, confused | mysterious | high, drop | ease, end game | out |
 |---|---|---|---|---|---|---|---|---|
-| Bank 1 top | Bed | Fog veil | Entrance | Pump | Build-up | Drop | Pulse | Fade out |
-| Bank 1 bottom | Breakdown | Thin out | Groove shift | Wander | Snare climb | Double drop | Call & answer | Reset |
-| Bank 2 top | Swell | Filter dive | Pattern cycle | Kick out | Tension rise | Echo spike | Haze | Outro |
-| Bank 2 bottom | Strip-down | Cool down | Bass out | Echo throw | Peak hold | Climax | Off grid | Last kick |
+| Bank 1 top | Entrance | Pattern cycle | Call & answer | Breakdown | Fog veil | Build-up | Strip-down | Fade out |
+| Bank 1 bottom | Climax | Groove shift | Pulse | Kick out | Haze | Drop | Bed | Reset |
+| Bank 2 top | Peak hold | Wander | Echo spike | Filter dive | Swell | Snare climb | Cool down | Outro |
+| Bank 2 bottom | Pump | Bass out | Echo throw | Off grid | Tension rise | Double drop | Thin out | Last kick |
 
 ### Banks 3 and 4: ins and outs by group (every genre)
 
-One column per musical group: **Low** (kick, sub, bass), **Perc** (perc, hats, clap), **Lead**, **Harm** (keys,
-chords, strings and pads), **FX** (texture and fx). Bank 3 (Mode 1) fades a group in (top) or out (bottom); bank 4
+One column per musical group, in the order they come into a set: **Low** (kick, sub, bass), **Perc** (perc, hats,
+clap), **Harm** (keys, chords, strings and pads), **Lead**, **FX** (texture and fx). Bank 3 (Mode 1) fades a group in (top) or out (bottom); bank 4
 (Mode 2) drops it in on the phrase line (top) or cuts it (bottom). The ins bring a muted group back to its fader
 level, so they follow an out, a Mute or Strip-down; a group whose fader is down stays silent. The outs mute the group
 and keep its level for the next in.
 
-| | Low | Perc | Lead | Harm | FX |
+| | Low | Perc | Harm | Lead | FX |
 |---|---|---|---|---|---|
-| Bank 3 top | Low fade in | Perc fade in | Lead fade in | Harm fade in | FX fade in |
-| Bank 3 bottom | Low fade out | Perc fade out | Lead fade out | Harm fade out | FX fade out |
-| Bank 4 top | Low drop in | Perc drop in | Lead drop in | Harm drop in | FX drop in |
-| Bank 4 bottom | Low cut | Perc cut | Lead cut | Harm cut | FX cut |
+| Bank 3 top | Low fade in | Perc fade in | Harm fade in | Lead fade in | FX fade in |
+| Bank 3 bottom | Low fade out | Perc fade out | Harm fade out | Lead fade out | FX fade out |
+| Bank 4 top | Low drop in | Perc drop in | Harm drop in | Lead drop in | FX drop in |
+| Bank 4 bottom | Low cut | Perc cut | Harm cut | Lead cut | FX cut |
 
 | Kind | Length | What it does |
 |---|---|---|
