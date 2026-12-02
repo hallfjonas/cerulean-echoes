@@ -5,7 +5,11 @@
 Event.addEventType(\ceMulti, { |server|
 	var parent = currentEnvironment, bps = thisThread.clock.tempo, beats = thisThread.beats;
 	// control messages that belong to the step: (msg: [\c_set, bus, v] or [\n_set, node, …], at: 16ths)
-	(~msgs ? []).do { |m| ~schedBundleArray.(~lag ? 0, (m[\at] ? 0) / 4, ~server, [m[\msg]], ~latency) };
+	// one bundle per offset, not per message: an LFO on every stem is hundreds of messages a 16th, more timed
+	// bundles than scsynth's queue holds
+	(~msgs ? []).separate { |a, b| (a[\at] ? 0) != (b[\at] ? 0) }.do { |run|
+		topEnvironment[\ce].clumpMsgs(run.collect { |m| m[\msg] }).do { |bundle|
+			~schedBundleArray.(~lag ? 0, (run[0][\at] ? 0) / 4, ~server, bundle, ~latency) } };
 	~notes.do { |n|
 		var e = n.copy, at = (n[\at] ? 0) / 4;   // 16ths → beats
 		// the fader at the note's start (Strudel postgain); at 0 the note is not played (Strudel gates the stem)
