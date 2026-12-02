@@ -246,7 +246,8 @@ or `page`.
   (method, path, status, ms; not the controls an auto-perform sends) and every failed request.
 - **sc:** `spawn` (sclang, ports, SC's own log file), `ready`, `exit`, `no-sclang`, `loaded`, `stopped`, `error`,
   `stemerror`, `timeout`, recording and swap answers, `midi` (the devices, when they change), `press` (buttons without
-  a job).
+  a job), and what SC reports itself with `/ce/log kind text k` (bindings: `bind`, `bindwrite`, `bindhand`, see
+  `docs/features/bindings.md`).
 - **page:** `page-load`, uncaught `error` and `rejection` (message, place, stack), `ui-error` (every error the page
   shows: error toasts, a failed load, script, recording or take save).
 

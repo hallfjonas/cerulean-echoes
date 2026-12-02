@@ -87,7 +87,11 @@ A binding is a small JSON object:
 
 ## Debug log
 
-`CE_DEBUG_LOG=1` makes the engine write `logs/<start>.log` at the repo root (outside git): one line per event as
-`seconds 16th tag text` (`16th` = the bar clock, `-1` before the first note). Tags: `bind` (start, begin, taken back,
-released, end), `write` (every value a Fade writes), `hand` (every control moved by anything but a binding). Without
-`CE_DEBUG_LOG` nothing is written. Start the player with it: `open -n --env CE_DEBUG_LOG=1 "Cerulean Echoes.app"`.
+Bindings write to the player's event log (`tools/trajectory/README.md`, Event log) as `src: sc` events with `text` and
+`k` (the bar clock's 16th, `-1` before the first note); read them with `curl -s 'localhost:8766/log?kind=bind,bindwrite,bindhand'`.
+
+| kind | when |
+|---|---|
+| `bind` | a binding starts, begins, is taken back by a hand, is released, or ends |
+| `bindwrite` | every value a Fade writes (once per 16th) |
+| `bindhand` | a control with a running binding is moved by anything but that binding (a hand, a script) |

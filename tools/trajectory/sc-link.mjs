@@ -41,6 +41,9 @@ import os from 'os'
 import path from 'path'
 import { encode, decode } from './osc.mjs'
 
+// SC's own events (/ce/log kind text k) as an event of the log: { text, k }
+export const scLogEvent = ([kind, text, k]) => ({ kind: String(kind), data: { text: String(text), k } })
+
 export const OSC_PORT = Number(process.env.CE_SC_PORT ?? 57131)
 // CE_SC_PORT / CE_SC_SERVER_PORT pin the ports (taken = error); without them the link takes the first free pair from
 // 57131 / 57140 up, so several player servers (worktrees, sessions) run side by side
@@ -189,6 +192,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     sc = { address: rinfo.address, port: rinfo.port }
     const json = () => JSON.parse(m.args[0])
     if (LOGGED[m.address]) events.log('sc', LOGGED[m.address], { args: m.args })
+    if (m.address === '/ce/log') { const { kind, data } = scLogEvent(m.args); events.log('sc', kind, data) }
     if (m.address === '/ce/midi' && m.args[0] !== lastMidi) { lastMidi = m.args[0]; events.log('sc', 'midi', { devices: lastMidi }) }
     switch (m.address) {
       case '/ce/ready': setHost({ running: true, ready: true, error: null }); break

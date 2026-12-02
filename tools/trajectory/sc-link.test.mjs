@@ -9,7 +9,7 @@ import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { encode, decode } from './osc.mjs'
-import { actArgs, findSclang, loadArgs, pageCode } from './sc-link.mjs'
+import { actArgs, findSclang, loadArgs, pageCode, scLogEvent } from './sc-link.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
@@ -17,6 +17,10 @@ test('OSC: what the link sends reads back the same', () => {
   const m = decode(encode('/ce/cc', [{ i: 13 }, { f: 0.5 }, 'x']))
   assert.equal(m.address, '/ce/cc')
   assert.deepEqual(m.args, [13, 0.5, 'x'])
+})
+
+test('SC log message: its kind, text and 16th become an event of the log', () => {
+  assert.deepEqual(scLogEvent(['bind', 'start 1 fog', 16]), { kind: 'bind', data: { text: 'start 1 fog', k: 16 } })
 })
 
 test('load message: slots, bar-0 values, and button presses only when a script starts later', () => {

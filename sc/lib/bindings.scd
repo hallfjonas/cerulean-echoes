@@ -109,7 +109,7 @@
 		b.startK = case { self.bindK < 0 } { 0 } { (self.bindK % q) < self.bindGrace } { self.bindK div: q * q } { ((self.bindK div: q) + 1) * q };
 		b.state = \wait;
 		self.bindings.add(b);
-		self.debugLog(\bind, "start % % % to % over % bar %".format(b.id, b.target.text, b.src, b.toSpec, b.over, b.startK div: 16));
+		self.logEvent(\bind, "start % % % to % over % bar %".format(b.id, b.target.text, b.src, b.toSpec, b.over, b.startK div: 16));
 		if(quiet.not) { self.uiSend('/ce/act', 'bind', json) };
 		self.status("Bind", "% % (bar %)".format(b.target.name, b.src, b.startK div: 16));
 		self.bindChanged;
@@ -121,7 +121,7 @@
 		{ w == "all" } { b.until != \never }
 		{ tg.notNil } { b.target.key == tg.key }
 		{ b.id.asString == w } } };
-	hit.do { |b| b.state = \done; self.debugLog(\bind, "released %".format(b.id)) };
+	hit.do { |b| b.state = \done; self.logEvent(\bind, "released %".format(b.id)) };
 	if(hit.notEmpty) {
 		if(quiet.not) { self.uiSend('/ce/act', 'release', w) };
 		self.status("Bind", "released %".format(hit.collect { |b| b.target.name }.join(", "))) };
@@ -130,8 +130,9 @@
 ~ce.bindHand = { |self, key|
 	if(self.bindWriting != true) { self.bindings.do { |b|
 		if(b.state == \run and: { b.mode == \write } and: { b.target.key == key }) { b.state = \done;
-			self.debugLog(\bind, "taken back % by a hand on %".format(b.id, key));
+			self.logEvent(\bind, "taken back % by a hand on %".format(b.id, key));
 			self.status("Bind", "% taken back".format(b.target.name)) } } } };
+~ce.bindRunningOn = { |self, key| self.bindings.any { |b| b.state == \run and: { b.target.key == key } } };
 ~ce.bindModulated = { |self, key| self.bindings.any { |b| b.state == \run and: { b.mode == \add } and: { b.target.key == key } } };
 ~ce.bindRunning = { |self| self.bindings.reject { |b| b.state == \done } };
 
@@ -155,7 +156,7 @@
 ~ce.bindBegin = { |self, b|
 	var tg = b.target, base = self.bindTargetBase(tg), to = b.toSpec;
 	b.state = \run;
-	self.debugLog(\bind, "begin % base % toSpec %".format(b.id, base, to));
+	self.logEvent(\bind, "begin % base % toSpec %".format(b.id, base, to));
 	if(b.mode == \write) {
 		self.bindings.do { |o| if(o !== b and: { o.state == \run } and: { o.mode == \write } and: { o.target.key == tg.key }) {
 			o.state = \done } };
@@ -170,7 +171,7 @@
 // a write binding moves the base, as a hand would (the knob follows on every LC)
 ~ce.bindWrite = { |self, b, v, send|
 	self.bindWriting = true;
-	self.debugLog(\write, "% % %".format(b.id, b.target.text, v.round(0.001)));
+	self.logEvent(\bindwrite, "% % %".format(b.id, b.target.text, v.round(0.001)));
 	protect { if(b.target.kind == \cc) { self.setCC(b.target.cc, v, send) } { self.setPage(b.target.id, v, send) } } {
 		self.bindWriting = false } };
 // the effective value of a target with its add bindings' sum (the base stays)
@@ -210,7 +211,7 @@
 				adds.do { |b| var e = sums[b.target.key] ?? { var x = [b.target, 0]; sums[b.target.key] = x; x };
 					e[1] = e[1] + self.bindValue(b, (k + at - b.startK) / 16) };
 				sums.do { |e| self.bindApply(e[0], e[1], now.(at)) } } };
-			self.bindings.select { |b| b.state == \done }.do { |b| changed = true; self.bindings.remove(b); self.debugLog(\bind, "end %".format(b.id));
+			self.bindings.select { |b| b.state == \done }.do { |b| changed = true; self.bindings.remove(b); self.logEvent(\bind, "end %".format(b.id));
 				if(b.mode == \add and: { self.bindModulated(b.target.key).not } and: { self.bindMod[b.target.key].notNil }) {
 					self.bindClear(b.target, now.(0)) } };
 			if(adds.notEmpty) { self.bindLedsFollow };
