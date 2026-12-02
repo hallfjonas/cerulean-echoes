@@ -1,3 +1,0 @@
-- sc migration is not done yet?
-- might make sense to fold panel-video into the sc-migration then (or at least assume it is done?)
-- 2026-12-02: sc-migration is done (005 closed, Strudel removed). panel-video now assumes SC only; the SC task is folded into 002-004.
