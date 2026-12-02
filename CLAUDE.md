@@ -36,6 +36,8 @@ User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms
 - **Non-destructive:** a new version of a track goes into a new file; never overwrite an existing track unless asked.
 - Ask before changing sound, effects, orbits, reverb/delay, naming or the controller layout, unless that is the task.
 - Boards and stems need rhythm, not just held notes.
+- **No local SC tests unless asked:** the SC tests (the SC part of `npm test`, `tools/sc-test/run.scd`) are slow and
+  run on the remote CI pipeline for every PR. Run them locally only when the user asks.
 
 ## Git
 - Never push to main or force-push it; branch from a fresh `origin/main`, one PR per feature.
