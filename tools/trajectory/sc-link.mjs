@@ -341,7 +341,8 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     }
     if (request.method === 'GET' && route === '/devices') {
       try {
-        return response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(await devices()))
+        const listed = await devices()
+        return response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(listed))
       } catch (error) {
         return response.writeHead(500, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: error.message }))
       }

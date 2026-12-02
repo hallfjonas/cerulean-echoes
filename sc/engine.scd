@@ -37,7 +37,7 @@
 (
 var here = thisProcess.nowExecutingPath.dirname, port = (thisProcess.argv[0] ? "57131").asInteger;
 var serverPort = (thisProcess.argv[1] ? "57140").asInteger;
-var mute = "CE_SC_MUTE".getenv == "1", toPlayer = NetAddr("127.0.0.1", port), stopTrack, loadTrack, setInit, current, currentSlots, recorder, recStart, recStop, addRecorder, bootOn, switchDevice;
+var mute = "CE_SC_MUTE".getenv == "1", toPlayer = NetAddr("127.0.0.1", port), stopTrack, loadTrack, setInit, current, currentSlots, recorder, recStart, recStop, addRecorder, outputs, bootOn, switchDevice;
 // its own sound server on its own port: never the IDE's default server (localhost:57110), so the engine and a
 // SuperCollider IDE session (live.scd) can run side by side without taking over each other's server
 s = Server(\ceEngine, NetAddr("127.0.0.1", serverPort));
@@ -189,8 +189,10 @@ OSCdef(\ce_host_stop, { current = nil; stopTrack.value; ~ce !? { |c| c.transport
 // cannot be opened: the one before, else the system default; the player is told once the server runs again. No output
 // opens at all: sclang ends, the player starts it again with the next track.
 // scsynth plays an output it does not know (unplugged since the list was read) on the system default without a word
+// the outputs SC can name; none where it cannot list them (Linux: only the system default)
+outputs = { { ServerOptions.outDevices }.try { [] } };
 bootOn = { |device|
-	if(device.notNil and: { ServerOptions.outDevices.includesEqual(device).not }) { false } {
+	if(device.notNil and: { outputs.value.includesEqual(device).not }) { false } {
 		s.options.outDevice = device;
 		s.boot;
 		100.do { if(s.serverRunning.not) { 0.1.wait } };
@@ -226,7 +228,7 @@ switchDevice = { |name|
 	"output: now %".format(s.options.outDevice ? "the system default").postln;
 };
 OSCdef(\ce_host_devices, {
-	toPlayer.sendMsg('/ce/devices', s.options.outDevice ? "", *ServerOptions.outDevices);
+	toPlayer.sendMsg('/ce/devices', s.options.outDevice ? "", *outputs.value);
 }, '/ce/devices').permanent_(true);
 OSCdef(\ce_host_device, { |msg|
 	{ { switchDevice.(msg[1].asString) }.try { |e| e.reportError; toPlayer.sendMsg('/ce/deviceError', msg[1].asString, e.errorString) } }.fork(SystemClock)
