@@ -1,4 +1,5 @@
-# Feature tests on every pull request: the Node part of `npm test` (the SuperCollider part skips without sclang).
+# Feature tests on every pull request. `node` runs the Node part of `npm test` (the SuperCollider part skips without
+# sclang); `supercollider` installs sclang and runs the whole suite, so every track is loaded and played too.
 name: test
 on:
   pull_request:
@@ -17,3 +18,21 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+  supercollider:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      QT_QPA_PLATFORM: offscreen
+      CE_SC_MUTE: '1'
+      SCLANG: /usr/bin/sclang
+    defaults:
+      run:
+        working-directory: tools
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends supercollider-language supercollider-server xvfb
+        working-directory: .
+      - run: xvfb-run -a npm test
