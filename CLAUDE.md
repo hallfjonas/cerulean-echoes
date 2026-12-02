@@ -77,7 +77,7 @@ Use them instead of redoing the steps by hand:
 - A new sample (file into `sc/samples/`, a Launchkey pad, level): `/add-sample`.
 - Design, script and review an auto-performance for a live track ("auto-performance", "perform script", "new
   performance"): `/auto-perform`.
-- Start the player on a port or branch: `/player`. Review past sessions ("workflow review", "retro"): `/workflow-review`.
+- Start the player (the app, one at a time, never in a browser) for a branch: `/player`. Review past sessions ("workflow review", "retro"): `/workflow-review`.
 
 Hooks: a commit with a staged file over 10 MB is refused.
 
