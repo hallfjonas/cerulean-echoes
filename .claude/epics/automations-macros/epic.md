@@ -26,7 +26,7 @@ on one LC; a hand on a knob takes it back.
 - End modes `stay`, `return`, `chain`; a press stops a macro and releases its bindings (Q3).
 - Several macros at once: `add` bindings sum, a second `write` on a target replaces the first.
 
-## Bank 1 (proposed)
+## Bank 1 (approved 2026-12-02)
 Every button a different kind of move (PRD FR19); variants come from `length` and `intensity` on the knobs. Colour by
 kind. Tempo glide and swap sequence (phase 3) go to bank 2.
 

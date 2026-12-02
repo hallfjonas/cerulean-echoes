@@ -230,7 +230,7 @@ A macro may hold any of these, bindings included (a drop that also starts an LFO
   buttons' colours show it (a bank's buttons lit in their macro's colour, a running macro's button pulsing). Mode 1 / 2
   stays on Track ◀ ▶ (on hand-written tracks too, which today switch it with Page). **Every button is a different
   kind of move** (decided 2026-12-02): no two buttons are variants of one macro; variants come from `length` and
-  `intensity` on the knobs. Top row big moves, bottom row slow and running moves; the first bank is proposed in epic
+  `intensity` on the knobs. Top row big moves, bottom row slow and running moves; the first bank is in epic
   `automations-macros`;
   later banks may hold the set-wide controls from phase 3 (tempo, glide, back to start). A macro's column knobs set
   `length` and `intensity` of its next start; the screen names the macro under the last button touched and shows
