@@ -267,12 +267,40 @@ test('SuperCollider in the player: start, play, click, switch, stop, quit', { sk
     assert.deepEqual(swapped.body.slots, JSON.parse(demoText).slots)
     assert.equal(fs.readFileSync(demoFile, 'utf8'), demoText, 'the track file is unchanged')
 
+    // the audio output: SC lists its outputs; while a track plays it cannot change
+    const listed = await (await fetch(base + '/sc/devices')).json()
+    assert.equal(typeof listed.current, 'string')
+    assert.ok(Array.isArray(listed.outputs), 'SC lists its outputs')
+    assert.equal((await fetch(base + '/sc/device', { method: 'POST', headers: { Origin: 'http://example.test' }, body: '{}' })).status, 403, 'only own pages switch the output')
+    assert.equal((await post('device', { name: listed.current })).status, 409, 'no switch while a track plays')
+
     // stop: no more bars
     assert.equal((await post('stop')).status, 200)
     await new Promise(resolve => setTimeout(resolve, 1500))
     mark = since()
     await new Promise(resolve => setTimeout(resolve, 1500))
     assert.equal(bars(mark).length, 0, 'nothing plays after Stop')
+
+    // stopped: the output can change (SC restarts its sound server) and a track plays on it
+    response = await post('device', { name: listed.current })
+    assert.equal(response.status, 200, await response.clone().text())
+    assert.deepEqual(await response.json(), { device: listed.current })
+    mark = since()
+    assert.equal((await post('load', { id: '009-house' })).status, 200, 'a track plays on the new output')
+    assert.ok(await waitFor(e => e.type === 'spectrum', mark), 'the spectrum comes back on the new output')
+    assert.equal((await post('stop')).status, 200)
+
+    // an output that cannot be opened: nothing else reaches SC meanwhile, then the one before plays again
+    const switching = post('device', { name: 'No Such Output' })
+    await new Promise(resolve => setTimeout(resolve, 300))
+    assert.equal((await post('load', { id: '009-house' })).status, 409, 'no load while the output changes')
+    response = await switching
+    assert.equal(response.status, 500)
+    assert.match((await response.json()).error, /cannot open this output/)
+    mark = since()
+    assert.equal((await post('load', { id: '009-house' })).status, 200, 'a track plays on the output before')
+    assert.ok(await waitFor(e => e.type === 'spectrum', mark), 'the spectrum comes back after a failed change')
+    assert.equal((await post('stop')).status, 200)
 
     // an unknown track is an error, not a hang
     response = await post('load', { id: 'no-such-track' })
