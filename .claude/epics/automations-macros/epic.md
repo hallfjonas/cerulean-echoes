@@ -16,7 +16,7 @@ solo, Break, reset, macro start) with a `length` and an `intensity`. This epic a
 of the bindings, and the first library from the `drop-buildup` epic's recipes, so a drop or build-up is one press.
 
 ## Done when
-Three kinds of drops and two build-ups, each at two lengths and two intensities, play from a macro bank (Page ▲ / ▼)
+The 16 different moves of bank 1 (below), each at two lengths and two intensities, play from the bank (Page ▲ / ▼)
 on one LC; a hand on a knob takes it back.
 
 ## Architecture Decisions
@@ -26,12 +26,29 @@ on one LC; a hand on a knob takes it back.
 - End modes `stay`, `return`, `chain`; a press stops a macro and releases its bindings (Q3).
 - Several macros at once: `add` bindings sum, a second `write` on a target replaces the first.
 
+## Bank 1 (proposed)
+Every button a different kind of move (PRD FR19); variants come from `length` and `intensity` on the knobs. Colour by
+kind. Tempo glide and swap sequence (phase 3) go to bank 2.
+
+| | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Top: big moves | Build-up | Drop | Breakdown | Kick out | Filter dive | Echo throw | Strip-down | Reset |
+| Bottom: slow / running | Fade in | Fade out | Entrance | Pattern cycle | Wander | Swell | Pulse | Tension rise |
+
+- **Build-up:** Fog, Thin, Tension and a snare roll rise to the next phrase. **Drop:** Break, silence, all back on the one.
+- **Breakdown:** drums out, pad and Space up, back after N bars. **Kick out:** only the kick leaves, returns on a bar.
+- **Filter dive:** every Brightness down and back up. **Echo throw:** a throw of Space / echo on all, cut at the bar.
+- **Strip-down:** stems leave one by one. **Reset:** every column back to its defaults.
+- **Fade in / out:** the master. **Entrance:** muted stems come in one by one. **Pattern cycle:** patterns step every
+  N bars. **Wander:** seeded drift around every knob. **Swell:** a ramp LFO on Space. **Pulse:** a steps LFO on the
+  Levels. **Tension rise:** Tension (Density) climbs slowly and stays.
+
 ## Task Breakdown Preview
 1. Macro format, schema and runner on the binding runner; parameters `length` and `intensity`.
 2. Discrete actions, targets by role, the end modes, stop.
 3. Macro banks: Page ▲ / ▼ step the column buttons Pattern → bank 1 → … (wrapping); each of the 16 buttons fires
    one macro, again stops it; Mode 1 / 2 moves to Track ◀ ▶ on hand-written tracks (Q2, FR19).
-4. First library: fades, build-ups, drops, entrances, pattern cycle, reset, LFO presets.
+4. First library: the 16 moves of bank 1.
 5. Macro checks, headless test, takes record macro starts.
 6. Swap sequence and tempo glide, when phase 3's tempo has landed.
 

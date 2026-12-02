@@ -228,8 +228,10 @@ A macro may hold any of these, bindings included (a drop that also starts an LFO
   (the default, phase 2) → macro bank 1 → macro bank 2 → … → Pattern. In a macro bank each of the 16 column buttons
   (columns 1-8, both rows) fires one macro; pressing it again stops it (Q3). The screen names the layer, and the
   buttons' colours show it (a bank's buttons lit in their macro's colour, a running macro's button pulsing). Mode 1 / 2
-  stays on Track ◀ ▶ (on hand-written tracks too, which today switch it with Page). A bank holds the set's or track's
-  macros (proposed: top row build-ups and drops, bottom row slow moves, fades and LFOs; layout decided in the epic);
+  stays on Track ◀ ▶ (on hand-written tracks too, which today switch it with Page). **Every button is a different
+  kind of move** (decided 2026-12-02): no two buttons are variants of one macro; variants come from `length` and
+  `intensity` on the knobs. Top row big moves, bottom row slow and running moves; the first bank is proposed in epic
+  `automations-macros`;
   later banks may hold the set-wide controls from phase 3 (tempo, glide, back to start). A macro's column knobs set
   `length` and `intensity` of its next start; the screen names the macro under the last button touched and shows
   its variant. The small button (CC 104) stays the binding page (epic 1), with the list of running bindings and a
