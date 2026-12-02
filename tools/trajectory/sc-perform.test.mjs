@@ -113,9 +113,11 @@ test('auto-perform and takes on SuperCollider tracks', { skip: findSclang() ? fa
     const echo = createEcho()
 
     await t.test('every script of every ported track plays to its end, its steps reach SC', async () => {
+      const light = process.env.CE_SC_LIGHT === '1'
       const runs = catalogue.filter(entry => entry.engine === 'sc')
-        .flatMap(entry => entry.scripts.filter(id => !id.startsWith('takes/')).map(id => [entry.id, id]))
-      assert.ok(runs.length >= 10, `scripts of the ported tracks: ${runs.length}`)
+        .flatMap(entry => entry.scripts.filter(id => !id.startsWith('takes/')).slice(0, light ? 1 : undefined)
+          .map(id => [entry.id, id]))
+      assert.ok(runs.length >= (light ? 5 : 10), `scripts of the ported tracks: ${runs.length}`)
       for (const [track, id] of runs) {
         const script = JSON.parse(fs.readFileSync(path.join(PERFORM, track, id + '.json'), 'utf8'))
         const compiled = compile(script)

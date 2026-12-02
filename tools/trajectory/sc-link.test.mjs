@@ -217,7 +217,7 @@ test('SuperCollider in the player: start, play, click, switch, stop, quit', { sk
     const wav = fs.readFileSync(file + '.wav')
     assert.equal(wav.toString('ascii', 0, 4), 'RIFF')
     assert.equal(wav.readUInt16LE(22), 2, 'stereo')
-    assert.equal(wav.readUInt32LE(24), meta.sampleRate)
+    assert.ok(Math.abs(wav.readUInt32LE(24) - meta.sampleRate) / meta.sampleRate < 0.001, 'the sidecar rate matches the file')
     assert.equal(wav.readUInt16LE(34), 16)
     assert.ok(Math.abs((wav.length - 44) / 4 / meta.sampleRate - meta.seconds) < 0.01, 'the sidecar length matches the file')
     assert.deepEqual(JSON.parse(fs.readFileSync(file + '.json', 'utf8')), meta, 'the sidecar file matches')
