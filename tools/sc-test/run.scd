@@ -452,8 +452,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				and: { ~press.(ce, 66); ~press.(ce, 37); track.columns['1:1'][\patLatch].pending != pattern } });
 		check.("surface: Track ◀ ▶ switch Mode 1 / 2 in Play (a stem track); the small button opens and closes the binding page", {
 			var x = ~surf.value, ce = x[0];
-			~press.(ce, 104); ~press.(ce, 102);
-			(ce.lcDaw[1].mode == 2) and: { ~press.(ce, 103); ce.lcDaw[1].mode == 1 } });
+			~press.(ce, 104); ~press.(ce, 104); ~press.(ce, 102);
+			(ce.lcDaw[1].mode == 2) and: { ~press.(ce, 103); ce.lcDaw[1].mode == 1 } and: { ce.lcDaw[1].surf.context == \play } });
 		check.("edit: the screen shows each knob's name and a value bar; the edited knobs pulse between dark and their brightness", {
 			var x = ~surf.value, ce = x[0], sent = x[2], s = ce.lcDaw[1].surf, ok, lines, led = { |k| sent.select { |m| m[0] == \sx and: { m[1] == 1 }
 				and: { m[3] == k } }.last !? { |m| m.drop(4) } };
