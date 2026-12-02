@@ -28,34 +28,31 @@ track has no banks: there Page ▲ / ▼ switch the mode, as before.
 
 ## The banks, by genre
 
-`sc/macros/banks.json` gives each genre two banks of 16, in the order of its set arc
-([genres](../reference/genres.md), Set arc): read left to right, top row first, bank 1 then bank 2. Techno plays the
-groove techno banks; ambient, ambient house and any genre without banks play the house banks (`default`).
+`sc/macros/banks.json` gives each genre two banks of 16. The columns run from low energy on the left to the way out
+on the right: **low** (columns 1-2), **groovy** (3-4), **high** (5-6), **funky** (7), **out** (8: the endings and
+Reset, on the global column). Bank 1 (Mode 1) holds the main moves of each zone, bank 2 (Mode 2) the rest. Techno
+plays the groove techno banks; ambient, ambient house and any genre without banks play the house banks (`default`).
+The order a set plays them in is its set arc ([genres](../reference/genres.md), Set arc).
 
 
 ### House
 
-Arc: low → raising → flat (bank 1); falling → raising → high → break → drop → climax → down (bank 2).
-
-| | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| | low | | groovy | | high | | funky | out |
 |---|---|---|---|---|---|---|---|---|
-| Bank 1 top | Fade in | Dawn | Entrance | Bed | Riser | Layer up | Build-up | Tension rise |
-| Bank 1 bottom | Pump | Wander | Swell | Pulse | Pattern cycle | Echo throw | Filter dive | Bass out |
-| Bank 2 top | Strip-down | Cool down | Thin out | Snare climb | Echo spike | Peak hold | Breakdown | Kick out |
-| Bank 2 bottom | Drop | Anti-drop | Double drop | Climax | Outro | Last kick | Fade out | Reset |
+| Bank 1 top | Fade in | Dawn | Entrance | Layer up | Tension rise | Build-up | Pulse | Fade out |
+| Bank 1 bottom | Bed | Breakdown | Pump | Wander | Riser | Snare climb | Swell | Reset |
+| Bank 2 top | Filter dive | Cool down | Pattern cycle | Kick out | Drop | Double drop | Echo throw | Outro |
+| Bank 2 bottom | Strip-down | Thin out | Bass out | Anti-drop | Peak hold | Climax | Echo spike | Last kick |
 
 
 ### Groove techno
 
-Arc: high → groove → fun → break (bank 1); break → confused → mysterious → ease → drop (bank 2).
-
-| | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| | low | | groovy | | high | | funky | out |
 |---|---|---|---|---|---|---|---|---|
-| Bank 1 top | Climax | Peak hold | Tension rise | Snare climb | Pump | Pattern cycle | Groove shift | Wander |
-| Bank 1 bottom | Bass out | Call & answer | Pulse | Echo spike | Echo throw | Filter dive | Breakdown | Kick out |
-| Bank 2 top | Strip-down | Entrance | Off grid | Haze | Fog veil | Swell | Bed | Cool down |
-| Bank 2 bottom | Thin out | Build-up | Drop | Double drop | Last kick | Outro | Fade out | Reset |
-
+| Bank 1 top | Bed | Fog veil | Entrance | Pump | Tension rise | Build-up | Pulse | Fade out |
+| Bank 1 bottom | Breakdown | Thin out | Groove shift | Wander | Snare climb | Echo spike | Call & answer | Reset |
+| Bank 2 top | Swell | Filter dive | Pattern cycle | Kick out | Drop | Double drop | Haze | Outro |
+| Bank 2 bottom | Strip-down | Cool down | Bass out | Echo throw | Peak hold | Climax | Off grid | Last kick |
 
 ### The macros
 
