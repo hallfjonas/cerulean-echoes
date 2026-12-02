@@ -83,6 +83,12 @@ has a `group`); every value is kept in `localStorage`. Visuals:
   view names the LCs on each mode next to the mode's title. Settings: **H** LC frame (the frame around the controller page used last, on at start) · **C** set view (the
   SuperCollider panel's set view).
 - Recording: **Save take on record stop** (see Takes).
+- Sound output (Settings): the audio output SuperCollider plays through. The list comes from SC (`GET /sc/devices`;
+  opening Settings starts SC, and the list is read again every 3 s); a change (`POST /sc/device`) restarts SC's sound
+  server on the output and is only possible while no track plays (Stop first). The choice lasts for the session of
+  the player; a new player starts on the system default (`CE_SC_OUT_DEVICE=<name>` picks another at start). An output
+  that cannot be opened (or is no longer listed) leaves the previous one in use, else the system default; if none
+  opens, SC ends and starts again with the next track. While the output changes, loads and recordings are refused (409).
 - **F** toggles fullscreen.
 - **Auto-perform** (sidebar), key **P**: see below.
 
@@ -285,6 +291,7 @@ it was retired on 2026-11-20):
 | `replay-check.mjs`, `check-replay.mjs` | replay fidelity: the pure event comparison and its CLI |
 | `check-recording.mjs` | end-to-end test of the recording endpoints |
 | `settings.mjs` | every general setting as data, in groups; builds the Settings sections and the keys |
+| `output-device.mjs` | the Sound output section of Settings: the audio output SuperCollider plays through (list and switch over `/sc/devices`, `/sc/device`) |
 | `catalogue.mjs` | scans the SuperCollider live tracks and the lab projects (field `engine`), their auto-perform scripts |
 | `sc-source.mjs` | SuperCollider notes (SSE `notes`, sent by `sc/lib/steps.scd` when each note sounds) → lines |
 | `engine-sc.mjs` | the SuperCollider engine in the page: load / stop over `/sc/…`, `cycle()` from SC's beats, no audio output in the page |

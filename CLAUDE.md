@@ -36,6 +36,8 @@ User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms
 - **Non-destructive:** a new version of a track goes into a new file; never overwrite an existing track unless asked.
 - Ask before changing sound, effects, orbits, reverb/delay, naming or the controller layout, unless that is the task.
 - Boards and stems need rhythm, not just held notes.
+- **No local SC tests unless asked:** the SC tests (the SC part of `npm test`, `tools/sc-test/run.scd`) are slow and
+  run on the remote CI pipeline for every PR. Run them locally only when the user asks.
 
 ## Git
 - Never push to main or force-push it; branch from a fresh `origin/main`, one PR per feature.
@@ -77,7 +79,7 @@ Use them instead of redoing the steps by hand:
 - A new sample (file into `sc/samples/`, a Launchkey pad, level): `/add-sample`.
 - Design, script and review an auto-performance for a live track ("auto-performance", "perform script", "new
   performance"): `/auto-perform`.
-- Start the player on a port or branch: `/player`. Review past sessions ("workflow review", "retro"): `/workflow-review`.
+- Start the player (the app, one at a time, never in a browser) for a branch: `/player`. Review past sessions ("workflow review", "retro"): `/workflow-review`.
 
 Hooks: a commit with a staged file over 10 MB is refused.
 
@@ -120,7 +122,7 @@ The player is the main tool: `cd tools && node trajectory/server.mjs`, then http
   Labs = Sample / Stem Designer, Space (frequency × time map of a stem track, `docs/features/space-analyzer.md`),
   Tracks (edit, check, save and play auto-performances from a bar, `docs/features/tracks-lab.md`); the handle on its
   edge holds the sidebar toggle, the gear (opens Settings: Theme, Visuals, MIDI panel,
-  Recording, keyboard shortcuts) and **?** (opens the help), three equal buttons that stay when the sidebar is hidden.
+  Recording, Sound output, keyboard shortcuts) and **?** (opens the help), three equal buttons that stay when the sidebar is hidden.
 - Auto-perform (sidebar, key P) plays a script (`tools/trajectory/perform/<track>/*.json`, in bars; script format v2:
   controls, buttons, keys, pads, Launchkey CCs); the steps go to SC over OSC (`sc-auto.mjs`). A new control or a changed `@ctl`
   needs the script checked (`node trajectory/check-perform.mjs`, part of `npm run verify-sc`). Every load restarts the

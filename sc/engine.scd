@@ -13,11 +13,18 @@
 //                /ce/swap <slot> <stem ref>   that stem takes over the slot at the next bar (~ce.swapSlot)
 //                /ce/stop                     stop what plays (the server keeps running)
 //                /ce/quit                     stop and end sclang (the server quits with it)
+//                /ce/devices                  ask for the audio outputs (answer: /ce/devices)
+//                /ce/device <name>            play through that output ("" = the system default): restarts the sound server on
+//                                             the device (the player only asks while no track plays)
 //                /ce/record start <wav path>  record the master output (bus 0, 2 channels, 16 bit, the server's own sample
 //                                             rate) to that file with DiskOut; /ce/record stop closes it
 //   SC → player: /ce/ready                    booted, waiting for a track
 //                /ce/loaded <name>            the track plays (bar 0 starts now)
 //                /ce/stopped                  nothing plays
+//                /ce/devices <current> <name> …  the output in use ("" = the system default), then every output
+//                /ce/device <name>            the sound server runs on that output (answer to /ce/device)
+//                /ce/deviceError <name> <text> <in use>  that output could not be opened: <in use> plays (the one
+//                                             before, else "" = the system default; none at all: sclang ends after it)
 //                /ce/error <text>             a load failed
 //                /ce/recording <path> <rate>  the recording runs (answer to /ce/record start)
 //                /ce/recorded <path>          the WAV is closed (stop, a load, /ce/stop, /ce/quit all end a recording)
@@ -30,7 +37,7 @@
 (
 var here = thisProcess.nowExecutingPath.dirname, port = (thisProcess.argv[0] ? "57131").asInteger;
 var serverPort = (thisProcess.argv[1] ? "57140").asInteger;
-var mute = "CE_SC_MUTE".getenv == "1", toPlayer = NetAddr("127.0.0.1", port), stopTrack, loadTrack, setInit, current, currentSlots, recorder, recStart, recStop;
+var mute = "CE_SC_MUTE".getenv == "1", toPlayer = NetAddr("127.0.0.1", port), stopTrack, loadTrack, setInit, current, currentSlots, recorder, recStart, recStop, addRecorder, outputs, bootOn, switchDevice;
 // its own sound server on its own port: never the IDE's default server (localhost:57110), so the engine and a
 // SuperCollider IDE session (live.scd) can run side by side without taking over each other's server
 s = Server(\ceEngine, NetAddr("127.0.0.1", serverPort));
@@ -40,6 +47,7 @@ Server.default = s;
 // samples and reverbs follow the rate, the warning below says when it is too low
 s.options.sampleRate = nil;
 s.options.numInputBusChannels = 0;
+s.options.outDevice = thisProcess.argv[2] !? { |device| if(device.asString.isEmpty) { nil } { device.asString } };
 // No microphone is ever opened: a Bluetooth headset (MOMENTUM 4 …) whose mic is opened switches to call mode,
 // 16 kHz, and everything sounds dull. live.scd pins the built-in mic; started headless, that can wait for a
 // microphone permission. So the input is an output-only built-in device (the speakers): nothing to record, no mic,
@@ -58,7 +66,8 @@ s.latency = 0.2;
 // Recording of the master output: a DiskOut synth at the tail of the root group reads bus 0 into a 2-channel buffer
 // that streams to a 16-bit WAV. Ended by /ce/record stop and by everything that frees the nodes (a load, /ce/stop,
 // /ce/quit), so the file is always closed properly. Every end is answered with /ce/recorded <path>.
-SynthDef(\ceRecord, { |buf| DiskOut.ar(buf, In.ar(0, 2)) }).add;
+addRecorder = { SynthDef(\ceRecord, { |buf| DiskOut.ar(buf, In.ar(0, 2)) }).add };
+addRecorder.value;
 recStop = {
 	var r = recorder;
 	recorder = nil;
@@ -175,6 +184,55 @@ OSCdef(\ce_host_swap, { |msg| var slot = msg[1].asSymbol, ref = msg[2].asString;
 }, '/ce/swap').permanent_(true);
 OSCdef(\ce_host_stop, { current = nil; stopTrack.value; ~ce !? { |c| c.transport.playing = false; c.dawTransportLeds };
 	toPlayer.sendMsg('/ce/stopped') }, '/ce/stop').permanent_(true);
+// A device only counts when the server boots: end what plays (and a recording), reboot on the device, play the same
+// A device only counts when the server boots: end what plays (and a recording), reboot on the device. A device that
+// cannot be opened: the one before, else the system default; the player is told once the server runs again. No output
+// opens at all: sclang ends, the player starts it again with the next track.
+// scsynth plays an output it does not know (unplugged since the list was read) on the system default without a word
+// the outputs SC can name; none where it cannot list them (Linux: only the system default)
+outputs = { { ServerOptions.outDevices }.try { [] } };
+bootOn = { |device|
+	if(device.notNil and: { outputs.value.includesEqual(device).not }) { false } {
+		s.options.outDevice = device;
+		s.boot;
+		100.do { if(s.serverRunning.not) { 0.1.wait } };
+		s.serverRunning.or {
+			s.quit;
+			0.5.wait;
+			false
+		}
+	}
+};
+switchDevice = { |name|
+	var answer = name ? "", tried = List[], candidates, index, inUse;
+	candidates = [if(answer.isEmpty) { nil } { answer }, s.options.outDevice, nil];
+	"output: switching to %".format(if(answer.isEmpty) { "the system default" } { answer }).postln;
+	stopTrack.value;
+	s.sync;
+	s.quit;
+	50.do { if(s.serverRunning) { 0.1.wait } };
+	0.3.wait;
+	index = candidates.detectIndex { |device| tried.includesEqual(device).not and: { tried.add(device); bootOn.(device) } };
+	if(index.isNil) {
+		toPlayer.sendMsg('/ce/deviceError', answer, "no output could be opened: SuperCollider stopped", "");
+		"output: no output could be opened, ending".postln;
+		1.exit;
+	};
+	inUse = candidates[index];
+	addRecorder.value;
+	s.sync;
+	if(index == 0) { toPlayer.sendMsg('/ce/device', answer) } {
+		toPlayer.sendMsg('/ce/deviceError', answer, "cannot open this output: % plays".format(inUse ? "the system default"),
+			inUse ? "")
+	};
+	"output: now %".format(s.options.outDevice ? "the system default").postln;
+};
+OSCdef(\ce_host_devices, {
+	toPlayer.sendMsg('/ce/devices', s.options.outDevice ? "", *outputs.value);
+}, '/ce/devices').permanent_(true);
+OSCdef(\ce_host_device, { |msg|
+	{ { switchDevice.(msg[1].asString) }.try { |e| e.reportError; toPlayer.sendMsg('/ce/deviceError', msg[1].asString, e.errorString) } }.fork(SystemClock)
+}, '/ce/device').permanent_(true);
 OSCdef(\ce_host_quit, { fork { ~ce !? { |c| c.dawLeave }; stopTrack.value; s.sync; s.quit; 0.exit } }, '/ce/quit').permanent_(true);
 
 // After the laptop slept, the language catches up on everything it missed and floods the server ("scheduler queue
