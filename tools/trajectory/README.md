@@ -87,7 +87,8 @@ has a `group`); every value is kept in `localStorage`. Visuals:
   opening Settings starts SC, and the list is read again every 3 s); a change (`POST /sc/device`) restarts SC's sound
   server on the output and is only possible while no track plays (Stop first). The choice lasts for the session of
   the player; a new player starts on the system default (`CE_SC_OUT_DEVICE=<name>` picks another at start). An output
-  that cannot be opened leaves the previous one in use.
+  that cannot be opened (or is no longer listed) leaves the previous one in use, else the system default; if none
+  opens, SC ends and starts again with the next track. While the output changes, loads and recordings are refused (409).
 - **F** toggles fullscreen.
 - **Auto-perform** (sidebar), key **P**: see below.
 

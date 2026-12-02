@@ -23,7 +23,8 @@
 //                /ce/stopped                  nothing plays
 //                /ce/devices <current> <name> …  the output in use ("" = the system default), then every output
 //                /ce/device <name>            the sound server runs on that output (answer to /ce/device)
-//                /ce/deviceError <name> <text>  that output could not be opened: the previous one is back
+//                /ce/deviceError <name> <text> <in use>  that output could not be opened: <in use> plays (the one
+//                                             before, else "" = the system default; none at all: sclang ends after it)
 //                /ce/error <text>             a load failed
 //                /ce/recording <path> <rate>  the recording runs (answer to /ce/record start)
 //                /ce/recorded <path>          the WAV is closed (stop, a load, /ce/stop, /ce/quit all end a recording)
@@ -184,31 +185,44 @@ OSCdef(\ce_host_swap, { |msg| var slot = msg[1].asSymbol, ref = msg[2].asString;
 OSCdef(\ce_host_stop, { current = nil; stopTrack.value; ~ce !? { |c| c.transport.playing = false; c.dawTransportLeds };
 	toPlayer.sendMsg('/ce/stopped') }, '/ce/stop').permanent_(true);
 // A device only counts when the server boots: end what plays (and a recording), reboot on the device, play the same
-// track again at bar 0. A device that cannot be opened: the previous one is back and the player is told.
+// A device only counts when the server boots: end what plays (and a recording), reboot on the device. A device that
+// cannot be opened: the one before, else the system default; the player is told once the server runs again. No output
+// opens at all: sclang ends, the player starts it again with the next track.
+// scsynth plays an output it does not know (unplugged since the list was read) on the system default without a word
 bootOn = { |device|
-	s.options.outDevice = device;
-	s.boot;
-	150.do { if(s.serverRunning.not) { 0.1.wait } };
-	s.serverRunning
+	if(device.notNil and: { ServerOptions.outDevices.includesEqual(device).not }) { false } {
+		s.options.outDevice = device;
+		s.boot;
+		100.do { if(s.serverRunning.not) { 0.1.wait } };
+		s.serverRunning.or {
+			s.quit;
+			0.5.wait;
+			false
+		}
+	}
 };
 switchDevice = { |name|
-	var before = s.options.outDevice, answer = name ? "", failed = false;
+	var answer = name ? "", tried = List[], candidates, index, inUse;
+	candidates = [if(answer.isEmpty) { nil } { answer }, s.options.outDevice, nil];
 	"output: switching to %".format(if(answer.isEmpty) { "the system default" } { answer }).postln;
 	stopTrack.value;
 	s.sync;
 	s.quit;
 	50.do { if(s.serverRunning) { 0.1.wait } };
 	0.3.wait;
-	if(bootOn.(if(answer.isEmpty) { nil } { answer }).not) {
-		failed = true;
-		s.quit;
-		0.5.wait;
-		toPlayer.sendMsg('/ce/deviceError', answer, "cannot open this output");
-		bootOn.(before);
+	index = candidates.detectIndex { |device| tried.includesEqual(device).not and: { tried.add(device); bootOn.(device) } };
+	if(index.isNil) {
+		toPlayer.sendMsg('/ce/deviceError', answer, "no output could be opened: SuperCollider stopped", "");
+		"output: no output could be opened, ending".postln;
+		1.exit;
 	};
+	inUse = candidates[index];
 	addRecorder.value;
 	s.sync;
-	if(failed.not) { toPlayer.sendMsg('/ce/device', answer) };
+	if(index == 0) { toPlayer.sendMsg('/ce/device', answer) } {
+		toPlayer.sendMsg('/ce/deviceError', answer, "cannot open this output: % plays".format(inUse ? "the system default"),
+			inUse ? "")
+	};
 	"output: now %".format(s.options.outDevice ? "the system default").postln;
 };
 OSCdef(\ce_host_devices, {

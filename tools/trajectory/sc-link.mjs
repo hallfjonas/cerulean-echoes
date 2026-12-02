@@ -54,6 +54,9 @@ export const firstFreePort = async (from, skip = []) => {
 // SC's own sound server (not the IDE's 57110, so the player and an IDE session can run side by side)
 export const SERVER_PORT = Number(process.env.CE_SC_SERVER_PORT ?? 57140)
 const BOOT_TIMEOUT = 60e3, LOAD_TIMEOUT = 60e3
+// an output change in sc/engine.scd: up to 5 s to quit, then three boots of up to 10 s (the output, the one before,
+// the system default)
+const SWITCH_TIMEOUT = 45e3
 
 // sclang: SCLANG in the environment (a path that does not exist, e.g. SCLANG=none, means none), else the macOS app,
 // else sclang on the PATH
@@ -224,7 +227,14 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     return waitFor(m => m.address === '/ce/ready', BOOT_TIMEOUT, 'boot')
   }
 
+  // while SC restarts its sound server on another output, nothing else may reach it
+  let switching = false
+  const notWhileSwitching = () => {
+    if (switching) throw Object.assign(new Error('The sound output is changing: try again in a moment'), { status: 409 })
+  }
+
   const load = async (id, slots, init = {}) => {
+    notWhileSwitching()
     const file = resolveTrack(id)
     if (!file) throw new Error(`no SuperCollider track '${id}'`)
     await start()
@@ -254,21 +264,31 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     return { current, outputs }
   }
   const setDevice = async (name = '') => {
+    notWhileSwitching()
     if (host.track) throw Object.assign(new Error('Stop the track to change the output'), { status: 409 })
     if (!host.ready) { setHost({ device: name }); return name }
-    const answered = waitFor(m => m.address === '/ce/device' || m.address === '/ce/deviceError', 30e3,
-      'answer to the output change')
-    toSc('/ce/device', name)
-    const answer = await answered
-    if (answer.address === '/ce/deviceError') throw new Error(`SuperCollider: ${answer.args[0] || 'system default'}: ${answer.args[1]}`)
-    setHost({ device: name })
-    return name
+    switching = true
+    try {
+      const answered = waitFor(m => m.address === '/ce/device' || m.address === '/ce/deviceError', SWITCH_TIMEOUT,
+        'answer to the output change')
+      toSc('/ce/device', name)
+      const answer = await answered
+      if (answer.address === '/ce/deviceError') {
+        setHost({ device: answer.args[2] ?? host.device })
+        throw new Error(`SuperCollider: ${answer.args[0] || 'system default'}: ${answer.args[1]}`)
+      }
+      setHost({ device: name })
+      return name
+    } finally {
+      switching = false
+    }
   }
 
   // the WAV is written by SC itself (DiskOut), at the path given
   const record = {
     // resolves with the sample rate SC records at; rejects when SC is not running or cannot start
     start: async file => {
+      notWhileSwitching()
       if (!host.ready) throw Object.assign(new Error('SuperCollider is not running: start a track first'), { status: 409 })
       const answer = waitFor(m => m.address === '/ce/recording' || m.address === '/ce/recerror', 10e3, 'answer to the recording start')
       toSc('/ce/record', 'start', file)
