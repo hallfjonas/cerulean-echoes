@@ -1,6 +1,6 @@
 {
   "name": "Entrance",
-  "kind": "mix",
+  "intent": "up",
   "about": "Muted stems come in one by one, kick first",
   "length": 4,
   "steps": [

@@ -11,9 +11,9 @@ on.
 ## Play them on the LC (stem tracks)
 
 1. In Play, press **Page ▲**. The column buttons switch from Pattern to **macro bank 1**: the screen says "macros 1",
-   and every button lights in the colour of its kind. **Page ▼** (or Page ▲ again, it wraps round) goes back to Pattern.
-2. **Press a button.** Its macro starts at the next bar. The button flashes while it waits for the bar and pulses
-   while it runs. The screen names it.
+   and every button lights in the colour of its intent. The player's Live view shows the bank too. **Page ▼** (or Page ▲ again, it wraps round) goes back to Pattern.
+2. **Press a button.** Its macro starts at the next bar. The button flashes while it waits for the bar; while it
+   runs, its colour travels from start to end. The screen names it.
 3. **Press it again** to stop it. Its Fades and LFOs end. A macro that returns (Build-up, Filter dive, Echo throw,
    Breakdown) puts the controls it moved back where they were.
 4. Most macros end by themselves. **Wander** and **Pulse** run until you press them again.
@@ -47,8 +47,25 @@ track has no banks: there Page ▲ / ▼ switch the mode, as before.
 | Pulse | open | The levels jump on every beat, like a gate |
 | Tension rise | 16 | Tension climbs slowly and stays |
 
-Colours by kind: build-up green, drop red, cuts and pattern yellow, sweeps and space blue, mix cyan, fades white, LFOs
-magenta, Tension orange.
+Colours by intent, what the move does to the energy:
+
+| Intent | Colour | Macros |
+|---|---|---|
+| up | amber → red | Build-up, Tension rise, Fade in, Entrance |
+| hit | red → white | Drop |
+| down | blue → deep blue | Breakdown, Kick out, Strip-down, Fade out |
+| colour | violet → magenta | Filter dive, Echo throw, Wander, Swell, Pulse |
+| pattern | green | Pattern cycle |
+| reset | white | Reset |
+
+A button shows its start colour. While its macro waits for the bar it flashes; while it runs, its colour travels from
+start to end, so you see how far along it is (a Build-up turns red as it nears the drop). An open macro (Wander,
+Pulse) breathes in its start colour instead.
+
+## In the player
+
+The Live view follows the LC: while an LC is on a macro bank, that mode's panel says "macros 1" and its buttons show
+the bank's macros in their colours, filled while they run. A click starts or stops a macro, like the button on the LC.
 
 ## Length and intensity
 
@@ -78,7 +95,7 @@ row first. The engine reads them again on every load, so an edit plays at the ne
 | Field | Value |
 |---|---|
 | `name` | what the screen shows (1-14 characters) |
-| `kind` | `build`, `drop`, `cut`, `sweep`, `space`, `mix`, `fade`, `pattern`, `lfo`, `tension`, `reset` (the colour) |
+| `intent` | `up`, `hit`, `down`, `colour`, `pattern`, `reset`: what it does to the energy (the colour) |
 | `length` | bars, at intensity 1; the steps' `at` count in this length |
 | `steps` | the steps, below |
 | `end` | `stay` (default), `return` (Fades go back where they started, over `returnOver` bars; 0 = on the bar) or `chain` (then `chain`: a macro started when this one ends) |
@@ -104,7 +121,7 @@ of:
 Presses, mutes and Break act at the bar a step names, like a hand's press just before that bar line.
 
 ```json
-{ "name": "Kick out", "kind": "cut", "length": 4,
+{ "name": "Kick out", "intent": "down", "length": 4,
   "steps": [{ "at": 0, "mute": "kick" }, { "at": 4, "unmute": "kick" }] }
 ```
 

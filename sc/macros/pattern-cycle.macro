@@ -1,6 +1,6 @@
 {
   "name": "Pattern cycle",
-  "kind": "pattern",
+  "intent": "pattern",
   "about": "Every pattern button steps on every 4 bars",
   "length": 16,
   "steps": [

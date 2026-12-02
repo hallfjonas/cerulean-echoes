@@ -4,7 +4,7 @@ import { actOf } from './autoperform.mjs'
 import { BANK_SIZE, checkBanks, checkMacro, checkMacroStep, loadLibrary } from './macros.mjs'
 
 const names = new Set(['drop', 'reset'])
-const macro = steps => ({ name: 'Test', kind: 'drop', length: 4, steps })
+const macro = steps => ({ name: 'Test', intent: 'hit', length: 4, steps })
 
 test('macros: the library in sc/macros passes, bank 1 holds 16 different macros', () => {
   const { macros, banks, errors } = loadLibrary()
@@ -23,7 +23,7 @@ test('macros: steps by role, every, end modes; the check names what is wrong', (
   assert.match(checkMacro(macro([{ mute: 'nobody' }]), names).join(), /names a slot/)
   assert.match(checkMacro(macro([{ press: 'all b3' }]), names).join(), /press is/)
   assert.match(checkMacro({ ...macro([{ break: 'on' }]), end: 'chain', chain: 'nope' }, names).join(), /chain: no macro 'nope'/)
-  assert.match(checkMacro({ ...macro([{ break: 'on' }]), kind: 'loud' }, names).join(), /kind must be/)
+  assert.match(checkMacro({ ...macro([{ break: 'on' }]), intent: 'loud' }, names).join(), /intent must be/)
   assert.match(checkMacro({ ...macro([{ break: 'on' }]), name: 'A name far too long' }, names).join(), /1-14 characters/)
   assert.match(checkBanks([Array(17).fill('drop')], names).join(), /at most 16/)
   assert.match(checkBanks([['drop', 'nope']], names).join(), /no macro 'nope'/)

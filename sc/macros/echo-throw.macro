@@ -1,6 +1,6 @@
 {
   "name": "Echo throw",
-  "kind": "space",
+  "intent": "colour",
   "about": "Space thrown up on every stem for a bar, cut on the one",
   "length": 1,
   "end": "return",

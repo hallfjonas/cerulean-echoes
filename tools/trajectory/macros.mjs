@@ -6,8 +6,9 @@ import { fileURLToPath } from 'node:url'
 import { barsOf, checkBinding } from './bindings.mjs'
 
 export const MACRO_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'sc', 'macros')
-export const KINDS = ['build', 'drop', 'cut', 'sweep', 'space', 'mix', 'fade', 'pattern', 'lfo', 'tension', 'reset']
-const FIELDS = ['name', 'kind', 'length', 'steps', 'end', 'returnOver', 'chain', 'open', 'quantize', 'about']
+// what a macro does to the energy: its colour on the LC and in the view (sc/lib/macros.scd macroIntents)
+export const INTENTS = ['up', 'hit', 'down', 'colour', 'pattern', 'reset']
+const FIELDS = ['name', 'intent', 'length', 'steps', 'end', 'returnOver', 'chain', 'open', 'quantize', 'about']
 const STEPS = ['bind', 'mute', 'unmute', 'solo', 'unsolo', 'break', 'chapter', 'press', 'enter', 'leave', 'reset',
   'release', 'macro']
 const ROLES = ['kick', 'sub', 'bass', 'perc', 'hats', 'clap', 'keys', 'chords', 'pad', 'lead', 'texture', 'fx']
@@ -63,7 +64,7 @@ export const checkMacro = (macro, names = new Set()) => {
   const unknown = Object.keys(macro).filter(k => !FIELDS.includes(k))
   if (unknown.length) errors.push(`no field ${unknown.join(', ')} (fields: ${FIELDS.join(', ')})`)
   if (typeof macro.name !== 'string' || !macro.name || macro.name.length > 14) errors.push('name: 1-14 characters (the screen)')
-  if (!KINDS.includes(macro.kind)) errors.push(`kind must be ${KINDS.join(', ')}`)
+  if (!INTENTS.includes(macro.intent)) errors.push(`intent must be ${INTENTS.join(', ')}`)
   const length = barsOf(macro.length)
   if (!(length > 0)) errors.push('length must be bars > 0')
   if (macro.end !== undefined && !['stay', 'return', 'chain'].includes(macro.end)) errors.push("end is 'stay', 'return' or 'chain'")

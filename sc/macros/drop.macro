@@ -1,6 +1,6 @@
 {
   "name": "Drop",
-  "kind": "drop",
+  "intent": "hit",
   "about": "Break: the beat goes out for a bar and lands back on the one",
   "length": 2,
   "steps": [

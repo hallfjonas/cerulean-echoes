@@ -138,13 +138,19 @@
 		s.shown !? { |n| var r = self.macroRunning(n);
 			"% %".format(m !? { |x| x[\name] } ? n, case { r.isNil } { "" } { r.state == \wait } { "next" } { "on" }) } ? "press to start",
 		s.note ?? { if(run.isEmpty) { "" } { run.collect { |r| r.name }.join(" ") } }] };
-// a bank's 16 buttons: the macro's kind colour, pulsing while it runs, flashing while it waits for its bar, dark if empty
+// a bank's 16 buttons: the macro's intent colour (RGB), travelling from start to end colour while it runs, flashing
+// while it waits for its bar, dark if empty (macros.scd macroRgb)
 ~ce.surfBankLeds = { |self, st, s|
+	st.led = st.led ? ();
 	(0..15).do { |i| var num = if(i < 8) { 37 + i } { 45 + i - 8 }, name = self.surfBankName(s.layer, i);
-		var m = name !? { self.macros !? { |x| x[name] } }, c = m !? { self.macroKinds[(m[\kind] ? "").asSymbol] ? 3 } ? 0;
-		var r = name !? { self.macroRunning(name) };
-		var mode = case { r.isNil } { [\static, c] } { r.state == \wait } { [\flash, c] } { [\pulse, c] };
-		self.surfLed(st, num, mode, { self.dawSend(st, { st.out.control(0, num, c) }) }) } };
+		var m = name !? { self.macros !? { |x| x[name] } }, r = name !? { self.macroRunning(name) };
+		var pal = m !? { self.macroIntentOf(m)[\palette] } ? 0;
+		case
+		{ m.isNil } { self.surfLed(st, num, [\static, 0], { st.led[num] = nil; self.dawSend(st, { st.out.control(0, num, 0) }) }) }
+		{ r.notNil and: { r.state == \wait } } { self.surfLed(st, num, [\flash, pal], { }) }
+		{ var rgb = self.macroRgb(m, r);
+			self.surfLed(st, num, [\static, \rgb], { st.led[num] = nil; self.dawSend(st, { st.out.control(0, num, pal) }) });
+			if(st.led[num] != rgb) { st.led[num] = rgb; self.dawSysexSoon(st, (\led ++ num).asSymbol, [1, 0x53, num] ++ rgb) } } } };
 
 // --- contexts ---
 ~ce.surfTarget = { |self, uid, slot|
@@ -317,7 +323,7 @@
 ~ce.surfMix = { |self| self.lcDaw.keysDo { |uid| self.surfLeds(uid) } };
 // the web view: each LC's context, target, armed column, held modifier and pages
 ~ce.surfUi = { |self| self.uiSend('/ce/surface', self.toJSON(self.lcDaw.values.select { |st| st.surf.notNil }
-	.collect { |st| var s = st.surf; (lc: self.dawShort(st), mode: st.mode, context: s.context, target: s.target,
+	.collect { |st| var s = st.surf; (lc: self.dawShort(st), mode: st.mode, context: s.context, target: s.target, layer: s.layer,
 		armed: s.armed, held: s.held,
 		pages: s.pages.keys.asArray.collect { |k| [k.asString, s.pages[k]] }) })) };
 // Knob LEDs (FR20): what a knob LED's colour carries, one setting to try them on the device (rehearsal, task 011):

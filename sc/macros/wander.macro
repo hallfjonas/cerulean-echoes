@@ -1,6 +1,6 @@
 {
   "name": "Wander",
-  "kind": "lfo",
+  "intent": "colour",
   "about": "Brightness and Space drift gently around where they are, until stopped",
   "length": 8,
   "open": true,

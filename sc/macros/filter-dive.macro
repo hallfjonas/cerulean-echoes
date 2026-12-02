@@ -1,6 +1,6 @@
 {
   "name": "Filter dive",
-  "kind": "sweep",
+  "intent": "colour",
   "about": "Every Brightness dives down, then comes back up",
   "length": 2,
   "end": "return",

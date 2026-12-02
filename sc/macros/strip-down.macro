@@ -1,6 +1,6 @@
 {
   "name": "Strip-down",
-  "kind": "mix",
+  "intent": "down",
   "about": "The stems leave one by one, texture first, kick last",
   "length": 4,
   "steps": [

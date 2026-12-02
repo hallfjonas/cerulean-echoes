@@ -1,6 +1,6 @@
 {
   "name": "Tension rise",
-  "kind": "tension",
+  "intent": "up",
   "about": "Tension climbs slowly and stays",
   "length": 16,
   "steps": [

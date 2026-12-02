@@ -1,6 +1,6 @@
 {
   "name": "Pulse",
-  "kind": "lfo",
+  "intent": "colour",
   "about": "The levels jump on every beat, like a gate, until stopped",
   "length": 4,
   "open": true,

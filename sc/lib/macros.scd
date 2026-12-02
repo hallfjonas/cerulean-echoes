@@ -15,10 +15,26 @@
 // `open`: true runs until stopped. Pressing a running macro again stops it: its bindings end, a "return" returns.
 // The runner ticks with the bindings (~ce.bindTick), so macros play in time and render offline.
 (
-~ce.macroKinds = (build: 21, drop: 5, cut: 72, sweep: 45, space: 41, mix: 37, fade: 3, pattern: 13, lfo: 53,
-	tension: 9, reset: 1);
+// colours by intent: what the move does to the energy. RGB from → to: a running macro's button travels from its start
+// colour to its end colour (an open one breathes in its start colour); palette: the flash while it waits for its bar
+~ce.macroIntents = (
+	up: (from: [127, 90, 0], to: [127, 10, 0], palette: 9),         // energy up: amber → red as it nears the top
+	hit: (from: [127, 0, 0], to: [127, 100, 100], palette: 5),      // the hit: red, landing white
+	down: (from: [0, 90, 127], to: [0, 10, 50], palette: 45),       // energy down: blue → deep blue
+	colour: (from: [70, 0, 127], to: [127, 0, 110], palette: 53),   // colour and movement: violet → magenta
+	pattern: (from: [0, 127, 40], to: [80, 127, 0], palette: 21),   // pattern: green
+	reset: (from: [110, 110, 110], to: [110, 110, 110], palette: 3));
+~ce.macroIntentOf = { |self, m| self.macroIntents[(m !? { m[\intent] } ? "").asSymbol] ?? { self.macroIntents[\reset] } };
+// a macro's colour now: idle its start colour; running the way from start to end (open: breathing, a bar per breath)
+~ce.macroRgb = { |self, m, run|
+	var c = self.macroIntentOf(m), k = self.bindK.max(0);
+	case
+	{ run.isNil or: { run.state == \wait } } { c.from }
+	{ run.endK.isNil } { (c.from * (0.3 + (0.35 * (1 + cos(2pi * (k - run.startK) / 16))))).round.asInteger }
+	{ var p = ((k - run.startK) / (run.endK - run.startK).max(1)).clip(0, 1);
+		(c.from + ((c.to - c.from) * p)).round.asInteger } };
 ~ce.macroSteps = [\bind, \mute, \unmute, \solo, \unsolo, \break, \chapter, \press, \enter, \leave, \reset, \release, \macro];
-~ce.macroFields = [\name, \kind, \length, \steps, \end, \returnOver, \chain, \open, \quantize, \about];
+~ce.macroFields = [\name, \intent, \length, \steps, \end, \returnOver, \chain, \open, \quantize, \about];
 ~ce.macroLeaveOrder = [\fx, \texture, \lead, \keys, \chords, \pad, \perc, \clap, \hats, \bass, \sub, \kick];
 ~ce.bindCapAll = 64;
 ~ce.macroReset = { |self| self.macroRuns = List[]; self.macroNext = 1 };
@@ -32,7 +48,8 @@
 		why = if(m.isNil) { "not JSON" } { self.macroProblem(m) };
 		if(why.notNil) { "macro %: %".format(p.basename, why).warn } { self.macros[p.basename.splitext[0].asSymbol] = m } };
 	self.macroBanks = (dir +/+ "banks.json").pathMatch.collect { |p| self.readJSON(p) }.first ?? { [] };
-	self.macroBanks = self.macroBanks.collect { |b| b.collect { |n| if(n.isNil or: { n == "" }) { nil } { n.asSymbol } } } };
+	self.macroBanks = self.macroBanks.collect { |b| b.collect { |n| if(n.isNil or: { n == "" }) { nil } { n.asSymbol } } };
+	self.macroUi };
 
 // why a macro file cannot play (nil: it can); the full check with targets is tools/trajectory/macros.mjs
 ~ce.macroProblem = { |self, m|
@@ -198,11 +215,25 @@
 	self.macroRuns.copy.do { |run|
 		if(run.state == \wait and: { k >= run.startK }) { run.state = \run; self.macroChanged };
 		self.macroDue(run, k, send);
-		if(run.endK.notNil and: { k >= run.endK }) { self.macroEnd(run, send, true) } } };
+		if(run.endK.notNil and: { k >= run.endK }) { self.macroEnd(run, send, true) } };
+	// the colours travel: the bank buttons every 8th, the web view every beat
+	if(k.even and: { self.macroRuns.notEmpty }) { self.macroLeds };
+	if(k % 4 == 0 and: { self.macroRuns.notEmpty }) { self.macroUi } };
 ~ce.macroRunning = { |self, name| self.macroRuns.detect { |r| r.name == name.asSymbol } };
-// a macro started, began or ended: the LCs' bank buttons and screens
+// a macro started, began or ended: the LCs' bank buttons and screens, the web view
 ~ce.macroChanged = { |self|
 	self.lcDaw.keysValuesDo { |uid, st| if(st.state == \on and: { st.surf.notNil } and: { (st.surf[\layer] ? 0) > 0 }) {
 		self.surfLeds(uid); self.surfScreen(st) } };
-	self.uiPush };
+	self.macroUi };
+~ce.macroLeds = { |self| self.lcDaw.do { |st| var s = st.surf;
+	if(st.state == \on and: { s.notNil } and: { (s[\layer] ? 0) > 0 } and: { s.context == \play } and: { self.surfOn }) {
+		self.surfBankLeds(st, s) } } };
+// the web view: the banks (each button's macro, label, intent and colour now) and the running macros
+~ce.macroUi = { |self| var hex = { |c| "#" ++ c.collect { |x| (x * 2).clip(0, 255).asInteger.asHexString(2) }.join };
+	self.uiSend('/ce/macros', self.toJSON((
+		banks: (self.macroBanks ? []).collect { |b| b.collect { |n| var m = n !? { self.macros !? { |x| x[n] } }, r;
+			m !? { r = self.macroRunning(n);
+				(id: n.asString, label: m[\name], intent: m[\intent], colour: hex.(self.macroRgb(m, r)),
+					from: hex.(self.macroIntentOf(m).from), state: r !? { |x| x.state.asString } ? "") } } },
+		running: self.macroRuns.collect { |r| r.name.asString }))) };
 )

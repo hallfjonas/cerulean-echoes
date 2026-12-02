@@ -1,6 +1,6 @@
 {
   "name": "Kick out",
-  "kind": "cut",
+  "intent": "down",
   "about": "Only the kick leaves, and comes back at the end",
   "length": 4,
   "steps": [

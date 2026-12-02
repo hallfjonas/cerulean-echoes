@@ -1,6 +1,6 @@
 {
   "name": "Build-up",
-  "kind": "build",
+  "intent": "up",
   "about": "Thin, Tension, Fog and every Brightness rise; all snap back on the one",
   "length": 8,
   "end": "return",

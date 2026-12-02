@@ -1,6 +1,6 @@
 {
   "name": "Reset",
-  "kind": "reset",
+  "intent": "reset",
   "about": "Every knob to its default, mutes and Break off, bindings released",
   "length": 1,
   "steps": [

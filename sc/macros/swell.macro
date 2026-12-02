@@ -1,6 +1,6 @@
 {
   "name": "Swell",
-  "kind": "lfo",
+  "intent": "colour",
   "about": "Space swells up and back down",
   "length": 8,
   "steps": [

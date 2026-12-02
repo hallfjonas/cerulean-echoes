@@ -747,12 +747,14 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ce.act(\unmacro, ["kick-out"]);
 			echo.any { |m| m[0] == '/ce/act' and: { m[1] == 'macro' } } and: { echo.any { |m| m[1] == 'unmacro' } }
 				and: { echo.any { |m| m[1] == 'mute' }.not } and: { ce.macroRuns.isEmpty } });
-		check.("macro banks: Page ▲ opens bank 1, a button fires its macro (flash, then pulse), again stops it; Page ▼ back", {
-			var x = ~surf.value, ce = x[0], sent = x[2], s = ce.lcDaw[1].surf, ok;
+		check.("macro banks: Page ▲ opens bank 1, a button fires its macro (flash, then its colour travels), again stops it; Page ▼ back", {
+			var x = ~surf.value, ce = x[0], sent = x[2], s = ce.lcDaw[1].surf, ok, leds;
 			~press.(ce, 106); ok = s.layer == 1;
 			sent.clear; ~press.(ce, 40);
-			ok = ok and: { ce.macroRunning('kick-out').notNil } and: { sent.includesEqual([\cc, 1, 40, ce.macroKinds[\cut]]) };
-			~ticks.(ce, 0, 17); ok = ok and: { sent.includesEqual([\cc, 2, 40, ce.macroKinds[\cut]]) };
+			ok = ok and: { ce.macroRunning('kick-out').notNil } and: { sent.includesEqual([\cc, 1, 40, ce.macroIntents[\down][\palette]]) };
+			sent.clear; ~ticks.(ce, 0, 40);
+			leds = sent.select { |m| m[0] == \sx and: { m[1] == 1 } and: { m[3] == 40 } }.collect { |m| m.drop(4) };
+			ok = ok and: { leds.first == ce.macroIntents[\down][\from] } and: { leds.asSet.size > 2 };
 			~press.(ce, 40); ok = ok and: { ce.macroRuns.isEmpty };
 			~press.(ce, 107);
 			ok and: { s.layer == 0 } and: { ~press.(ce, 37); ce.macroRuns.isEmpty } });

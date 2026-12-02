@@ -1,6 +1,6 @@
 {
   "name": "Breakdown",
-  "kind": "cut",
+  "intent": "down",
   "about": "Drums and kick out, pads and Space up; all back at the end",
   "length": 8,
   "end": "return",
