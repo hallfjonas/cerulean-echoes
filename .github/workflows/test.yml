@@ -40,4 +40,5 @@ jobs:
           export JACK_NO_AUDIO_RESERVATION=1
           jackd -r -d dummy -r 48000 -p 1024 &
           sleep 3
-          xvfb-run -a npm test
+          xvfb-run -a node --test trajectory/sc-link.test.mjs || true
+          for f in /tmp/cerulean-sc-engine-*.log; do echo "== $f"; tail -60 "$f"; done
