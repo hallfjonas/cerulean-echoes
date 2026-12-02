@@ -39,9 +39,9 @@ The order a set plays them in is its set arc ([genres](../reference/genres.md), 
 
 | | low | | groovy | | high | | funky | out |
 |---|---|---|---|---|---|---|---|---|
-| Bank 1 top | Fade in | Dawn | Entrance | Layer up | Tension rise | Build-up | Pulse | Fade out |
-| Bank 1 bottom | Bed | Breakdown | Pump | Wander | Riser | Snare climb | Swell | Reset |
-| Bank 2 top | Filter dive | Cool down | Pattern cycle | Kick out | Drop | Double drop | Echo throw | Outro |
+| Bank 1 top | Fade in | Dawn | Entrance | Layer up | Build-up | Drop | Pulse | Fade out |
+| Bank 1 bottom | Bed | Breakdown | Pump | Wander | Snare climb | Double drop | Swell | Reset |
+| Bank 2 top | Filter dive | Cool down | Pattern cycle | Kick out | Tension rise | Riser | Echo throw | Outro |
 | Bank 2 bottom | Strip-down | Thin out | Bass out | Anti-drop | Peak hold | Climax | Echo spike | Last kick |
 
 
@@ -49,9 +49,9 @@ The order a set plays them in is its set arc ([genres](../reference/genres.md), 
 
 | | low | | groovy | | high | | funky | out |
 |---|---|---|---|---|---|---|---|---|
-| Bank 1 top | Bed | Fog veil | Entrance | Pump | Tension rise | Build-up | Pulse | Fade out |
-| Bank 1 bottom | Breakdown | Thin out | Groove shift | Wander | Snare climb | Echo spike | Call & answer | Reset |
-| Bank 2 top | Swell | Filter dive | Pattern cycle | Kick out | Drop | Double drop | Haze | Outro |
+| Bank 1 top | Bed | Fog veil | Entrance | Pump | Build-up | Drop | Pulse | Fade out |
+| Bank 1 bottom | Breakdown | Thin out | Groove shift | Wander | Snare climb | Double drop | Call & answer | Reset |
+| Bank 2 top | Swell | Filter dive | Pattern cycle | Kick out | Tension rise | Echo spike | Haze | Outro |
 | Bank 2 bottom | Strip-down | Cool down | Bass out | Echo throw | Peak hold | Climax | Off grid | Last kick |
 
 ### The macros
