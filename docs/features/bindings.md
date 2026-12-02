@@ -87,7 +87,7 @@ A binding is a small JSON object:
 
 ## Debug log
 
-`CE_LOG=1` makes the engine write `logs/<start>.log` at the repo root (outside git): one line per event as
+`CE_DEBUG_LOG=1` makes the engine write `logs/<start>.log` at the repo root (outside git): one line per event as
 `seconds 16th tag text` (`16th` = the bar clock, `-1` before the first note). Tags: `bind` (start, begin, taken back,
 released, end), `write` (every value a Fade writes), `hand` (every control moved by anything but a binding). Without
-`CE_LOG` nothing is written. Start the player with it: `cd tools && CE_LOG=1 node trajectory/server.mjs`.
+`CE_DEBUG_LOG` nothing is written. Start the player with it: `open -n --env CE_DEBUG_LOG=1 "Cerulean Echoes.app"`.
