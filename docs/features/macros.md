@@ -21,6 +21,8 @@ on.
    Breakdown) puts the controls it moved back where they were.
 4. Most macros end by themselves. **Wander**, **Pulse**, **Pump**, **Haze** and **Peak hold** run until you press
    them again.
+5. **Page ▲ again** opens banks 3 and 4: the ins and outs of each musical group (below). Page ▲ once more goes back
+   to Pattern.
 
 In a bank, **Track ◀ ▶** switch Mode 1 / 2 and with it bank 1 / 2, and **Shift + button 1 / 2** of columns 1-7 still arm a swap or
 edit a column. Held Solo/Arm and Mute/Select act on the column buttons only in the Pattern layer. A hand-written
@@ -28,7 +30,7 @@ track has no banks: there Page ▲ / ▼ switch the mode, as before.
 
 ## The banks, by genre
 
-`sc/macros/banks.json` gives each genre two banks of 16. The columns run from low energy on the left to the way out
+`sc/macros/banks.json` gives each genre its banks of 16: two for the moves, two for the group ins and outs. The columns run from low energy on the left to the way out
 on the right: **low** (columns 1-2), **groovy** (3-4), **high** (5-6), **funky** (7), **out** (8: the endings and
 Reset, on the global column). Bank 1 (Mode 1) holds the main moves of each zone, bank 2 (Mode 2) the rest. Techno
 plays the groove techno banks; ambient, ambient house and any genre without banks play the house banks (`default`).
@@ -53,6 +55,28 @@ The order a set plays them in is its set arc ([genres](../reference/genres.md), 
 | Bank 1 bottom | Breakdown | Thin out | Groove shift | Wander | Snare climb | Double drop | Call & answer | Reset |
 | Bank 2 top | Swell | Filter dive | Pattern cycle | Kick out | Tension rise | Echo spike | Haze | Outro |
 | Bank 2 bottom | Strip-down | Cool down | Bass out | Echo throw | Peak hold | Climax | Off grid | Last kick |
+
+### Banks 3 and 4: ins and outs by group (every genre)
+
+One column per musical group: **Low** (kick, sub, bass), **Perc** (perc, hats, clap), **Lead**, **Harm** (keys,
+chords, strings and pads), **FX** (texture and fx). Bank 3 (Mode 1) fades a group in (top) or out (bottom); bank 4
+(Mode 2) drops it in on the phrase line (top) or cuts it (bottom). The ins bring a muted group back to its fader
+level, so they follow an out, a Mute or Strip-down; a group whose fader is down stays silent. The outs mute the group
+and keep its level for the next in.
+
+| | Low | Perc | Lead | Harm | FX |
+|---|---|---|---|---|---|
+| Bank 3 top | Low fade in | Perc fade in | Lead fade in | Harm fade in | FX fade in |
+| Bank 3 bottom | Low fade out | Perc fade out | Lead fade out | Harm fade out | FX fade out |
+| Bank 4 top | Low drop in | Perc drop in | Lead drop in | Harm drop in | FX drop in |
+| Bank 4 bottom | Low cut | Perc cut | Lead cut | Harm cut | FX cut |
+
+| Kind | Length | What it does |
+|---|---|---|
+| Fade in | 1 + 8 | the group stays silent for a bar, then comes in from the bar line and rises to its fader level over 8 bars (press it in the bar before the phrase) |
+| Drop in | 1, on the phrase | the group lands on the next phrase line, its Brightness up for a bar and back over 2 |
+| Fade out | 8 | the group fades out over 8 bars and mutes |
+| Cut | 1 | Low: cut on the next phrase line. The others: thrown into Space for a bar and cut on the one, the reverb tail rings |
 
 ### The macros
 
@@ -102,9 +126,9 @@ Colours by intent, what the move does to the energy:
 
 | Intent | Colour | Macros |
 |---|---|---|
-| up | amber → red | Build-up, Climax, Dawn, Entrance, Fade in, Layer up, Peak hold, Riser, Snare climb, Tension rise |
-| hit | red → white | Anti-drop, Double drop, Drop |
-| down | blue → deep blue | Bass out, Bed, Breakdown, Cool down, Fade out, Fog veil, Kick out, Last kick, Outro, Strip-down, Thin out |
+| up | amber → red | Build-up, Climax, Dawn, Entrance, FX fade in, Fade in, Harm fade in, Layer up, Lead fade in, Low fade in, Peak hold, Perc fade in, Riser, Snare climb, Tension rise |
+| hit | red → white | Anti-drop, Double drop, Drop, FX drop in, Harm drop in, Lead drop in, Low drop in, Perc drop in |
+| down | blue → deep blue | Bass out, Bed, Breakdown, Cool down, FX cut, FX fade out, Fade out, Fog veil, Harm cut, Harm fade out, Kick out, Last kick, Lead cut, Lead fade out, Low cut, Low fade out, Outro, Perc cut, Perc fade out, Strip-down, Thin out |
 | colour | violet → magenta | Call & answer, Echo spike, Echo throw, Filter dive, Haze, Pulse, Pump, Swell, Wander |
 | pattern | green | Groove shift, Off grid, Pattern cycle |
 | reset | white | Reset |

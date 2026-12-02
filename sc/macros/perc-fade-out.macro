@@ -1,0 +1,24 @@
+{
+  "name": "Perc fade out",
+  "intent": "down",
+  "about": "The percussion fade out over 8 bars and mute; their level waits for the next in",
+  "length": 8,
+  "end": "return",
+  "returnOver": 0,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "drums level",
+        "source": "ramp",
+        "to": 0,
+        "over": 8,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 8,
+      "mute": "drums"
+    }
+  ]
+}

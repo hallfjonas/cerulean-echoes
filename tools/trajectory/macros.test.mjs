@@ -6,15 +6,18 @@ import { BANK_SIZE, banksOf, checkBanks, checkMacro, checkMacroStep, loadLibrary
 const names = new Set(['drop', 'reset'])
 const macro = steps => ({ name: 'Test', intent: 'hit', length: 4, steps })
 
-test('macros: the library in sc/macros passes; house and groove techno each play 32 different macros in two banks', () => {
+test('macros: the library passes; house and groove techno play 32 different moves in banks 1-2, the group ins and outs in 3-4', () => {
   const { macros, banks, errors } = loadLibrary()
   assert.deepEqual(errors, [])
   for (const genre of ['house', 'groove-techno']) {
-    const two = banksOf(banks, genre)
-    assert.equal(two.length, 2)
+    const all = banksOf(banks, genre), two = all.slice(0, 2)
+    assert.equal(all.length, 4)
     assert.ok(two.every(bank => bank.length === BANK_SIZE))
     assert.equal(new Set(two.flat()).size, 2 * BANK_SIZE)
-    assert.ok(two.flat().every(name => macros.has(name)))
+    assert.ok(all.flat().every(name => !name || macros.has(name)))
+    const groups = all.slice(2).flat().filter(Boolean)
+    assert.equal(new Set(groups).size, 20)
+    assert.equal(groups.filter(n => macros.get(n).intent === 'down').length, 10)
   }
   assert.deepEqual(banksOf(banks, 'techno'), banksOf(banks, 'groove-techno'))
   assert.deepEqual(banksOf(banks, 'ambient'), banksOf(banks, 'default'))

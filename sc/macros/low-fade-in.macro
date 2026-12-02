@@ -1,0 +1,23 @@
+{
+  "name": "Low fade in",
+  "intent": "up",
+  "about": "Muted kick, sub and bass fade in from the next bar line to their fader level over 8 bars",
+  "length": 1,
+  "end": "return",
+  "returnOver": 8,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "low level",
+        "source": "ramp",
+        "to": 0,
+        "over": 0.5
+      }
+    },
+    {
+      "at": 1,
+      "unmute": "low"
+    }
+  ]
+}

@@ -714,6 +714,13 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			~ticks.(ce, 79, 79); ok = ok and: { ce.mixState('1:1')[\pendMute] };
 			~ticks.(ce, 80, 81);
 			ok and: { ce.macroRuns.isEmpty } });
+		check.("macros: a macro on the phrase mutes at the phrase's bar line, not at the next bar", {
+			var x = ~surf.value, ce = x[0], r, ok;
+			~ticks.(ce, 0, 5); r = ce.macroStart("low-cut");
+			ok = (r.startK == 64) and: { ce.mixState('1:1')[\pendMute].not };
+			~ticks.(ce, 6, 62); ok = ok and: { ce.mixState('1:1')[\pendMute].not };
+			~ticks.(ce, 63, 63);
+			ok and: { ce.mixState('1:1')[\pendMute] } });
 		check.("macros: filter-dive takes every Brightness down and returns each to where it was", {
 			var x = ~surf.value, ce = x[0], ok;
 			ce.setCC(13, 0.6, { }); ce.setCC(16, 0.4, { });
@@ -768,12 +775,12 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		check.("macro banks: banks.json picks the banks by the track's genre; an alias and an unnamed genre follow", {
 			var ce = loadCe.value, banks = { |genre| ce.track = (genre: genre); ce.macroLoad; ce.macroBanks };
 			var house = banks.("house"), groove = banks.("groove-techno");
-			(house.size == 2) and: { groove.size == 2 } and: { house != groove } and: { banks.("techno") == groove }
+			(house.size == 4) and: { groove.size == 4 } and: { house != groove } and: { banks.("techno") == groove }
 				and: { banks.("polka") == banks.("default") } and: { banks.(nil) == banks.("default") } });
 		check.("macros: every macro of the house banks plays on 009-house-2 without an error; open ones keep running", {
 			var ce = loadCe.value, track = ce.loadTrack(root +/+ "sc/tracks/009-house-2/009-house-2.track");
 			ce.prepare(ScoreStreamPlayer.new, track); ce.patterns; ce.server = (sendMsg: { }, latency: 0);
-			ce.macroBanks.flatten.every { |name| var open = ce.macros[name][\open].asString == "true";
+			ce.macroBanks.flatten.reject(_.isNil).every { |name| var open = ce.macros[name][\open].asString == "true";
 				ce.macroReset; ce.bindReset; (0..3).do { |k| ce.bindTick(k) };
 				ce.macroStart(name).isString.not and: { (4..400).do { |k| ce.bindTick(k); ce.tickLatches(k div: 16) };
 					(ce.macroRuns.size == open.binaryValue) } } });

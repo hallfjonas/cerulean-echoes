@@ -1,0 +1,23 @@
+{
+  "name": "FX fade in",
+  "intent": "up",
+  "about": "Muted the fx fade in from the next bar line to their fader level over 8 bars",
+  "length": 1,
+  "end": "return",
+  "returnOver": 8,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "texture level",
+        "source": "ramp",
+        "to": 0,
+        "over": 0.5
+      }
+    },
+    {
+      "at": 1,
+      "unmute": "texture"
+    }
+  ]
+}

@@ -120,8 +120,9 @@
 		self.logEvent(\macro, "start % % len % int % bar %".format(run.id, name, len, intensity, run.startK div: 16));
 		if(quiet.not) { self.uiSend('/ce/act', 'macro', self.toJSON((name: name.asString, length: len, intensity: intensity))) };
 		self.status("Macro", "% (bar %)".format(name, run.startK div: 16));
-		// the steps at the start bar act now: a press now takes the next bar, which is the start
-		self.macroDue(run, run.startK - 1, { |msg| self.server.sendMsg(*msg) });
+		// the steps at the start bar act now when the start is the next bar (a press now takes the next bar line); a
+		// start a phrase away leaves them to the ticks, which press just before the start's bar line
+		if(run.startK - 16 <= self.bindK) { self.macroDue(run, run.startK - 1, { |msg| self.server.sendMsg(*msg) }) };
 		self.macroChanged;
 		run } };
 // Stop a macro by name ("all": every one): its bindings end, its steps not yet played are dropped, a "return" returns
