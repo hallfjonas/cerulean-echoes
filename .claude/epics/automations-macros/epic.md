@@ -1,9 +1,9 @@
 ---
 name: automations-macros
-status: backlog
+status: in-progress
 created: 2026-12-01T15:00:00Z
-updated: 2026-12-01T15:00:00Z
-progress: 0%
+updated: 2026-12-02T22:55:00Z
+progress: 70%
 prd: .claude/prds/automations.md
 github: (not synced; issue sync is off, see CONTRIBUTING.md)
 ---
