@@ -220,7 +220,7 @@ A macro may hold any of these, bindings included (a drop that also starts an LFO
   binding ends, the base stays and the fader must meet it again (Q6).
 - FR17 **Several at once:** any number of `add` bindings on one target sum. A second `write` binding on a target
   replaces the first for that target (the last start wins); the LC shows it.
-- FR18 **Stop:** a press stops a macro (proposed: its own button again), which releases its bindings; `return` macros
+- FR18 **Stop:** a press of its own button again stops a macro (Q3), which releases its bindings; `return` macros
   return over one bar when stopped (Q3). A standing binding is released from the LC.
 
 ### On the LC
@@ -355,10 +355,11 @@ Why this order: first bindings, then macros, then rules, then the lab.
 4. **The lab (epic 5)** is easiest once the formats have been used by hand.
 
 ## Open Questions
-- **Q1 Targets by role** (FR6): needed in this version (proposed), or slots only?
+- **Q1 Targets by role** (FR6): **decided 2026-12-02: by role**, resolved when the macro starts; slots still work.
 - **Q2 Where macros start:** the macro page (small button) and the quick start (Shift + column 8, proposed), or the
   macro page only?
-- **Q3 Stop:** by pressing again (proposed), by any hand on a target, or both?
+- **Q3 Stop:** **decided 2026-12-02: pressing again** stops the macro and releases its bindings; a hand on a target
+  takes back only that control.
 - **Q4 Authoring:** a Macro lab of its own (proposed), macros inside the Tracks lab, or files and a `/macro` skill
   first?
 - **Q5 Live recording of a macro:** "record what I do for 8 bars as a macro", now or later (proposed later)?
