@@ -2,8 +2,9 @@
 // tries out the app. Always on and fail safe: a failure to write is never an error of the player (the file is then
 // dropped and the memory buffer goes on).
 // One JSON line per event: { seq, t (ms since 1970), src: server | sc | page, kind, …data }, in
-// <dir>/events-<start time>-<pid>.jsonl; dir = CE_EVENT_LOG_DIR, else $TMPDIR/cerulean-echoes. The newest `keep`
-// session files stay, a file stops at `maxBytes` (one log-full line), the newest `ring` events are kept in memory.
+// <dir>/events-<start time>-<pid>.jsonl; dir = CE_EVENT_LOG_DIR, else $TMPDIR/cerulean-echoes. Files are never
+// deleted here (the system clears $TMPDIR); a file stops at `maxBytes` (one log-full line), the newest `ring` events
+// are kept in memory.
 //   GET  /log?since=<seq>&kind=a,b&limit=n   { file, events } (this server's host only)
 //   POST /log   [{ kind, …data }, …] from the player's own pages, stored with src page (at most 50 events, 32 KB)
 import fs from 'fs'
@@ -13,13 +14,11 @@ import path from 'path'
 export const defaultDir = () => process.env.CE_EVENT_LOG_DIR || path.join(os.tmpdir(), 'cerulean-echoes')
 const PAGE_EVENTS = 50, PAGE_BYTES = 32 * 1024
 
-export const createEventLog = ({ dir = defaultDir(), keep = 10, maxBytes = 20e6, ring = 2000 } = {}) => {
+export const createEventLog = ({ dir = defaultDir(), maxBytes = 20e6, ring = 2000 } = {}) => {
   const events = []
   let seq = 0, bytes = 0, stream = null, writing = false, file = null
   try {
     fs.mkdirSync(dir, { recursive: true })
-    const old = fs.readdirSync(dir).filter(name => /^events-.*\.jsonl$/.test(name)).sort()
-    for (const name of old.slice(0, Math.max(0, old.length - keep + 1))) fs.rmSync(path.join(dir, name), { force: true })
     file = path.join(dir, `events-${new Date().toISOString().replace(/[:.]/g, '-')}-${process.pid}.jsonl`)
     stream = fs.createWriteStream(file, { flags: 'a' })
     stream.on('error', () => { writing = false })

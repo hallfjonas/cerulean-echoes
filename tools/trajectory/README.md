@@ -232,8 +232,9 @@ sha1 of the `.scd` file as `trackHash`. `check-replay` compares them bar by bar.
 ### Event log
 
 Every player session writes what happened to one JSONL file, for debugging a try-out (a person's or an agent's):
-`$TMPDIR/cerulean-echoes/events-<start>-<pid>.jsonl` (`CE_EVENT_LOG_DIR` moves it; the newest 10 sessions stay; a file
-stops at 20 MB). One line per event: `{ seq, t, src, kind, … }`, `src` = `server`, `sc` or `page`.
+`$TMPDIR/cerulean-echoes/events-<start>-<pid>.jsonl` (`CE_EVENT_LOG_DIR` moves it; the player deletes no file, the
+system clears `$TMPDIR`; a file stops at 20 MB). One line per event: `{ seq, t, src, kind, … }`, `src` = `server`, `sc`
+or `page`.
 
 - **server:** `start` (identity, Node version), `stop`, `port-taken`, `http` for every request that changes something
   (method, path, status, ms; not the controls an auto-perform sends) and every failed request.
@@ -245,8 +246,9 @@ stops at 20 MB). One line per event: `{ seq, t, src, kind, … }`, `src` = `serv
 
 Reading it: `curl -s localhost:8766/log` (the newest 2000 events and the file's path), filters `?since=<seq>`,
 `?kind=error,ui-error`, `?limit=50`; `GET /identity` names the file too. The log never breaks the player: a failed
-write drops the file and keeps the events in memory, a failed page post is dropped. Continuous controls (faders,
-knobs) are not logged: a take holds them (Takes and replay).
+write drops the file and keeps the events in memory, a failed page post is dropped. A page cuts each text at 1000
+characters and splits its posts to fit the server's caps (50 events, 32 KB). Continuous controls (faders, knobs) are
+not logged: a take holds them (Takes and replay).
 
 ### Help panel
 

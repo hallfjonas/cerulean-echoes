@@ -31,14 +31,14 @@ test('events: kept in memory and in the session file, filtered by seq and kind',
   assert.deepEqual(lines[2].args, ['boom'])
 })
 
-test('caps: memory keeps the newest, old session files are pruned, a full file stops with log-full', async () => {
+test('caps: memory keeps the newest, other session files stay, a full file stops with log-full', async () => {
   const dir = tempDir()
   for (let i = 0; i < 5; i++) fs.writeFileSync(path.join(dir, `events-2026-01-0${i}.jsonl`), '')
-  const events = createEventLog({ dir, keep: 3, ring: 2, maxBytes: 200 })
+  const events = createEventLog({ dir, ring: 2, maxBytes: 200 })
   for (let i = 0; i < 10; i++) events.log('server', 'tick', { i })
   assert.deepEqual(events.recent().map(event => event.i), [8, 9])
   await events.close()
-  assert.equal(fs.readdirSync(dir).length, 3)
+  assert.equal(fs.readdirSync(dir).length, 6)
   const lines = readLines(events.file)
   assert.equal(lines.at(-1).kind, 'log-full')
   assert.ok(lines.length < 10)
@@ -52,6 +52,27 @@ test('fail safe: an unwritable folder and unserialisable data never throw', () =
   loop.self = loop
   assert.doesNotThrow(() => events.log('page', 'error', { loop }))
   assert.equal(events.recent()[0].error, 'unserialisable')
+})
+
+test('page batches: long texts are cut and every post fits the server caps', async () => {
+  const posts = [], realFetch = globalThis.fetch
+  globalThis.location = { pathname: '/', hash: '' }
+  globalThis.fetch = async (url, { body }) => { posts.push(body); return {} }
+  const timers = test.mock.timers
+  timers.enable({ apis: ['setTimeout'] })
+  try {
+    const { pageLog } = await import('./page-log.mjs')
+    for (let i = 0; i < 120; i++) pageLog('error', { i, message: 'x'.repeat(i % 2 ? 5000 : 10) })
+    for (let second = 0; second < 10; second++) timers.tick(1000)
+    const events = posts.flatMap(body => JSON.parse(body))
+    assert.deepEqual(events.map(event => event.i), [...Array(120).keys()])
+    assert.ok(posts.every(body => body.length <= 32 * 1024 && JSON.parse(body).length <= 50))
+    assert.ok(events.every(event => event.message.length <= 1001))
+  } finally {
+    timers.reset()
+    delete globalThis.location
+    globalThis.fetch = realFetch
+  }
 })
 
 const waitFor = async (check, ms = 10e3) => {
