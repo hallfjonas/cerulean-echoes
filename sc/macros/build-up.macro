@@ -1,7 +1,7 @@
 {
   "name": "Build-up",
   "intent": "up",
-  "about": "Thin, Tension, Fog and every Brightness rise; all snap back on the one",
+  "about": "Thin, Tension and every Brightness rise; all snap back on the one",
   "length": 8,
   "end": "return",
   "returnOver": 0,
@@ -29,22 +29,13 @@
     {
       "at": 0,
       "bind": {
-        "target": "fog",
+        "target": "all k1",
         "source": "ramp",
         "to": "+0.3",
         "over": 8,
         "curve": "ease-in"
       }
-    },
-    {
-      "at": 0,
-      "bind": {
-        "target": "all k1",
-        "source": "ramp",
-        "to": "+0.25",
-        "over": 8,
-        "curve": "ease-in"
-      }
     }
-  ]
+  ],
+  "quantize": 4
 }

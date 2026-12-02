@@ -11,7 +11,7 @@
         "source": "ramp",
         "to": 0,
         "over": 8,
-        "curve": "ease-in"
+        "curve": "ease-out"
       }
     }
   ]

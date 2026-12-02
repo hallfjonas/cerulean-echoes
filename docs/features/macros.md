@@ -12,7 +12,8 @@ on.
 
 1. In Play, press **Page ▲**. The column buttons switch from Pattern to **macro bank 1**: the screen says "macros 1",
    and every button lights in the colour of its intent. The player's Live view shows the bank too. **Page ▼** (or Page ▲ again, it wraps round) goes back to Pattern.
-2. **Press a button.** Its macro starts at the next bar. The button flashes while it waits for the bar; while it
+2. **Press a button.** Its macro starts at the next bar; Build-up, Breakdown and Pattern cycle wait for the next
+   4-bar phrase, so they end on a phrase line too. The button flashes while it waits; while it
    runs, its colour travels from start to end. The screen names it.
 3. **Press it again** to stop it. Its Fades and LFOs end. A macro that returns (Build-up, Filter dive, Echo throw,
    Breakdown) puts the controls it moved back where they were.
@@ -31,20 +32,20 @@ track has no banks: there Page ▲ / ▼ switch the mode, as before.
 
 | Macro | Length | What it does |
 |---|---|---|
-| Build-up | 8 | Thin, Tension, Fog and every Brightness rise; all snap back on the one |
+| Build-up | 8, on the phrase | Thin, Tension and every Brightness rise; all snap back on the one |
 | Drop | 2 | Break: the beat goes out for a bar and lands back on the one |
-| Breakdown | 8 | Drums and kick out, the harmony's Space and Fog up; everything back at the end |
+| Breakdown | 8, on the phrase | Drums and kick out, Space up above the low end; Fog comes in and opens again; everything back at the end |
 | Kick out | 4 | Only the kick leaves, and comes back at the end |
-| Filter dive | 2 + 2 | Every Brightness dives down, then comes back up |
-| Echo throw | 1 | Space thrown up on every stem for a bar, cut on the one |
+| Filter dive | 2 + 2 | Fog dives in and every Brightness goes down, then all opens up again |
+| Echo throw | 1 | Space thrown up for a bar on every stem but the low end, cut on the one |
 | Strip-down | 4 | The stems leave one by one, texture first, kick last |
 | Reset | 1 | Every knob to its default, mutes, solos and Break off, bindings and macros released |
-| Fade in / Fade out | 8 | The master fades in (to 0.8) or out |
+| Fade in / Fade out | 8 | The master fades in (to 0.8) or out, in even steps of loudness |
 | Entrance | 4 | Muted stems come in one by one, kick first |
-| Pattern cycle | 16 | Every pattern button steps on every 4 bars |
+| Pattern cycle | 16, on the phrase | Every pattern button but the chords' steps on every 4 bars |
 | Wander | open | Brightness and Space drift gently around where they are (seeded: the same every play) |
-| Swell | 8 | Space swells up and back down |
-| Pulse | open | The levels jump on every beat, like a gate |
+| Swell | 8 | Space swells up and back down; the low end stays dry |
+| Pulse | open | The levels above the low end jump on every beat, like a gate; kick and bass stay steady |
 | Tension rise | 16 | Tension climbs slowly and stays |
 
 Colours by intent, what the move does to the energy:

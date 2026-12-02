@@ -726,7 +726,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ce.setCC(13, 0.6, { });
 			~ticks.(ce, 0, 3); r = ce.macroStart("filter-dive", 1, 0.5);
 			~ticks.(ce, 4, 31);
-			(r.endK == 32) and: { (ce.val(13) - 0.35).abs < 0.02 } });
+			(r.endK == 32) and: { (ce.val(13) - 0.3).abs < 0.02 } });
 		check.("macros: an open macro runs until pressed again; then its LFOs end and the base is back", {
 			var x = ~surf.value, ce = x[0], ok;
 			ce.setCC(13, 0.5, { });

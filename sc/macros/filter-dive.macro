@@ -1,7 +1,7 @@
 {
   "name": "Filter dive",
   "intent": "colour",
-  "about": "Every Brightness dives down, then comes back up",
+  "about": "Fog dives in and every Brightness down, then all opens up again",
   "length": 2,
   "end": "return",
   "returnOver": 2,
@@ -9,9 +9,19 @@
     {
       "at": 0,
       "bind": {
+        "target": "fog",
+        "source": "ramp",
+        "to": "+0.5",
+        "over": 2,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
         "target": "all k1",
         "source": "ramp",
-        "to": 0.1,
+        "to": 0,
         "over": 2,
         "curve": "ease-out"
       }

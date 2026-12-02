@@ -1,13 +1,46 @@
 {
   "name": "Swell",
   "intent": "colour",
-  "about": "Space swells up and back down",
+  "about": "Space swells up and back down, the low end stays dry",
   "length": 8,
   "steps": [
     {
       "at": 0,
       "bind": {
-        "target": "all k2",
+        "target": "drums k2",
+        "source": "ramp",
+        "mode": "add",
+        "to": 0.3,
+        "over": 4,
+        "curve": "ease-in"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "harmony k2",
+        "source": "ramp",
+        "mode": "add",
+        "to": 0.3,
+        "over": 4,
+        "curve": "ease-in"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "lead k2",
+        "source": "ramp",
+        "mode": "add",
+        "to": 0.3,
+        "over": 4,
+        "curve": "ease-in"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "texture k2",
         "source": "ramp",
         "mode": "add",
         "to": 0.3,
@@ -18,7 +51,40 @@
     {
       "at": 4,
       "bind": {
-        "target": "all k2",
+        "target": "drums k2",
+        "source": "ramp",
+        "mode": "add",
+        "to": -0.3,
+        "over": 4,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 4,
+      "bind": {
+        "target": "harmony k2",
+        "source": "ramp",
+        "mode": "add",
+        "to": -0.3,
+        "over": 4,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 4,
+      "bind": {
+        "target": "lead k2",
+        "source": "ramp",
+        "mode": "add",
+        "to": -0.3,
+        "over": 4,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 4,
+      "bind": {
+        "target": "texture k2",
         "source": "ramp",
         "mode": "add",
         "to": -0.3,

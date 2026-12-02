@@ -1,7 +1,7 @@
 {
   "name": "Echo throw",
   "intent": "colour",
-  "about": "Space thrown up on every stem for a bar, cut on the one",
+  "about": "Space thrown up on every stem but the low end for a bar, cut on the one",
   "length": 1,
   "end": "return",
   "returnOver": 0,
@@ -9,7 +9,37 @@
     {
       "at": 0,
       "bind": {
-        "target": "all k2",
+        "target": "drums k2",
+        "source": "ramp",
+        "to": "+0.5",
+        "over": 1,
+        "curve": "ease-in"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "harmony k2",
+        "source": "ramp",
+        "to": "+0.5",
+        "over": 1,
+        "curve": "ease-in"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "lead k2",
+        "source": "ramp",
+        "to": "+0.5",
+        "over": 1,
+        "curve": "ease-in"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "texture k2",
         "source": "ramp",
         "to": "+0.5",
         "over": 1,
