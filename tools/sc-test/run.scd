@@ -639,13 +639,15 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ok = ok and: { ce.baseOf(20) == 0.1 } and: { ce.val(20) != 0.1 };
 			ce.bindRelease("fog"); ce.bindTick(17);
 			ok and: { ce.val(20) == 0.1 } and: { ce.bindBase.isEmpty } });
-		check.("bindings: an LFO on a page knob moves the strip, the knob shows its base; its LED pulses on the LC", {
-			var x = ~surf.value(true), ce = x[0], sent = x[2], base = ce.pageValue('1:1', 2, 2), ok;
+		check.("bindings: an LFO on a page knob moves the strip, the knob shows its base; its LED follows the swing", {
+			var x = ~surf.value(true), ce = x[0], sent = x[2], base = ce.pageValue('1:1', 2, 2), ok, leds;
 			ce.bindStart((target: "1:1 p2 k2", source: "steps", depth: 0.3, rate: 0.25, seed: 3));
 			~ticks.(ce, 0, 9);
 			ok = (ce.pageVal["1:1 p2 k2"] != base) and: { ce.pageValue('1:1', 2, 2) == base };
-			~shift.(ce, 45); sent.clear; ~press.(ce, 106); ~shift.(ce, 45);
-			ok and: { sent.any { |m| m[0] == \cc and: { m[1] == 2 } and: { m[2] == 21 } } } });
+			~shift.(ce, 45); ~press.(ce, 106); ~shift.(ce, 45);
+			sent.clear; ~ticks.(ce, 10, 40);
+			leds = sent.select { |m| m[0] == \sx and: { m[1] == 1 } and: { m[3] == 21 } }.collect { |m| m.drop(4) };
+			ok and: { leds.asSet.size > 2 } and: { sent.select { |m| m[0] == \cc and: { m[1] == 3 } }.isEmpty } });
 		check.("bindings: the cap refuses a ninth; checks refuse a wrong target, source, mode or field", {
 			var x = ~surf.value, ce = x[0], fails;
 			8.do { ce.bindStart((target: "fog", source: "sine", depth: 0.1, rate: 1)) };

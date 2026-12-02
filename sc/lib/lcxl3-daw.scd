@@ -33,7 +33,6 @@
 // knob rows 1-3: palette colours 5 / 9 / 13 as RGB (0-127), scaled by the knob's value down to dawLedFloor at 0
 ~ce.dawKnobRgb = [[127, 0, 0], [127, 42, 0], [127, 127, 0]];
 ~ce.dawLedFloor = 0.08;
-~ce.dawKnobPulse = [5, 9, 13];   // the palette colours of the knob rows, pulsing under an LFO
 ~ce.dawTopRgb = [0, 127, 16];   // top buttons: palette colour 25 as RGB, scaled by the column's fader
 ~ce.dawModes = 2;
 // palette colours (ch 1 static, ch 3 pulsing): Page ▲ / ▼, Play playing / stopped, Record recording / idle
@@ -109,11 +108,15 @@
 ~ce.dawKnobSend = { |self, st, k, b| self.dawSend(st, { st.out.control(15, k, b) }); self.dawLed(st, k, b) };
 // the knob LED's brightness, sent when it changes (also to the LC that turned the knob: it gets no knob feedback)
 // (the colour: ~ce.knobLook, lcxl3-surface.scd; a pulse is a palette colour on ch 3)
-// a knob under an LFO (bindings.scd) pulses
+// a knob under an LFO (bindings.scd) shows the swinging value, not its base: the LED follows the effective value
+~ce.dawKnobKey = { |self, st, k|
+	(self.surfKnobInfo(st, k) !? { |i| i[\id] }) ?? { "cc" ++ (self.ccAlias[k + (48 * (st.mode - 1))] ? (k + (48 * (st.mode - 1)))) } };
 ~ce.dawLed = { |self, st, k, b|
-	var look = self.knobLook(st, k, b), rgb = look[\rgb], info = self.surfKnobInfo(st, k);
-	var key = (info !? { |i| i[\id] }) ?? { "cc" ++ (self.ccAlias[k + (48 * (st.mode - 1))] ? (k + (48 * (st.mode - 1)))) };
-	if(self.bindModulated(key.asSymbol)) { look[\pulse] = self.dawKnobPulse[(k - 13) div: 8] };
+	var key = self.dawKnobKey(st, k).asSymbol, look, rgb;
+	if(self.bindModulated(key)) {
+		b = ((if(self.surfKnobInfo(st, k).notNil) { self.pageVal[key.asString] } { self.cc[key.asString.drop(2).asInteger] } ? 0) * 127)
+			.round.asInteger.clip(0, 127) };
+	look = self.knobLook(st, k, b); rgb = look[\rgb];
 	st.led = st.led ? ();
 	if(look[\pulse].notNil) { self.surfLed(st, k, [\pulse, look[\pulse]], { }) } {
 		self.surfLed(st, k, [\static], { st.led[k] = nil });

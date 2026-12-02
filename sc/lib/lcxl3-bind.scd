@@ -6,7 +6,7 @@
 //   column 8 knobs    the kind's three settings: Fade to, over, curve; LFO shape, depth, rate
 //   column 8 top      confirm: the binding starts at the next bar; bottom: cancel (back to "touch a control")
 //   Page ▲ ▼          step through the running bindings (screen line 3); Mute/Select releases the one shown
-// Column 8's buttons pulse green / red while a target waits; a control with an LFO pulses its LED.
+// Column 8's buttons pulse green / red while a target waits; a knob under an LFO has its LED follow the swinging value.
 (
 ~ce.bindKinds = [\fade, \lfo];
 ~ce.bindOvers = [1, 2, 4, 8, 16, 32];
@@ -107,4 +107,7 @@
 			if(r.isString.not) { b.target = nil };
 			self.surfTell(st, if(r.isString) { r } { "starts at bar %".format(r.startK div: 16) }) } { b.target = nil } };
 	self.bindPageShow(uid) };
+// the LEDs of the knobs under an LFO follow its swinging value (asked once per 16th while an LFO runs)
+~ce.bindLedsFollow = { |self| self.lcDaw.do { |st| if(st.state == \on) { (13..36).do { |k|
+	if(self.bindModulated(self.dawKnobKey(st, k).asSymbol)) { self.dawLed(st, k, 0) } } } } };
 )

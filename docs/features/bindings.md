@@ -29,8 +29,8 @@ What you see while bindings run:
 
 - A Fade turns the knob on every LC. A fader cannot move by itself: after a Fade, the fader picks the value up again
   when you meet it (pickup).
-- A knob under an LFO pulses its LED. A fader under an LFO pulses its top button. The knob shows its base value (where
-  the hand left it), not the swinging value.
+- A knob under an LFO shows its base value (where the hand left it), but its LED follows the swinging value, once
+  per 16th: a slow LFO breathes slowly, a fast one flickers. A fader under an LFO pulses its top button.
 
 ## Hands win
 
@@ -81,7 +81,7 @@ A binding is a small JSON object:
   16th lasts about 121 ms at 124 BPM. A server-side signal is not needed for speed. It would also miss the controls
   that act through the language (a stem's knob code). The smoothness on a filter still needs a listen on the device.
 - **Faders after a Fade (Q6)**: the value stays where the Fade ended, and the fader picks it up again.
-- **A modulated control on the LC (Q11, engine side)**: the knob shows the base, and its LED pulses.
+- **A modulated control on the LC (Q11, engine side)**: the knob shows the base, and its LED follows the swinging value.
 - **Cap (Q12)**: 8 running bindings.
 - **Standing bindings (Q13)**: in this version, in track files.
 

@@ -213,12 +213,13 @@
 			self.bindings.select { |b| b.state == \done }.do { |b| changed = true; self.bindings.remove(b); self.debugLog(\bind, "end %".format(b.id));
 				if(b.mode == \add and: { self.bindModulated(b.target.key).not } and: { self.bindMod[b.target.key].notNil }) {
 					self.bindClear(b.target, now.(0)) } };
+			if(adds.notEmpty) { self.bindLedsFollow };
 			if(changed) { self.bindChanged } } };
 	msgs.asArray };
 
 // the track's standing bindings (`bindings` in a .track file or a hand-written track's Event) start with it, at bar 0
 ~ce.bindStanding = { |self, track| (track[\bindings] ? []).do { |spec| self.bindStart(spec, true) } };
-// bindings started, begun or ended: the LCs show it (knob LEDs pulse under an LFO, the binding page's screen)
+// bindings started, begun or ended: the LCs show it (knob LEDs follow an LFO, the binding page's screen)
 ~ce.bindChanged = { |self|
 	self.lcDaw.keysValuesDo { |uid, st| if(st.state == \on) {
 		self.dawKnobs(uid); self.surfLeds(uid);
