@@ -48,6 +48,14 @@ export const createScEngine = ({ onEvent = () => {} } = {}) => {
       }
       playing = true
     },
+    devices: async () => {
+      connect()
+      const response = await fetch('sc/devices', { cache: 'no-store' })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(result.error ?? `devices: ${response.status}`)
+      return result
+    },
+    setDevice: async name => { connect(); return (await post('device', { name })).device },
     stop: () => {
       if (!playing) return
       playing = false
