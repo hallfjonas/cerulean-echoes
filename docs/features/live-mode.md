@@ -80,8 +80,8 @@ Mode 1 is the foundation (beat and bass). Mode 2 is the colour (chords and melod
 - **Mute** silences a part. **Solo** keeps only that part (the others go quiet). Both happen at the next bar, so
   they stay in time. While they wait, the button flashes.
 - Do it again to bring a muted part back, or to end the solo.
-- **Page ▲ / ▼** switch the buttons to **macro bank 1** and back. In a bank, each of the 16 buttons (column 8 too)
-  starts a move of the whole track at the next bar: a drop, a build-up, a fade. Press it again to stop it.
+- **Page ▲ / ▼** switch the buttons to the **macro banks** of the track's genre and back: bank 1 in Mode 1, bank 2 in
+  Mode 2. In a bank, each of the 16 buttons (column 8 too) starts a move of the whole track at the next bar: a drop, a build-up, a fade. Press it again to stop it.
   See [macros](macros.md).
 
 ### What the lights tell you

@@ -153,6 +153,7 @@
 	json[\slots].keysValuesDo { |slot, ref| track.slots[slot] = ref };
 	track.fileSlots = track.slots.copy;
 	track.defaults = json[\defaults];
+	track.genre = json[\genre];
 	track.bindings = json[\bindings];
 	slots !? { self.jsonEvent(slots.parseJSON).keysValuesDo { |slot, ref| track.slots[slot] = ref } };
 	self.stemSlots.do { |slot| track.slots[slot] !? { |ref|

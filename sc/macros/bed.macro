@@ -1,0 +1,46 @@
+{
+  "name": "Bed",
+  "intent": "down",
+  "about": "Only harmony and texture play, with more Space; all back at the end",
+  "length": 8,
+  "end": "return",
+  "returnOver": 0,
+  "steps": [
+    {
+      "at": 0,
+      "solo": "harmony"
+    },
+    {
+      "at": 0,
+      "solo": "texture"
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "harmony k2",
+        "source": "ramp",
+        "to": "+0.2",
+        "over": 2,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "texture k2",
+        "source": "ramp",
+        "to": "+0.2",
+        "over": 2,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 8,
+      "unsolo": "harmony"
+    },
+    {
+      "at": 8,
+      "unsolo": "texture"
+    }
+  ]
+}

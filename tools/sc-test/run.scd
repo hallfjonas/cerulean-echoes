@@ -748,25 +748,32 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			echo.any { |m| m[0] == '/ce/act' and: { m[1] == 'macro' } } and: { echo.any { |m| m[1] == 'unmacro' } }
 				and: { echo.any { |m| m[1] == 'mute' }.not } and: { ce.macroRuns.isEmpty } });
 		check.("macro banks: Page ▲ opens bank 1, a button fires its macro (flash, then its colour travels), again stops it; Page ▼ back", {
-			var x = ~surf.value, ce = x[0], sent = x[2], s = ce.lcDaw[1].surf, ok, leds;
+			var x = ~surf.value, ce = x[0], sent = x[2], s = ce.lcDaw[1].surf, ok, leds, name = ce.macroBanks[0][3];
+			var intent = ce.macroIntentOf(ce.macros[name]);
 			~press.(ce, 106); ok = s.layer == 1;
 			sent.clear; ~press.(ce, 40);
-			ok = ok and: { ce.macroRunning('kick-out').notNil } and: { sent.includesEqual([\cc, 1, 40, ce.macroIntents[\down][\palette]]) };
+			ok = ok and: { ce.macroRunning(name).notNil } and: { sent.includesEqual([\cc, 1, 40, intent[\palette]]) };
 			sent.clear; ~ticks.(ce, 0, 40);
 			leds = sent.select { |m| m[0] == \sx and: { m[1] == 1 } and: { m[3] == 40 } }.collect { |m| m.drop(4) };
-			ok = ok and: { leds.first == ce.macroIntents[\down][\from] } and: { leds.asSet.size > 2 };
+			ok = ok and: { leds.first == intent[\from] } and: { leds.asSet.size > 2 };
 			~press.(ce, 40); ok = ok and: { ce.macroRuns.isEmpty };
 			~press.(ce, 107);
 			ok and: { s.layer == 0 } and: { ~press.(ce, 37); ce.macroRuns.isEmpty } });
-		check.("macro banks: Track still switches the mode; a bottom button fires; Shift + button 2 still edits", {
+		check.("macro banks: Track switches the mode, and Mode 2 shows bank 2; a bottom button fires; Shift + button 2 still edits", {
 			var x = ~surf.value, ce = x[0], s = ce.lcDaw[1].surf;
 			~press.(ce, 106); ~press.(ce, 102);
-			(ce.lcDaw[1].mode == 2) and: { ~press.(ce, 103); ~press.(ce, 49); ce.macroRunning('wander').notNil }
+			(ce.lcDaw[1].mode == 2) and: { ~press.(ce, 49); ce.macroRunning(ce.macroBanks[1][12]).notNil }
+				and: { ~press.(ce, 103); ~press.(ce, 49); ce.macroRunning(ce.macroBanks[0][12]).notNil }
 				and: { ~shift.(ce, 45); s.context == \edit } });
-		check.("macros: every macro of bank 1 plays on 009-house-2 without an error; open ones keep running", {
+		check.("macro banks: banks.json picks the banks by the track's genre; an alias and an unnamed genre follow", {
+			var ce = loadCe.value, banks = { |genre| ce.track = (genre: genre); ce.macroLoad; ce.macroBanks };
+			var house = banks.("house"), groove = banks.("groove-techno");
+			(house.size == 2) and: { groove.size == 2 } and: { house != groove } and: { banks.("techno") == groove }
+				and: { banks.("polka") == banks.("default") } and: { banks.(nil) == banks.("default") } });
+		check.("macros: every macro of the house banks plays on 009-house-2 without an error; open ones keep running", {
 			var ce = loadCe.value, track = ce.loadTrack(root +/+ "sc/tracks/009-house-2/009-house-2.track");
 			ce.prepare(ScoreStreamPlayer.new, track); ce.patterns; ce.server = (sendMsg: { }, latency: 0);
-			ce.macroBanks[0].every { |name| var open = ce.macros[name][\open].asString == "true";
+			ce.macroBanks.flatten.every { |name| var open = ce.macros[name][\open].asString == "true";
 				ce.macroReset; ce.bindReset; (0..3).do { |k| ce.bindTick(k) };
 				ce.macroStart(name).isString.not and: { (4..400).do { |k| ce.bindTick(k); ce.tickLatches(k div: 16) };
 					(ce.macroRuns.size == open.binaryValue) } } });

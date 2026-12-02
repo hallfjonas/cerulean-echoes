@@ -10,63 +10,116 @@ on.
 
 ## Play them on the LC (stem tracks)
 
-1. In Play, press **Page ▲**. The column buttons switch from Pattern to **macro bank 1**: the screen says "macros 1",
-   and every button lights in the colour of its intent. The player's Live view shows the bank too. **Page ▼** (or Page ▲ again, it wraps round) goes back to Pattern.
-2. **Press a button.** Its macro starts at the next bar; Build-up, Breakdown and Pattern cycle wait for the next
-   4-bar phrase, so they end on a phrase line too. The button flashes while it waits; while it
+1. In Play, press **Page ▲**. The column buttons switch from Pattern to the **macro banks** of the track's genre:
+   Mode 1 shows bank 1, Mode 2 (Track ▶) bank 2. The screen says "macros 1" or "macros 2", and every button lights in
+   the colour of its intent. The player's Live view shows the bank too. **Page ▼** (or Page ▲ again, it wraps round) goes back to Pattern.
+2. **Press a button.** Its macro starts at the next bar; the phrase macros (Build-up, Breakdown, Pattern cycle, Dawn,
+   Layer up, Climax, Groove shift, Call & answer, Off grid) wait for the next 4-bar phrase, so they end on a phrase
+   line too. The button flashes while it waits; while it
    runs, its colour travels from start to end. The screen names it.
 3. **Press it again** to stop it. Its Fades and LFOs end. A macro that returns (Build-up, Filter dive, Echo throw,
    Breakdown) puts the controls it moved back where they were.
-4. Most macros end by themselves. **Wander** and **Pulse** run until you press them again.
+4. Most macros end by themselves. **Wander**, **Pulse**, **Pump**, **Haze** and **Peak hold** run until you press
+   them again.
 
-In a bank, **Track ◀ ▶** still switch Mode 1 / 2, and **Shift + button 1 / 2** of columns 1-7 still arm a swap or
+In a bank, **Track ◀ ▶** switch Mode 1 / 2 and with it bank 1 / 2, and **Shift + button 1 / 2** of columns 1-7 still arm a swap or
 edit a column. Held Solo/Arm and Mute/Select act on the column buttons only in the Pattern layer. A hand-written
 track has no banks: there Page ▲ / ▼ switch the mode, as before.
 
-## Bank 1
+## The banks, by genre
+
+`sc/macros/banks.json` gives each genre two banks of 16, in the order of its set arc
+([genres](../reference/genres.md), Set arc): read left to right, top row first, bank 1 then bank 2. Techno plays the
+groove techno banks; ambient, ambient house and any genre without banks play the house banks (`default`).
+
+
+### House
+
+Arc: low → raising → flat (bank 1); falling → raising → high → break → drop → climax → down (bank 2).
 
 | | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| Top: big moves | Build-up | Drop | Breakdown | Kick out | Filter dive | Echo throw | Strip-down | Reset |
-| Bottom: slow / running | Fade in | Fade out | Entrance | Pattern cycle | Wander | Swell | Pulse | Tension rise |
+| Bank 1 top | Fade in | Dawn | Entrance | Bed | Riser | Layer up | Build-up | Tension rise |
+| Bank 1 bottom | Pump | Wander | Swell | Pulse | Pattern cycle | Echo throw | Filter dive | Bass out |
+| Bank 2 top | Strip-down | Cool down | Thin out | Snare climb | Echo spike | Peak hold | Breakdown | Kick out |
+| Bank 2 bottom | Drop | Anti-drop | Double drop | Climax | Outro | Last kick | Fade out | Reset |
 
-| Macro | Length | What it does |
-|---|---|---|
-| Build-up | 8, on the phrase | Thin, Tension and every Brightness rise; all snap back on the one |
-| Drop | 2 | Break: the beat goes out for a bar and lands back on the one |
-| Breakdown | 8, on the phrase | Drums and kick out, Space up above the low end; Fog comes in and opens again; everything back at the end |
-| Kick out | 4 | Only the kick leaves, and comes back at the end |
-| Filter dive | 2 + 2 | Fog dives in and every Brightness goes down, then all opens up again |
-| Echo throw | 1 | Space thrown up for a bar on every stem but the low end, cut on the one |
-| Strip-down | 4 | The stems leave one by one, texture first, kick last |
-| Reset | 1 | Every knob to its default, mutes, solos and Break off, bindings and macros released |
-| Fade in / Fade out | 8 | The master fades in (to 0.8) or out, in even steps of loudness |
-| Entrance | 4 | Muted stems come in one by one, kick first |
-| Pattern cycle | 16, on the phrase | Every pattern button but the chords' steps on every 4 bars |
-| Wander | open | Brightness and Space drift gently around where they are (seeded: the same every play) |
-| Swell | 8 | Space swells up and back down; the low end stays dry |
-| Pulse | open | The levels above the low end jump on every beat, like a gate; kick and bass stay steady |
-| Tension rise | 16 | Tension climbs slowly and stays |
+
+### Groove techno
+
+Arc: high → groove → fun → break (bank 1); break → confused → mysterious → ease → drop (bank 2).
+
+| | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Bank 1 top | Climax | Peak hold | Tension rise | Snare climb | Pump | Pattern cycle | Groove shift | Wander |
+| Bank 1 bottom | Bass out | Call & answer | Pulse | Echo spike | Echo throw | Filter dive | Breakdown | Kick out |
+| Bank 2 top | Strip-down | Entrance | Off grid | Haze | Fog veil | Swell | Bed | Cool down |
+| Bank 2 bottom | Thin out | Build-up | Drop | Double drop | Last kick | Outro | Fade out | Reset |
+
+
+### The macros
+
+| Macro | Length | Intent | What it does |
+|---|---|---|---|
+| Fade in | 8 | up | The master fades in |
+| Dawn | 16, on the phrase | up | Fog and Thin close, then open over 16 bars: the track comes up from under water |
+| Entrance | 4 | up | Muted stems come in one by one, kick first |
+| Bed | 8 | down | Only harmony and texture play, with more Space; all back at the end |
+| Riser | 8 | up | The texture rises: Level, Brightness and Space climb, cut on the one |
+| Layer up | 16, on the phrase | up | Muted stems come in one every 2 bars, on the phrase |
+| Build-up | 8, on the phrase | up | Thin, Tension and every Brightness rise; all snap back on the one |
+| Tension rise | 16 | up | Tension climbs slowly and stays |
+| Pump | open | colour | The levels above the low end dip on every beat, like a sidechain, until stopped |
+| Wander | open | colour | Brightness and Space drift gently around where they are, until stopped |
+| Swell | 8 | colour | Space swells up and back down, the low end stays dry |
+| Pulse | open | colour | The levels above the low end jump on every beat, like a gate, until stopped |
+| Pattern cycle | 16, on the phrase | pattern | Every pattern button but the chords steps on every 4 bars, on the phrase |
+| Echo throw | 1 | colour | Space thrown up on every stem but the low end for a bar, cut on the one |
+| Filter dive | 2 | colour | Fog dives in and every Brightness down, then all opens up again |
+| Bass out | 4 | down | Sub and bass leave for 4 bars, the kick plays on |
+| Strip-down | 4 | down | The stems leave one by one, texture first, kick last |
+| Cool down | 8 | down | Tension eases and a little Fog comes in, and stays |
+| Thin out | 16 | down | Thin rises slowly and stays: the low end recedes |
+| Snare climb | 4 | up | Tension to the top in 4 bars, the roll climbs; snaps back on the one |
+| Echo spike | 1 | colour | Tension spikes on the last beat: an echo tail into the next bar |
+| Peak hold | open | up | Fog and Thin open, Tension and Brightness up; held until stopped |
+| Breakdown | 8, on the phrase | down | Drums and kick out, Space up, Fog in and open again; all back at the end |
+| Kick out | 4 | down | Only the kick leaves, and comes back at the end |
+| Drop | 2 | hit | Break: the beat goes out for a bar and lands back on the one |
+| Anti-drop | 4 | hit | No drop: the low end and harmony stay out, the drums land alone; all in by bar 4 |
+| Double drop | 2 | hit | Drop, and new patterns land with the beat on the one |
+| Climax | 8, on the phrase | up | Every stem in, Fog and Thin open, Tension and Brightness climb, and stay |
+| Outro | 16 | down | Fog closes and the master fades out over 16 bars |
+| Last kick | 8 | down | Only the kick plays, and after 4 bars it fades out |
+| Fade out | 8 | down | The master fades out |
+| Reset | 1 | reset | Every knob to its default, mutes and Break off, bindings released |
+| Groove shift | 16, on the phrase | pattern | The drums change pattern on every 8-bar phrase |
+| Call & answer | 8, on the phrase | colour | Lead and texture take turns every 2 bars |
+| Off grid | 12, on the phrase | pattern | Drums and texture change pattern every 3 bars, across the phrase |
+| Haze | open | colour | Space jumps on every beat and Brightness wanders fast, until stopped |
+| Fog veil | 8 | down | Harmony and lead leave, Fog and the texture's Space come in; all back at the end |
+
+Last kick leaves the kick soloed at Level 0: Reset brings the track back.
 
 Colours by intent, what the move does to the energy:
 
 | Intent | Colour | Macros |
 |---|---|---|
-| up | amber → red | Build-up, Tension rise, Fade in, Entrance |
-| hit | red → white | Drop |
-| down | blue → deep blue | Breakdown, Kick out, Strip-down, Fade out |
-| colour | violet → magenta | Filter dive, Echo throw, Wander, Swell, Pulse |
-| pattern | green | Pattern cycle |
+| up | amber → red | Build-up, Climax, Dawn, Entrance, Fade in, Layer up, Peak hold, Riser, Snare climb, Tension rise |
+| hit | red → white | Anti-drop, Double drop, Drop |
+| down | blue → deep blue | Bass out, Bed, Breakdown, Cool down, Fade out, Fog veil, Kick out, Last kick, Outro, Strip-down, Thin out |
+| colour | violet → magenta | Call & answer, Echo spike, Echo throw, Filter dive, Haze, Pulse, Pump, Swell, Wander |
+| pattern | green | Groove shift, Off grid, Pattern cycle |
 | reset | white | Reset |
 
 A button shows its start colour. While its macro waits for the bar it flashes; while it runs, its colour travels from
-start to end, so you see how far along it is (a Build-up turns red as it nears the drop). An open macro (Wander,
-Pulse) breathes in its start colour instead.
+start to end, so you see how far along it is (a Build-up turns red as it nears the drop). An open macro (Wander, Pulse, Pump, Haze,
+Peak hold) breathes in its start colour instead.
 
 ## In the player
 
-The Live view follows the LC: while an LC is on a macro bank, that mode's panel says "macros 1" and its buttons show
-the bank's macros in their colours, filled while they run. A click starts or stops a macro, like the button on the LC.
+The Live view follows the LC: while an LC is on the macro banks, the Mode 1 panel says "macros 1" and the Mode 2 panel
+"macros 2", and their buttons show the banks' macros in their colours, filled while they run. A click starts or stops a macro, like the button on the LC.
 
 ## Length and intensity
 

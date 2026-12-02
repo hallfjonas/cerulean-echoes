@@ -10,8 +10,8 @@
 // The Solo/Arm LED always shines blue, Mute/Select red.
 // Contexts:
 //   Play    knobs = each column's page (1 until Edit pages it); Track ◀ ▶ = Mode 1 / 2; Page ▲ / ▼ step the column
-//           buttons' layer: Pattern → macro bank 1 → … → Pattern (macros.scd). In a bank each of the 16 buttons (column 8
-//           too) fires its macro, again stops it; Shift + button 1 / 2 of columns 1-7 still arm / edit
+//           buttons' layer: Pattern → macro banks 1 + 2 → (3 + 4 …) → Pattern (macros.scd): Mode 1 shows the first bank of
+//           the pair, Mode 2 the second. In a bank each of the 16 buttons (column 8 too) fires its macro, again stops it; Shift + button 1 / 2 of columns 1-7 still arm / edit
 //   Edit    the target's bottom button pulses; Page ▲ / ▼ step its knob page, Track ◀ ▶ move the target, Shift +
 //           Track ◀ sets its page back to its defaults, Shift + Track ▶ steps every column's page. A column keeps its
 //           page after Edit (its knobs stay on it in Play)
@@ -121,20 +121,22 @@
 		true } };
 
 // --- macro banks (macros.scd) ---
-~ce.surfLayer = { |self, uid, dir| var st = self.lcDaw[uid], s = self.surfOf(st), n = (self.macroBanks ? []).size + 1;
+~ce.surfLayer = { |self, uid, dir| var st = self.lcDaw[uid], s = self.surfOf(st), n = ((self.macroBanks ? []).size / 2).ceil.asInteger + 1;
 	s.layer = (s.layer + dir) % n; s.shown = nil; s.note = nil;
-	self.status(st.name, if(s.layer == 0) { "pattern" } { "macros %".format(s.layer) });
+	self.status(st.name, if(s.layer == 0) { "pattern" } { "macros %".format(self.surfBank(st) + 1) });
 	self.surfShow(uid) };
-~ce.surfBankName = { |self, layer, i| (self.macroBanks ? []).at(layer - 1) !? { |b| b[i] } };
+// the bank an LC shows: a layer holds a pair of banks, Mode 1 the first, Mode 2 the second
+~ce.surfBank = { |self, st| ((self.surfOf(st).layer - 1) * 2) + (st.mode - 1) };
+~ce.surfBankName = { |self, st, i| (self.macroBanks ? []).at(self.surfBank(st)) !? { |b| b[i] } };
 // a bank button: its macro starts at the next bar, or stops if it runs
-~ce.surfMacro = { |self, uid, i| var st = self.lcDaw[uid], s = self.surfOf(st), name = self.surfBankName(s.layer, i);
+~ce.surfMacro = { |self, uid, i| var st = self.lcDaw[uid], s = self.surfOf(st), name = self.surfBankName(st, i);
 	if(name.isNil) { self.surfTell(st, "empty") } {
 		var r = self.macroPress(name);
 		s.shown = name; s.note = if(r.isString) { r };
 		self.surfLeds(uid); self.surfScreen(st) } };
 ~ce.surfBankLines = { |self, st| var s = self.surfOf(st), run = self.macroRuns ? [];
 	var m = s.shown !? { |n| self.macros !? { |x| x[n] } };
-	["macros %".format(s.layer),
+	["macros %".format(self.surfBank(st) + 1),
 		s.shown !? { |n| var r = self.macroRunning(n);
 			"% %".format(m !? { |x| x[\name] } ? n, case { r.isNil } { "" } { r.state == \wait } { "next" } { "on" }) } ? "press to start",
 		s.note ?? { if(run.isEmpty) { "" } { run.collect { |r| r.name }.join(" ") } }] };
@@ -142,7 +144,7 @@
 // while it waits for its bar, dark if empty (macros.scd macroRgb)
 ~ce.surfBankLeds = { |self, st, s|
 	st.led = st.led ? ();
-	(0..15).do { |i| var num = if(i < 8) { 37 + i } { 45 + i - 8 }, name = self.surfBankName(s.layer, i);
+	(0..15).do { |i| var num = if(i < 8) { 37 + i } { 45 + i - 8 }, name = self.surfBankName(st, i);
 		var m = name !? { self.macros !? { |x| x[name] } }, r = name !? { self.macroRunning(name) };
 		var pal = m !? { self.macroIntentOf(m)[\palette] } ? 0;
 		case

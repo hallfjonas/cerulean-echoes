@@ -1,0 +1,17 @@
+{
+  "name": "Thin out",
+  "intent": "down",
+  "about": "Thin rises slowly and stays: the low end recedes",
+  "length": 16,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "thin",
+        "source": "ramp",
+        "to": "+0.35",
+        "over": 16
+      }
+    }
+  ]
+}

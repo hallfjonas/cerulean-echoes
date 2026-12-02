@@ -1,20 +1,14 @@
-[
-  [
-    "build-up",
-    "drop",
-    "breakdown",
-    "kick-out",
-    "filter-dive",
-    "echo-throw",
-    "strip-down",
-    "reset",
-    "fade-in",
-    "fade-out",
-    "entrance",
-    "pattern-cycle",
-    "wander",
-    "swell",
-    "pulse",
-    "tension-rise"
-  ]
-]
+{
+  "house": [
+    ["fade-in", "dawn", "entrance", "bed", "riser", "layer-up", "build-up", "tension-rise", "pump", "wander", "swell", "pulse", "pattern-cycle", "echo-throw", "filter-dive", "bass-out"],
+    ["strip-down", "cool-down", "thin-out", "snare-climb", "echo-spike", "peak-hold", "breakdown", "kick-out", "drop", "anti-drop", "double-drop", "climax", "outro", "last-kick", "fade-out", "reset"]
+  ],
+  "groove-techno": [
+    ["climax", "peak-hold", "tension-rise", "snare-climb", "pump", "pattern-cycle", "groove-shift", "wander", "bass-out", "call-answer", "pulse", "echo-spike", "echo-throw", "filter-dive", "breakdown", "kick-out"],
+    ["strip-down", "entrance", "off-grid", "haze", "fog-veil", "swell", "bed", "cool-down", "thin-out", "build-up", "drop", "double-drop", "last-kick", "outro", "fade-out", "reset"]
+  ],
+  "techno": "groove-techno",
+  "ambient-house": "house",
+  "ambient": "house",
+  "default": "house"
+}

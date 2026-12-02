@@ -1,17 +1,23 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { actOf } from './autoperform.mjs'
-import { BANK_SIZE, checkBanks, checkMacro, checkMacroStep, loadLibrary } from './macros.mjs'
+import { BANK_SIZE, banksOf, checkBanks, checkMacro, checkMacroStep, loadLibrary } from './macros.mjs'
 
 const names = new Set(['drop', 'reset'])
 const macro = steps => ({ name: 'Test', intent: 'hit', length: 4, steps })
 
-test('macros: the library in sc/macros passes, bank 1 holds 16 different macros', () => {
+test('macros: the library in sc/macros passes; house and groove techno each play 32 different macros in two banks', () => {
   const { macros, banks, errors } = loadLibrary()
   assert.deepEqual(errors, [])
-  assert.equal(banks[0].length, BANK_SIZE)
-  assert.equal(new Set(banks[0]).size, BANK_SIZE)
-  assert.ok(banks[0].every(name => macros.has(name)))
+  for (const genre of ['house', 'groove-techno']) {
+    const two = banksOf(banks, genre)
+    assert.equal(two.length, 2)
+    assert.ok(two.every(bank => bank.length === BANK_SIZE))
+    assert.equal(new Set(two.flat()).size, 2 * BANK_SIZE)
+    assert.ok(two.flat().every(name => macros.has(name)))
+  }
+  assert.deepEqual(banksOf(banks, 'techno'), banksOf(banks, 'groove-techno'))
+  assert.deepEqual(banksOf(banks, 'ambient'), banksOf(banks, 'default'))
 })
 
 test('macros: steps by role, every, end modes; the check names what is wrong', () => {
@@ -27,6 +33,9 @@ test('macros: steps by role, every, end modes; the check names what is wrong', (
   assert.match(checkMacro({ ...macro([{ break: 'on' }]), name: 'A name far too long' }, names).join(), /1-14 characters/)
   assert.match(checkBanks([Array(17).fill('drop')], names).join(), /at most 16/)
   assert.match(checkBanks([['drop', 'nope']], names).join(), /no macro 'nope'/)
+  assert.deepEqual(checkBanks({ house: [['drop']], techno: 'house' }, names), [])
+  assert.match(checkBanks({ house: [['nope']] }, names).join(), /house: bank 1: no macro 'nope'/)
+  assert.match(checkBanks({ techno: 'jazz' }, names).join(), /'jazz' is no genre with banks/)
 })
 
 test('macros: script steps start and stop a macro; they go to SC as macro / unmacro acts', () => {

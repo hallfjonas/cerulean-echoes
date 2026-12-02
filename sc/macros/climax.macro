@@ -1,0 +1,59 @@
+{
+  "name": "Climax",
+  "intent": "up",
+  "about": "Every stem in, Fog and Thin open, Tension and Brightness climb, and stay",
+  "length": 8,
+  "quantize": 4,
+  "steps": [
+    {
+      "at": 0,
+      "unmute": "all"
+    },
+    {
+      "at": 0,
+      "unsolo": "all"
+    },
+    {
+      "at": 0,
+      "break": "off"
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "fog",
+        "source": "ramp",
+        "to": 0,
+        "over": 1,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "thin",
+        "source": "ramp",
+        "to": 0,
+        "over": 1,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "tension",
+        "source": "ramp",
+        "to": 0.5,
+        "over": 8
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "all k1",
+        "source": "ramp",
+        "to": "+0.2",
+        "over": 8
+      }
+    }
+  ]
+}

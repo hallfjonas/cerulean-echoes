@@ -1,0 +1,24 @@
+{
+  "name": "Bass out",
+  "intent": "down",
+  "about": "Sub and bass leave for 4 bars, the kick plays on",
+  "length": 4,
+  "steps": [
+    {
+      "at": 0,
+      "mute": "sub"
+    },
+    {
+      "at": 0,
+      "mute": "bass"
+    },
+    {
+      "at": 4,
+      "unmute": "sub"
+    },
+    {
+      "at": 4,
+      "unmute": "bass"
+    }
+  ]
+}

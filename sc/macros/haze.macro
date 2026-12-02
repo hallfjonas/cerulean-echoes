@@ -1,0 +1,49 @@
+{
+  "name": "Haze",
+  "intent": "colour",
+  "about": "Space jumps on every beat and Brightness wanders fast, until stopped",
+  "length": 4,
+  "open": true,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "drums k2",
+        "source": "steps",
+        "depth": 0.2,
+        "rate": "1b",
+        "seed": 5
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "lead k2",
+        "source": "steps",
+        "depth": 0.2,
+        "rate": "1b",
+        "seed": 5
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "texture k2",
+        "source": "steps",
+        "depth": 0.2,
+        "rate": "1b",
+        "seed": 5
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "all k1",
+        "source": "drift",
+        "depth": 0.15,
+        "rate": 1,
+        "seed": 6
+      }
+    }
+  ]
+}

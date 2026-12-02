@@ -275,10 +275,12 @@ const modeLabel = page => {
   return m ? 'mode ' + m[1] + ' · ' + m[2].trim() : 'mode ' + n
 }
 // a pattern without a name (SC sends its number) shows as 'pat N' (UI-REDESIGN.md "One LC column")
-// the macro bank an LC shows on this page's mode (its layer > 0: Page ▲ / ▼), else null
+// the macro bank of this page's mode while an LC shows a bank pair (its layer > 0: Page ▲ / ▼), else null: a layer
+// holds two banks, Mode 1 the first, Mode 2 the second
 const bankOf = page => {
-  const lc = (S.surface ?? []).find(l => l.layer > 0 && l.mode === (page === 'foundation' ? 1 : 2))
-  return lc ? { n: lc.layer, macros: S.macros?.banks?.[lc.layer - 1] ?? [] } : null
+  const lc = (S.surface ?? []).find(l => l.layer > 0)
+  const n = lc ? (lc.layer - 1) * 2 + (page === 'foundation' ? 1 : 2) : 0
+  return lc ? { n, macros: S.macros?.banks?.[n - 1] ?? [] } : null
 }
 const macroAt = (bank, c) => bank.macros[(c.row === 'b1' ? 0 : 8) + c.n - 1] ?? null
 // a click on a bank button starts its macro at the next bar, or stops it while it runs

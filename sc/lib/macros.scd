@@ -40,14 +40,23 @@
 ~ce.macroReset = { |self| self.macroRuns = List[]; self.macroNext = 1 };
 ~ce.macroReset;
 
-// the library: every sc/macros/*.macro, read again on every load (a file edit plays at the next load), and the banks
+// the library: every sc/macros/*.macro, read again on every load (a file edit plays at the next load), and the banks of
+// the track's genre: banks.json maps a genre to its banks (a list of up to 16 names each) or to another genre's name;
+// a genre it does not name takes "default"
 ~ce.macroLoad = { |self|
-	var dir = self.root +/+ "macros";
+	var dir = self.root +/+ "macros", sets, banksOf, genre = (self.track !? { |t| t[\genre] } ? "default").asString, seen = Set[];
 	self.macros = ();
 	(dir +/+ "*.macro").pathMatch.do { |p| var m = { self.readJSON(p) }.try { nil }, why;
 		why = if(m.isNil) { "not JSON" } { self.macroProblem(m) };
 		if(why.notNil) { "macro %: %".format(p.basename, why).warn } { self.macros[p.basename.splitext[0].asSymbol] = m } };
-	self.macroBanks = (dir +/+ "banks.json").pathMatch.collect { |p| self.readJSON(p) }.first ?? { [] };
+	sets = (dir +/+ "banks.json").pathMatch.collect { |p| self.readJSON(p) }.first ?? { () };
+	banksOf = { |g| var v = sets[g.asSymbol];
+		case
+		{ v.isString and: { seen.includes(g).not } } { seen.add(g); banksOf.(v) }
+		{ v.isNil and: { g != "default" } } { banksOf.("default") }
+		{ v.isKindOf(Array) } { v }
+		{ [] } };
+	self.macroBanks = if(sets.isKindOf(Array)) { sets } { banksOf.(genre) };
 	self.macroBanks = self.macroBanks.collect { |b| b.collect { |n| if(n.isNil or: { n == "" }) { nil } { n.asSymbol } } };
 	self.macroUi };
 

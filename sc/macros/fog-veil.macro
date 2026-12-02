@@ -1,0 +1,46 @@
+{
+  "name": "Fog veil",
+  "intent": "down",
+  "about": "Harmony and lead leave, Fog and the texture's Space come in; all back at the end",
+  "length": 8,
+  "end": "return",
+  "returnOver": 2,
+  "steps": [
+    {
+      "at": 0,
+      "mute": "harmony"
+    },
+    {
+      "at": 0,
+      "mute": "lead"
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "fog",
+        "source": "ramp",
+        "to": "+0.35",
+        "over": 2,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "texture k2",
+        "source": "ramp",
+        "to": "+0.3",
+        "over": 2,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 8,
+      "unmute": "harmony"
+    },
+    {
+      "at": 8,
+      "unmute": "lead"
+    }
+  ]
+}

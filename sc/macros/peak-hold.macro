@@ -1,0 +1,51 @@
+{
+  "name": "Peak hold",
+  "intent": "up",
+  "about": "Fog and Thin open, Tension and Brightness up; held until stopped",
+  "length": 4,
+  "open": true,
+  "end": "return",
+  "returnOver": 2,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "fog",
+        "source": "ramp",
+        "to": 0,
+        "over": 4,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "thin",
+        "source": "ramp",
+        "to": 0,
+        "over": 4,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "tension",
+        "source": "ramp",
+        "to": "+0.3",
+        "over": 4,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "all k1",
+        "source": "ramp",
+        "to": "+0.2",
+        "over": 4,
+        "curve": "ease-out"
+      }
+    }
+  ]
+}

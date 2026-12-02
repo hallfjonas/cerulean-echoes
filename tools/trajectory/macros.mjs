@@ -78,11 +78,28 @@ export const checkMacro = (macro, names = new Set()) => {
   return errors
 }
 
-export const checkBanks = (banks, names) => {
-  if (!Array.isArray(banks) || !banks.length) return ['banks is a list of banks']
+const checkBankList = (banks, names, where = '') => {
+  if (!Array.isArray(banks) || !banks.length) return [`${where}a list of banks`]
   return banks.flatMap((bank, b) => !Array.isArray(bank) || bank.length > BANK_SIZE
-    ? [`bank ${b + 1}: a list of at most ${BANK_SIZE} macro names`]
-    : bank.flatMap(name => name === null || name === '' || names.has(name) ? [] : [`bank ${b + 1}: no macro '${name}'`]))
+    ? [`${where}bank ${b + 1}: a list of at most ${BANK_SIZE} macro names`]
+    : bank.flatMap(name => name === null || name === '' || names.has(name) ? [] : [`${where}bank ${b + 1}: no macro '${name}'`]))
+}
+// banks.json: a genre → its banks (lists of up to 16 names) or another genre's name; "default" for the genres it does
+// not name. A plain list of banks serves every genre.
+export const checkBanks = (sets, names) => {
+  if (Array.isArray(sets)) return checkBankList(sets, names)
+  if (sets === null || typeof sets !== 'object' || !Object.keys(sets).length) return ['banks maps a genre to its banks']
+  return Object.entries(sets).flatMap(([genre, v]) => typeof v === 'string'
+    ? (Array.isArray(sets[v]) ? [] : [`${genre}: '${v}' is no genre with banks`])
+    : checkBankList(v, names, `${genre}: `))
+}
+// the banks a genre plays (as SuperCollider picks them, sc/lib/macros.scd macroLoad)
+export const banksOf = (sets, genre = 'default', seen = new Set()) => {
+  if (Array.isArray(sets)) return sets
+  const v = sets?.[genre]
+  if (typeof v === 'string' && !seen.has(genre)) return banksOf(sets, v, seen.add(genre))
+  if (v === undefined && genre !== 'default') return banksOf(sets, 'default', seen)
+  return Array.isArray(v) ? v : []
 }
 
 // the library: { macros: Map(name → macro), banks, errors: ['<file>: …'] }
@@ -124,6 +141,7 @@ export const checkMacroStep = (step, names) => {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const { macros, banks, errors } = loadLibrary()
   for (const e of errors) console.log(`✗ ${e}`)
-  console.log(`${macros.size} macros, ${banks.length} bank(s): ${errors.length ? `${errors.length} problem(s)` : 'ok'}`)
+  const sets = Array.isArray(banks) ? 1 : Object.values(banks).filter(Array.isArray).length
+  console.log(`${macros.size} macros, ${sets} bank set(s): ${errors.length ? `${errors.length} problem(s)` : 'ok'}`)
   process.exit(errors.length ? 1 : 0)
 }
