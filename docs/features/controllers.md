@@ -45,10 +45,10 @@ you move something. Every control sends a number from 0 to 127.
   that lands in a custom mode still plays the track, and cover the Mode button (tape or a cap).
 
 **Surface on stem tracks** (every stem track; a hand-written track keeps Page ▲ / ▼ = mode and Pattern only)
-- **Buttons.** Two button modes per LC: *Pattern* (button 1 Pattern, button 2 add-on) and *Solo/Mute* (button 1 solos,
-  button 2 mutes, both at the next bar). **Page ▲ / ▼ switch the button mode, Track ◀ ▶ switch Mode 1 / 2.** The Mute/Select
-  and Solo/Arm buttons show the mode; a tap of either goes back to Pattern.
-- **Shift + button 1** arms a column for a stem swap, **Shift + button 2** edits its knobs, in both button modes.
+- **Buttons.** Live by default: button 1 Pattern, button 2 add-on. **Hold Solo/Arm + button 1** solos a column, **hold
+  Mute/Select + button 2** mutes it, both at the next bar. **Page ▲ / ▼ and Track ◀ ▶ switch Mode 1 / 2.** Solo/Arm
+  always shines blue, Mute/Select red.
+- **Shift + button 1** arms a column for a stem swap, **Shift + button 2** selects it for Edit (its knobs).
 - **Edit** (the column's bottom button pulses): Page ▲ / ▼ step the column's knob page (page 1 = the stem's three
   controls, page 2-3 = knob groups: Strip = low cut / pan / echo, filter, drive, envelope, rhythm), Track ◀ ▶ move to
   another column, Shift + Track ◀ sets the page back to its defaults, Shift + Track ▶ steps every column's page. The
