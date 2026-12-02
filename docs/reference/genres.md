@@ -10,6 +10,8 @@ this PR and accepted it. Until then, the numbers are the ones the existing track
 
 - **Definition**: one sentence, what the genre is.
 - **Tempo**: beats per minute (BPM) the genre plays at. "Bar" means one 4/4 measure.
+- **Set arc**: the energy of a set in this genre, start to end: the order the macros ([macros](../features/macros.md)) play
+  the set in.
 - **Must have**: features a track in this genre has.
 - **Must not have**: features that move a track out of this genre, with the genre it belongs to instead.
 - **Tracks here**: the repo tracks in this genre.
@@ -39,6 +41,8 @@ this PR and accepted it. Until then, the numbers are the ones the existing track
 - **Definition**: dance music with a steady four-on-the-floor kick, a groovy bass line and piano chords, dry and bright
   in sound. Mood: happy, jazzy, playful.
 - **Tempo**: about 118–128 BPM.
+- **Set arc**: low, raising, flat, falling, raising, high, break, drop (or anti-drop), climax, down. The classic
+  build-and-release shape: tension rises to a break, the drop releases it.
 - **Must have**: four-on-the-floor kick; bass line with groove; house piano chords (also 8-bar progressions); a lighter,
   playful melody on flute-like or bright sounds; a dry sound (little reverb on the drums).
 - **Must not have**: long pads and no bass groove (ambient house); a dark, minimal loop at 130+ BPM (techno).
@@ -51,6 +55,7 @@ this PR and accepted it. Until then, the numbers are the ones the existing track
 
 - **Definition**: fast, hypnotic dance music built on a driving kick and a repeating loop, with dark, minimal sound.
 - **Tempo**: about 130–145 BPM.
+- **Set arc**: as groove techno.
 - **Must have**: driving kick on every beat; a loop that repeats and changes slowly; dark percussion and synth textures;
   few melodic notes, the loop carries the track.
 - **Must not have**: a groove that rolls and swings with warm keys (groove techno); bright piano chords and a playful
@@ -63,6 +68,8 @@ this PR and accepted it. Until then, the numbers are the ones the existing track
   kick, a fast groovy hat and wooden rhythm instruments that bounce, a stab as the theme, and an answer that drifts off.
   Mood: cool, curious, peaceful, raving.
 - **Tempo**: about 130–140 BPM (to agree; 008 is 140).
+- **Set arc**: high, groove, fun, break, confused, groove, mysterious, high, groove, ease, fun, high groove, drop. The
+  energy starts high and stays there: the set moves by mood, not by build-ups, and the one drop is the end.
 - **Scoring**: each stem below is scored 0–100% against its line. Reference: 008-groove-techno ([stem track](../../sc/tracks/008-groove-techno/)),
   scored at 50% overall.
 
