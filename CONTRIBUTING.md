@@ -39,7 +39,8 @@ Run these in `tools/`:
 
 - `npm test` before every PR. It runs the feature tests: player, takes, recording, launcher, stems, sound
   lab and SuperCollider (every SC track loads, plays and answers its Pattern button). CI runs the Node part on every
-  PR; the SuperCollider part needs `sclang` and runs on your machine.
+  PR; the SuperCollider part needs `sclang` and runs on your machine. It ends with `test durations`: the total and
+  each file's time, slowest first (CI: in the job summary). Put the total in the PR description.
 - `npm run verify-sc -- <track.scd>` after editing an SC track or its auto-perform scripts. It checks the `@ctl`
   tags, the scripts, and that the track loads and plays headless in SuperCollider. With no argument it checks every
   changed SC track.
