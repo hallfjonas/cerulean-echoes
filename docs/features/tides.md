@@ -33,6 +33,8 @@ jump.
 3. Press **Play**. Whatever plays, from this page, another page or the controllers, the dashboard follows it.
 4. Untick a layer to hide its band; the others share the depth. **Projection** shows only the water over the whole
    window (full screen where the browser allows it); Esc leaves.
+5. The sidebar's **Tides** section (also in Settings): **Labels** (names and values on the water), **Contour lines**
+   and **Contour alpha** (how strongly the lines show). Kept between visits.
 
 ## How it works
 

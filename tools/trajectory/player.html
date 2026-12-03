@@ -212,6 +212,10 @@
     <div id="panelSettings"></div>
     <output id="devices"></output>
   </section>
+  <section id="tidesSide" data-pages="tides">
+    <h2>Tides</h2>
+    <div id="tidesSettings"></div>
+  </section>
   <section id="placeholderNote" data-pages="labs/sets"></section>
 </aside>
 <div id="sideHandle">
@@ -543,7 +547,9 @@ const tides = mountTides({ stage: $('tidesStage'), catalogue: () => catalogue, a
   stop: () => stopTransport(),
 } })
 
-const settings = mountSettings($('settings'), { renderer, smoother })
+const settings = mountSettings($('settings'), { renderer, smoother, tides })
+$('tidesSettings').append(...['tidesLabels', 'tidesContours', 'tidesContourAlpha']
+  .map(id => document.querySelector(`#settings [data-setting=${id}]`)))
 const outputDevice = mountOutputDevice($('outputDevice'), engine)
 const theme = mountTheme($('theme'), { panel: () => $('scPanel') })
 $('scPanel').addEventListener('load', theme.sendTheme)

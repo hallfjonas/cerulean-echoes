@@ -69,6 +69,7 @@ const make = (tag, className, text) => Object.assign(document.createElement(tag)
 
 export const mountTides = ({ stage, catalogue, actions }) => {
   const tides = createTides()
+  const options = { labels: true, contours: true, contourAlpha: 1 }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
   stage.innerHTML = `
     <div class="td-bar">
@@ -209,7 +210,11 @@ export const mountTides = ({ stage, catalogue, actions }) => {
       seaCtx.fillStyle = mix(0.1 + 0.12 * (1 - z))
       if (row === ROWS) seaCtx.fillRect(0, 0, W, H)
       seaCtx.fill()
-      seaCtx.strokeStyle = mix(0.45 + 0.55 * (1 - z)); seaCtx.lineWidth = 0.6 + 1.4 * (1 - z); seaCtx.stroke()
+      if (options.contours && options.contourAlpha > 0) {
+        seaCtx.globalAlpha = options.contourAlpha
+        seaCtx.strokeStyle = mix(0.45 + 0.55 * (1 - z)); seaCtx.lineWidth = 0.6 + 1.4 * (1 - z); seaCtx.stroke()
+        seaCtx.globalAlpha = 1
+      }
     }
     const funk = states.find(st => st.layer.id === 'funk')
     if (funk) {
@@ -225,7 +230,7 @@ export const mountTides = ({ stage, catalogue, actions }) => {
         seaCtx.fill()
       }
     }
-    if (stage.classList.contains('projection')) return
+    if (!options.labels) return
     const font = 13
     seaCtx.font = `600 ${font}px ${getComputedStyle(stage).fontFamily}`
     for (const st of states) {
@@ -286,6 +291,7 @@ export const mountTides = ({ stage, catalogue, actions }) => {
   const refresh = () => { fillTracks(); fillItems() }
   return {
     refresh,
+    setOption: (key, value) => { options[key] = value },
     show: () => {
       refresh()
       if (!running) { running = true; tick() }
