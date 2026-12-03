@@ -172,13 +172,13 @@
 	{ armed.isEmpty } { false }
 	{ self.isFaderCC(num) and: { armed.any { |r| r.faders.any { |x| x[1] == c } } } } {
 		armed.do { |r| if(r.faders.any { |x| x[1] == c }) { r.target[c] = val / 127 } };
-		self.uiSend('/ce/phys', ("c" ++ c).asSymbol, val / 127); self.macroChanged; true }
+		self.uiSend('/ce/phys', ("c" ++ c).asSymbol, val / 127); true }
 	{ c == self.tensionCC and: { self.isKnobCC(num) } } {
 		var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, last = raw[num];
 		raw[num] = val;
 		if(last.notNil and: { val != last }) {
 			self.macroGlide = (self.knobNext(last, val, self.macroGlide / 16) * 16).round.asInteger.clip(0, 16);
-			self.status("Macro", "glide %".format(self.macroGlideText)); self.macroChanged };
+			self.status("Macro", "glide %".format(self.macroGlideText)); self.macroChangedSoon };
 		true }
 	{ false } };
 ~ce.tensionCC = { |self| ((self.track !? { |t| t[\global] }) ? ())[\tension] ? self.stemGlobal[\tension] };
@@ -333,6 +333,10 @@
 	self.lcDaw.keysValuesDo { |uid, st| if(st.state == \on and: { st.surf.notNil } and: { (st.surf[\layer] ? 0) > 0 }) {
 		self.surfLeds(uid); self.surfScreen(st) } };
 	self.macroUi };
+// macroChanged at most every 0.1 s: a knob sends a message per step, and the web view's banks take ms to build
+~ce.macroChangedSoon = { |self|
+	if(self.macroSoon != true) { self.macroSoon = true;
+		SystemClock.sched(0.1, { self.macroSoon = false; self.macroChanged; nil }) } };
 ~ce.macroLeds = { |self| self.lcDaw.do { |st| var s = st.surf;
 	if(st.state == \on and: { s.notNil } and: { (s[\layer] ? 0) > 0 } and: { s.context == \play } and: { self.surfOn }) {
 		self.surfBankLeds(st, s) } } };
