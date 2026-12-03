@@ -735,7 +735,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ok and: { ce.macroRuns.isEmpty } });
 		check.("macros: a macro on the phrase mutes at the phrase's bar line, not at the next bar", {
 			var x = ~surf.value, ce = x[0], r, ok;
-			~ticks.(ce, 0, 5); r = ce.macroStart("low-cut");
+			~ticks.(ce, 0, 5); r = ce.macroStart("kick-cut");
 			ok = (r.startK == 64) and: { ce.mixState('1:1')[\pendMute].not };
 			~ticks.(ce, 6, 62); ok = ok and: { ce.mixState('1:1')[\pendMute].not };
 			~ticks.(ce, 63, 63);
