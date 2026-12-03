@@ -229,7 +229,8 @@ body.tracks #scPanel, body.tracks #panelEmpty { display: none }
 #tidesStage .td-stems { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; overflow: hidden }
 #tidesStage .td-chip { font-size: 12px; padding: 2px 8px; border-radius: var(--radius);
   background: color-mix(in srgb, var(--fg) calc(var(--l) * 30%), var(--control)) }
-#tidesStage.projection { grid-template-rows: minmax(0, 1fr) }
+#tidesStage.projection { position: fixed; inset: 0; grid-template-rows: minmax(0, 1fr) }
+body.tides-projection #sidebar, body.tides-projection #sideHandle { display: none }
 #tidesStage.projection .td-bar, #tidesStage.projection .td-cards, #tidesStage.projection .td-foot { display: none }
 #tidesStage.projection .td-main { grid-template-columns: minmax(0, 1fr) }
 @media (max-width: 900px) {

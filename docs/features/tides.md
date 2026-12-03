@@ -1,7 +1,11 @@
 # Tides
 
 A full-screen dashboard in the [player](player.md) (page **Tides**, `#tides`) that shows what SuperCollider plays right
-now as five bodies of water. It is also the first sketch of how the live visuals could translate music into a picture.
+now as one body of water seen from an angle. It is also the first sketch of how the live visuals could translate music
+into a picture.
+
+Each layer owns a band of depth: Energy at the back (the top edge is the horizon), then Tension, Drive, Groove, and Funk
+at the front. Neighbouring bands blend into each other, so the water has no seams; nearer water is drawn larger.
 
 ## What it shows
 
@@ -27,7 +31,8 @@ jump.
      stop belongs to the recording that started at the same time). A recording with nothing to replay is greyed out;
      the WAV itself is not analysed.
 3. Press **Play**. Whatever plays, from this page, another page or the controllers, the dashboard follows it.
-4. Untick a layer to hide its lane. **Projection** shows only the water, full screen; Esc leaves.
+4. Untick a layer to hide its band; the others share the depth. **Projection** shows only the water over the whole
+   window (full screen where the browser allows it); Esc leaves.
 
 ## How it works
 

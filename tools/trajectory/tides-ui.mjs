@@ -24,7 +24,7 @@ const funkEvents = s => {
   return events
 }
 
-// the surface of each body of water: y(x) for x 0..1, s = { t seconds, beat, beatSec, v 0..1, h lane height }
+// the surface of each layer's band of water: y(x) for x around 0..1, s = { t seconds, beat, beatSec, v 0..1, h height }
 const SURFACE = {
   tension: (x, s) => {
     const v = s.v, z = Math.sin(Math.PI * (2 + 12 * v) * x) * Math.cos(TAU * (0.35 + 2.6 * v) * s.t)
@@ -59,10 +59,11 @@ const SURFACE = {
   },
 }
 
-const rgba = (hex, a) => {
+const rgbOf = hex => {
   const n = parseInt(String(hex).trim().replace('#', ''), 16) || 0
-  return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`
+  return [n >> 16 & 255, n >> 8 & 255, n & 255]
 }
+const DEPTH_ORDER = ['funk', 'groove', 'drive', 'tension', 'energy'], ROWS = 64, PERSPECTIVE = 1.2
 const make = (tag, className, text) => Object.assign(document.createElement(tag), { className },
   text === undefined ? {} : { textContent: text })
 
@@ -83,7 +84,8 @@ export const mountTides = ({ stage, catalogue, actions }) => {
       <button class="td-proj" title="Only the water, full screen (Esc leaves)">Projection</button>
     </div>
     <div class="td-main">
-      <canvas class="td-sea" role="img" aria-label="Five water lanes: Tension, Energy, Drive, Groove, Funk"></canvas>
+      <canvas class="td-sea" role="img" 
+        aria-label="Water seen from an angle: Energy at the back, Tension, Drive, Groove, Funk at the front"></canvas>
       <div class="td-cards"></div>
     </div>
     <div class="td-foot">
@@ -143,12 +145,16 @@ export const mountTides = ({ stage, catalogue, actions }) => {
     if (replay) actions.playScript(track, replay)
   }
   $('.td-stop').onclick = () => actions.stop()
+  const project = on => {
+    stage.classList.toggle('projection', on)
+    document.body.classList.toggle('tides-projection', on)
+  }
   $('.td-proj').onclick = () => {
-    stage.classList.add('projection')
+    project(true)
     stage.requestFullscreen?.().catch(() => {})
   }
-  addEventListener('keydown', event => { if (event.key === 'Escape') stage.classList.remove('projection') })
-  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) stage.classList.remove('projection') })
+  addEventListener('keydown', event => { if (event.key === 'Escape') project(false) })
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) project(false) })
 
   const events = new EventSource('sc/events')
   events.onmessage = ({ data }) => { const { type, data: payload } = JSON.parse(data); tides.ingest(type, payload) }
@@ -167,51 +173,65 @@ export const mountTides = ({ stage, catalogue, actions }) => {
       .map(name => [name, style.getPropertyValue('--' + name).trim()]))
   }
 
+  // one body of water seen from an angle: the horizon is the top edge, each layer owns a band of depth (Energy at the
+  // back, Funk at the front), neighbouring bands blend into each other, and rows are painted back to front
   const drawSea = (frame, c) => {
-    const [W, H] = fit(sea), lanes = LAYERS.filter(layer => shown[layer.id])
+    const [W, H] = fit(sea), bands = DEPTH_ORDER.map(id => LAYERS.find(layer => layer.id === id))
+      .filter(layer => shown[layer.id])
     seaCtx.fillStyle = c.bg; seaCtx.fillRect(0, 0, W, H)
-    const laneH = H / Math.max(1, lanes.length), samples = Math.ceil(W / 3) + 1, disp = new Float32Array(samples)
+    if (!bands.length) return
     const t = performance.now() / 1000, beatSec = 60 / frame.bpm, beat = frame.pos ?? t / beatSec
-    const font = Math.max(12, Math.min(16, laneH * 0.14))
-    lanes.forEach((layer, row) => {
-      const colour = c['t-' + layer.id], top = row * laneH, mid = top + laneH * 0.6
-      const s = { t, beat, beatSec, v: frame.values[layer.id], h: laneH }
+    const count = bands.length, far = 1 + PERSPECTIVE, bandH = H / count, samples = Math.ceil(W / 4) + 1
+    const bg = rgbOf(c.bg), states = bands.map((layer, i) => {
+      const s = { t, beat, beatSec, v: frame.values[layer.id], h: 1 }
       if (layer.id === 'funk') s.events = funkEvents(s)
-      for (let j = 0; j < samples; j++) disp[j] = SURFACE[layer.id](j / (samples - 1), s)
-      const xAt = j => j / (samples - 1) * W
-      seaCtx.save()
-      seaCtx.beginPath(); seaCtx.rect(0, top, W, laneH); seaCtx.clip()
-      const grad = seaCtx.createLinearGradient(0, mid - laneH * 0.4, 0, top + laneH)
-      grad.addColorStop(0, rgba(colour, 0.34)); grad.addColorStop(1, rgba(colour, 0.03))
-      seaCtx.beginPath(); seaCtx.moveTo(0, mid - disp[0])
-      for (let j = 1; j < samples; j++) seaCtx.lineTo(xAt(j), mid - disp[j])
-      seaCtx.lineTo(W, top + laneH); seaCtx.lineTo(0, top + laneH); seaCtx.closePath()
-      seaCtx.fillStyle = grad; seaCtx.fill()
-      for (let k = 0; k < 7; k++) {
-        const fade = Math.exp(-0.55 * k), dy = k * laneH * 0.065
-        seaCtx.beginPath(); seaCtx.moveTo(0, mid + dy - disp[0] * fade)
-        for (let j = 1; j < samples; j++) seaCtx.lineTo(xAt(j), mid + dy - disp[j] * fade)
-        seaCtx.strokeStyle = rgba(colour, k === 0 ? 1 : 0.75 - k * 0.09)
-        seaCtx.lineWidth = k === 0 ? 2 : 1
-        seaCtx.stroke()
-      }
-      if (layer.id === 'funk') {
-        seaCtx.fillStyle = colour
-        for (const e of s.events) for (let d = 0; d < 3; d++) {
-          const up = laneH * (1.5 + 2.5 * s.v) * (0.6 + 0.6 * hash(e.n, 10 + d)), lift = up * e.age - laneH * 7 * e.age ** 2
-          if (lift <= 0) continue
-          const x = Math.min(1, Math.max(0, e.x + (hash(e.n, 20 + d) - 0.5) * 0.25 * e.age))
-          seaCtx.beginPath()
-          seaCtx.arc(x * W, mid - disp[Math.round(x * (samples - 1))] - lift, 1.5 + 1.5 * hash(e.n, 30 + d), 0, TAU)
-          seaCtx.fill()
-        }
-      }
-      seaCtx.restore()
-      seaCtx.fillStyle = c.fg
-      seaCtx.font = `600 ${font}px ${getComputedStyle(stage).fontFamily}`
-      seaCtx.fillText(`${layer.name}  ${s.v.toFixed(2)}`, 12, top + font + 8)
-      if (row) { seaCtx.fillStyle = c.line; seaCtx.fillRect(0, top, W, 1) }
+      return { layer, s, rgb: rgbOf(c['t-' + layer.id]), centre: (i + 0.5) / count }
     })
+    const screenY = z => H * (1 / (1 + PERSPECTIVE * z) - 1 / far) / (1 - 1 / far)
+    const line = new Float32Array(samples)
+    for (let row = ROWS; row >= 0; row--) {
+      const z = row / ROWS, d = 1 + PERSPECTIVE * z, y0 = screenY(z), scale = bandH * 1.3 / d
+      const weights = states.map(st => Math.exp(-(((z - st.centre) * count / 0.75) ** 2)))
+      const total = weights.reduce((a, b) => a + b, 0) || 1
+      const rgb = [0, 1, 2].map(k => states.reduce((sum, st, i) => sum + st.rgb[k] * weights[i], 0) / total)
+      for (let j = 0; j < samples; j++) {
+        const x = 0.5 + (j / (samples - 1) - 0.5) * d
+        let y = 0
+        states.forEach((st, i) => {
+          if (weights[i] / total > 0.01) y += weights[i] / total * SURFACE[st.layer.id](x, st.s)
+        })
+        line[j] = y0 - y * scale
+      }
+      const mix = a => `rgb(${rgb.map((v, k) => Math.round(bg[k] + (v - bg[k]) * a)).join(',')})`
+      seaCtx.beginPath(); seaCtx.moveTo(0, line[0])
+      for (let j = 1; j < samples; j++) seaCtx.lineTo(j / (samples - 1) * W, line[j])
+      seaCtx.lineTo(W, H + 2); seaCtx.lineTo(0, H + 2); seaCtx.closePath()
+      seaCtx.fillStyle = mix(0.1 + 0.12 * (1 - z))
+      if (row === ROWS) seaCtx.fillRect(0, 0, W, H)
+      seaCtx.fill()
+      seaCtx.strokeStyle = mix(0.45 + 0.55 * (1 - z)); seaCtx.lineWidth = 0.6 + 1.4 * (1 - z); seaCtx.stroke()
+    }
+    const funk = states.find(st => st.layer.id === 'funk')
+    if (funk) {
+      const z = funk.centre, d = 1 + PERSPECTIVE * z, scale = bandH * 1.3 / d
+      seaCtx.fillStyle = c['t-funk']
+      for (const e of funk.s.events) for (let k = 0; k < 3; k++) {
+        const up = 1.5 + 2.5 * funk.s.v, lift = (up * e.age - 7 * e.age ** 2) * 0.6 * (0.6 + 0.6 * hash(e.n, 10 + k))
+        if (lift <= 0) continue
+        const x = e.x + (hash(e.n, 20 + k) - 0.5) * 0.25 * e.age
+        seaCtx.beginPath()
+        seaCtx.arc(W / 2 + (x - 0.5) * W / d, screenY(z) - (SURFACE.funk(x, funk.s) + lift) * scale,
+          (1.5 + 1.5 * hash(e.n, 30 + k)) / d * 1.4, 0, TAU)
+        seaCtx.fill()
+      }
+    }
+    if (stage.classList.contains('projection')) return
+    const font = 13
+    seaCtx.font = `600 ${font}px ${getComputedStyle(stage).fontFamily}`
+    for (const st of states) {
+      seaCtx.fillStyle = c.fg
+      seaCtx.fillText(`${st.layer.name}  ${st.s.v.toFixed(2)}`, 12, screenY(st.centre) + font / 2)
+    }
   }
 
   const drawSparks = (frame, c) => {
@@ -270,6 +290,6 @@ export const mountTides = ({ stage, catalogue, actions }) => {
       refresh()
       if (!running) { running = true; tick() }
     },
-    hide: () => { running = false; stage.classList.remove('projection') },
+    hide: () => { running = false; project(false) },
   }
 }
