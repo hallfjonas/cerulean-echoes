@@ -1,0 +1,17 @@
+{
+  "name": "HatsOn",
+  "intent": "out",
+  "function": "break",
+  "about": "Only the hats play for 4 bars",
+  "length": 4,
+  "steps": [
+    {
+      "at": 0,
+      "solo": "hats"
+    },
+    {
+      "at": 4,
+      "unsolo": "hats"
+    }
+  ]
+}

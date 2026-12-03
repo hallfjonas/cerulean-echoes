@@ -1,0 +1,29 @@
+{
+  "name": "Cool",
+  "intent": "calm",
+  "function": "down",
+  "about": "Tension eases and a little Fog comes in, and stays",
+  "length": 8,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "tension",
+        "source": "ramp",
+        "to": "-0.4",
+        "over": 8,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "fog",
+        "source": "ramp",
+        "to": "+0.15",
+        "over": 8,
+        "curve": "ease-out"
+      }
+    }
+  ]
+}

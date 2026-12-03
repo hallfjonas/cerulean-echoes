@@ -1,0 +1,50 @@
+{
+  "name": "Gate",
+  "intent": "colour",
+  "function": "groove",
+  "about": "The levels above the low end jump on every beat, like a gate, until stopped",
+  "length": 4,
+  "open": true,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "drums level",
+        "source": "steps",
+        "depth": 0.3,
+        "rate": "1b",
+        "seed": 3
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "harmony level",
+        "source": "steps",
+        "depth": 0.3,
+        "rate": "1b",
+        "seed": 3
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "lead level",
+        "source": "steps",
+        "depth": 0.3,
+        "rate": "1b",
+        "seed": 3
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "texture level",
+        "source": "steps",
+        "depth": 0.3,
+        "rate": "1b",
+        "seed": 3
+      }
+    }
+  ]
+}

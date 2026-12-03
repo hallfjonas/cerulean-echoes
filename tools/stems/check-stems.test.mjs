@@ -162,3 +162,10 @@ test('track defaults: a track starts the knobs of a slot elsewhere; only knobs a
   assert.match(track(data => { data.defaults = { '1:1': { 'p2.cutoff': 0.3 } } }), /"p2.cutoff" is not a knob/)
   assert.match(track(data => { data.defaults = { '1:1': { k1: 2 } } }), /above 1/)
 })
+
+test('standing bindings: a track may start bindings at bar 0; each is checked, its slot must hold a stem', () => {
+  assert.equal(track(data => { data.bindings = [{ target: '1:1 k1', source: 'sine', depth: 0.2, rate: 1 }, { target: 'fog', source: 'ramp', to: 0.4, over: 8 }] }), '')
+  assert.match(track(data => { data.bindings = [{ target: '1:2 k1', source: 'sine', depth: 0.2, rate: 1 }] }), /bindings\[0\]: its slot holds no stem/)
+  assert.match(track(data => { data.bindings = [{ target: 'fog', source: 'sine', depth: 2, rate: 1 }] }), /bindings\[0\]: depth/)
+  assert.match(track(data => { data.bindings = 'fog' }), /bindings/)
+})

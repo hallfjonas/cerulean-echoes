@@ -1,0 +1,78 @@
+{
+  "name": "BrkDwn",
+  "intent": "calm",
+  "function": "break",
+  "about": "Drums and kick out, Space up, Fog in and open again; all back at the end",
+  "length": 8,
+  "quantize": 4,
+  "end": "return",
+  "returnOver": 0,
+  "steps": [
+    {
+      "at": 0,
+      "mute": "drums"
+    },
+    {
+      "at": 0,
+      "mute": "kick"
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "harmony k2",
+        "source": "ramp",
+        "to": "+0.3",
+        "over": 4,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "lead k2",
+        "source": "ramp",
+        "to": "+0.3",
+        "over": 4,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "texture k2",
+        "source": "ramp",
+        "to": "+0.3",
+        "over": 4,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "fog",
+        "source": "ramp",
+        "to": "+0.25",
+        "over": 2,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 4,
+      "bind": {
+        "target": "fog",
+        "source": "ramp",
+        "to": "-0.25",
+        "over": 4,
+        "curve": "ease-in"
+      }
+    },
+    {
+      "at": 8,
+      "unmute": "drums"
+    },
+    {
+      "at": 8,
+      "unmute": "kick"
+    }
+  ]
+}

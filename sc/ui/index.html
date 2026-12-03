@@ -93,6 +93,10 @@ body:not([data-theme=retro]) .fader .handle{left:50%;transform:translateX(-50%);
 .btns{display:flex;flex-direction:column;align-items:center;gap:calc(4 * var(--px));min-width:0;max-width:100%}
 .btn{font-size:var(--fs-btn);max-width:100%;color:var(--off)}
 .b1{color:var(--text)}.b1.dim{color:var(--off)}.b2.on{color:var(--accent)}
+/* a macro bank (Page ▲ / ▼ on the LC): each button its macro, in its intent colour; filled while it runs, the colour
+   travelling from start to end as on the LC */
+.btn.macro{color:var(--mc);cursor:pointer;visibility:visible}.btn.macro.run{background:var(--mc);color:var(--bg);border-radius:4px;padding:0 .3em}
+.bank{color:var(--accent);margin-left:.6em}
 .blink{animation:blink 1s steps(1,end) infinite}body.designer .blink{animation:none}
 body.designer:not(.stemlab) .duo{display:none}
 body.stemlab .cl:not(.global) .kw .kl{cursor:pointer;text-decoration:underline dotted}
@@ -253,7 +257,8 @@ const PAGES = ['foundation', 'colour'], PREFIX = { foundation: '16', colour: '2'
 const S = { phys: {}, layout: null, cc: Array(128).fill(0), state: null, beat: null, midi: [], sc: false, page: 'foundation', bridge: false,
   lk: {}, lkBase: 48, lkLit: new Map(), lkLive: -1e9, lkPad: null,   // Launchkey: control values, keyboard window, lit keys/pads
   spec: new Float32Array(48), specAt: -1e9,                           // the latest spectrum frame and when it came
-  pages: {}, surface: [] }   // stem tracks: page knob values ('1:3 p2 k1'), each LC's context, target and pages
+  pages: {}, surface: [],   // stem tracks: page knob values ('1:3 p2 k1'), each LC's context, target, pages and layer
+  macros: { banks: [], running: [] } }   // the macro banks (each button's macro, label, colour, state) and what runs
 const held = new Set()   // CCs kept held by Shift-click
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const tags = () => S.layout?.tags ?? {}
@@ -270,6 +275,27 @@ const modeLabel = page => {
   return m ? 'mode ' + m[1] + ' · ' + m[2].trim() : 'mode ' + n
 }
 // a pattern without a name (SC sends its number) shows as 'pat N' (UI-REDESIGN.md "One LC column")
+// the macro bank of this page's mode while an LC shows a bank pair (its layer > 0: Page ▲ / ▼), else null: a layer
+// holds two banks, Mode 1 the first, Mode 2 the second
+const bankOf = page => {
+  const lc = (S.surface ?? []).find(l => l.layer > 0)
+  const n = lc ? (lc.layer - 1) * 2 + (page === 'foundation' ? 1 : 2) : 0
+  const page2 = S.macros?.pages?.[lc ? lc.layer - 1 : -1]
+  return lc ? { n, name: page2 ? page2 + ' · ' + (page === 'foundation' ? 'M1' : 'M2') : 'macros ' + n,
+    macros: S.macros?.banks?.[n - 1] ?? [] } : null
+}
+const macroAt = (bank, c) => bank.macros[(c.row === 'b1' ? 0 : 8) + c.n - 1] ?? null
+// a click on a bank button starts its macro at the next bar, or stops it while it runs; an armed Set confirms
+const macroPress = entry => fetch('act', { method: 'POST', keepalive: true, body: JSON.stringify(entry.state && entry.state !== 'armed'
+  ? { kind: 'unmacro', args: [entry.id] } : { kind: 'macro', args: [JSON.stringify({ name: entry.id })] }) }).catch(() => {})
+// a macro that starts, waits or is armed (from here or a controller): the player's sidebar shows its summary
+let macrosActive = new Set()
+const macroUsed = () => {
+  const now = new Set(S.macros.banks.flat().filter(e => e?.state).map(e => e.id))
+  const fresh = [...now].find(id => !macrosActive.has(id))
+  macrosActive = now
+  if (fresh && parent !== window) parent.postMessage({ macroUsed: fresh }, location.origin)
+}
 const patName = s => /^\d+$/.test(String(s ?? '')) ? 'pat ' + s : s
 
 // ---- sending: coalesced per frame, one POST per batch ----
@@ -402,7 +428,7 @@ const build = () => {
   cells.length = 0
   const cols = [1, 2, 3, 4, 5, 6, 7, 8]
   const cell = (page, n, row) => '<div data-cell="' + page + ':' + n + ':' + row + '"></div>'
-  const panels = PAGES.map(page => '<section><p class=lab><span>' + esc(modeLabel(page)) + '</span><span class=devs data-page=' + page + '></span>' + (page === 'colour' ? '<span class=devwarn id=ports></span>' : '') + '</p><div class="pn page" data-page=' + page + '><div class=gr>' +
+  const panels = PAGES.map(page => '<section><p class=lab><span>' + esc(modeLabel(page)) + '</span><span class=bank data-page=' + page + '></span><span class=devs data-page=' + page + '></span>' + (page === 'colour' ? '<span class=devwarn id=ports></span>' : '') + '</p><div class="pn page" data-page=' + page + '><div class=gr>' +
     cols.map(n => { const name = (tags()[PREFIX[page] + ':' + n] ?? (isGlobal(n) ? 'Global' : '')).replace(/^\d+\s*/, '')
       return '<div class="cl' + (isGlobal(n) ? ' global' : '') + '"><span class=name' +
       (isGlobal(n) || !name ? '' : ' data-col="' + (page === 'foundation' ? 1 : 2) + ':' + n + '"') + '>' + esc(name) + '</span>' +
@@ -423,12 +449,12 @@ const build = () => {
     const [page, n0, row] = div.dataset.cell.split(':'), n = +n0
     const [name, desc] = (tagOf(page, n, row) ?? '').split(' | ')
     const c = { el: div, page, n, row, cc: ccOf(page, n, row), on: ported(page, n) && !!tagOf(page, n, row), name: name ?? '' }
-    div.title = name ? name + (desc ? ': ' + desc : '') : ''
+    div.title = c.tip = name ? name + (desc ? ': ' + desc : '') : ''
     const kind = row === 'fader' ? 'fader' : row[0] === 'k' ? 'knob' : 'btn'
     div.className = (kind === 'knob' ? 'kw r' + row[1] : kind === 'btn' ? 'btn ' + row : 'fader') + (c.on ? ' ctl' : ' off')
     div.innerHTML = kind === 'fader' ? '<div class=bar></div><div class=handle></div><div class=ghost></div>'
       : kind === 'knob' ? knobSvg() + '<span class=kl>' + esc(name) + '</span>' : esc(name)
-    if (c.on) attach(c, kind)
+    if (c.on || kind === 'btn') attach(c, kind)
     cells.push(c)
   }
   // a knob label that is the same in every stem column of its row on a page (Brightness, Space) goes with the names off
@@ -449,6 +475,9 @@ const attach = (c, kind) => {
   if (kind === 'btn') {
     el.addEventListener('pointerdown', e => {
       e.preventDefault()
+      const bank = bankOf(c.page), entry = bank && macroAt(bank, c)
+      if (bank) { if (entry) macroPress(entry); return }
+      if (!c.on) return
       if (e.shiftKey || held.has(c.cc)) {   // Shift-click: keep held; the next click lets go
         if (held.has(c.cc)) { held.delete(c.cc); send(c.cc, 0) } else { held.add(c.cc); send(c.cc, 1) }
         return
@@ -456,6 +485,9 @@ const attach = (c, kind) => {
       el.setPointerCapture(e.pointerId)
       send(c.cc, 1)
     })
+    const hover = id => { if (parent !== window) parent.postMessage({ macroHover: id }, location.origin) }
+    el.addEventListener('pointerenter', () => { const bank = bankOf(c.page); hover(bank && macroAt(bank, c)?.id || null) })
+    el.addEventListener('pointerleave', () => hover(null))
     const up = () => { if (!held.has(c.cc) && S.cc[c.cc] > 0.5) send(c.cc, 0) }
     el.addEventListener('pointerup', up)
     el.addEventListener('pointercancel', up)
@@ -521,7 +553,24 @@ const draw = () => {
   // frame on the page last moved: only with at most one Launch Control (with two, each board has its own page)
   const lcs = S.midi.filter(d => d.kind === 'lc').length
   for (const p of document.querySelectorAll('.page')) p.classList.toggle('live', lcs < 2 && p.dataset.page === S.page)
+  for (const page of PAGES) setText(document.querySelector('.bank[data-page=' + page + ']'), bankOf(page) ? bankOf(page).name : '')
   for (const c of cells) {
+    if (c.row === 'b1' || c.row === 'b2') {
+      const bank = bankOf(c.page), entry = bank && macroAt(bank, c)
+      c.el.classList.toggle('macro', !!bank)
+      c.el.classList.toggle('run', entry?.state === 'run')
+      if (bank) {
+        c.el.style.setProperty('--mc', entry?.colour ?? 'var(--off)')
+        c.el.classList.toggle('blink', entry?.state === 'wait' || entry?.state === 'armed')
+        c.el.classList.remove('on', 'dim')
+        setText(c.el, entry?.label ?? '')
+        c.el.title = entry ? entry.label + ': click starts it at the next bar, again stops it' : ''
+        continue
+      }
+      c.el.style.removeProperty('--mc')
+      c.el.title = c.tip
+      if (!c.on) { setText(c.el, c.name); c.el.classList.remove('blink'); continue }
+    }
     if (!c.on) continue
     const v = S.cc[c.cc] ?? 0
     // the track may rename a control (keys with Sound on: the sound mix) or mark a button unused (state.dim)
@@ -974,6 +1023,7 @@ const connect = () => {
     else if (type === 'pages') { for (const [k, v] of Object.entries(data ?? {})) if (!(performance.now() - (pageMine[k] ?? -1e9) < 300)) S.pages[k] = v }
     else if (type === 'page') { const [k, v] = data; if (!(performance.now() - (pageMine[k] ?? -1e9) < 300)) S.pages[k] = v }
     else if (type === 'surface') S.surface = Array.isArray(data) ? data : []
+    else if (type === 'macros') { S.macros = data && Array.isArray(data.banks) ? data : { banks: [], running: [] }; macroUsed() }
     else if (type === 'ccs') { data.forEach((v, i) => { if (!(performance.now() - (mine[i] ?? -1e9) < 300)) S.cc[i] = v }) }
     else if (type === 'cc') {
       for (const [cc, v] of Object.entries(data)) if (!(performance.now() - (mine[cc] ?? -1e9) < 300)) { S.cc[+cc] = v; S.page = pageOfCc(+cc) }

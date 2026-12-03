@@ -1,0 +1,21 @@
+{
+  "name": "Hush",
+  "intent": "calm",
+  "function": "break",
+  "about": "Every Level drops for 4 bars, then comes back over 2",
+  "length": 4,
+  "end": "return",
+  "returnOver": 2,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "all level",
+        "source": "ramp",
+        "to": "-0.3",
+        "over": 1,
+        "curve": "ease-out"
+      }
+    }
+  ]
+}

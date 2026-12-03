@@ -192,3 +192,33 @@ test('check-perform: surface steps are checked against the stem track (page knob
   const hand = controlsOf('// @layout 099 Hand-written\n// @ctl 16:3.k1 Brightness | dull ↔ bright.')
   assert.match(checkScript({ track: 'x', steps: [{ bar: 0, mute: '1:3' }] }, hand, 'x').join(), /stem tracks only/)
 })
+
+test('bindings: a take keeps the bindings started and released on the LC as bind / release steps; check-perform checks them', () => {
+  const s = createSession({ track: 'test', trackHash: 'abc', cps: 0.5, recordedAt: '2026-11-17T20:00:00Z', snapshot: [] })
+  const act = (data, bar) => addMessage(s, { port: SURFACE_PORT, status: 'act', data, time: bar * 2000 }, bar)
+  act(['bind', '{"source":"sine","target":"fog","depth":0.2,"rate":1}'], 1)
+  act(['release', 'fog'], 3)
+  assert.deepEqual(toScript(s, new Map()).steps, [{ bar: 1, bind: { source: 'sine', target: 'fog', depth: 0.2, rate: 1 } },
+    { bar: 3, release: 'fog' }])
+  const track = '018-acid-tech-house'
+  const real = controlsOf(tagSource(trackFileOf(track)))
+  const check = steps => checkScript({ track, steps }, real, track)
+  assert.deepEqual(check([{ bar: 0, bind: { target: '1:3 k1', source: 'ramp', to: 0.8, over: 4 } },
+    { bar: 1, bind: { target: '1:3 p2 k2', source: 'drift', depth: 0.3, rate: '3b' } }, { bar: 2, release: 'all' }]), [])
+  assert.match(check([{ bar: 0, bind: { target: '1:3 p3 k1', source: 'sine', depth: 0.2, rate: 1 } }]).join(), /not a control/)
+  assert.match(check([{ bar: 0, bind: { target: 'fog', source: 'sine', depth: 0.2, rate: 1 }, value: 1 }]).join(), /only bar and bind/)
+  assert.match(check([{ bar: 0, release: 'nothing' }]).join(), /release 'nothing'/)
+})
+
+test('macros: a take keeps the macros started and stopped on the LC as macro / stop steps; check-perform checks them', () => {
+  const s = createSession({ track: 'test', trackHash: 'abc', cps: 0.5, recordedAt: '2026-11-17T20:00:00Z', snapshot: [] })
+  const act = (data, bar) => addMessage(s, { port: SURFACE_PORT, status: 'act', data, time: bar * 2000 }, bar)
+  act(['macro', '{"name":"wander","length":8,"intensity":1}'], 1)
+  act(['unmacro', 'wander'], 5)
+  assert.deepEqual(toScript(s, new Map()).steps, [{ bar: 1, macro: 'wander', length: 8, intensity: 1 }, { bar: 5, stop: 'wander' }])
+  const track = '018-acid-tech-house'
+  const check = steps => checkScript({ track, steps }, controlsOf(tagSource(trackFileOf(track))), track)
+  assert.deepEqual(check([{ bar: 0, macro: 'drop' }, { bar: 4, macro: 'filter-dive', length: 2, intensity: 0.5 },
+    { bar: 8, stop: 'all' }]), [])
+  assert.match(check([{ bar: 0, macro: 'nope' }]).join(), /no macro 'nope'/)
+})

@@ -1,0 +1,29 @@
+{
+  "name": "Drone",
+  "intent": "rise",
+  "function": "tension",
+  "about": "The held, warm stems swell in Level and Space over 16 bars, and stay",
+  "length": 16,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "tag:strings,warm,airy,bowed,held|harmony level",
+        "source": "ramp",
+        "to": "+0.2",
+        "over": 16,
+        "curve": "ease-in"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "tag:strings,warm,airy,bowed,held|harmony k2",
+        "source": "ramp",
+        "to": "+0.3",
+        "over": 16,
+        "curve": "ease-in"
+      }
+    }
+  ]
+}

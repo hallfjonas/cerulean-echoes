@@ -1,0 +1,22 @@
+{
+  "name": "Ping",
+  "intent": "colour",
+  "function": "groove",
+  "about": "An echo blip on the last beat of every 4 bars",
+  "length": 16,
+  "steps": [
+    {
+      "at": 3.75,
+      "every": 4,
+      "bind": {
+        "target": "tension",
+        "source": "ramp",
+        "mode": "add",
+        "to": 0.4,
+        "over": "0.25b",
+        "curve": "ease-out",
+        "until": "1b"
+      }
+    }
+  ]
+}
