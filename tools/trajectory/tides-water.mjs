@@ -3,17 +3,24 @@
 // slowly to rest when nothing pushes it. Coordinates: x across (world units, the front row sees 0..1), z depth 0
 // (front) .. 1 (horizon). docs/features/tides.md
 const TAU = 2 * Math.PI
-export const STEP = 1 / 90
-const DAMP = 0.993, EDGE = 12, EASE = 1.2
+export const STEP = 1 / 100
+// wave speed² in cells per step: below the grid's limit (0.5) so viscosity up to 0.25 - SPEED / 2 stays stable
+const EDGE = 12, EASE = 1.2, SPEED = 0.35, MAX_VISCOSITY = 0.07
 
 export const createWater = ({ far = 2.2, perspective = 1.2, nx = 264, random = Math.random } = {}) => {
   const nz = Math.round(nx * perspective / far), size = nx * nz, left = 0.5 - far / 2
-  let cur = new Float32Array(size), prev = new Float32Array(size)
-  const damp = new Float32Array(size)
+  let cur = new Float32Array(size), prev = new Float32Array(size), next = new Float32Array(size)
+  const edges = new Float32Array(size)
   for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
     const edge = Math.min(i, nx - 1 - i, nz - 1 - k)
-    damp[k * nx + i] = DAMP * (edge >= EDGE ? 1 : 0.9 + 0.1 * edge / EDGE)
+    edges[k * nx + i] = edge >= EDGE ? 1 : 0.9 + 0.1 * edge / EDGE
   }
+  let damping = 1, viscosity = 0
+  // seconds until a wave left alone has shrunk to 1 %
+  const setDamping = seconds => { damping = Math.exp(Math.log(0.01) * STEP / seconds) }
+  // 0 = water, 1 = thick: the velocity diffuses, so small ripples die first and the waves round off
+  const setViscosity = amount => { viscosity = MAX_VISCOSITY * Math.min(1, Math.max(0, amount)) }
+  setDamping(7)
   const gx = x => (x - left) / far * (nx - 1), gz = z => z * (nz - 1)
   const amps = {}, particles = []
   let phaseTension = 0, lastSixteenth = null, carry = 0
@@ -82,10 +89,12 @@ export const createWater = ({ far = 2.2, perspective = 1.2, nx = 264, random = M
       }
     }
     for (let k = 1; k < nz - 1; k++) for (let i = 1; i < nx - 1; i++) {
-      const j = k * nx + i
-      prev[j] = ((cur[j - 1] + cur[j + 1] + cur[j - nx] + cur[j + nx]) / 2 - prev[j]) * damp[j]
+      const j = k * nx + i, around = cur[j - 1] + cur[j + 1] + cur[j - nx] + cur[j + nx]
+      const flow = viscosity && viscosity * (around - 4 * cur[j]
+        - (prev[j - 1] + prev[j + 1] + prev[j - nx] + prev[j + nx] - 4 * prev[j]))
+      next[j] = (2 * cur[j] - prev[j] + SPEED * (around - 4 * cur[j]) + flow) * damping * edges[j]
     }
-    const swap = cur; cur = prev; prev = swap
+    const old = prev; prev = cur; cur = next; next = old
     for (const p of particles) { p.vy -= 2.2 * STEP; p.y += p.vy * STEP; p.x += p.vx * STEP }
     for (let j = particles.length - 1; j >= 0; j--) if (particles[j].y < 0) particles.splice(j, 1)
   }
@@ -106,7 +115,7 @@ export const createWater = ({ far = 2.2, perspective = 1.2, nx = 264, random = M
     (height(x, z + 1 / (nz - 1)) - height(x, z - 1 / (nz - 1))) / (2 * cell)]
   const energy = () => cur.reduce((sum, h) => sum + h * h, 0) / size
 
-  return { advance, height, slope, energy, particles }
+  return { advance, height, slope, energy, particles, setDamping, setViscosity }
 }
 
 // the groove swell's phase: one sway per two beats, the off-beat half delayed by the swing

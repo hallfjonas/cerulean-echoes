@@ -234,7 +234,11 @@ export const mountTides = ({ stage, catalogue, actions }) => {
   const refresh = () => { fillTracks(); fillItems() }
   return {
     refresh,
-    setOption: (key, value) => { options[key] = value },
+    setOption: (key, value) => {
+      options[key] = value
+      if (key === 'damping') water.setDamping(value)
+      if (key === 'viscosity') water.setViscosity(value)
+    },
     show: () => {
       refresh()
       if (!running) { running = true; tick() }

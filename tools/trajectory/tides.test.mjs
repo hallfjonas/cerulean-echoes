@@ -98,3 +98,31 @@ test('water: moves at about the same speed at any frame rate', () => {
   play(at60, 3, allBands(0.8), 60)
   assert.ok(Math.abs(at30.energy() - at60.energy()) < at60.energy() * 0.25)
 })
+
+const roughness = water => {
+  let sum = 0, count = 0
+  for (let z = 0.05; z < 0.95; z += 0.05) for (let x = 0.05; x < 0.95; x += 0.02) {
+    const [hx, hz] = water.slope(x, z)
+    sum += Math.hypot(hx, hz); count++
+  }
+  return sum / count
+}
+
+test('water: Damping sets how soon it rests, Viscosity rounds the waves off and stays stable', () => {
+  const settle = seconds => {
+    const water = createWater({ nx: 88, random: seeded(3) })
+    water.setDamping(seconds)
+    play(water, 4, allBands(1))
+    const playing = water.energy()
+    let frames = 0
+    while (water.energy() > playing * 0.01 && frames < 60 * 60) { water.advance(1 / 60, [], null); frames++ }
+    return frames / 60
+  }
+  assert.ok(settle(2) < settle(10), 'less damping time, sooner at rest')
+  const thin = createWater({ nx: 88, random: seeded(5) }), thick = createWater({ nx: 88, random: seeded(5) })
+  thick.setViscosity(1)
+  play(thin, 4, allBands(1))
+  play(thick, 4, allBands(1))
+  assert.ok(Number.isFinite(thick.energy()), 'stable at full viscosity')
+  assert.ok(roughness(thick) < roughness(thin), `thick ${roughness(thick)} vs thin ${roughness(thin)}`)
+})

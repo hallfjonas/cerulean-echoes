@@ -38,14 +38,16 @@ jump.
    window (full screen where the browser allows it); Esc leaves.
 5. The sidebar's **Tides** section (also in Settings): **Labels** (names and values on the water), **Contour lines**
    and **Contour alpha** (how strongly the lines show), **Resolution** (rows of water, 16-192) and **Sampling** (how
-   often each row samples the waves, every 1-16 px). Kept between visits. More rows and finer sampling cost frames.
+   often each row samples the waves, every 1-16 px), **Damping** (how many seconds the water takes to come to rest, 1-30)
+   and **Viscosity** (water to thick: small ripples die first and the waves round off). Kept between visits. More rows
+   and finer sampling cost frames.
 
 ## How it works
 
 - `tools/trajectory/tides.mjs` (no page code) reads the messages of `/sc/events`: the controls (`ccs`, `cc`), the
   notes, the beat clock, the master `spectrum` and `level`, the state's head line, and the layout's column names
   (a stem track's stems are named by slot, `s1_3`; the tags name them).
-- `tides-water.mjs` (no page code) simulates the water at a fixed 90 steps a second, so it moves at the same speed at
+- `tides-water.mjs` (no page code) simulates the water at a fixed 100 steps a second, so it moves at the same speed at
   any frame rate.
 - `tides-ui.mjs` draws the page; the play buttons use the player's own play and auto-perform actions.
 - `GET /recording/<track>` lists a track's recordings with what replays them (`recording.mjs`).

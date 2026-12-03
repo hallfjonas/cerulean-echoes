@@ -59,6 +59,14 @@ export const SETTINGS = [
   { id: 'tidesSampling', group: 'tides', label: 'Sampling', kind: 'slider', min: 1, max: 16, step: 1, default: 4,
     key: null, show: value => `every ${value} px`, tip: 'How often each row samples the waves, across the screen',
     apply: (value, { tides }) => tides?.setOption('sampling', value) },
+  { id: 'tidesDamping', group: 'tides', label: 'Damping', kind: 'slider', min: 1, max: 30, step: 0.5, default: 7,
+    key: null, show: value => `rests in ${value} s`,
+    tip: 'How long the water takes to come to rest when nothing pushes it',
+    apply: (value, { tides }) => tides?.setOption('damping', value) },
+  { id: 'tidesViscosity', group: 'tides', label: 'Viscosity', kind: 'slider', min: 0, max: 1, step: 0.01, default: 0,
+    key: null, show: value => value < 0.01 ? 'water' : `${Math.round(value * 100)} %`,
+    tip: 'How thick the liquid is: small ripples die first and the waves round off',
+    apply: (value, { tides }) => tides?.setOption('viscosity', value) },
 ]
 
 const STORAGE_KEY = 'trajectory.settings'
