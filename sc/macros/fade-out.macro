@@ -1,6 +1,7 @@
 {
   "name": "Fade-",
   "intent": "out",
+  "function": "down",
   "about": "The master fades out",
   "length": 8,
   "steps": [

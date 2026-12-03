@@ -10,8 +10,8 @@ this PR and accepted it. Until then, the numbers are the ones the existing track
 
 - **Definition**: one sentence, what the genre is.
 - **Tempo**: beats per minute (BPM) the genre plays at. "Bar" means one 4/4 measure.
-- **Set arc**: the energy of a set in this genre, start to end: the order the macros ([macros](../features/macros.md)) play
-  the set in.
+- **Set arc**: the energy of a set in this genre, start to end. The macro pages ([macros](../features/macros.md)) are the
+  same in every genre; the arc says in which order a set turns them.
 - **Must have**: features a track in this genre has.
 - **Must not have**: features that move a track out of this genre, with the genre it belongs to instead.
 - **Tracks here**: the repo tracks in this genre.

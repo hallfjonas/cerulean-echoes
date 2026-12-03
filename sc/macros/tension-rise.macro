@@ -1,6 +1,7 @@
 {
   "name": "Tense",
   "intent": "rise",
+  "function": "tension",
   "about": "Tension climbs slowly and stays",
   "length": 16,
   "steps": [

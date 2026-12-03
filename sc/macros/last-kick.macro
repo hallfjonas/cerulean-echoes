@@ -1,6 +1,7 @@
 {
   "name": "LastK",
   "intent": "out",
+  "function": "down",
   "about": "Only the kick plays, and after 4 bars it fades out",
   "length": 8,
   "steps": [

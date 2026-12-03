@@ -17,10 +17,10 @@
 // 16ths of a bar as the runner counts them (a script step on its bar line, a press just after the one) takes that bar
 ~ce.bindGrace = 2;
 ~ce.bindSubSteps = 4;
-~ce.bindModes = (ramp: [\write, \add], sine: [\add], drift: [\add], steps: [\add]);
+~ce.bindModes = (ramp: [\write, \add], sine: [\add], drift: [\add], steps: [\add], duck: [\add], gate: [\add]);
 ~ce.bindCurveNames = [\lin, 'ease-in', 'ease-out', \exp, \hold];
 ~ce.bindFields = (ramp: [\to, \over, \curve], sine: [\depth, \rate, \phase], drift: [\depth, \rate, \seed],
-	steps: [\depth, \rate, \seed]);
+	steps: [\depth, \rate, \seed], duck: [\depth, \rate, \phase], gate: [\depth, \rate, \phase]);
 ~ce.bindCommon = [\target, \source, \mode, \until, \quantize];
 ~ce.bindGlobals = [\fog, \thin, \tension, \master];
 ~ce.bindReset = { |self|
@@ -78,7 +78,7 @@
 	err = case
 	{ g.(\target).isNil } { "no target" }
 	{ tg.isNil } { "target '%' is not a control of the track".format(g.(\target)) }
-	{ self.bindModes[src].isNil } { "source must be ramp, sine, drift or steps" }
+	{ self.bindModes[src].isNil } { "source must be ramp, sine, drift, steps, duck or gate" }
 	{ self.bindModes[src].includes(mode).not } { "% takes mode %".format(src, self.bindModes[src].join(" or ")) }
 	{ spec.keys.any { |k| (self.bindCommon ++ self.bindFields[src]).includes(k.asSymbol).not } } {
 		"% has %".format(src, (self.bindCommon ++ self.bindFields[src]).join(", ")) }
@@ -87,7 +87,9 @@
 	{ src == \ramp and: { mode == \add } and: { toNum.isNil or: { toNum.abs > 1 } } } { "a swell's to is -1..1" }
 	{ src == \ramp and: { mode == \write } and: { to != "default" } and: { "^[+-][0-9.]+$".matchRegexp(to.asString).not }
 		and: { toNum.isNil or: { toNum < 0 } or: { toNum > 1 } } } { "to must be 0..1, \"+0.2\", \"-0.2\" or \"default\"" }
-	{ src != \ramp and: { depth.isNil or: { depth <= 0 } or: { depth > 1 } } } { "depth must be 0..1" }
+	{ [\duck, \gate].includes(src) and: { depth.isNil or: { depth == 0 } or: { depth.abs > 1 } } } { "depth must be -1..1, not 0" }
+	{ src != \ramp and: { [\duck, \gate].includes(src).not } and: { depth.isNil or: { depth <= 0 } or: { depth > 1 } } } {
+		"depth must be 0..1" }
 	{ src != \ramp and: { rate.isNil or: { rate <= 0 } } } { "rate must be bars > 0 (or beats: \"3b\")" }
 	{ until.notNil and: { [\release, \never].includes(until.asSymbol).not } and: { self.bindBars(until).isNil } } {
 		"until must be bars, \"release\" or \"never\"" };
@@ -150,6 +152,10 @@
 		\ramp, { var s = self.bindShape(b.curve, (t / b.over).clip(0, 1));
 			if(b.mode == \write) { b.from + ((b.to - b.from) * s) } { b.to * s } },
 		\sine, { b.depth * sin(2pi * ((t / b.rate) + b.phase)) },
+		// a sidechain: down by depth at the start of every cycle, back up on a curve (a negative depth: up)
+		\duck, { b.depth.neg * (1 - ((t / b.rate) + b.phase).frac).squared },
+		// as it is for the first half of every cycle, down by depth for the second (a negative depth: up)
+		\gate, { if(((t / b.rate) + b.phase).frac < 0.5) { 0 } { b.depth.neg } },
 		\steps, { b.depth * ((2 * self.bindRand(b, (t / b.rate).floor)) - 1) },
 		\drift, { var n = t / b.rate, i = n.floor, f = n - i, a = self.bindRand(b, i), z = self.bindRand(b, i + 1);
 			b.depth * ((2 * (a + ((z - a) * (1 - cos(pi * f)) / 2))) - 1) }) };

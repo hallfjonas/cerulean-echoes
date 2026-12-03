@@ -1,18 +1,21 @@
 {
-  "house": [
-    ["fade-in", "pump", "pattern-cycle", "build-up", "drop", "climax", "strip-down", "fade-out", "entrance", "wander", "kick-out", "snare-climb", "double-drop", "peak-hold", "bed", "reset"],
-    ["dawn", "swell", "bass-out", "tension-rise", "breakdown", "pulse", "cool-down", "outro", "layer-up", "filter-dive", "echo-throw", "riser", "anti-drop", "echo-spike", "thin-out", "last-kick"],
-    ["low-fade-in", "perc-fade-in", "harm-fade-in", "lead-fade-in", "fx-fade-in", "", "", "", "low-fade-out", "perc-fade-out", "harm-fade-out", "lead-fade-out", "fx-fade-out", "", "", ""],
-    ["low-drop-in", "perc-drop-in", "harm-drop-in", "lead-drop-in", "fx-drop-in", "", "", "", "low-cut", "perc-cut", "harm-cut", "lead-cut", "fx-cut", "", "", ""]
+  "default": [
+    ["low-fade-in", "perc-fade-in", "harm-fade-in", "lead-fade-in", "fx-fade-in", "entrance", "layer-up", "fade-in",
+     "low-fade-out", "perc-fade-out", "harm-fade-out", "lead-fade-out", "fx-fade-out", "strip-down", "thin-out", "fade-out"],
+    ["wander", "tide", "breathe", "swell", "morph", "spin", "pump", "pulse",
+     "pattern-cycle", "groove-shift", "off-grid", "shuffle", "octave", "call-answer", "haze", "ping"],
+    ["tension-rise", "dark", "drone", "wind", "sweep", "choke", "vortex", "riser",
+     "hats-up", "bass-out", "knock", "build-up", "snare-climb", "stutter", "gap", "drop"],
+    ["open", "wide", "peak-hold", "climax", "rave", "shout", "flare", "all-in",
+     "hammer", "stab", "burst", "rush", "lights", "echo-spike", "double-drop", "anti-drop"],
+    ["hush", "glow", "cathedral", "under", "float", "bed", "fog-veil", "cool-down",
+     "solo-pad", "solo-lead", "hats-only", "kick-out", "breakdown", "filter-dive", "echo-throw", "echo-out"],
+    ["low-drop-in", "perc-drop-in", "harm-drop-in", "lead-drop-in", "fx-drop-in", "surge", "lift", "dawn",
+     "low-cut", "perc-cut", "harm-cut", "lead-cut", "fx-cut", "outro", "last-kick", "reset"]
   ],
-  "groove-techno": [
-    ["entrance", "pattern-cycle", "call-answer", "breakdown", "fog-veil", "build-up", "strip-down", "fade-out", "climax", "groove-shift", "pulse", "kick-out", "haze", "drop", "bed", "reset"],
-    ["peak-hold", "wander", "echo-spike", "filter-dive", "swell", "snare-climb", "cool-down", "outro", "pump", "bass-out", "echo-throw", "off-grid", "tension-rise", "double-drop", "thin-out", "last-kick"],
-    ["low-fade-in", "perc-fade-in", "harm-fade-in", "lead-fade-in", "fx-fade-in", "", "", "", "low-fade-out", "perc-fade-out", "harm-fade-out", "lead-fade-out", "fx-fade-out", "", "", ""],
-    ["low-drop-in", "perc-drop-in", "harm-drop-in", "lead-drop-in", "fx-drop-in", "", "", "", "low-cut", "perc-cut", "harm-cut", "lead-cut", "fx-cut", "", "", ""]
-  ],
-  "techno": "groove-techno",
-  "ambient-house": "house",
-  "ambient": "house",
-  "default": "house"
+  "house": "default",
+  "groove-techno": "default",
+  "techno": "default",
+  "ambient-house": "default",
+  "ambient": "default"
 }

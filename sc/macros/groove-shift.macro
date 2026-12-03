@@ -1,6 +1,7 @@
 {
   "name": "DrmPat",
   "intent": "pattern",
+  "function": "groove",
   "about": "The drums change pattern on every 8-bar phrase",
   "length": 16,
   "quantize": 4,

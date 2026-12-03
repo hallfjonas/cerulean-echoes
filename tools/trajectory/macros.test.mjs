@@ -4,23 +4,20 @@ import { actOf } from './autoperform.mjs'
 import { BANK_SIZE, banksOf, checkBanks, checkMacro, checkMacroStep, loadLibrary } from './macros.mjs'
 
 const names = new Set(['drop', 'reset'])
-const macro = steps => ({ name: 'Test', intent: 'hit', length: 4, steps })
+const macro = steps => ({ name: 'Test', intent: 'hit', function: 'peak', length: 4, steps })
 
-test('macros: the library passes; house and groove techno play 32 different moves in banks 1-2, the group ins and outs in 3-4', () => {
+test('macros: the library passes; three pages of two full banks hold every macro once, a group in above its out', () => {
   const { macros, banks, errors } = loadLibrary()
   assert.deepEqual(errors, [])
-  for (const genre of ['house', 'groove-techno']) {
-    const all = banksOf(banks, genre), two = all.slice(0, 2)
-    assert.equal(all.length, 4)
-    assert.ok(two.every(bank => bank.length === BANK_SIZE))
-    assert.equal(new Set(two.flat()).size, 2 * BANK_SIZE)
-    assert.ok(all.flat().every(name => !name || macros.has(name)))
-    const groups = all.slice(2).flat().filter(Boolean)
-    assert.equal(new Set(groups).size, 20)
-    assert.equal(groups.filter(n => macros.get(n).intent === 'out').length, 10)
+  const all = banksOf(banks, 'house')
+  assert.equal(all.length, 6)
+  assert.ok(all.every(bank => bank.length === BANK_SIZE && bank.every(name => macros.has(name))))
+  assert.equal(new Set(all.flat()).size, macros.size)
+  for (const b of [0, 5]) for (let col = 0; col < 5; col++) {
+    assert.equal(macros.get(all[b][col]).intent, 'in')
+    assert.equal(macros.get(all[b][col + 8]).intent, 'out')
   }
-  assert.deepEqual(banksOf(banks, 'techno'), banksOf(banks, 'groove-techno'))
-  assert.deepEqual(banksOf(banks, 'ambient'), banksOf(banks, 'default'))
+  for (const genre of ['groove-techno', 'techno', 'ambient', 'polka']) assert.deepEqual(banksOf(banks, genre), all)
 })
 
 test('macros: steps by role, every, end modes; the check names what is wrong', () => {
@@ -33,6 +30,13 @@ test('macros: steps by role, every, end modes; the check names what is wrong', (
   assert.match(checkMacro(macro([{ press: 'all b3' }]), names).join(), /press is/)
   assert.match(checkMacro({ ...macro([{ break: 'on' }]), end: 'chain', chain: 'nope' }, names).join(), /chain: no macro 'nope'/)
   assert.match(checkMacro({ ...macro([{ break: 'on' }]), intent: 'loud' }, names).join(), /intent must be/)
+  assert.match(checkMacro({ ...macro([{ break: 'on' }]), function: 'party' }, names).join(), /function must be/)
+  assert.deepEqual(checkMacro(macro([{ mute: 'tag:riser,noise|texture' }, { unmute: '!low' }, { solo: 'energy:4+' },
+    { press: 'mode:2 b1' }, { bind: { target: '!low k2', source: 'sine', depth: 0.2, rate: 2, spread: 1, stagger: '1b' } },
+    { bind: { target: 'all level', source: 'duck', depth: 0.3, rate: '1b' } },
+    { bind: { target: 'drums level', source: 'gate', depth: 1, rate: '0.5b' } }]), names), [])
+  assert.match(checkMacro(macro([{ mute: 'tag:' }]), names).join(), /names a slot/)
+  assert.match(checkMacro(macro([{ bind: { target: 'all k1', source: 'sine', depth: 0.2, rate: 2, spread: 2 } }]), names).join(), /spread/)
   assert.match(checkMacro({ ...macro([{ break: 'on' }]), name: 'Toolong' }, names).join(), /1-6 characters/)
   assert.match(checkBanks([Array(17).fill('drop')], names).join(), /at most 16/)
   assert.match(checkBanks([['drop', 'nope']], names).join(), /no macro 'nope'/)

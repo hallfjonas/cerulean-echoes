@@ -1,6 +1,7 @@
 {
   "name": "Riser",
   "intent": "rise",
+  "function": "tension",
   "about": "The texture rises: Level, Brightness and Space climb, cut on the one",
   "length": 8,
   "end": "return",

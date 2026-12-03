@@ -80,8 +80,8 @@ Mode 1 is the foundation (beat and bass). Mode 2 is the colour (chords and melod
 - **Mute** silences a part. **Solo** keeps only that part (the others go quiet). Both happen at the next bar, so
   they stay in time. While they wait, the button flashes.
 - Do it again to bring a muted part back, or to end the solo.
-- **Page ▲ / ▼** switch the buttons to the **macro banks** of the track's genre and back: bank 1 in Mode 1, bank 2 in
-  Mode 2. In a bank, each of the 16 buttons (column 8 too) starts a move of the whole track at the next bar: a drop, a build-up, a fade. Press it again to stop it.
+- **Page ▲ / ▼** step the buttons through the three **macro pages** (Ride, Build & drop, Break & return) and back to
+  Pattern; each page has a bank in Mode 1 and one in Mode 2. In a bank, each of the 16 buttons (column 8 too) starts a move of the whole track at the next bar: a drop, a build-up, a fade. Press it again to stop it.
   See [macros](macros.md).
 
 ### What the lights tell you
@@ -213,7 +213,7 @@ A stem is one part as a file (for example "kick 909 punch"). You can swap a part
 1. Open a stem track in the player and press Play. Raise the master fader (column 8).
 2. Bring in a part with its fader. Turn its three knobs. Press button 1 for the next pattern.
 3. Hold **Mute/Select** and press the hats' button 2. Do it again to bring them back.
-   Press **Page ▲** for the macro bank, try Drop (top row, button 2), then **Page ▼** back.
+   Press **Page ▲** twice for the Build & drop page, try Drop (bottom row, button 8), then **Page ▼** twice back.
 4. **Shift + button 2** on a column. Press Page ▲ to see more knobs. Turn them. Leave with Shift + button 2.
 5. **Shift + button 1** on a column. Turn knob 2 to see other stems. Press button 1 to swap.
 

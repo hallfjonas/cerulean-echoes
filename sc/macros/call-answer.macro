@@ -1,6 +1,7 @@
 {
   "name": "Call",
   "intent": "pattern",
+  "function": "groove",
   "about": "Lead and texture take turns every 2 bars",
   "length": 8,
   "quantize": 4,

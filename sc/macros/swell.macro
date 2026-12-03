@@ -1,6 +1,7 @@
 {
   "name": "Swell",
   "intent": "colour",
+  "function": "groove",
   "about": "Space swells up and back down, the low end stays dry",
   "length": 8,
   "steps": [

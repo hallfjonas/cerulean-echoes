@@ -1,8 +1,8 @@
 // Checks a binding (docs/features/bindings.md) as SuperCollider reads it (sc/lib/bindings.scd ~ce.bindMake): its
 // target's form, source, mode and fields. Whether the target is a control of a track is the caller's (hasTarget).
-export const SOURCES = { ramp: ['write', 'add'], sine: ['add'], drift: ['add'], steps: ['add'] }
+export const SOURCES = { ramp: ['write', 'add'], sine: ['add'], drift: ['add'], steps: ['add'], duck: ['add'], gate: ['add'] }
 const FIELDS = { ramp: ['to', 'over', 'curve'], sine: ['depth', 'rate', 'phase'], drift: ['depth', 'rate', 'seed'],
-  steps: ['depth', 'rate', 'seed'] }
+  steps: ['depth', 'rate', 'seed'], duck: ['depth', 'rate', 'phase'], gate: ['depth', 'rate', 'phase'] }
 const COMMON = ['target', 'source', 'mode', 'until', 'quantize']
 export const CURVES = ['lin', 'ease-in', 'ease-out', 'exp', 'hold']
 const GLOBAL_CC = { fog: 20, thin: 28, tension: 36, master: 12 }
@@ -30,7 +30,7 @@ export const checkBinding = (binding, hasTarget = () => true) => {
   const errors = [], control = targetOf(target)
   if (!control) errors.push(`target '${target}': '1:3 k1', '1:3 level', '1:3 p2 k1', fog, thin, tension, master or 'cc 21'`)
   else if (!hasTarget(control)) errors.push(`target '${target}' is not a control of the track`)
-  if (!SOURCES[source]) return [...errors, 'source must be ramp, sine, drift or steps']
+  if (!SOURCES[source]) return [...errors, 'source must be ramp, sine, drift, steps, duck or gate']
   if (!SOURCES[source].includes(mode)) errors.push(`${source} takes mode ${SOURCES[source].join(' or ')}`)
   const unknown = Object.keys(binding).filter(k => !COMMON.includes(k) && !FIELDS[source].includes(k))
   if (unknown.length) errors.push(`${source} has no ${unknown.join(', ')}`)
@@ -41,7 +41,10 @@ export const checkBinding = (binding, hasTarget = () => true) => {
     if (mode === 'write' && to !== 'default' && !/^[+-][0-9.]+$/.test(String(to)) && !(number(to) >= 0 && number(to) <= 1))
       errors.push('to must be 0..1, "+0.2", "-0.2" or "default"')
   } else {
-    if (!(number(binding.depth) > 0 && number(binding.depth) <= 1)) errors.push('depth must be 0..1')
+    const depth = number(binding.depth)
+    if (['duck', 'gate'].includes(source)) {
+      if (!(depth !== 0 && Math.abs(depth) <= 1)) errors.push('depth must be -1..1, not 0 (negative: up)')
+    } else if (!(depth > 0 && depth <= 1)) errors.push('depth must be 0..1')
     if (!(barsOf(binding.rate) > 0)) errors.push('rate must be bars > 0 (or beats: "3b")')
   }
   if (until !== undefined && !['release', 'never'].includes(until) && !(barsOf(until) > 0))

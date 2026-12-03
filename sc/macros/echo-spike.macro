@@ -1,6 +1,7 @@
 {
   "name": "Echo",
   "intent": "colour",
+  "function": "peak",
   "about": "Tension spikes on the last beat: an echo tail into the next bar",
   "length": 1,
   "end": "return",

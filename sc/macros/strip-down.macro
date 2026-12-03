@@ -1,6 +1,7 @@
 {
   "name": "Peel",
   "intent": "out",
+  "function": "down",
   "about": "The stems leave one by one, texture first, kick last",
   "length": 4,
   "steps": [

@@ -1,6 +1,7 @@
 {
   "name": "LowCut",
   "intent": "out",
+  "function": "down",
   "about": "Kick, sub and bass cut on the next phrase line",
   "length": 1,
   "quantize": 4,

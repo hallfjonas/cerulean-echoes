@@ -1,6 +1,7 @@
 {
   "name": "PadBed",
   "intent": "calm",
+  "function": "break",
   "about": "Only harmony and texture play, with more Space; all back at the end",
   "length": 8,
   "end": "return",

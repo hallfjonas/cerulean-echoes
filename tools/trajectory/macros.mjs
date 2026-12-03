@@ -8,15 +8,24 @@ import { barsOf, checkBinding } from './bindings.mjs'
 export const MACRO_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'sc', 'macros')
 // what a macro does to the energy: its colour on the LC and in the view (sc/lib/macros.scd macroIntents)
 export const INTENTS = ['rise', 'hit', 'peak', 'pattern', 'in', 'out', 'calm', 'colour', 'reset']
-const FIELDS = ['name', 'intent', 'length', 'steps', 'end', 'returnOver', 'chain', 'open', 'quantize', 'about']
+// what a macro does in the music; a scene reads it (docs/features/macros.md, The file)
+export const FUNCTIONS = ['up', 'down', 'tension', 'break', 'peak', 'groove', 'reset']
+const FIELDS = ['name', 'intent', 'function', 'length', 'steps', 'end', 'returnOver', 'chain', 'open', 'quantize', 'about']
 const STEPS = ['bind', 'mute', 'unmute', 'solo', 'unsolo', 'break', 'chapter', 'press', 'enter', 'leave', 'reset',
   'release', 'macro']
 const ROLES = ['kick', 'sub', 'bass', 'perc', 'hats', 'clap', 'keys', 'chords', 'pad', 'lead', 'texture', 'fx']
 const GROUPS = ['low', 'drums', 'harmony', 'lead', 'texture']
 export const BANK_SIZE = 16
 
-// a word that names slots: a slot ('1:3'), 'all', a role or a role group
-export const isSlots = word => /^[12]:[1-7]$/.test(word) || word === 'all' || ROLES.includes(word) || GROUPS.includes(word)
+// a word that names slots (sc/lib/macros.scd macroSlots): a slot ('1:3'), 'all', a role, a role group, a stem tag
+// ('tag:riser,noise'), an energy ('energy:4+'), a mode ('mode:2'), all but some ('!low'), or the first that names any
+// ('tag:hook|lead')
+export const isSlots = word => {
+  if (word.includes('|')) return word.split('|').every(isSlots)
+  if (word.startsWith('!')) return isSlots(word.slice(1))
+  return /^[12]:[1-7]$/.test(word) || word === 'all' || ROLES.includes(word) || GROUPS.includes(word) ||
+    /^tag:[a-z0-9-]+(,[a-z0-9-]+)*$/.test(word) || /^energy:[1-5][+-]?$/.test(word) || /^mode:[12]$/.test(word)
+}
 // a binding target by role ('drums k1') as a slot target the binding check reads; anything else stays
 const bySlot = target => {
   const [word, row, ...rest] = String(target ?? '').trim().toLowerCase().split(/\s+/)
@@ -36,7 +45,12 @@ const checkStep = (step, i, length, names) => {
   const word = String(value).toLowerCase()
   if (kind === 'bind') {
     if (value === null || typeof value !== 'object') errors.push(`${at}: bind is a binding`)
-    else errors.push(...checkBinding({ ...value, target: bySlot(value.target) }).map(e => `${at}: ${e}`))
+    else {
+      const { spread, stagger, ...binding } = value
+      errors.push(...checkBinding({ ...binding, target: bySlot(binding.target) }).map(e => `${at}: ${e}`))
+      if (spread !== undefined && !(typeof spread === 'number' && spread >= 0 && spread <= 1)) errors.push(`${at}: spread is 0..1`)
+      if (stagger !== undefined && !(barsOf(stagger) >= 0)) errors.push(`${at}: stagger must be bars ≥ 0`)
+    }
   } else if (['mute', 'unmute', 'solo', 'unsolo'].includes(kind)) {
     if (!isSlots(word)) errors.push(`${at}: ${kind} names a slot, 'all', a role or a group`)
   } else if (kind === 'break') {
@@ -65,6 +79,7 @@ export const checkMacro = (macro, names = new Set()) => {
   if (unknown.length) errors.push(`no field ${unknown.join(', ')} (fields: ${FIELDS.join(', ')})`)
   if (typeof macro.name !== 'string' || !macro.name || macro.name.length > 6) errors.push('name: 1-6 characters (the screen)')
   if (!INTENTS.includes(macro.intent)) errors.push(`intent must be ${INTENTS.join(', ')}`)
+  if (!FUNCTIONS.includes(macro.function)) errors.push(`function must be ${FUNCTIONS.join(', ')}`)
   const length = barsOf(macro.length)
   if (!(length > 0)) errors.push('length must be bars > 0')
   if (macro.end !== undefined && !['stay', 'return', 'chain'].includes(macro.end)) errors.push("end is 'stay', 'return' or 'chain'")

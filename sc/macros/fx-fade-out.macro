@@ -1,6 +1,7 @@
 {
   "name": "FxOut",
   "intent": "out",
+  "function": "down",
   "about": "The fx fade out over 8 bars and mute; their level waits for the next in",
   "length": 8,
   "end": "return",

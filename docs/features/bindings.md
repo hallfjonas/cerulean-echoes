@@ -48,14 +48,14 @@ A binding is a small JSON object:
 | Field | For | Value |
 |---|---|---|
 | `target` | all | `"1:3 k1"` (column 3's knob 1, Mode 1), `"1:3 level"` (its fader), `"1:3 p2 k1"` (a page knob), `"fog"`, `"thin"`, `"tension"`, `"master"`, or `"cc 21"` |
-| `source` | all | `ramp`, `sine`, `drift` (smoothed random), `steps` (random per step) |
+| `source` | all | `ramp`, `sine`, `drift` (smoothed random), `steps` (random per step), `duck` (down on every cycle's start, curving back up: a sidechain), `gate` (down for every cycle's second half: a chop) |
 | `mode` | all | `write` (ramp only, the default for ramp: the control moves) or `add` (on top of the base, the default for the others) |
 | `to` | ramp | write: 0..1, `"+0.2"` / `"-0.2"` (from where it is), or `"default"` (the knob's default); add: -1..1, a swell on top |
 | `over` | ramp | bars, or beats as `"3b"` |
 | `curve` | ramp | `lin` (default), `ease-in`, `ease-out`, `exp`, `hold` (jumps at the end) |
-| `depth` | sine, drift, steps | 0..1, how far it swings either way (a fraction of the control's range) |
-| `rate` | sine, drift, steps | bars (or `"3b"`): one sine cycle, the time to a new drift value, one step |
-| `phase` | sine | 0..1 |
+| `depth` | sine, drift, steps, duck, gate | 0..1, how far it swings either way (a fraction of the control's range) |
+| `rate` | sine, drift, steps, duck, gate | bars (or `"3b"`): one sine cycle, the time to a new drift value, one step |
+| `phase` | sine, duck, gate | 0..1 |
 | `seed` | drift, steps | a number; the same seed and start bar give the same values in every play and render |
 | `until` | all | bars, `"release"` (until released) or `"never"` (not released by "release all"); a write ramp ends at its `over` |
 | `quantize` | all | the grid it starts on, in bars (default 1: the next bar; 4: the next 4-bar phrase) |

@@ -1,6 +1,7 @@
 // Macros (docs/features/macros.md): a recipe of timed moves fired with one press. A macro file (sc/macros/<name>.macro,
 // JSON) has a default `length` in bars and a list of `steps`, each at a bar (`at`) of that length:
-//   bind     a binding (bindings.scd) whose target may name stems by role: "drums k1", "all level", "pad k2", "kick level"
+//   bind     a binding (bindings.scd) whose target may name stems by role or vibe: "drums k1", "all level", "tag:riser
+//            level", "!low k2" (macroSlots); `spread` and `stagger` set its targets apart
 //   mute / unmute / solo / unsolo   a slot or role: set, not toggled (a muted stem stays muted)
 //   break    "on" / "off"; chapter "next"; press "<slot or role> b1|b2" (a pattern button)
 //   enter / leave   "one": the next muted stem comes in / the next playing one goes out (texture first, kick last)
@@ -39,7 +40,7 @@
 	{ var p = ((k - run.startK) / (run.endK - run.startK).max(1)).clip(0, 1);
 		(c.from + ((c.to - c.from) * p)).round.asInteger } };
 ~ce.macroSteps = [\bind, \mute, \unmute, \solo, \unsolo, \break, \chapter, \press, \enter, \leave, \reset, \release, \macro];
-~ce.macroFields = [\name, \intent, \length, \steps, \end, \returnOver, \chain, \open, \quantize, \about];
+~ce.macroFields = [\name, \intent, \function, \length, \steps, \end, \returnOver, \chain, \open, \quantize, \about];
 ~ce.macroLeaveOrder = [\fx, \texture, \lead, \keys, \chords, \pad, \perc, \clap, \hats, \bass, \sub, \kick];
 ~ce.bindCapAll = 64;
 ~ce.macroReset = { |self| self.macroRuns = List[]; self.macroNext = 1 };
@@ -76,18 +77,31 @@
 		"each step has one of %".format(self.macroSteps.join(", ")) }
 	{ nil } };
 
-// --- targets by role ---
-// the slots (of the track's columns) a word names: a slot ("1:3"), "all", a role (kick, pad …) or a role group (low,
-// drums, harmony, lead, texture); nil for a word that is none of them
+// --- targets by role and vibe ---
+// the slots (of the track's columns, both modes) a word names: a slot ("1:3"), "all", a role (kick, pad …), a role
+// group (low, drums, harmony, lead, texture), a stem tag ("tag:riser,noise"), an energy ("energy:4+", "energy:2-",
+// "energy:3"), a mode ("mode:2"), every slot but some ("!low"), or the first of several that names any ("tag:hook|lead");
+// nil for a word that is none of them
 ~ce.macroSlots = { |self, word|
 	var w = word.asString.toLower, cols = self.track !? { |t| t[\columns] } ? ();
-	var roleOf = { |slot| cols[slot] !? { |c| c[\stem][\meta][\role] !? (_.asSymbol) } };
+	var meta = { |slot| cols[slot] !? { |c| c[\stem][\meta] } ? () };
+	var roleOf = { |slot| meta.(slot)[\role] !? (_.asSymbol) };
 	var slots = cols.keys.asArray.sort { |a, b| a.asString < b.asString };
 	case
+	{ w.includes($|) } { var each = w.split($|).collect { |x| self.macroSlots(x) };
+		if(each.includes(nil)) { nil } { each.detect(_.notEmpty) ? [] } }
+	{ w.beginsWith("!") } { self.macroSlots(w.drop(1)) !? { |out| slots.reject { |s| out.includes(s) } } }
+	{ "^tag:[a-z0-9-]+(,[a-z0-9-]+)*$".matchRegexp(w) } { var tags = w.drop(4).split($,);
+		slots.select { |s| (meta.(s)[\tags] ? []).any { |t| tags.includesEqual(t.asString.toLower) } } }
+	{ "^energy:[1-5][+-]?$".matchRegexp(w) } { var e = w[7].digit, dir = w[8];
+		slots.select { |s| meta.(s)[\energy] !? { |v| v = v.asInteger;
+			case { dir == $+ } { v >= e } { dir == $- } { v <= e } { v == e } } ? false } }
+	{ "^mode:[12]$".matchRegexp(w) } { slots.select { |s| s.asString[0] == w.last } }
 	{ "^[12]:[1-7]$".matchRegexp(w) } { if(cols[w.asSymbol].notNil) { [w.asSymbol] } { [] } }
 	{ w == "all" } { slots }
-	{ self.roleGroup[w.asSymbol].notNil } { slots.select { |s| roleOf.(s) == w.asSymbol } }
+	// a group before a role: "texture" names the texture and fx stems, "lead" the leads
 	{ self.roleGroup.values.includes(w.asSymbol) } { slots.select { |s| self.roleGroup[roleOf.(s)] == w.asSymbol } }
+	{ self.roleGroup[w.asSymbol].notNil } { slots.select { |s| roleOf.(s) == w.asSymbol } }
 	{ nil } };
 // a binding target as targets of the track: "drums k1" → ["1:4 k1", "1:5 k1"]; "master" on a masterless track → every
 // column's Level; any other text stays as it is
@@ -166,14 +180,22 @@
 		run !? { run.binds.add(b) };
 		self.logEvent(\bind, "start % % % (macro) bar %".format(b.id, b.target.text, b.src, k div: 16));
 		b } };
-// a step's binding: its targets by role, its times by length, its distance or depth by intensity
+// a step's binding: its targets by role, its times by length, its distance or depth by intensity. On several targets
+// `spread` (0..1) sets their LFOs apart: a cycle's part spread over them (sine, duck, gate), or each its own seed (drift,
+// steps); `stagger` (bars) starts each target that much after the one before
 ~ce.macroBindStep = { |self, run, spec, k|
 	var g = { |key| spec[key] ?? { spec[key.asString] } }, i = run.intensity, s = run.scale;
-	self.macroTargets(g.(\target)).do { |text| var x = (), tg = self.bindTarget(text), to = g.(\to);
+	var targets = self.macroTargets(g.(\target)), spread = self.bindNum(g.(\spread)) ? 0;
+	var stagger = (self.bindBars(g.(\stagger)) ? 0) * s, src = (g.(\source) ? "").asSymbol;
+	targets.do { |text, j| var x = (), tg = self.bindTarget(text), to = g.(\to);
 		spec.keysValuesDo { |key, v| x[key.asSymbol] = v };
+		x.removeAt(\spread); x.removeAt(\stagger);
 		x[\target] = text;
+		if(spread > 0) { case
+			{ [\sine, \duck, \gate].includes(src) } { x[\phase] = (self.bindNum(x[\phase]) ? 0) + (spread * j / targets.size) }
+			{ [\drift, \steps].includes(src) } { x[\seed] = (self.bindNum(x[\seed]) ? 1) + (j * 101) } };
 		[\over, \until].do { |key| self.bindBars(x[key]) !? { |v| x[key] = v * s } };
-		x[\depth] !? { |d| x[\depth] = (self.bindNum(d) * i).clip(0.01, 1) };
+		x[\depth] !? { |d| d = self.bindNum(d); x[\depth] = d.sign * (d.abs * i).clip(0.01, 1) };
 		if(tg.notNil and: { (x[\source] ? "").asString == "ramp" }) {
 			var mode = (x[\mode] ? \write).asSymbol, base = self.bindTargetBase(tg);
 			case
@@ -182,7 +204,7 @@
 			{ to != "default" } { self.bindNum(to) !? { |v| x[\to] = (base + ((v - base) * i)).clip(0, 1) } };
 			if(mode == \write and: { run.returns[tg.key].isNil }) { run.returns[tg.key] = [tg, base] } };
 		if(tg.isNil) { self.logEvent(\macro, "% skips %: no such control".format(run.name, text)) } {
-			self.macroBind(run, x, k) } } };
+			self.macroBind(run, x, k + (stagger * j * 16).round.asInteger) } } };
 // the effective mute / solo of a slot once the presses waiting for the bar are taken
 ~ce.macroMixed = { |self, kind, slot| var m = self.track[\mix], set = if(kind == \mute) { m.muted } { m.soloed };
 	set.includes(slot) != m.pend.includes(kind.asString ++ " " ++ slot) };
@@ -207,11 +229,14 @@
 		\release, { self.bindings.do { |b| if(b.macro !== run and: { v == "all" or: { b.target.text == v } }) { b.state = \done } } },
 		\macro, { self.macroStart(v, nil, run.intensity, true) }) } { self.macroActing = false };
 	self.logEvent(\macro, "% % %".format(run.name, kind, v)) };
-// the next stem in (the last to leave) or out (texture first, kick last)
+// the next stem in (the last to leave) or out (texture first, kick last); a column whose fader is down is silent either
+// way, so it is skipped
 ~ce.macroEnterLeave = { |self, enter|
 	var cols = self.track[\columns] ? (), order = self.macroLeaveOrder;
 	var rank = { |s| order.indexOf(cols[s][\stem][\meta][\role] !? (_.asSymbol)) ? -1 };
-	var slots = cols.keys.asArray.select { |s| self.macroMixed(\mute, s) == enter }.sort { |a, b| rank.(a) < rank.(b) };
+	var heard = { |s| (self.slotCCs(s)[\fader] !? { |c| self.baseOf(c) } ? 1) > 0 };
+	var slots = cols.keys.asArray.select { |s| (self.macroMixed(\mute, s) == enter) and: { heard.(s) } }
+		.sort { |a, b| rank.(a) < rank.(b) };
 	if(enter) { slots = slots.reverse };
 	slots.first !? { |s| self.mute(s) } };
 ~ce.macroResetAll = { |self, run, send|

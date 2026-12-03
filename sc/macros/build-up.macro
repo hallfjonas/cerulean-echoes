@@ -1,8 +1,10 @@
 {
   "name": "Build",
   "intent": "rise",
+  "function": "tension",
   "about": "Thin, Tension and every Brightness rise; all snap back on the one",
   "length": 8,
+  "quantize": 4,
   "end": "return",
   "returnOver": 0,
   "steps": [
@@ -36,6 +38,5 @@
         "curve": "ease-in"
       }
     }
-  ],
-  "quantize": 4
+  ]
 }

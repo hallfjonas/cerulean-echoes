@@ -1,0 +1,35 @@
+{
+  "name": "Flare",
+  "intent": "peak",
+  "function": "peak",
+  "about": "The accents, zaps and bells flare up on every second bar",
+  "length": 8,
+  "steps": [
+    {
+      "at": 0,
+      "unmute": "tag:accents,zap,metal,bell,drops|texture"
+    },
+    {
+      "at": 0,
+      "every": 2,
+      "bind": {
+        "target": "tag:accents,zap,metal,bell,drops|texture level",
+        "source": "ramp",
+        "mode": "add",
+        "to": 0.35,
+        "over": "0.25b",
+        "curve": "ease-out",
+        "until": "1b"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "tag:accents,zap,metal,bell,drops|texture k2",
+        "source": "ramp",
+        "to": "+0.2",
+        "over": 1
+      }
+    }
+  ]
+}

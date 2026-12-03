@@ -1,8 +1,10 @@
 {
   "name": "BrkDwn",
   "intent": "calm",
+  "function": "break",
   "about": "Drums and kick out, Space up, Fog in and open again; all back at the end",
   "length": 8,
+  "quantize": 4,
   "end": "return",
   "returnOver": 0,
   "steps": [
@@ -72,6 +74,5 @@
       "at": 8,
       "unmute": "kick"
     }
-  ],
-  "quantize": 4
+  ]
 }

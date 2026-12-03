@@ -10,74 +10,98 @@ on.
 
 ## Play them on the LC (stem tracks)
 
-1. In Play, press **Page ▲**. The column buttons switch from Pattern to the **macro banks** of the track's genre:
-   Mode 1 shows bank 1, Mode 2 (Track ▶) bank 2. The screen says "macros 1" or "macros 2", and every button lights in
-   the colour of its intent. The player's Live view shows the bank too. **Page ▼** (or Page ▲ again, it wraps round) goes back to Pattern.
-2. **Press a button.** Its macro starts at the next bar; the phrase macros (Build, BrkDwn, AllPat, Dawn,
-   Layer, Climax, DrmPat, Call, OddPat) wait for the next 4-bar phrase, so they end on a phrase
-   line too. The button flashes while it waits; while it
-   runs, its colour travels from start to end. The screen names it.
-3. **Press it again** to stop it. Its Fades and LFOs end. A macro that returns (Build, Dive, Wash,
-   BrkDwn) puts the controls it moved back where they were.
-4. Most macros end by themselves. **Wander**, **Gate**, **Pump**, **Haze** and **Peak** run until you press
-   them again.
-5. **Page ▲ again** opens banks 3 and 4: the ins and outs of each musical group (below). Page ▲ once more goes back
-   to Pattern.
+1. In Play, press **Page ▲**. The column buttons switch from Pattern to the macros: **three pages**, each with a bank on
+   Mode 1 and a bank on Mode 2 (**Track ◀ ▶**). The screen says "macros 1" to "macros 6", and every button lights in
+   the colour of its intent. The player's Live view shows the bank too. Page ▲ steps to the next page, **Page ▼** goes
+   back; past the last page is Pattern again.
+2. **Press a button.** Its macro starts at the next bar; the phrase macros wait for the next 4-bar phrase, so they end
+   on a phrase line too. The button flashes while it waits; while it runs, its colour travels from start to end. The
+   screen names it.
+3. **Press it again** to stop it. Its Fades and LFOs end. A macro that returns puts the controls it moved back where
+   they were.
+4. Most macros end by themselves. The open ones (Wander, Tide, Breath, Morph, Spin, Pump, Gate, Haze, Peak) run until
+   you press them again.
 
-In a bank, **Track ◀ ▶** switch Mode 1 / 2 and with it bank 1 / 2, and **Shift + button 1 / 2** of columns 1-7 still arm a swap or
-edit a column. Held Solo/Arm and Mute/Select act on the column buttons only in the Pattern layer. A hand-written
-track has no banks: there Page ▲ / ▼ switch the mode, as before.
+In a bank, **Shift + button 1 / 2** of columns 1-7 still arm a swap or edit a column. Held Solo/Arm and Mute/Select act
+on the column buttons only in the Pattern layer. A hand-written track has no banks: there Page ▲ / ▼ switch the mode,
+as before.
 
-## The banks, by genre
+## The pages
 
-`sc/macros/banks.json` gives each genre its banks of 16: two for the moves, two for the group ins and outs.
-In banks 1 and 2 the columns are time in a set: **left is early, right is late**, following the genre's set arc
-([genres](../reference/genres.md), Set arc). A column holds four moves of one phase: bank 1 (Mode 1) the main two, bank
-2 (Mode 2) two more. Reset stays on column 8. Techno plays the groove techno banks; ambient, ambient house and any
-genre without banks play the house banks (`default`).
+A page holds every move one kind of scene needs, so a scene plays on one page: a groove that rides, a build into a
+drop, a break and the return. Mode 1 / Mode 2 (Track ◀ ▶) is no page change. A typical set turns the page once per
+scene: Ride → Build & drop → Break & return → Build & drop → Ride. In a bank, left is subtle or long and right is
+strong or short. The group columns (Low, Drm, Pad, Mel, Fx) are in-out pairs: the top button brings the group in, the
+bottom one takes it out.
 
+`sc/macros/banks.json` holds the six banks under `default`; every genre plays them. A genre key can give a genre its
+own banks, or point to another genre's.
 
-### House
+### Page 1: Ride
 
-| | intro | groove | groove | build | drop | peak | wind down | out |
+A groove section. Stems come and go and the sound moves, but nothing breaks the groove.
+
+Mode 1, **Flow**: in a group fades in (top) or out (bottom); columns 6-8 do the same for the whole track.
+
+| | Low | Drm | Pad | Mel | Fx | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| Bank 1 top | Fade+ | Pump | AllPat | Build | Drop | Climax | Peel | Fade- |
-| Bank 1 bottom | Stack | Wander | NoKick | Roll | Drop+ | Peak | PadBed | Reset |
-| Bank 2 top | Dawn | Swell | NoBass | Tense | BrkDwn | Gate | Cool | Outro |
-| Bank 2 bottom | Layer | Dive | Wash | Riser | NoDrop | Echo | Radio | LastK |
+| top | LowIn | DrmIn | PadIn | MelIn | FxIn | Stack | Layer | Fade+ |
+| bottom | LowOut | DrmOut | PadOut | MelOut | FxOut | Peel | Radio | Fade- |
 
+Mode 2, **Groove**: drifts and LFOs (top), pattern changes (bottom).
 
-### Groove techno
-
-| | high start | groove | fun | break, confused | mysterious | high, drop | ease, end game | out |
+| | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| Bank 1 top | Stack | AllPat | Call | BrkDwn | Veil | Build | Peel | Fade- |
-| Bank 1 bottom | Climax | DrmPat | Gate | NoKick | Haze | Drop | PadBed | Reset |
-| Bank 2 top | Peak | Wander | Echo | Dive | Swell | Roll | Cool | Outro |
-| Bank 2 bottom | Pump | NoBass | Wash | OddPat | Tense | Drop+ | Radio | LastK |
+| top | Wander | Tide | Breath | Swell | Morph | Spin | Pump | Gate |
+| bottom | AllPat | DrmPat | OddPat | Shuffl | Octave | Call | Haze | Ping |
 
-### Banks 3 and 4: ins and outs by group (every genre)
+### Page 2: Build & drop
 
-One column per musical group, in the order they come into a set: **Low** (kick, sub, bass), **Drm** (perc, hats,
-clap), **Pad** (keys, chords, strings and pads), **Mel** (the leads), **Fx** (texture and fx). A label is the group and
-the move: In, Hit, Out, Cut. Bank 3 (Mode 1) fades a group in (top) or out (bottom); bank 4
-(Mode 2) drops it in on the phrase line (top) or cuts it (bottom). The ins bring a muted group back to its fader
-level, so they follow an out, a Mute or Peel; a group whose fader is down stays silent. The outs mute the group
-and keep its level for the next in.
+From the first rise to the landing and the peak. Build, Roll, Gap and Drop sit side by side.
 
-| | Low | Drm | Pad | Mel | Fx |
-|---|---|---|---|---|---|
-| Bank 3 top | LowIn | DrmIn | PadIn | MelIn | FxIn |
-| Bank 3 bottom | LowOut | DrmOut | PadOut | MelOut | FxOut |
-| Bank 4 top | LowHit | DrmHit | PadHit | MelHit | FxHit |
-| Bank 4 bottom | LowCut | DrmCut | PadCut | MelCut | FxCut |
+Mode 1, **Tension**: long rises (top), the bars before the one (bottom), Drop on the right.
+
+| | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| top | Tense | Dark | Drone | Wind | Sweep | Choke | Vortx | Riser |
+| bottom | HatsUp | NoBass | Knock | Build | Roll | Stutr | Gap | Drop |
+
+Mode 2, **Peak**: states to hold at the top (top), hits on the one (bottom).
+
+| | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| top | Open | Wide | Peak | Climax | Rave | Shout | Flare | AllIn |
+| bottom | Hammer | Stab | Burst | Rush | Lights | Echo | Drop+ | NoDrop |
+
+### Page 3: Break & return
+
+Take the track apart, sit in the break, bring it back on the phrase. The set's ends sit here too: Dawn, Outro, LastK.
+
+Mode 1, **Break**: sit in the break (top), strip down (bottom).
+
+| | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| top | Hush | Glow | Cathed | Under | Float | PadBed | Veil | Cool |
+| bottom | SoloPd | SoloLd | HatsOn | NoKick | BrkDwn | Dive | Wash | Echout |
+
+Mode 2, **Cut & return**: a group drops in on the phrase (top) or is cut (bottom); columns 6-8: the whole track.
+
+| | Low | Drm | Pad | Mel | Fx | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| top | LowHit | DrmHit | PadHit | MelHit | FxHit | Surge | Lift | Dawn |
+| bottom | LowCut | DrmCut | PadCut | MelCut | FxCut | Outro | LastK | Reset |
+
+The groups, in the order they come into a set: **Low** (kick, sub, bass), **Drm** (perc, hats, clap), **Pad** (keys,
+chords, strings and pads), **Mel** (the leads), **Fx** (texture and fx). The ins bring a muted group back to its fader
+level, so they follow an out, a Mute or Peel; a group whose fader is down stays silent. The outs mute the group and
+keep its level for the next in.
 
 | Kind | Length | What it does |
 |---|---|---|
-| In (fade in) | 1 + 8 | the group stays silent for a bar, then comes in from the bar line and rises to its fader level over 8 bars (press it in the bar before the phrase) |
-| Hit (drop in) | 1, on the phrase | the group lands on the next phrase line, its Brightness up for a bar and back over 2 |
-| Out (fade out) | 8 | the group fades out over 8 bars and mutes |
-| Cut | 1 | Low: cut on the next phrase line. The others: thrown into Space for a bar and cut on the one, the reverb tail rings |
+| In (fade in, page 1) | 1 + 8 | the group stays silent for a bar, then comes in from the bar line and rises to its fader level over 8 bars |
+| Out (fade out, page 1) | 8 | the group fades out over 8 bars and mutes |
+| Hit (drop in, page 3) | 1, on the phrase | the group lands on the next phrase line, its Brightness up for a bar and back over 2 |
+| Cut (page 3) | 1 | Low: cut on the next phrase line. The others: thrown into Space for a bar and cut on the one, the reverb tail rings |
 
 ### The macros
 
@@ -85,45 +109,107 @@ How to read a label: `+` / `-` = more / less of it (Fade+, Drop+), `No…` = tha
 NoBass, NoDrop), `…Pat` = a pattern change and who changes (AllPat, DrmPat, OddPat), a group name first = that group
 only (LowIn, PadOut, MelCut). The rest name the sound of the move (Wash, Dive, Radio, Veil).
 
-| Macro | Length | Intent | What it does |
-|---|---|---|---|
-| Fade+ | 8 | in | The master fades in |
-| Dawn | 16, on the phrase | in | Fog and Thin close, then open over 16 bars: the track comes up from under water |
-| Stack | 4 | in | Muted stems come in one by one, kick first |
-| PadBed | 8 | calm | Only harmony and texture play, with more Space; all back at the end |
-| Riser | 8 | rise | The texture rises: Level, Brightness and Space climb, cut on the one |
-| Layer | 16, on the phrase | in | Muted stems come in one every 2 bars, on the phrase |
-| Build | 8, on the phrase | rise | Thin, Tension and every Brightness rise; all snap back on the one |
-| Tense | 16 | rise | Tension climbs slowly and stays |
-| Pump | open | colour | The levels above the low end dip on every beat, like a sidechain, until stopped |
-| Wander | open | colour | Brightness and Space drift gently around where they are, until stopped |
-| Swell | 8 | colour | Space swells up and back down, the low end stays dry |
-| Gate | open | colour | The levels above the low end jump on every beat, like a gate, until stopped |
-| AllPat | 16, on the phrase | pattern | Every pattern button but the chords steps on every 4 bars, on the phrase |
-| Wash | 1 | colour | Space thrown up on every stem but the low end for a bar, cut on the one |
-| Dive | 2 | colour | Fog dives in and every Brightness down, then all opens up again |
-| NoBass | 4 | out | Sub and bass leave for 4 bars, the kick plays on |
-| Peel | 4 | out | The stems leave one by one, texture first, kick last |
-| Cool | 8 | calm | Tension eases and a little Fog comes in, and stays |
-| Radio | 16 | calm | Thin rises slowly and stays: the low end recedes |
-| Roll | 4 | rise | Tension to the top in 4 bars, the roll climbs; snaps back on the one |
-| Echo | 1 | colour | Tension spikes on the last beat: an echo tail into the next bar |
-| Peak | open | peak | Fog and Thin open, Tension and Brightness up; held until stopped |
-| BrkDwn | 8, on the phrase | calm | Drums and kick out, Space up, Fog in and open again; all back at the end |
-| NoKick | 4 | out | Only the kick leaves, and comes back at the end |
-| Drop | 2 | hit | Break: the beat goes out for a bar and lands back on the one |
-| NoDrop | 4 | hit | No drop: the low end and harmony stay out, the drums land alone; all in by bar 4 |
-| Drop+ | 2 | hit | Drop, and new patterns land with the beat on the one |
-| Climax | 8, on the phrase | peak | Every stem in, Fog and Thin open, Tension and Brightness climb, and stay |
-| Outro | 16 | out | Fog closes and the master fades out over 16 bars |
-| LastK | 8 | out | Only the kick plays, and after 4 bars it fades out |
-| Fade- | 8 | out | The master fades out |
-| Reset | 1 | reset | Every knob to its default, mutes and Break off, bindings released |
-| DrmPat | 16, on the phrase | pattern | The drums change pattern on every 8-bar phrase |
-| Call | 8, on the phrase | pattern | Lead and texture take turns every 2 bars |
-| OddPat | 12, on the phrase | pattern | Drums and texture change pattern every 3 bars, across the phrase |
-| Haze | open | colour | Space jumps on every beat and Brightness wanders fast, until stopped |
-| Veil | 8 | calm | Harmony and lead leave, Fog and the texture's Space come in; all back at the end |
+The function says what a macro does in the music: `up` and `down` (energy), `tension`, `break`, `peak`, `groove`. A
+page mixes functions by scene; scenes will read the function.
+
+| Macro | Function | Length | Intent | What it does |
+|---|---|---|---|---|
+| LowIn | up | 1 | in | Muted kick, sub and bass fade in from the next bar line to their fader level over 8 bars |
+| DrmIn | up | 1 | in | Muted the percussion fade in from the next bar line to their fader level over 8 bars |
+| PadIn | up | 1 | in | Muted keys, chords and strings fade in from the next bar line to their fader level over 8 bars |
+| MelIn | up | 1 | in | Muted the leads fade in from the next bar line to their fader level over 8 bars |
+| FxIn | up | 1 | in | Muted the fx fade in from the next bar line to their fader level over 8 bars |
+| Stack | up | 4 | in | Muted stems come in one by one, kick first |
+| Layer | up | 16, on the phrase | in | Muted stems come in one every 2 bars, on the phrase |
+| Fade+ | up | 8 | in | The master fades in |
+| LowOut | down | 8 | out | Kick, sub and bass fade out over 8 bars and mute; their level waits for the next in |
+| DrmOut | down | 8 | out | The percussion fade out over 8 bars and mute; their level waits for the next in |
+| PadOut | down | 8 | out | Keys, chords and strings fade out over 8 bars and mute; their level waits for the next in |
+| MelOut | down | 8 | out | The leads fade out over 8 bars and mute; their level waits for the next in |
+| FxOut | down | 8 | out | The fx fade out over 8 bars and mute; their level waits for the next in |
+| Peel | down | 4 | out | The stems leave one by one, texture first, kick last |
+| Radio | down | 16 | calm | Thin rises slowly and stays: the low end recedes |
+| Fade- | down | 8 | out | The master fades out |
+| Wander | groove | open | colour | Brightness and Space drift gently around where they are, each stem its own way, until stopped |
+| Tide | groove | open | colour | Brightness rises and falls slowly, each stem in its own phase, until stopped |
+| Breath | groove | open | colour | Pads and texture breathe in Level over 4 bars, taking turns, until stopped |
+| Swell | groove | 8 | colour | Space swells up and back down, the low end stays dry |
+| Morph | groove | open | colour | Each stem's third knob drifts on its own above the low end, until stopped |
+| Spin | groove | open | colour | Space circles round the drums, each in its own phase, until stopped |
+| Pump | groove | open | colour | Everything above the low end ducks on every beat and swells back, like a sidechain, until stopped |
+| Gate | groove | open | colour | The levels above the low end jump on every beat, like a gate, until stopped |
+| AllPat | groove | 16, on the phrase | pattern | Every pattern button but the chords steps on every 4 bars, on the phrase |
+| DrmPat | groove | 16, on the phrase | pattern | The drums change pattern on every 8-bar phrase |
+| OddPat | groove | 12, on the phrase | pattern | Drums and texture change pattern every 3 bars, across the phrase |
+| Shuffl | groove | 1 | pattern | The drums' second button: rolls, fills, open hats |
+| Octave | groove | 1 | pattern | The bass and leads' second button: octave and lift |
+| Call | groove | 8, on the phrase | pattern | Lead and texture take turns every 2 bars |
+| Haze | groove | open | colour | Space jumps on every beat and Brightness wanders fast, until stopped |
+| Ping | groove | 16 | colour | An echo blip on the last beat of every 4 bars |
+| Tense | tension | 16 | rise | Tension climbs slowly and stays |
+| Dark | tension | 16 | rise | Fog creeps in over 16 bars and stays: the mix sinks into the dark |
+| Drone | tension | 16 | rise | The held, warm stems swell in Level and Space over 16 bars, and stay |
+| Wind | tension | 16 | rise | Noise, whooshes and risers come in and grow over 16 bars, and stay |
+| Sweep | tension | 8, on the phrase | rise | A high-pass sweeps the low end away over 8 bars; it snaps back on the one |
+| Choke | tension | 8, on the phrase | rise | Kick, sub and bass darken and sink over 8 bars; they snap back on the one |
+| Vortx | tension | 4 | rise | Risers in, Space spins up on everything above the low end; cut on the one |
+| Riser | tension | 8 | rise | The texture rises: Level, Brightness and Space climb, cut on the one |
+| HatsUp | tension | 4 | rise | The hats step to their next pattern and brighten over 4 bars |
+| NoBass | tension | 4 | out | Sub and bass leave for 4 bars, the kick plays on |
+| Knock | tension | 4 | rise | Only the kick, with Tension climbing, for 4 bars; all back on the one |
+| Build | tension | 8, on the phrase | rise | Thin, Tension and every Brightness rise; all snap back on the one |
+| Roll | tension | 4 | rise | Tension to the top in 4 bars, the roll climbs; snaps back on the one |
+| Stutr | tension | 1 | rise | Everything above the low end chops in 16ths for a bar |
+| Gap | tension | 1 | hit | Silence on the last beat of the bar: the one lands into a hole |
+| Drop | peak | 2 | hit | Break: the beat goes out for a bar and lands back on the one |
+| Open | peak | 2 | peak | Fog and Thin open in 2 bars, and stay: the full, clear sound |
+| Wide | peak | 4 | peak | Space opens on everything above the low end, and stays |
+| Peak | peak | open | peak | Fog and Thin open, Tension and Brightness up; held until stopped |
+| Climax | peak | 8, on the phrase | peak | Every stem in, Fog and Thin open, Tension and Brightness climb, and stay |
+| Rave | peak | 8, on the phrase | peak | Tension past the roll and every Brightness up over 8 bars, on the phrase, and stay |
+| Shout | peak | 8 | peak | The hook stems step forward: brighter, louder, more Space; back over 2 bars |
+| Flare | peak | 8 | peak | The accents, zaps and bells flare up on every second bar |
+| AllIn | peak | 1, on the phrase | in | Every stem in on the phrase, solos and Break off |
+| Hammer | peak | 4 | hit | Kick and clap hit harder, Tension steps up for 4 bars; back on the one |
+| Stab | peak | 8 | hit | The stabs and brass flash brighter on every second bar |
+| Burst | peak | 1 | hit | Everything chops in 16ths for a bar, the echo opens; back on the one |
+| Rush | peak | 2 | rise | Everything above the low end pumps on the beat, then on the 8ths, into the next one |
+| Lights | peak | 1 | peak | For one bar everything opens, Fog and Thin off, every Brightness up; back on the one |
+| Echo | peak | 1 | colour | Tension spikes on the last beat: an echo tail into the next bar |
+| Drop+ | peak | 2 | hit | Drop, and new patterns land with the beat on the one |
+| NoDrop | peak | 4 | hit | No drop: the low end and harmony stay out, the drums land alone; all in by bar 4 |
+| Hush | break | 4 | calm | Every Level drops for 4 bars, then comes back over 2 |
+| Glow | break | 8 | calm | The warm, held stems brighten and open, the rest darkens; back over 2 bars |
+| Cathed | break | 8 | calm | Space opens wide on everything above the low end; back over 4 bars |
+| Under | break | 8 | calm | Deep Fog for 8 bars: the track under water, clearing over 2 |
+| Float | break | 8, on the phrase | calm | The low end leaves, the warm and wide stems open their Space; all back on the phrase |
+| PadBed | break | 8 | calm | Only harmony and texture play, with more Space; all back at the end |
+| Veil | break | 8 | calm | Harmony and lead leave, Fog and the texture's Space come in; all back at the end |
+| Cool | down | 8 | calm | Tension eases and a little Fog comes in, and stays |
+| SoloPd | break | 8, on the phrase | out | Only keys, chords and pads play for 8 bars, on the phrase |
+| SoloLd | break | 8, on the phrase | out | Only the leads play for 8 bars, on the phrase |
+| HatsOn | break | 4 | out | Only the hats play for 4 bars |
+| NoKick | break | 4 | out | Only the kick leaves, and comes back at the end |
+| BrkDwn | break | 8, on the phrase | calm | Drums and kick out, Space up, Fog in and open again; all back at the end |
+| Dive | break | 2 | colour | Fog dives in and every Brightness down, then all opens up again |
+| Wash | break | 1 | colour | Space thrown up on every stem but the low end for a bar, cut on the one |
+| Echout | break | 4 | calm | The echo opens and everything above the low end fades into its tail; back on the one |
+| LowHit | up | 1, on the phrase | in | Muted kick, sub and bass land on the next phrase line, bright for a bar |
+| DrmHit | up | 1, on the phrase | in | Muted the percussion land on the next phrase line, bright for a bar |
+| PadHit | up | 1, on the phrase | in | Muted keys, chords and strings land on the next phrase line, bright for a bar |
+| MelHit | up | 1, on the phrase | in | Muted the leads land on the next phrase line, bright for a bar |
+| FxHit | up | 1, on the phrase | in | Muted the fx land on the next phrase line, bright for a bar |
+| Surge | up | 2, on the phrase | hit | The low end lands on the phrase, the drivers brighten and Tension steps up, and stay |
+| Lift | up | 8 | rise | Every Brightness rises, Fog and Thin open over 8 bars, and stay |
+| Dawn | up | 16, on the phrase | in | Fog and Thin close, then open over 16 bars: the track comes up from under water |
+| LowCut | down | 1, on the phrase | out | Kick, sub and bass cut on the next phrase line |
+| DrmCut | down | 1 | out | The percussion thrown into Space for a bar, cut on the one; the tail rings |
+| PadCut | down | 1 | out | Keys, chords and strings thrown into Space for a bar, cut on the one; the tail rings |
+| MelCut | down | 1 | out | The leads thrown into Space for a bar, cut on the one; the tail rings |
+| FxCut | down | 1 | out | The fx thrown into Space for a bar, cut on the one; the tail rings |
+| Outro | down | 16 | out | Fog closes and the master fades out over 16 bars |
+| LastK | down | 8 | out | Only the kick plays, and after 4 bars it fades out |
+| Reset | reset | 1 | reset | Every knob to its default, mutes and Break off, bindings released |
 
 LastK leaves the kick soloed at Level 0: Reset brings the track back.
 
@@ -171,27 +257,40 @@ LFO's speed does not). Intensity scales how far it moves: a Fade goes that part 
 to its target, an LFO swings that much of its depth. From the LC a macro starts at its own length and full
 intensity; the knobs for both come with the next epic.
 
-## Targets by role
+## Targets by role and vibe
 
-A step names stems by role, so one macro works in every track:
+A step names stems by role or by vibe, never by place, so one macro works in every track, on the stems of both modes:
 
 - a slot: `1:3`; every stem: `all`
-- a role: `kick`, `sub`, `bass`, `perc`, `hats`, `clap`, `keys`, `chords`, `pad`, `lead`, `texture`, `fx`
+- a role: `kick`, `sub`, `bass`, `perc`, `hats`, `clap`, `keys`, `chords`, `pad`, `lead`, `fx`
 - a role group: `low` (kick, sub, bass), `drums` (perc, hats, clap), `harmony` (keys, chords, pad), `lead`, `texture`
   (texture, fx)
+- a vibe, from the stem's `meta` ([stems](stems.md)): `tag:riser,noise` (a stem with any of these tags), `energy:4+`
+  (energy 4 or more; `energy:2-` 2 or less; `energy:3` exactly 3)
+- a mode: `mode:1` (the foundation stems), `mode:2` (the colour stems)
+- every stem but some: `!low`
+- the first that names any: `tag:brass,sequence|lead` (the hook stems by tag; a track without them, its leads)
+
+Macros pick stems by the vibe the move needs: Drone swells the warm, held stems, Wind the noise and risers, Flare the
+accents and bells, Stab the stabs and brass.
 
 A binding's target is the word and a row: `drums k1`, `all level`, `pad k2`. Column 8's `fog`, `thin`, `tension`,
 `master` work as in a binding; on a track without a master fader (masterless, such as 018) `master` means every
 column's Level. A role the track does not have is skipped.
 
+On several stems a binding can set them apart: `spread` (0..1) spreads an LFO's phase over them (sine, duck, gate) or
+gives each its own seed (drift, steps), so Wander, Tide and Spin move each stem its own way, not in lockstep;
+`stagger` (bars or `"1b"`) starts each stem that much after the one before.
+
 ## The file
 
-One macro per file, `sc/macros/<name>.macro` (JSON). `sc/macros/banks.json` lists the banks: up to 16 names each, top
-row first. The engine reads them again on every load, so an edit plays at the next load.
+One macro per file, `sc/macros/<name>.macro` (JSON). `sc/macros/banks.json` lists the banks: 16 names each, top
+row first, two banks to a page. The engine reads them again on every load, so an edit plays at the next load.
 
 | Field | Value |
 |---|---|
 | `name` | what the screen shows (1-6 characters) |
+| `function` | `up`, `down`, `tension`, `break`, `peak`, `groove`, `reset`: what it does in the music (scenes read it) |
 | `intent` | `rise`, `hit`, `peak`, `pattern`, `in`, `out`, `calm`, `colour`, `reset`: what it does to the energy (the colour, below) |
 | `length` | bars, at intensity 1; the steps' `at` count in this length |
 | `steps` | the steps, below |
@@ -218,7 +317,7 @@ of:
 Presses, mutes and Break act at the bar a step names, like a hand's press just before that bar line.
 
 ```json
-{ "name": "NoKick", "intent": "out", "length": 4,
+{ "name": "NoKick", "intent": "out", "function": "break", "length": 4,
   "steps": [{ "at": 0, "mute": "kick" }, { "at": 4, "unmute": "kick" }] }
 ```
 

@@ -1,6 +1,7 @@
 {
   "name": "OddPat",
   "intent": "pattern",
+  "function": "groove",
   "about": "Drums and texture change pattern every 3 bars, across the phrase",
   "length": 12,
   "quantize": 4,

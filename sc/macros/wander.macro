@@ -1,7 +1,8 @@
 {
   "name": "Wander",
   "intent": "colour",
-  "about": "Brightness and Space drift gently around where they are, until stopped",
+  "function": "groove",
+  "about": "Brightness and Space drift gently around where they are, each stem its own way, until stopped",
   "length": 8,
   "open": true,
   "steps": [
@@ -12,7 +13,8 @@
         "source": "drift",
         "depth": 0.12,
         "rate": 2,
-        "seed": 1
+        "seed": 1,
+        "spread": 1
       }
     },
     {
@@ -22,7 +24,8 @@
         "source": "drift",
         "depth": 0.1,
         "rate": 4,
-        "seed": 2
+        "seed": 2,
+        "spread": 1
       }
     }
   ]

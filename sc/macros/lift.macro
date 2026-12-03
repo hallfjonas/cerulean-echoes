@@ -1,0 +1,37 @@
+{
+  "name": "Lift",
+  "intent": "rise",
+  "function": "up",
+  "about": "Every Brightness rises, Fog and Thin open over 8 bars, and stay",
+  "length": 8,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "all k1",
+        "source": "ramp",
+        "to": "+0.2",
+        "over": 8,
+        "curve": "ease-in"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "fog",
+        "source": "ramp",
+        "to": 0,
+        "over": 8
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "thin",
+        "source": "ramp",
+        "to": 0,
+        "over": 8
+      }
+    }
+  ]
+}

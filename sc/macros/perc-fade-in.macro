@@ -1,6 +1,7 @@
 {
   "name": "DrmIn",
   "intent": "in",
+  "function": "up",
   "about": "Muted the percussion fade in from the next bar line to their fader level over 8 bars",
   "length": 1,
   "end": "return",

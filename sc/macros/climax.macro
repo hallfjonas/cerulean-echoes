@@ -1,6 +1,7 @@
 {
   "name": "Climax",
   "intent": "peak",
+  "function": "peak",
   "about": "Every stem in, Fog and Thin open, Tension and Brightness climb, and stay",
   "length": 8,
   "quantize": 4,

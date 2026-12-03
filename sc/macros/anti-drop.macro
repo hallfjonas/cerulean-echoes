@@ -1,6 +1,7 @@
 {
   "name": "NoDrop",
   "intent": "hit",
+  "function": "peak",
   "about": "No drop: the low end and harmony stay out, the drums land alone; all in by bar 4",
   "length": 4,
   "steps": [

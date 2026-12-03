@@ -1,6 +1,7 @@
 {
   "name": "Wash",
   "intent": "colour",
+  "function": "break",
   "about": "Space thrown up on every stem but the low end for a bar, cut on the one",
   "length": 1,
   "end": "return",
