@@ -1,6 +1,6 @@
 {
-  "name": "Breath",
-  "intent": "down",
+  "name": "BrkDwn",
+  "intent": "calm",
   "about": "Drums and kick out, Space up, Fog in and open again; all back at the end",
   "length": 8,
   "end": "return",

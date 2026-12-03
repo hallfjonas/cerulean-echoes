@@ -1,6 +1,6 @@
 {
   "name": "NoBass",
-  "intent": "down",
+  "intent": "out",
   "about": "Sub and bass leave for 4 bars, the kick plays on",
   "length": 4,
   "steps": [

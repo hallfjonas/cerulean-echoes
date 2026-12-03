@@ -7,7 +7,7 @@ import { barsOf, checkBinding } from './bindings.mjs'
 
 export const MACRO_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'sc', 'macros')
 // what a macro does to the energy: its colour on the LC and in the view (sc/lib/macros.scd macroIntents)
-export const INTENTS = ['up', 'hit', 'down', 'colour', 'pattern', 'reset']
+export const INTENTS = ['rise', 'hit', 'peak', 'pattern', 'in', 'out', 'calm', 'colour', 'reset']
 const FIELDS = ['name', 'intent', 'length', 'steps', 'end', 'returnOver', 'chain', 'open', 'quantize', 'about']
 const STEPS = ['bind', 'mute', 'unmute', 'solo', 'unsolo', 'break', 'chapter', 'press', 'enter', 'leave', 'reset',
   'release', 'macro']

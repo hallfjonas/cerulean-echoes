@@ -15,14 +15,19 @@
 // `open`: true runs until stopped. Pressing a running macro again stops it: its bindings end, a "return" returns.
 // The runner ticks with the bindings (~ce.bindTick), so macros play in time and render offline.
 (
-// colours by intent: what the move does to the energy. RGB from → to: a running macro's button travels from its start
-// colour to its end colour (an open one breathes in its start colour); palette: the flash while it waits for its bar
+// colours by intent: what the move does to the energy (docs/features/macros.md, Colours). Warm = energy up (rise
+// orange, hit red, peak pink, pattern yellow), green = stems come in, cool = energy down (out blue, calm cyan), violet =
+// colour that leaves the energy where it is, white = reset. RGB from → to: a running macro's button travels from its
+// start colour to its end colour (an open one breathes in its start colour); palette: the flash while it waits for its bar
 ~ce.macroIntents = (
-	up: (from: [127, 90, 0], to: [127, 10, 0], palette: 9),         // energy up: amber → red as it nears the top
-	hit: (from: [127, 0, 0], to: [127, 100, 100], palette: 5),      // the hit: red, landing white
-	down: (from: [0, 90, 127], to: [0, 10, 50], palette: 45),       // energy down: blue → deep blue
-	colour: (from: [70, 0, 127], to: [127, 0, 110], palette: 53),   // colour and movement: violet → magenta
-	pattern: (from: [0, 127, 40], to: [80, 127, 0], palette: 21),   // pattern: green
+	rise: (from: [127, 60, 0], to: [127, 0, 0], palette: 9),        // tension builds: orange, red as it nears the top
+	hit: (from: [127, 0, 0], to: [127, 100, 100], palette: 5),      // the impact on the one: red, landing white
+	peak: (from: [127, 0, 60], to: [127, 80, 110], palette: 57),    // the top, held: pink, glowing paler
+	pattern: (from: [110, 110, 0], to: [60, 127, 0], palette: 13),  // the rhythm changes: yellow → lime
+	in: (from: [0, 110, 20], to: [60, 127, 60], palette: 21),       // stems come in: green, growing brighter
+	out: (from: [0, 40, 127], to: [0, 5, 40], palette: 45),         // stems leave: blue, fading dark
+	calm: (from: [0, 110, 110], to: [0, 40, 60], palette: 37),      // energy settles, space opens: cyan → deep teal
+	colour: (from: [60, 0, 127], to: [100, 0, 127], palette: 49),   // sound moves, energy stays: violet
 	reset: (from: [110, 110, 110], to: [110, 110, 110], palette: 3));
 ~ce.macroIntentOf = { |self, m| self.macroIntents[(m !? { m[\intent] } ? "").asSymbol] ?? { self.macroIntents[\reset] } };
 // a macro's colour now: idle its start colour; running the way from start to end (open: breathing, a bar per breath)

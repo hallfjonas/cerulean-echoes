@@ -1,6 +1,6 @@
 {
   "name": "PadIn",
-  "intent": "up",
+  "intent": "in",
   "about": "Muted keys, chords and strings fade in from the next bar line to their fader level over 8 bars",
   "length": 1,
   "end": "return",

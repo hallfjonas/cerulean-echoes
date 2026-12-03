@@ -1,6 +1,6 @@
 {
   "name": "PadHit",
-  "intent": "hit",
+  "intent": "in",
   "about": "Muted keys, chords and strings land on the next phrase line, bright for a bar",
   "length": 1,
   "quantize": 4,

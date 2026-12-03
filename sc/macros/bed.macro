@@ -1,6 +1,6 @@
 {
-  "name": "Bed",
-  "intent": "down",
+  "name": "PadBed",
+  "intent": "calm",
   "about": "Only harmony and texture play, with more Space; all back at the end",
   "length": 8,
   "end": "return",

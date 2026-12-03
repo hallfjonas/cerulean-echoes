@@ -1,6 +1,6 @@
 {
-  "name": "Enter",
-  "intent": "up",
+  "name": "Stack",
+  "intent": "in",
   "about": "Muted stems come in one by one, kick first",
   "length": 4,
   "steps": [

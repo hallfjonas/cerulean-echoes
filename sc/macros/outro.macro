@@ -1,6 +1,6 @@
 {
   "name": "Outro",
-  "intent": "down",
+  "intent": "out",
   "about": "Fog closes and the master fades out over 16 bars",
   "length": 16,
   "steps": [

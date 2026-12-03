@@ -1,6 +1,6 @@
 {
   "name": "FxCut",
-  "intent": "down",
+  "intent": "out",
   "about": "The fx thrown into Space for a bar, cut on the one; the tail rings",
   "length": 1,
   "end": "return",

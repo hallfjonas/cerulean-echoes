@@ -1,6 +1,6 @@
 {
   "name": "PadOut",
-  "intent": "down",
+  "intent": "out",
   "about": "Keys, chords and strings fade out over 8 bars and mute; their level waits for the next in",
   "length": 8,
   "end": "return",

@@ -1,6 +1,6 @@
 {
   "name": "DrmOut",
-  "intent": "down",
+  "intent": "out",
   "about": "The percussion fade out over 8 bars and mute; their level waits for the next in",
   "length": 8,
   "end": "return",

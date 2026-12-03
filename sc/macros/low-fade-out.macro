@@ -1,6 +1,6 @@
 {
   "name": "LowOut",
-  "intent": "down",
+  "intent": "out",
   "about": "Kick, sub and bass fade out over 8 bars and mute; their level waits for the next in",
   "length": 8,
   "end": "return",

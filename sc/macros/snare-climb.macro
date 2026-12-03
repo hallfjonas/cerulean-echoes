@@ -1,6 +1,6 @@
 {
   "name": "Roll",
-  "intent": "up",
+  "intent": "rise",
   "about": "Tension to the top in 4 bars, the roll climbs; snaps back on the one",
   "length": 4,
   "end": "return",

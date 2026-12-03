@@ -1,6 +1,6 @@
 {
   "name": "MelIn",
-  "intent": "up",
+  "intent": "in",
   "about": "Muted the leads fade in from the next bar line to their fader level over 8 bars",
   "length": 1,
   "end": "return",

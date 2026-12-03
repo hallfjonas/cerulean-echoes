@@ -1,5 +1,5 @@
 {
-  "name": "Shift",
+  "name": "DrmPat",
   "intent": "pattern",
   "about": "The drums change pattern on every 8-bar phrase",
   "length": 16,

@@ -1,6 +1,6 @@
 {
   "name": "Call",
-  "intent": "colour",
+  "intent": "pattern",
   "about": "Lead and texture take turns every 2 bars",
   "length": 8,
   "quantize": 4,

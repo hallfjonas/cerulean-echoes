@@ -1,6 +1,6 @@
 {
   "name": "Layer",
-  "intent": "up",
+  "intent": "in",
   "about": "Muted stems come in one every 2 bars, on the phrase",
   "length": 16,
   "quantize": 4,

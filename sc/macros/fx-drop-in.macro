@@ -1,6 +1,6 @@
 {
   "name": "FxHit",
-  "intent": "hit",
+  "intent": "in",
   "about": "Muted the fx land on the next phrase line, bright for a bar",
   "length": 1,
   "quantize": 4,

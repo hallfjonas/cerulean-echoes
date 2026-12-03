@@ -1,6 +1,6 @@
 {
-  "name": "Strip",
-  "intent": "down",
+  "name": "Peel",
+  "intent": "out",
   "about": "The stems leave one by one, texture first, kick last",
   "length": 4,
   "steps": [

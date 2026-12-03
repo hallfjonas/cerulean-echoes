@@ -1,6 +1,6 @@
 {
   "name": "PadCut",
-  "intent": "down",
+  "intent": "out",
   "about": "Keys, chords and strings thrown into Space for a bar, cut on the one; the tail rings",
   "length": 1,
   "end": "return",

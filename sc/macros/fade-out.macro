@@ -1,6 +1,6 @@
 {
-  "name": "Vol dn",
-  "intent": "down",
+  "name": "Fade-",
+  "intent": "out",
   "about": "The master fades out",
   "length": 8,
   "steps": [

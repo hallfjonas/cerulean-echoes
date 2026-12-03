@@ -17,7 +17,7 @@ test('macros: the library passes; house and groove techno play 32 different move
     assert.ok(all.flat().every(name => !name || macros.has(name)))
     const groups = all.slice(2).flat().filter(Boolean)
     assert.equal(new Set(groups).size, 20)
-    assert.equal(groups.filter(n => macros.get(n).intent === 'down').length, 10)
+    assert.equal(groups.filter(n => macros.get(n).intent === 'out').length, 10)
   }
   assert.deepEqual(banksOf(banks, 'techno'), banksOf(banks, 'groove-techno'))
   assert.deepEqual(banksOf(banks, 'ambient'), banksOf(banks, 'default'))

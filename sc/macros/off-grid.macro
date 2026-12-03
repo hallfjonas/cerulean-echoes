@@ -1,5 +1,5 @@
 {
-  "name": "Skew",
+  "name": "OddPat",
   "intent": "pattern",
   "about": "Drums and texture change pattern every 3 bars, across the phrase",
   "length": 12,
