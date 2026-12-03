@@ -63,6 +63,7 @@ jump.
 
 ## Related
 
+- [Tides versions](tides-versions.md): every feedback round, its cost, and how to roll back to a simpler one.
 - [Visuals](visuals.md): the dots view of the stems.
 - [Auto-perform](auto-perform.md): scripts and takes.
 - [Space analyzer](space-analyzer.md): where a stem track's frequency space is crowded.
