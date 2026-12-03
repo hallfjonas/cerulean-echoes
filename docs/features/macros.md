@@ -95,7 +95,7 @@ Mode 2 (pads, leads, fx):
 
 ### The groups: Set, Hit, Cut
 
-Six groups, three per mode: **Kck** (kick), **Bas** (sub and bass), **Drm** (perc, hats, clap) on Mode 1; **Pad**
+Six groups, three per mode: **Kck** (kick and sub), **Bas** (bass), **Drm** (perc, hats, clap) on Mode 1; **Pad**
 (keys, chords, pads), **Mel** (the leads), **Fx** (texture and fx) on Mode 2.
 
 **Set** brings a group to the level you choose, in or out:
@@ -113,7 +113,7 @@ A fader you leave alone changes nothing; pressing Set twice without moving a fad
 |---|---|---|
 | Set | glide | the levels go where the faders are, over the glide (above) |
 | Hit (drop in) | 1, on the phrase | the muted group lands on the next phrase line, its Brightness up for a bar and back over 2 |
-| Cut | 1 | Kick, Bass: cut on the next phrase line. The others: thrown into Space for a bar and cut on the one, the reverb tail rings |
+| Cut | 1 | Kck, Bas: cut on the next phrase line. The others: thrown into Space for a bar and cut on the one, the reverb tail rings |
 
 ### The macros
 
@@ -126,19 +126,19 @@ A page mixes functions by scene; scenes will read the function.
 
 | Macro | Function | Length | Intent | What it does |
 |---|---|---|---|---|
-| KckSet | level | glide | set | Press, set the kick with the faders (column 8 knob 3: glide), press again: the levels glide there |
-| BasSet | level | glide | set | Press, set sub and bass with the faders (column 8 knob 3: glide), press again: the levels glide there |
+| KckSet | level | glide | set | Press, set kick and sub with the faders (column 8 knob 3: glide), press again: the levels glide there |
+| BasSet | level | glide | set | Press, set the bass with the faders (column 8 knob 3: glide), press again: the levels glide there |
 | DrmSet | level | glide | set | Press, set the percussion with the faders (column 8 knob 3: glide), press again: the levels glide there |
 | DrmPat | groove | 16, on the phrase | pattern | The drums change pattern on every 8-bar phrase |
 | Shuffl | groove | 1 | pattern | The drums' second button: rolls, fills, open hats |
 | Spin | groove | open | colour | Space circles round the drums, each in its own phase, until stopped |
 | AllPat | groove | 16, on the phrase | pattern | Every pattern button but the chords steps on every 4 bars, on the phrase |
 | Wander | groove | open | colour | Brightness and Space drift gently around where they are, each stem its own way, until stopped |
-| KckHit | up | 1, on the phrase | in | Muted the kick land on the next phrase line, bright for a bar |
-| BasHit | up | 1, on the phrase | in | Muted sub and bass land on the next phrase line, bright for a bar |
+| KckHit | up | 1, on the phrase | in | Muted kick and sub land on the next phrase line, bright for a bar |
+| BasHit | up | 1, on the phrase | in | The muted bass lands on the next phrase line, bright for a bar |
 | DrmHit | up | 1, on the phrase | in | Muted the percussion land on the next phrase line, bright for a bar |
-| KckCut | down | 1, on the phrase | out | The kick cut on the next phrase line |
-| BasCut | down | 1, on the phrase | out | Sub and bass cut on the next phrase line |
+| KckCut | down | 1, on the phrase | out | Kick and sub cut on the next phrase line |
+| BasCut | down | 1, on the phrase | out | The bass cuts on the next phrase line |
 | DrmCut | down | 1 | out | The percussion thrown into Space for a bar, cut on the one; the tail rings |
 | OddPat | groove | 12, on the phrase | pattern | Drums and texture change pattern every 3 bars, across the phrase |
 | Pump | groove | open | colour | Everything above the low end ducks on every beat and swells back, in level and brightness, like a sidechain, until stopped |
@@ -281,7 +281,7 @@ A step names stems by role or by vibe, never by place, so one macro works in eve
   (energy 4 or more; `energy:2-` 2 or less; `energy:3` exactly 3)
 - a mode: `mode:1` (the foundation stems), `mode:2` (the colour stems)
 - every stem but some: `!low`
-- several together: `sub+bass`
+- several together: `kick+sub`
 - the first that names any: `tag:brass,sequence|lead` (the hook stems by tag; a track without them, its leads)
 
 Macros pick stems by the vibe the move needs: Drone swells the warm, held stems, Wind the noise and risers, Flare the
@@ -305,7 +305,7 @@ row first, two banks to a page. The engine reads them again on every load, so an
 | `name` | what the screen shows (1-6 characters) |
 | `function` | `up`, `down`, `level`, `tension`, `break`, `peak`, `groove`, `reset`: what it does in the music (scenes read it) |
 | `intent` | `rise`, `hit`, `peak`, `pattern`, `in`, `set`, `out`, `calm`, `colour`, `reset`: what it does to the energy (the colour, below) |
-| `set` | a Set macro: the group's slots (`drums`, `sub+bass`); it arms and confirms (above) and has no steps |
+| `set` | a Set macro: the group's slots (`drums`, `kick+sub`); it arms and confirms (above) and has no steps |
 | `length` | bars, at intensity 1; the steps' `at` count in this length |
 | `steps` | the steps, below |
 | `end` | `stay` (default), `return` (Fades go back where they started, over `returnOver` bars; 0 = on the bar) or `chain` (then `chain`: a macro started when this one ends) |

@@ -2,7 +2,7 @@
   "name": "BasHit",
   "intent": "in",
   "function": "up",
-  "about": "Muted sub and bass land on the next phrase line, bright for a bar",
+  "about": "The muted bass lands on the next phrase line, bright for a bar",
   "length": 1,
   "quantize": 4,
   "end": "return",
@@ -10,12 +10,12 @@
   "steps": [
     {
       "at": 0,
-      "unmute": "sub+bass"
+      "unmute": "bass"
     },
     {
       "at": 0,
       "bind": {
-        "target": "sub+bass k1",
+        "target": "bass k1",
         "source": "ramp",
         "to": "+0.3",
         "over": 0.0625

@@ -15,7 +15,7 @@ test('macros: the library passes; three named pages of two banks hold every macr
   assert.ok(all.every(bank => bank.length === BANK_SIZE && bank.every(name => !name || macros.has(name))))
   assert.equal(new Set(all.flat().filter(Boolean)).size, macros.size)
   const sets = [...all[0].slice(0, 3), ...all[1].slice(0, 3)].map(n => macros.get(n).set)
-  assert.deepEqual(sets, ['kick', 'sub+bass', 'drums', 'harmony', 'lead', 'texture'])
+  assert.deepEqual(sets, ['kick+sub', 'bass', 'drums', 'harmony', 'lead', 'texture'])
   for (const genre of ['groove-techno', 'techno', 'ambient', 'polka']) assert.deepEqual(banksOf(banks, genre), all)
 })
 
@@ -35,7 +35,7 @@ test('macros: steps by role, every, end modes; the check names what is wrong', (
     { bind: { target: 'all level', source: 'duck', depth: 0.3, rate: '1b' } },
     { bind: { target: 'drums level', source: 'gate', depth: 1, rate: '0.5b' } }]), names), [])
   assert.match(checkMacro(macro([{ mute: 'tag:' }]), names).join(), /names a slot/)
-  assert.deepEqual(checkMacro(macro([{ mute: 'sub+bass' }, { solo: 'energy:4+' }, { unmute: 'energy:4++kick' }]), names), [])
+  assert.deepEqual(checkMacro(macro([{ mute: 'kick+sub' }, { solo: 'energy:4+' }, { unmute: 'energy:4++kick' }]), names), [])
   assert.deepEqual(checkMacro({ name: 'DrmSet', intent: 'set', function: 'level', set: 'drums', length: 1, steps: [] }, names), [])
   assert.match(checkMacro({ name: 'DrmSet', intent: 'set', function: 'level', set: 'drums', length: 1,
     steps: [{ mute: 'kick' }] }, names).join(), /no steps/)
