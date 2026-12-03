@@ -242,9 +242,43 @@ const finish = async (request, key, recording) => {
   return { status: 200, json: recording.meta }
 }
 
+const TAKE_MATCH_MS = 5000
+
+const readJsonFile = file => { try { return JSON.parse(fs.readFileSync(file, 'utf8')) } catch { return null } }
+
+// What replays a recording on the engine: its script, its take, or the take saved in the same play (a take's
+// recordedAt is the recording's startedAt, within a few seconds)
+export const replayOf = (meta, takes) => {
+  if (meta.script) return meta.script
+  if (meta.take) return meta.take.startsWith('takes/') ? meta.take : `takes/${meta.take}`
+  const started = Date.parse(meta.startedAt)
+  const match = takes.find(take => Math.abs(Date.parse(take.recordedAt) - started) < TAKE_MATCH_MS)
+  return match ? `takes/${match.name}` : null
+}
+
+// GET /recording/<track>: its recordings, newest first: { name, source, seconds, startedAt, replay }
+const list = track => {
+  if (!find(track)) return { status: 404, body: 'unknown track' }
+  const folder = path.join(RECORDINGS, track)
+  const takesDir = path.join(repo, 'tools', 'trajectory', 'perform', track, 'takes')
+  const takes = (fs.existsSync(takesDir) ? fs.readdirSync(takesDir) : [])
+    .filter(file => file.endsWith('.json'))
+    .map(file => ({ name: file.slice(0, -5), recordedAt: readJsonFile(path.join(takesDir, file))?.take?.recordedAt }))
+    .filter(take => take.recordedAt)
+  const recordings = (fs.existsSync(folder) ? fs.readdirSync(folder) : [])
+    .filter(file => file.endsWith('.json'))
+    .map(file => ({ name: file.slice(0, -5), meta: readJsonFile(path.join(folder, file)) }))
+    .filter(({ meta }) => meta?.startedAt)
+    .map(({ name, meta }) => ({ name, source: meta.source, seconds: meta.seconds, startedAt: meta.startedAt,
+      replay: replayOf(meta, takes) }))
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+  return { status: 200, json: recordings }
+}
+
 const route = (request, url) => {
   const [track, name, action, ...rest] = url.pathname.slice('/recording/'.length).split('/').map(decodeURIComponent)
   if (rest.length) return { status: 404, body: 'not found' }
+  if (!name && request.method === 'GET') return list(track)
   if (!name && request.method === 'POST') return start(request, track)
   const key = `${track}/${name}`
   const recording = open.get(key)

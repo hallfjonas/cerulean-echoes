@@ -82,6 +82,7 @@
   #spaceStage canvas { position: absolute; inset: 0 }
   #spaceStage .space-info { min-height: 32px; font-size: 12px; color: var(--dim) }
   body.space #scPanel, body.space #panelEmpty { display: none }
+  body.tides #scPanel, body.tides #panelEmpty { display: none }
   .script-info { margin-top: 12px; font-size: 13px }
   .script-title { font-weight: 500 }
   .script-mood { color: var(--dim); margin-top: 2px }
@@ -150,7 +151,7 @@
 <!-- Plays a track through SuperCollider (the server starts it on the first load, sc-link.mjs). The controllers go
      straight to SC; this page mirrors its state.
      Three pages share the page, so the sound keeps playing when switching (pages.mjs, URL hash #live, #labs/samples,
-     #labs/stems, #labs/tracks, #labs/sets, #visuals; a sidebar element lists its pages in data-pages): Live and
+     #labs/stems, #labs/tracks, #labs/sets, #tides, #visuals; a sidebar element lists its pages in data-pages): Live and
      Labs show the track's LC view (sc/ui/index.html in the iframe #scPanel) and the visuals (render.mjs on
      the canvas). The Settings view (the gear) lays over the current page.
      The sidebar (key S) holds the page links, the track, Play-Pause / Stop / Record and auto-perform.
@@ -175,6 +176,7 @@
   <div class="top">
     <nav>
       <a href="#live" data-page="live">Live</a>
+      <a href="#tides" data-page="tides">Tides</a>
       <a href="#labs" data-page="labs">Labs</a>
       <a href="#visuals" data-page="visuals">Visuals</a>
     </nav>
@@ -224,6 +226,7 @@
   <div id="placeholder" hidden></div>
   <div id="spaceStage" data-pages="labs/space"></div>
   <div id="tracksStage" data-pages="labs/tracks"></div>
+  <div id="tidesStage" data-pages="tides"></div>
   <div id="settingsPage" hidden>
     <nav id="settingsNav" aria-label="Settings sections"></nav>
     <div id="settingsBody">
@@ -275,6 +278,7 @@ import { mountSampleLab } from './sample-lab-ui.mjs'
 import { mountStemLab } from './stem-lab-ui.mjs'
 import { mountSpaceLab } from './space-lab-ui.mjs'
 import { mountTracksLab } from './perform-lab-ui.mjs'
+import { mountTides } from './tides-ui.mjs'
 import { toast } from './toast.mjs'
 import { PAGES, parseHash, hashFor, pageKey, placeholderFor, shownOn, entriesFor, showsShape } from './pages.mjs'
 watchPageErrors()
@@ -326,6 +330,7 @@ const fillTrack = selectId => {
 const loadCatalogue = selectId => fetch('catalogue').then(r => r.json()).then(entries => {
   catalogue = entries
   fillTrack(selectId)
+  tides.refresh()
 })
 loadCatalogue()
 const sampleLab = mountSampleLab({ section: $('sampleLab'), selected: () => entryOf($('track').value),
@@ -527,6 +532,17 @@ const startScript = async id => {
   await playScript(script, id)
 }
 
+// Tides (tides-ui.mjs) plays through the same actions as the sidebar, with its own track picker
+const tides = mountTides({ stage: $('tidesStage'), catalogue: () => catalogue, actions: {
+  play: track => play(null, { track }).then(reconcileRecording),
+  playScript: async (track, id) => {
+    const response = await fetch(`perform/${encodeURIComponent(track)}/${encodeURIComponent(id)}`, { cache: 'no-store' })
+    if (!response.ok) return void toast(`Script ${id}: ${response.status}`, { kind: 'error' })
+    await playScript(await response.json(), id, { track, record: false })
+  },
+  stop: () => stopTransport(),
+} })
+
 const settings = mountSettings($('settings'), { renderer, smoother })
 const outputDevice = mountOutputDevice($('outputDevice'), engine)
 const theme = mountTheme($('theme'), { panel: () => $('scPanel') })
@@ -635,6 +651,10 @@ const showPage = next => {
   const onTracks = page.id === 'labs' && page.sub === 'tracks'
   document.body.classList.toggle('tracks', onTracks)
   if (onTracks) tracksLab.show()
+  const onTides = page.id === 'tides'
+  document.body.classList.toggle('tides', onTides)
+  if (onTides) tides.show()
+  else tides.hide()
   $('placeholder').hidden = !placeholder
   $('placeholder').textContent = placeholder ?? ''
   $('placeholderNote').textContent = placeholder ?? ''

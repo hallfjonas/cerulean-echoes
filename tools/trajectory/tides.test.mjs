@@ -1,0 +1,73 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createTides, measure, stemNames, CC, LAYERS } from './tides.mjs'
+import { replayOf } from './recording.mjs'
+
+const fourOnTheFloor = (bars, extra = []) => {
+  const notes = []
+  for (let beat = 0; beat < bars * 4; beat++) {
+    notes.push({ pos: beat, low: true, w: 1 })
+    for (const sixteenth of extra) notes.push({ pos: beat + sixteenth / 4, low: false, w: 1 })
+  }
+  return notes
+}
+const silent = { ccs: {}, notes: [], spectrum: [], peak: 0, pos: 16 }
+
+test('measure: silence is all zero, every layer stays in 0..1', () => {
+  const quiet = measure(silent)
+  for (const layer of LAYERS) assert.equal(quiet[layer.id], 0, layer.id)
+  const loud = measure({ ccs: { [CC.tension]: 1, [CC.thin]: 1, [CC.brk]: 1 }, notes: fourOnTheFloor(4, [1, 2, 3]),
+    spectrum: new Array(48).fill(1), peak: 1, pos: 16 })
+  for (const layer of LAYERS) assert.ok(loud[layer.id] >= 0 && loud[layer.id] <= 1, layer.id)
+})
+
+test('measure: the Tension knob raises Tension, a louder master raises Energy', () => {
+  assert.ok(measure({ ...silent, ccs: { [CC.tension]: 1 } }).tension > measure(silent).tension)
+  assert.ok(measure({ ...silent, peak: 1 }).energy > measure({ ...silent, peak: 0.05 }).energy)
+})
+
+test('measure: a steady beat grooves, off-beat 16ths make it funky', () => {
+  const straight = measure({ ...silent, notes: fourOnTheFloor(4, [2]) })
+  const offbeat = measure({ ...silent, notes: fourOnTheFloor(4, [1, 3]) })
+  assert.ok(straight.groove > 0.5, `groove ${straight.groove}`)
+  assert.ok(offbeat.funk > straight.funk, `funk ${offbeat.funk} vs ${straight.funk}`)
+  assert.ok(straight.drive > 0, 'kick notes drive')
+})
+
+test('createTides: follows the beat clock and notes, eases to its values, resets on stop', () => {
+  let t = 0
+  const tides = createTides({ now: () => t })
+  tides.ingest('layout', { name: 'x', bpm: 120 })
+  tides.ingest('host', { track: 'x' })
+  tides.ingest('ccs', { [CC.tension]: 1 })
+  for (let beat = 0; beat < 16; beat++) {
+    t = beat / 2
+    tides.ingest('beat', { bar: Math.floor(beat / 4), beat: beat % 4 })
+    tides.ingest('notes', [['kick', 'kick', 0, 0.5, 0.8, 0.2, 0]])
+    tides.read()
+  }
+  const frame = tides.read()
+  assert.equal(frame.name, 'x')
+  assert.ok(frame.values.tension > 0.4, `tension ${frame.values.tension}`)
+  assert.ok(frame.values.drive > 0, 'drive from the kick')
+  assert.ok(frame.history.length > 0)
+  tides.ingest('host', { track: null })
+  assert.equal(tides.read().pos, null)
+})
+
+test('replayOf: a recording replays its script, its take, or the take saved with it', () => {
+  const takes = [{ name: '2026-11-28-220506-human', recordedAt: '2026-11-28T21:05:06.394Z' }]
+  assert.equal(replayOf({ script: 'warehouse', startedAt: '2026-11-26T15:17:42Z' }, takes), 'warehouse')
+  assert.equal(replayOf({ take: 'abc', startedAt: '2026-11-26T15:17:42Z' }, takes), 'takes/abc')
+  assert.equal(replayOf({ startedAt: '2026-11-28T21:05:06.100Z' }, takes), 'takes/2026-11-28-220506-human')
+  assert.equal(replayOf({ startedAt: '2026-11-28T22:00:00Z' }, takes), null)
+})
+
+test('stemNames: slots of a stem track get their column names from the layout tags', () => {
+  const names = stemNames({ 16: 'Mode 1 — Foundation', 2: 'Mode 2 — Colour', '16:1': '1 Kick', '2:3': '3 Pad', '16:1.k1': 'x' })
+  assert.deepEqual(names, { s1_1: 'Kick', s2_3: 'Pad' })
+})
+
+test('measure: without sound, Energy comes from the notes', () => {
+  assert.ok(measure({ ...silent, notes: fourOnTheFloor(4, [1, 2, 3]) }).energy > 0.4)
+})

@@ -1,0 +1,275 @@
+// The Tides page (#tides): a full-screen dashboard of the five layers of tides.mjs, drawn as water, live from
+// /sc/events. Its own picker plays a track, an auto-perform script or take, or replays a recording's script or take
+// through the player's actions ({ play, playScript, stop }), so everything it shows is what SC plays now.
+// docs/features/tides.md
+import { createTides, LAYERS } from './tides.mjs'
+
+const SEED = 0x7e1d5, W16 = [0, 0.85, 0.4, 0.85], TAU = 2 * Math.PI
+const hash = (n, salt) => {
+  let h = Math.imul(n ^ SEED, 0x9e3779b1) ^ Math.imul(salt + 1, 0x85ebca6b)
+  h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; h = Math.imul(h, 0x297a2d39); h ^= h >>> 15
+  return (h >>> 0) / 4294967296
+}
+const RIPPLES = [0, 1, 2, 3].map(i => ({ a: 0.25 + 0.3 * hash(i, 50), k: 1.5 + 6 * hash(i, 51),
+  f: (hash(i, 52) - 0.5) * 1.4, p: TAU * hash(i, 53) }))
+
+const funkEvents = s => {
+  const events = [], last = Math.floor(s.beat * 4), first = Math.floor((s.beat - 1.5 / s.beatSec) * 4)
+  for (let n = first; n <= last + 1; n++) {
+    if (hash(n, 1) >= s.v * W16[((n % 4) + 4) % 4]) continue
+    const age = (s.beat - (n + 0.4 * s.v * (hash(n, 2) - 0.5)) / 4) * s.beatSec
+    if (age < 0 || age > 1.4) continue
+    events.push({ n, age, x: 0.08 + 0.84 * hash(n, 3), a: s.h * (0.05 + 0.1 * s.v) * (0.6 + 0.4 * hash(n, 4)) })
+  }
+  return events
+}
+
+// the surface of each body of water: y(x) for x 0..1, s = { t seconds, beat, beatSec, v 0..1, h lane height }
+const SURFACE = {
+  tension: (x, s) => {
+    const v = s.v, z = Math.sin(Math.PI * (2 + 12 * v) * x) * Math.cos(TAU * (0.35 + 2.6 * v) * s.t)
+    const calm = 1 - Math.exp(-(((x - 0.5) / (0.04 + 0.3 * (1 - v))) ** 4))
+    return s.h * (0.2 * v + 0.07 * (0.3 + v) * calm * Math.sign(z) * Math.abs(z) ** (1 - 0.55 * v))
+  },
+  energy: (x, s) => {
+    const v = s.v, hit = 1 + 0.8 * v * Math.exp(-6 * (((s.beat % 1) + 1) % 1))
+    return s.h * 0.12 * (0.12 + 0.88 * v) * hit * (Math.sin(TAU * (2.2 * x - 0.21 * s.t))
+      + 0.55 * Math.sin(TAU * (5.3 * x + 0.35 * s.t) + 1) + 0.25 * Math.sin(TAU * (11.7 * x - 0.62 * s.t) + 2))
+  },
+  drive: (x, s) => {
+    const v = s.v, c = 0.07 + 0.45 * v, a = s.h * 0.32 * (0.08 + 0.92 * v), w = 0.025 / Math.sqrt(0.15 + v)
+    let y = 0.18 * a * Math.sin(TAU * 2.5 * (x - c * s.t))
+    const n0 = Math.floor(s.beat), span = 1.3 / c / s.beatSec
+    for (let n = n0; n > n0 - span - 1; n--) y += a / Math.cosh((x - (-0.05 + c * (s.beat - n) * s.beatSec)) / w) ** 2
+    return y
+  },
+  groove: (x, s) => {
+    const v = s.v, sw = 0.5 + 0.17 * v, u = ((s.beat % 1) + 1) % 1
+    const phase = (Math.floor(s.beat) + (u < sw ? 0.5 * u / sw : 0.5 + 0.5 * (u - sw) / (1 - sw))) / 2
+    const loose = RIPPLES.reduce((sum, g) => sum + g.a * Math.sin(TAU * (g.k * x - g.f * s.t) + g.p), 0)
+    return s.h * 0.16 * (0.3 + 0.7 * v) * (v * Math.sin(TAU * (1.1 * x - phase)) + (1 - v) * loose)
+  },
+  funk: (x, s) => {
+    let y = 0.03 * s.h * s.v * Math.sin(TAU * 9 * x - 7 * s.t) * Math.sin(TAU * 3.3 * x + 2 * s.t)
+    for (const e of s.events) {
+      const d = Math.abs(x - e.x)
+      y += e.a * Math.exp(-3 * e.age) * Math.exp(-((d / (0.02 + 0.25 * e.age)) ** 2)) * Math.cos(60 * d - 16 * e.age)
+    }
+    return y
+  },
+}
+
+const rgba = (hex, a) => {
+  const n = parseInt(String(hex).trim().replace('#', ''), 16) || 0
+  return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`
+}
+const make = (tag, className, text) => Object.assign(document.createElement(tag), { className },
+  text === undefined ? {} : { textContent: text })
+
+export const mountTides = ({ stage, catalogue, actions }) => {
+  const tides = createTides()
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  stage.innerHTML = `
+    <div class="td-bar">
+      <select class="td-track" aria-label="Track"></select>
+      <div class="td-seg" role="group" aria-label="Source">
+        <button data-src="live" aria-pressed="true">Live</button>
+        <button data-src="script" aria-pressed="false">Auto-perform</button>
+        <button data-src="rec" aria-pressed="false">Recording</button>
+      </div>
+      <select class="td-item" aria-label="Script or recording" hidden></select>
+      <button class="td-play">Play</button><button class="td-stop">Stop</button>
+      <span class="td-status"></span><span class="grow"></span>
+      <button class="td-proj" title="Only the water, full screen (Esc leaves)">Projection</button>
+    </div>
+    <div class="td-main">
+      <canvas class="td-sea" role="img" aria-label="Five water lanes: Tension, Energy, Drive, Groove, Funk"></canvas>
+      <div class="td-cards"></div>
+    </div>
+    <div class="td-foot">
+      <canvas class="td-spec" aria-label="Master spectrum"></canvas>
+      <div class="td-stems"></div>
+    </div>`
+  const $ = selector => stage.querySelector(selector)
+  const sea = $('.td-sea'), spec = $('.td-spec'), seaCtx = sea.getContext('2d'), specCtx = spec.getContext('2d')
+  const shown = Object.fromEntries(LAYERS.map(layer => [layer.id, true]))
+  const cards = LAYERS.map(layer => {
+    const card = make('section', 'td-card')
+    card.style.setProperty('--c', `var(--t-${layer.id})`)
+    card.innerHTML = `<label><input type="checkbox" checked> <b>${layer.name}</b> <span class="dim">${layer.def}</span></label>
+      <output>0.00</output><canvas class="td-spark"></canvas>
+      <details><summary>how it is measured</summary><p>${layer.formula}</p><p class="dim">${layer.water}</p></details>`
+    card.querySelector('input').onchange = event => { shown[layer.id] = event.target.checked }
+    $('.td-cards').append(card)
+    return { layer, out: card.querySelector('output'), spark: card.querySelector('.td-spark') }
+  })
+
+  let source = 'live', recordings = []
+  const liveEntries = () => catalogue().filter(entry => entry.kind === 'live')
+  const fillTracks = () => {
+    const keep = $('.td-track').value
+    $('.td-track').replaceChildren(...liveEntries().map(entry => new Option(entry.label, entry.id)))
+    if (liveEntries().some(entry => entry.id === keep)) $('.td-track').value = keep
+  }
+  const fillItems = async () => {
+    const track = $('.td-track').value, item = $('.td-item')
+    item.hidden = source === 'live'
+    if (source === 'script') {
+      const scripts = liveEntries().find(entry => entry.id === track)?.scripts ?? []
+      item.replaceChildren(...scripts.map(id => new Option(id.startsWith('takes/') ? `take ${id.slice(6)}` : id, id)))
+    } else if (source === 'rec') {
+      recordings = await fetch('recording/' + encodeURIComponent(track), { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : []).catch(() => [])
+      item.replaceChildren(...recordings.map(rec => Object.assign(new Option(
+        `${rec.name} · ${Math.round(rec.seconds)} s${rec.replay ? '' : ' · nothing to replay'}`, rec.name),
+      { disabled: !rec.replay })))
+      const first = recordings.find(rec => rec.replay)
+      if (first) item.value = first.name
+    }
+    $('.td-play').disabled = source !== 'live' && !item.value
+  }
+  for (const button of stage.querySelectorAll('[data-src]')) button.onclick = () => {
+    source = button.dataset.src
+    for (const other of stage.querySelectorAll('[data-src]')) other.setAttribute('aria-pressed', String(other === button))
+    fillItems()
+  }
+  $('.td-track').onchange = fillItems
+  $('.td-item').onchange = () => { $('.td-play').disabled = !$('.td-item').value }
+  $('.td-play').onclick = () => {
+    const track = $('.td-track').value, item = $('.td-item').value
+    if (source === 'live') return actions.play(track)
+    if (source === 'script') return actions.playScript(track, item)
+    const replay = recordings.find(rec => rec.name === item)?.replay
+    if (replay) actions.playScript(track, replay)
+  }
+  $('.td-stop').onclick = () => actions.stop()
+  $('.td-proj').onclick = () => {
+    stage.classList.add('projection')
+    stage.requestFullscreen?.().catch(() => {})
+  }
+  addEventListener('keydown', event => { if (event.key === 'Escape') stage.classList.remove('projection') })
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) stage.classList.remove('projection') })
+
+  const events = new EventSource('sc/events')
+  events.onmessage = ({ data }) => { const { type, data: payload } = JSON.parse(data); tides.ingest(type, payload) }
+
+  const fit = canvas => {
+    const dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr)
+    }
+    canvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0)
+    return [w, h]
+  }
+  const colours = () => {
+    const style = getComputedStyle(stage)
+    return Object.fromEntries(['bg', 'fg', 'dim', 'line', ...LAYERS.map(layer => 't-' + layer.id)]
+      .map(name => [name, style.getPropertyValue('--' + name).trim()]))
+  }
+
+  const drawSea = (frame, c) => {
+    const [W, H] = fit(sea), lanes = LAYERS.filter(layer => shown[layer.id])
+    seaCtx.fillStyle = c.bg; seaCtx.fillRect(0, 0, W, H)
+    const laneH = H / Math.max(1, lanes.length), samples = Math.ceil(W / 3) + 1, disp = new Float32Array(samples)
+    const t = performance.now() / 1000, beatSec = 60 / frame.bpm, beat = frame.pos ?? t / beatSec
+    const font = Math.max(12, Math.min(16, laneH * 0.14))
+    lanes.forEach((layer, row) => {
+      const colour = c['t-' + layer.id], top = row * laneH, mid = top + laneH * 0.6
+      const s = { t, beat, beatSec, v: frame.values[layer.id], h: laneH }
+      if (layer.id === 'funk') s.events = funkEvents(s)
+      for (let j = 0; j < samples; j++) disp[j] = SURFACE[layer.id](j / (samples - 1), s)
+      const xAt = j => j / (samples - 1) * W
+      seaCtx.save()
+      seaCtx.beginPath(); seaCtx.rect(0, top, W, laneH); seaCtx.clip()
+      const grad = seaCtx.createLinearGradient(0, mid - laneH * 0.4, 0, top + laneH)
+      grad.addColorStop(0, rgba(colour, 0.34)); grad.addColorStop(1, rgba(colour, 0.03))
+      seaCtx.beginPath(); seaCtx.moveTo(0, mid - disp[0])
+      for (let j = 1; j < samples; j++) seaCtx.lineTo(xAt(j), mid - disp[j])
+      seaCtx.lineTo(W, top + laneH); seaCtx.lineTo(0, top + laneH); seaCtx.closePath()
+      seaCtx.fillStyle = grad; seaCtx.fill()
+      for (let k = 0; k < 7; k++) {
+        const fade = Math.exp(-0.55 * k), dy = k * laneH * 0.065
+        seaCtx.beginPath(); seaCtx.moveTo(0, mid + dy - disp[0] * fade)
+        for (let j = 1; j < samples; j++) seaCtx.lineTo(xAt(j), mid + dy - disp[j] * fade)
+        seaCtx.strokeStyle = rgba(colour, k === 0 ? 1 : 0.75 - k * 0.09)
+        seaCtx.lineWidth = k === 0 ? 2 : 1
+        seaCtx.stroke()
+      }
+      if (layer.id === 'funk') {
+        seaCtx.fillStyle = colour
+        for (const e of s.events) for (let d = 0; d < 3; d++) {
+          const up = laneH * (1.5 + 2.5 * s.v) * (0.6 + 0.6 * hash(e.n, 10 + d)), lift = up * e.age - laneH * 7 * e.age ** 2
+          if (lift <= 0) continue
+          const x = Math.min(1, Math.max(0, e.x + (hash(e.n, 20 + d) - 0.5) * 0.25 * e.age))
+          seaCtx.beginPath()
+          seaCtx.arc(x * W, mid - disp[Math.round(x * (samples - 1))] - lift, 1.5 + 1.5 * hash(e.n, 30 + d), 0, TAU)
+          seaCtx.fill()
+        }
+      }
+      seaCtx.restore()
+      seaCtx.fillStyle = c.fg
+      seaCtx.font = `600 ${font}px ${getComputedStyle(stage).fontFamily}`
+      seaCtx.fillText(`${layer.name}  ${s.v.toFixed(2)}`, 12, top + font + 8)
+      if (row) { seaCtx.fillStyle = c.line; seaCtx.fillRect(0, top, W, 1) }
+    })
+  }
+
+  const drawSparks = (frame, c) => {
+    for (const { layer, out, spark } of cards) {
+      out.textContent = frame.values[layer.id].toFixed(2)
+      const [W, H] = fit(spark), ctx = spark.getContext('2d'), points = frame.history
+      ctx.clearRect(0, 0, W, H)
+      if (points.length < 2) continue
+      ctx.beginPath()
+      points.forEach((p, i) => {
+        const x = W - (points.length - 1 - i) / 239 * W, y = H - 2 - p[layer.id] * (H - 4)
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)
+      })
+      ctx.strokeStyle = c['t-' + layer.id]; ctx.lineWidth = 1.5; ctx.stroke()
+    }
+  }
+
+  const drawSpectrum = (frame, c) => {
+    const [W, H] = fit(spec), bands = frame.spectrum ?? []
+    specCtx.clearRect(0, 0, W, H)
+    const bw = W / 48
+    bands.forEach((v, i) => {
+      specCtx.fillStyle = i < 14 ? c['t-drive'] : c.dim
+      specCtx.fillRect(i * bw + 1, H - v * H, bw - 2, v * H)
+    })
+  }
+
+  const drawStatus = frame => {
+    const where = frame.pos === null ? 'stopped'
+      : `bar ${Math.floor(frame.pos / 4) + 1}.${Math.floor(frame.pos % 4) + 1}`
+    $('.td-status').textContent = [frame.name, where, frame.pos === null ? '' : `${frame.bpm} BPM`, frame.head.join(' · ')]
+      .filter(Boolean).join('  ·  ')
+    $('.td-stems').replaceChildren(...frame.stems.map(({ stem, level }) => {
+      const chip = make('span', 'td-chip', stem)
+      chip.style.setProperty('--l', level.toFixed(2))
+      return chip
+    }))
+  }
+
+  let running = false, slow = 0
+  const tick = () => {
+    if (!running) return
+    const frame = tides.read(), c = colours()
+    drawSea(frame, c)
+    drawSparks(frame, c)
+    drawSpectrum(frame, c)
+    if (++slow % 6 === 0) drawStatus(frame)
+    if (!reduce) requestAnimationFrame(tick)
+    else setTimeout(tick, 500)
+  }
+
+  const refresh = () => { fillTracks(); fillItems() }
+  return {
+    refresh,
+    show: () => {
+      refresh()
+      if (!running) { running = true; tick() }
+    },
+    hide: () => { running = false; stage.classList.remove('projection') },
+  }
+}
