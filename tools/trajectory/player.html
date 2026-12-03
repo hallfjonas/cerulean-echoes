@@ -548,7 +548,7 @@ const tides = mountTides({ stage: $('tidesStage'), catalogue: () => catalogue, a
 } })
 
 const settings = mountSettings($('settings'), { renderer, smoother, tides })
-$('tidesSettings').append(...['tidesLabels', 'tidesContours', 'tidesContourAlpha']
+$('tidesSettings').append(...['tidesLabels', 'tidesContours', 'tidesContourAlpha', 'tidesRows', 'tidesSampling']
   .map(id => document.querySelector(`#settings [data-setting=${id}]`)))
 const outputDevice = mountOutputDevice($('outputDevice'), engine)
 const theme = mountTheme($('theme'), { panel: () => $('scPanel') })

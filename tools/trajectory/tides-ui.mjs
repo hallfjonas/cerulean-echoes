@@ -63,13 +63,13 @@ const rgbOf = hex => {
   const n = parseInt(String(hex).trim().replace('#', ''), 16) || 0
   return [n >> 16 & 255, n >> 8 & 255, n & 255]
 }
-const DEPTH_ORDER = ['funk', 'groove', 'drive', 'tension', 'energy'], ROWS = 64, PERSPECTIVE = 1.2, SHADE_STOPS = 48
+const DEPTH_ORDER = ['funk', 'groove', 'drive', 'tension', 'energy'], PERSPECTIVE = 1.2, SHADE_STOPS = 48
 const make = (tag, className, text) => Object.assign(document.createElement(tag), { className },
   text === undefined ? {} : { textContent: text })
 
 export const mountTides = ({ stage, catalogue, actions }) => {
   const tides = createTides()
-  const options = { labels: true, contours: true, contourAlpha: 1 }
+  const options = { labels: true, contours: true, contourAlpha: 1, rows: 64, sampling: 4 }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
   stage.innerHTML = `
     <div class="td-bar">
@@ -182,7 +182,7 @@ export const mountTides = ({ stage, catalogue, actions }) => {
     seaCtx.fillStyle = c.bg; seaCtx.fillRect(0, 0, W, H)
     if (!bands.length) return
     const t = performance.now() / 1000, beatSec = 60 / frame.bpm, beat = frame.pos ?? t / beatSec
-    const count = bands.length, far = 1 + PERSPECTIVE, bandH = H / count, samples = Math.ceil(W / 4) + 1
+    const count = bands.length, far = 1 + PERSPECTIVE, bandH = H / count, samples = Math.ceil(W / options.sampling) + 1
     const bg = rgbOf(c.bg), states = bands.map((layer, i) => {
       const s = { t, beat, beatSec, v: frame.values[layer.id], h: 1 }
       if (layer.id === 'funk') s.events = funkEvents(s)
@@ -190,8 +190,9 @@ export const mountTides = ({ stage, catalogue, actions }) => {
     })
     const screenY = z => H * (1 / (1 + PERSPECTIVE * z) - 1 / far) / (1 - 1 / far)
     const line = new Float32Array(samples)
-    for (let row = ROWS; row >= 0; row--) {
-      const z = row / ROWS, d = 1 + PERSPECTIVE * z, y0 = screenY(z), scale = bandH * 1.3 / d
+    const rows = options.rows
+    for (let row = rows; row >= 0; row--) {
+      const z = row / rows, d = 1 + PERSPECTIVE * z, y0 = screenY(z), scale = bandH * 1.3 / d
       const weights = states.map(st => Math.exp(-(((z - st.centre) * count / 0.75) ** 2)))
       const total = weights.reduce((a, b) => a + b, 0) || 1
       const rgb = [0, 1, 2].map(k => states.reduce((sum, st, i) => sum + st.rgb[k] * weights[i], 0) / total)
@@ -216,7 +217,7 @@ export const mountTides = ({ stage, catalogue, actions }) => {
         lit.addColorStop(stop / SHADE_STOPS, mix(base * (0.45 + 1.6 * light)))
       }
       seaCtx.fillStyle = lit
-      if (row === ROWS) { seaCtx.fillStyle = mix(base); seaCtx.fillRect(0, 0, W, H); seaCtx.fillStyle = lit }
+      if (row === rows) { seaCtx.fillStyle = mix(base); seaCtx.fillRect(0, 0, W, H); seaCtx.fillStyle = lit }
       seaCtx.fill()
       if (options.contours && options.contourAlpha > 0) {
         seaCtx.globalAlpha = options.contourAlpha

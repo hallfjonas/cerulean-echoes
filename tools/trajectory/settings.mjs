@@ -53,6 +53,12 @@ export const SETTINGS = [
   { id: 'tidesContourAlpha', group: 'tides', label: 'Contour alpha', kind: 'slider', min: 0, max: 1, step: 0.01,
     default: 1, key: null, show: value => `${Math.round(value * 100)} %`, tip: 'How strongly the contour lines show',
     apply: (value, { tides }) => tides?.setOption('contourAlpha', value) },
+  { id: 'tidesRows', group: 'tides', label: 'Resolution', kind: 'slider', min: 16, max: 192, step: 4, default: 64,
+    key: null, show: value => `${value} rows`, tip: 'How many rows of water, from the front to the horizon',
+    apply: (value, { tides }) => tides?.setOption('rows', value) },
+  { id: 'tidesSampling', group: 'tides', label: 'Sampling', kind: 'slider', min: 1, max: 16, step: 1, default: 4,
+    key: null, show: value => `every ${value} px`, tip: 'How often each row samples the waves, across the screen',
+    apply: (value, { tides }) => tides?.setOption('sampling', value) },
 ]
 
 const STORAGE_KEY = 'trajectory.settings'

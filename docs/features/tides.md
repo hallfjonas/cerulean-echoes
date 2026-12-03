@@ -36,7 +36,8 @@ jump.
 4. Untick a layer to hide its band; the others share the depth. **Projection** shows only the water over the whole
    window (full screen where the browser allows it); Esc leaves.
 5. The sidebar's **Tides** section (also in Settings): **Labels** (names and values on the water), **Contour lines**
-   and **Contour alpha** (how strongly the lines show). Kept between visits.
+   and **Contour alpha** (how strongly the lines show), **Resolution** (rows of water, 16-192) and **Sampling** (how
+   often each row samples the waves, every 1-16 px). Kept between visits. More rows and finer sampling cost frames.
 
 ## How it works
 
