@@ -147,7 +147,9 @@
 		\swap, { self.menuSwap(args[0].asSymbol, args[1].asString) },
 		\bind, { self.bindStart(args[0].asString) },
 		\release, { self.bindRelease(args[0].asString) },
-		\macro, { var x = self.jsonEvent(args[0].asString.parseJSON); self.macroStart(x[\name], x[\length], x[\intensity]) },
+		\macro, { var x = self.jsonEvent(args[0].asString.parseJSON), m = self.macros !? { |ms| ms[x[\name].asSymbol] };
+			// a Set macro arms on one act and confirms on the next, as the two presses on the LC
+			if(m.notNil and: { m[\set].notNil }) { self.macroPress(x[\name]) } { self.macroStart(x[\name], x[\length], x[\intensity]) } },
 		\unmacro, { self.macroStop(args[0].asString) },
 		{ "unknown act %".format(kind).warn }) };
 )

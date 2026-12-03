@@ -1,0 +1,14 @@
+{
+  "name": "BasCut",
+  "intent": "out",
+  "function": "down",
+  "about": "Sub and bass cut on the next phrase line",
+  "length": 1,
+  "quantize": 4,
+  "steps": [
+    {
+      "at": 0,
+      "mute": "sub+bass"
+    }
+  ]
+}

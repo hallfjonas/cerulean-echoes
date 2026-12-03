@@ -1,17 +1,20 @@
 {
   "default": [
-    ["low-fade-in", "perc-fade-in", "harm-fade-in", "lead-fade-in", "fx-fade-in", "entrance", "layer-up", "fade-in",
-     "low-fade-out", "perc-fade-out", "harm-fade-out", "lead-fade-out", "fx-fade-out", "strip-down", "thin-out", "fade-out"],
-    ["wander", "tide", "breathe", "swell", "morph", "spin", "pump", "pulse",
-     "pattern-cycle", "groove-shift", "off-grid", "shuffle", "octave", "call-answer", "haze", "ping"],
-    ["tension-rise", "dark", "drone", "wind", "sweep", "choke", "vortex", "riser",
-     "hats-up", "bass-out", "knock", "build-up", "snare-climb", "stutter", "gap", "drop"],
-    ["open", "wide", "peak-hold", "climax", "rave", "shout", "flare", "all-in",
-     "hammer", "stab", "burst", "rush", "lights", "echo-spike", "double-drop", "anti-drop"],
-    ["hush", "glow", "cathedral", "under", "float", "bed", "fog-veil", "cool-down",
-     "solo-pad", "solo-lead", "hats-only", "kick-out", "breakdown", "filter-dive", "echo-throw", "echo-out"],
-    ["low-drop-in", "perc-drop-in", "harm-drop-in", "lead-drop-in", "fx-drop-in", "surge", "lift", "dawn",
-     "low-cut", "perc-cut", "harm-cut", "lead-cut", "fx-cut", "outro", "last-kick", "reset"]
+    { "name": "Ride", "banks": [
+      ["kick-set", "bass-set", "drm-set", "groove-shift", "shuffle", "spin", "pattern-cycle", "wander",
+       "kick-hit", "bass-hit", "drm-hit", "kick-cut", "bass-cut", "drm-cut", "off-grid", "pump"],
+      ["pad-set", "mel-set", "fx-set", "breathe", "call-answer", "octave", "tide", "swell",
+       "pad-hit", "mel-hit", "fx-hit", "pad-cut", "mel-cut", "fx-cut", "morph", "ping"]] },
+    { "name": "Build & drop", "banks": [
+      ["hats-up", "bass-out", "choke", "knock", "tension-rise", "dark", "sweep", "build-up",
+       "hammer", "surge", "snare-climb", "stutter", "gap", "drop", "double-drop", "anti-drop"],
+      ["riser", "drone", "wind", "flare", "stab", "shout", "vortex", "open",
+       "wide", "peak-hold", "climax", "rave", "all-in", "burst", "rush", "lights"]] },
+    { "name": "Break & return", "banks": [
+      ["kick-out", "hats-only", "last-kick", "hush", "cathedral", "under", "breakdown", "cool-down",
+       "entrance", "strip-down", "fade-in", "fade-out", "filter-dive", "echo-throw", "echo-out", "reset"],
+      ["bed", "fog-veil", "solo-pad", "solo-lead", "glow", "float", "pulse", "haze",
+       "layer-up", "thin-out", "dawn", "outro", "lift", "echo-spike", "", ""]] }
   ],
   "house": "default",
   "groove-techno": "default",

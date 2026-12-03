@@ -1,0 +1,9 @@
+{
+  "name": "KckSet",
+  "intent": "set",
+  "function": "level",
+  "set": "kick",
+  "about": "Press, set the kick with the faders (column 8 knob 3: glide), press again: the levels glide there",
+  "length": 1,
+  "steps": []
+}

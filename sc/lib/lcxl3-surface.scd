@@ -123,10 +123,13 @@
 // --- macro banks (macros.scd) ---
 ~ce.surfLayer = { |self, uid, dir| var st = self.lcDaw[uid], s = self.surfOf(st), n = ((self.macroBanks ? []).size / 2).ceil.asInteger + 1;
 	s.layer = (s.layer + dir) % n; s.shown = nil; s.note = nil;
-	self.status(st.name, if(s.layer == 0) { "pattern" } { "macros %".format(self.surfBank(st) + 1) });
+	self.status(st.name, if(s.layer == 0) { "pattern" } { self.surfPageName(st) });
 	self.surfShow(uid) };
 // the bank an LC shows: a layer holds a pair of banks, Mode 1 the first, Mode 2 the second
 ~ce.surfBank = { |self, st| ((self.surfOf(st).layer - 1) * 2) + (st.mode - 1) };
+// the page's name and the mode ("Ride M1"), or "macros 3" for banks without pages
+~ce.surfPageName = { |self, st| var s = self.surfOf(st);
+	(self.macroPageNames ? []).at(s.layer - 1) !? { |n| "% M%".format(n, st.mode) } ?? { "macros %".format(self.surfBank(st) + 1) } };
 ~ce.surfBankName = { |self, st, i| (self.macroBanks ? []).at(self.surfBank(st)) !? { |b| b[i] } };
 // a bank button: its macro starts at the next bar, or stops if it runs
 ~ce.surfMacro = { |self, uid, i| var st = self.lcDaw[uid], s = self.surfOf(st), name = self.surfBankName(st, i);
@@ -136,10 +139,12 @@
 		self.surfLeds(uid); self.surfScreen(st) } };
 ~ce.surfBankLines = { |self, st| var s = self.surfOf(st), run = self.macroRuns ? [];
 	var m = s.shown !? { |n| self.macros !? { |x| x[n] } };
-	["macros %".format(self.surfBank(st) + 1),
+	[self.surfPageName(st),
 		s.shown !? { |n| var r = self.macroRunning(n);
-			"% %".format(m !? { |x| x[\name] } ? n, case { r.isNil } { "" } { r.state == \wait } { "next" } { "on" }) } ? "press to start",
-		s.note ?? { if(run.isEmpty) { "" } { run.collect { |r| r.name }.join(" ") } }] };
+			"% %".format(m !? { |x| x[\name] } ? n, case { r.isNil } { "" } { r.state == \wait } { "next" }
+				{ r.state == \armed } { "set faders" } { "on" }) } ? "press to start",
+		s.note ?? { var a = run.detect { |r| r.state == \armed };
+			case { a.notNil } { "knob 3 glide %".format(self.macroGlideText) } { run.isEmpty } { "" } { run.collect { |r| r.name }.join(" ") } }] };
 // a bank's 16 buttons: the macro's intent colour (RGB), travelling from start to end colour while it runs, flashing
 // while it waits for its bar, dark if empty (macros.scd macroRgb)
 ~ce.surfBankLeds = { |self, st, s|
@@ -149,7 +154,7 @@
 		var pal = m !? { self.macroIntentOf(m)[\palette] } ? 0;
 		case
 		{ m.isNil } { self.surfLed(st, num, [\static, 0], { st.led[num] = nil; self.dawSend(st, { st.out.control(0, num, 0) }) }) }
-		{ r.notNil and: { r.state == \wait } } { self.surfLed(st, num, [\flash, pal], { }) }
+		{ r.notNil and: { r.state == \wait or: { r.state == \armed } } } { self.surfLed(st, num, [\flash, pal], { }) }
 		{ var rgb = self.macroRgb(m, r);
 			self.surfLed(st, num, [\static, \rgb], { st.led[num] = nil; self.dawSend(st, { st.out.control(0, num, pal) }) });
 			if(st.led[num] != rgb) { st.led[num] = rgb; self.dawSysexSoon(st, (\led ++ num).asSymbol, [1, 0x53, num] ++ rgb) } } } };

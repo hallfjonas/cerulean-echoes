@@ -7,10 +7,10 @@ import { barsOf, checkBinding } from './bindings.mjs'
 
 export const MACRO_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'sc', 'macros')
 // what a macro does to the energy: its colour on the LC and in the view (sc/lib/macros.scd macroIntents)
-export const INTENTS = ['rise', 'hit', 'peak', 'pattern', 'in', 'out', 'calm', 'colour', 'reset']
+export const INTENTS = ['rise', 'hit', 'peak', 'pattern', 'in', 'set', 'out', 'calm', 'colour', 'reset']
 // what a macro does in the music; a scene reads it (docs/features/macros.md, The file)
-export const FUNCTIONS = ['up', 'down', 'tension', 'break', 'peak', 'groove', 'reset']
-const FIELDS = ['name', 'intent', 'function', 'length', 'steps', 'end', 'returnOver', 'chain', 'open', 'quantize', 'about']
+export const FUNCTIONS = ['up', 'down', 'level', 'tension', 'break', 'peak', 'groove', 'reset']
+const FIELDS = ['name', 'intent', 'function', 'set', 'length', 'steps', 'end', 'returnOver', 'chain', 'open', 'quantize', 'about']
 const STEPS = ['bind', 'mute', 'unmute', 'solo', 'unsolo', 'break', 'chapter', 'press', 'enter', 'leave', 'reset',
   'release', 'macro']
 const ROLES = ['kick', 'sub', 'bass', 'perc', 'hats', 'clap', 'keys', 'chords', 'pad', 'lead', 'texture', 'fx']
@@ -19,9 +19,11 @@ export const BANK_SIZE = 16
 
 // a word that names slots (sc/lib/macros.scd macroSlots): a slot ('1:3'), 'all', a role, a role group, a stem tag
 // ('tag:riser,noise'), an energy ('energy:4+'), a mode ('mode:2'), all but some ('!low'), or the first that names any
-// ('tag:hook|lead')
+// ('tag:hook|lead'), several together ('sub+bass')
 export const isSlots = word => {
   if (word.includes('|')) return word.split('|').every(isSlots)
+  const parts = word.split(/\+(?=[^+])/)
+  if (parts.length > 1) return parts.every(isSlots)
   if (word.startsWith('!')) return isSlots(word.slice(1))
   return /^[12]:[1-7]$/.test(word) || word === 'all' || ROLES.includes(word) || GROUPS.includes(word) ||
     /^tag:[a-z0-9-]+(,[a-z0-9-]+)*$/.test(word) || /^energy:[1-5][+-]?$/.test(word) || /^mode:[12]$/.test(word)
@@ -88,16 +90,26 @@ export const checkMacro = (macro, names = new Set()) => {
   if (macro.returnOver !== undefined && !(barsOf(macro.returnOver) >= 0)) errors.push('returnOver must be bars ≥ 0')
   if (macro.open !== undefined && typeof macro.open !== 'boolean') errors.push('open is true or false')
   if (macro.quantize !== undefined && !(barsOf(macro.quantize) > 0)) errors.push('quantize must be bars > 0')
+  if (macro.set !== undefined) {
+    if (!isSlots(String(macro.set).toLowerCase())) errors.push("set names the group's slots ('drums', 'sub+bass')")
+    if (!Array.isArray(macro.steps) || macro.steps.length) errors.push('a Set macro has no steps (steps: [])')
+    return errors
+  }
   if (!Array.isArray(macro.steps) || !macro.steps.length) return [...errors, 'steps is a list of at least one step']
   macro.steps.forEach((step, i) => errors.push(...checkStep(step, i, length, names)))
   return errors
 }
 
-const checkBankList = (banks, names, where = '') => {
-  if (!Array.isArray(banks) || !banks.length) return [`${where}a list of banks`]
-  return banks.flatMap((bank, b) => !Array.isArray(bank) || bank.length > BANK_SIZE
+// a page: { name, banks: [the Mode 1 bank, the Mode 2 bank] }; a plain bank stands for itself
+export const flatBanks = list => list.flatMap(x => Array.isArray(x) ? [x] : x?.banks ?? [])
+const checkBankList = (list, names, where = '') => {
+  if (!Array.isArray(list) || !list.length) return [`${where}a list of banks or pages`]
+  const pageErrors = list.flatMap((x, p) => Array.isArray(x) ? [] : typeof x?.name !== 'string' || !x.name ||
+    !Array.isArray(x.banks) || x.banks.length !== 2 ? [`${where}page ${p + 1}: { name, banks: [Mode 1 bank, Mode 2 bank] }`] : [])
+  const banks = flatBanks(list)
+  return pageErrors.concat(banks.flatMap((bank, b) => !Array.isArray(bank) || bank.length > BANK_SIZE
     ? [`${where}bank ${b + 1}: a list of at most ${BANK_SIZE} macro names`]
-    : bank.flatMap(name => name === null || name === '' || names.has(name) ? [] : [`${where}bank ${b + 1}: no macro '${name}'`]))
+    : bank.flatMap(name => name === null || name === '' || names.has(name) ? [] : [`${where}bank ${b + 1}: no macro '${name}'`])))
 }
 // banks.json: a genre → its banks (lists of up to 16 names) or another genre's name; "default" for the genres it does
 // not name. A plain list of banks serves every genre.
@@ -108,14 +120,16 @@ export const checkBanks = (sets, names) => {
     ? (Array.isArray(sets[v]) ? [] : [`${genre}: '${v}' is no genre with banks`])
     : checkBankList(v, names, `${genre}: `))
 }
-// the banks a genre plays (as SuperCollider picks them, sc/lib/macros.scd macroLoad)
-export const banksOf = (sets, genre = 'default', seen = new Set()) => {
+// the banks or pages a genre plays (as SuperCollider picks them, sc/lib/macros.scd macroLoad)
+export const pagesOf = (sets, genre = 'default', seen = new Set()) => {
   if (Array.isArray(sets)) return sets
   const v = sets?.[genre]
-  if (typeof v === 'string' && !seen.has(genre)) return banksOf(sets, v, seen.add(genre))
-  if (v === undefined && genre !== 'default') return banksOf(sets, 'default', seen)
+  if (typeof v === 'string' && !seen.has(genre)) return pagesOf(sets, v, seen.add(genre))
+  if (v === undefined && genre !== 'default') return pagesOf(sets, 'default', seen)
   return Array.isArray(v) ? v : []
 }
+// the banks a genre plays, in order: a page gives its Mode 1 bank, then its Mode 2 bank
+export const banksOf = (sets, genre) => flatBanks(pagesOf(sets, genre))
 
 // the library: { macros: Map(name → macro), banks, errors: ['<file>: …'] }
 export const loadLibrary = (dir = MACRO_DIR) => {

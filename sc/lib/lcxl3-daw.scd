@@ -240,7 +240,7 @@
 		{ chan == 15 and: { num >= 13 } and: { num <= 36 } and: { ce.surfKnob(uid, num, val) } } { ce.dawValue(uid, num);
 			ce.surfKnobInfo(st, num) !? { |p| ce.dawLed(st, num, (p[\v] * 127).round.asInteger.clip(0, 127)) } }
 		{ chan == 15 and: { num >= 5 } and: { num <= 36 } } { ce.lcControl(uid, val, num + plus); ce.dawValue(uid, num);
-			if(num >= 13) { ce.dawLed(st, num, (ce.baseOf(num + plus) * 127).round.asInteger.clip(0, 127)) } }
+			if(num >= 13) { ce.dawLed(st, num, (ce.knobShown(num + plus) * 127).round.asInteger.clip(0, 127)) } }
 		{ chan == 0 and: { num >= 37 } and: { num <= 52 } } {
 			if(ce.surfColumnButton(uid, num, val).not) { ce.lcControl(uid, val, num + plus) } }
 		{ chan == 0 and: { ce.dawButtons[num].notNil } } {

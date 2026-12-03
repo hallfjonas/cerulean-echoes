@@ -280,11 +280,13 @@ const modeLabel = page => {
 const bankOf = page => {
   const lc = (S.surface ?? []).find(l => l.layer > 0)
   const n = lc ? (lc.layer - 1) * 2 + (page === 'foundation' ? 1 : 2) : 0
-  return lc ? { n, macros: S.macros?.banks?.[n - 1] ?? [] } : null
+  const page2 = S.macros?.pages?.[lc ? lc.layer - 1 : -1]
+  return lc ? { n, name: page2 ? page2 + ' · ' + (page === 'foundation' ? 'M1' : 'M2') : 'macros ' + n,
+    macros: S.macros?.banks?.[n - 1] ?? [] } : null
 }
 const macroAt = (bank, c) => bank.macros[(c.row === 'b1' ? 0 : 8) + c.n - 1] ?? null
-// a click on a bank button starts its macro at the next bar, or stops it while it runs
-const macroPress = entry => fetch('act', { method: 'POST', keepalive: true, body: JSON.stringify(entry.state
+// a click on a bank button starts its macro at the next bar, or stops it while it runs; an armed Set confirms
+const macroPress = entry => fetch('act', { method: 'POST', keepalive: true, body: JSON.stringify(entry.state && entry.state !== 'armed'
   ? { kind: 'unmacro', args: [entry.id] } : { kind: 'macro', args: [JSON.stringify({ name: entry.id })] }) }).catch(() => {})
 const patName = s => /^\d+$/.test(String(s ?? '')) ? 'pat ' + s : s
 
@@ -540,7 +542,7 @@ const draw = () => {
   // frame on the page last moved: only with at most one Launch Control (with two, each board has its own page)
   const lcs = S.midi.filter(d => d.kind === 'lc').length
   for (const p of document.querySelectorAll('.page')) p.classList.toggle('live', lcs < 2 && p.dataset.page === S.page)
-  for (const page of PAGES) setText(document.querySelector('.bank[data-page=' + page + ']'), bankOf(page) ? 'macros ' + bankOf(page).n : '')
+  for (const page of PAGES) setText(document.querySelector('.bank[data-page=' + page + ']'), bankOf(page) ? bankOf(page).name : '')
   for (const c of cells) {
     if (c.row === 'b1' || c.row === 'b2') {
       const bank = bankOf(c.page), entry = bank && macroAt(bank, c)
@@ -548,7 +550,7 @@ const draw = () => {
       c.el.classList.toggle('run', entry?.state === 'run')
       if (bank) {
         c.el.style.setProperty('--mc', entry?.colour ?? 'var(--off)')
-        c.el.classList.toggle('blink', entry?.state === 'wait')
+        c.el.classList.toggle('blink', entry?.state === 'wait' || entry?.state === 'armed')
         c.el.classList.remove('on', 'dim')
         setText(c.el, entry?.label ?? '')
         c.el.title = entry ? entry.label + ': click starts it at the next bar, again stops it' : ''

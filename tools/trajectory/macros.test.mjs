@@ -1,22 +1,21 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { actOf } from './autoperform.mjs'
-import { BANK_SIZE, banksOf, checkBanks, checkMacro, checkMacroStep, loadLibrary } from './macros.mjs'
+import { BANK_SIZE, banksOf, pagesOf, checkBanks, checkMacro, checkMacroStep, loadLibrary } from './macros.mjs'
 
 const names = new Set(['drop', 'reset'])
 const macro = steps => ({ name: 'Test', intent: 'hit', function: 'peak', length: 4, steps })
 
-test('macros: the library passes; three pages of two full banks hold every macro once, a group in above its out', () => {
+test('macros: the library passes; three named pages of two banks hold every macro once, the group Sets on page 1', () => {
   const { macros, banks, errors } = loadLibrary()
   assert.deepEqual(errors, [])
+  assert.deepEqual(pagesOf(banks, 'house').map(p => p.name), ['Ride', 'Build & drop', 'Break & return'])
   const all = banksOf(banks, 'house')
   assert.equal(all.length, 6)
-  assert.ok(all.every(bank => bank.length === BANK_SIZE && bank.every(name => macros.has(name))))
-  assert.equal(new Set(all.flat()).size, macros.size)
-  for (const b of [0, 5]) for (let col = 0; col < 5; col++) {
-    assert.equal(macros.get(all[b][col]).intent, 'in')
-    assert.equal(macros.get(all[b][col + 8]).intent, 'out')
-  }
+  assert.ok(all.every(bank => bank.length === BANK_SIZE && bank.every(name => !name || macros.has(name))))
+  assert.equal(new Set(all.flat().filter(Boolean)).size, macros.size)
+  const sets = [...all[0].slice(0, 3), ...all[1].slice(0, 3)].map(n => macros.get(n).set)
+  assert.deepEqual(sets, ['kick', 'sub+bass', 'drums', 'harmony', 'lead', 'texture'])
   for (const genre of ['groove-techno', 'techno', 'ambient', 'polka']) assert.deepEqual(banksOf(banks, genre), all)
 })
 
@@ -36,6 +35,12 @@ test('macros: steps by role, every, end modes; the check names what is wrong', (
     { bind: { target: 'all level', source: 'duck', depth: 0.3, rate: '1b' } },
     { bind: { target: 'drums level', source: 'gate', depth: 1, rate: '0.5b' } }]), names), [])
   assert.match(checkMacro(macro([{ mute: 'tag:' }]), names).join(), /names a slot/)
+  assert.deepEqual(checkMacro(macro([{ mute: 'sub+bass' }, { solo: 'energy:4+' }, { unmute: 'energy:4++kick' }]), names), [])
+  assert.deepEqual(checkMacro({ name: 'DrmSet', intent: 'set', function: 'level', set: 'drums', length: 1, steps: [] }, names), [])
+  assert.match(checkMacro({ name: 'DrmSet', intent: 'set', function: 'level', set: 'drums', length: 1,
+    steps: [{ mute: 'kick' }] }, names).join(), /no steps/)
+  assert.deepEqual(checkBanks({ house: [{ name: 'Ride', banks: [['drop'], ['reset']] }] }, names), [])
+  assert.match(checkBanks({ house: [{ name: 'Ride', banks: [['drop']] }] }, names).join(), /page 1/)
   assert.match(checkMacro(macro([{ bind: { target: 'all k1', source: 'sine', depth: 0.2, rate: 2, spread: 2 } }]), names).join(), /spread/)
   assert.match(checkMacro({ ...macro([{ break: 'on' }]), name: 'Toolong' }, names).join(), /1-6 characters/)
   assert.match(checkBanks([Array(17).fill('drop')], names).join(), /at most 16/)

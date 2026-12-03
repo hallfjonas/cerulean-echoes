@@ -173,6 +173,7 @@
 ~ce.lcControl = { |self, uid, val, num|
 	self.lcModeSwitch(uid, num);
 	case
+	{ self.macroArmedTake(uid, num, val) } { }
 	{ self.isKnobCC(num) } { self.knobTurn(uid, num, val) }
 	{ self.isFaderCC(num) } { var c = self.ccAlias[num] ? num;
 		self.bindHand(("cc" ++ c).asSymbol);

@@ -8,6 +8,10 @@
 //   reset    "all": every column's knobs to their defaults, mutes and solos cleared, Break off, bindings released
 //   release  a target or "all"; macro: another macro's name (starts it)
 //   every    (on any step) repeat every N bars until the macro ends
+// A Set macro (`set`: slots, e.g. "drums") arms on its first press: the group's faders then set where its Levels go
+// without sounding, and column 8's knob 3 (either mode) sets the glide (0 = on the next bar, up to 16 bars) instead of
+// Tension; the second press confirms: from the next bar every Level the faders moved glides to its fader, a muted
+// stem going up comes in. A fader left where it was changes nothing.
 // A start takes `length` (bars) and `intensity` (0..1): times scale with length / the file's length (an LFO's rate
 // does not), intensity scales how far a binding moves (a write ramp's distance from where the control is, an LFO's
 // depth). The macro starts at the next bar (`quantize`: phrase); presses, mutes and Break act at the bar they name,
@@ -26,6 +30,7 @@
 	peak: (from: [127, 0, 60], to: [127, 80, 110], palette: 57),    // the top, held: pink, glowing paler
 	pattern: (from: [110, 110, 0], to: [60, 127, 0], palette: 13),  // the rhythm changes: yellow → lime
 	in: (from: [0, 110, 20], to: [60, 127, 60], palette: 21),       // stems come in: green, growing brighter
+	set: (from: [0, 127, 70], to: [0, 70, 127], palette: 29),       // a group's levels glide where you set them: mint → blue
 	out: (from: [0, 40, 127], to: [0, 5, 40], palette: 45),         // stems leave: blue, fading dark
 	calm: (from: [0, 110, 110], to: [0, 40, 60], palette: 37),      // energy settles, space opens: cyan → deep teal
 	colour: (from: [60, 0, 127], to: [100, 0, 127], palette: 49),   // sound moves, energy stays: violet
@@ -35,12 +40,12 @@
 ~ce.macroRgb = { |self, m, run|
 	var c = self.macroIntentOf(m), k = self.bindK.max(0);
 	case
-	{ run.isNil or: { run.state == \wait } } { c.from }
+	{ run.isNil or: { run.state == \wait } or: { run.state == \armed } } { c.from }
 	{ run.endK.isNil } { (c.from * (0.3 + (0.35 * (1 + cos(2pi * (k - run.startK) / 16))))).round.asInteger }
 	{ var p = ((k - run.startK) / (run.endK - run.startK).max(1)).clip(0, 1);
 		(c.from + ((c.to - c.from) * p)).round.asInteger } };
 ~ce.macroSteps = [\bind, \mute, \unmute, \solo, \unsolo, \break, \chapter, \press, \enter, \leave, \reset, \release, \macro];
-~ce.macroFields = [\name, \intent, \function, \length, \steps, \end, \returnOver, \chain, \open, \quantize, \about];
+~ce.macroFields = [\name, \intent, \function, \set, \length, \steps, \end, \returnOver, \chain, \open, \quantize, \about];
 ~ce.macroLeaveOrder = [\fx, \texture, \lead, \keys, \chords, \pad, \perc, \clap, \hats, \bass, \sub, \kick];
 ~ce.bindCapAll = 64;
 ~ce.macroReset = { |self| self.macroRuns = List[]; self.macroNext = 1 };
@@ -62,7 +67,10 @@
 		{ v.isNil and: { g != "default" } } { banksOf.("default") }
 		{ v.isKindOf(Array) } { v }
 		{ [] } };
+	// a genre's list holds banks, or pages: (name, banks: [the Mode 1 bank, the Mode 2 bank])
 	self.macroBanks = if(sets.isKindOf(Array)) { sets } { banksOf.(genre) };
+	self.macroPageNames = self.macroBanks.select { |x| x.isKindOf(Dictionary) }.collect { |p| p[\name].asString };
+	self.macroBanks = self.macroBanks.collect { |x| if(x.isKindOf(Dictionary)) { x[\banks] } { [x] } }.flatten(1);
 	self.macroBanks = self.macroBanks.collect { |b| b.collect { |n| if(n.isNil or: { n == "" }) { nil } { n.asSymbol } } };
 	self.macroUi };
 
@@ -80,8 +88,8 @@
 // --- targets by role and vibe ---
 // the slots (of the track's columns, both modes) a word names: a slot ("1:3"), "all", a role (kick, pad …), a role
 // group (low, drums, harmony, lead, texture), a stem tag ("tag:riser,noise"), an energy ("energy:4+", "energy:2-",
-// "energy:3"), a mode ("mode:2"), every slot but some ("!low"), or the first of several that names any ("tag:hook|lead");
-// nil for a word that is none of them
+// "energy:3"), a mode ("mode:2"), every slot but some ("!low"), several together ("sub+bass"), or the first of several
+// that names any ("tag:hook|lead"); nil for a word that is none of them
 ~ce.macroSlots = { |self, word|
 	var w = word.asString.toLower, cols = self.track !? { |t| t[\columns] } ? ();
 	var meta = { |slot| cols[slot] !? { |c| c[\stem][\meta] } ? () };
@@ -90,6 +98,8 @@
 	case
 	{ w.includes($|) } { var each = w.split($|).collect { |x| self.macroSlots(x) };
 		if(each.includes(nil)) { nil } { each.detect(_.notEmpty) ? [] } }
+	{ self.macroUnion(w).size > 1 } { var each = self.macroUnion(w).collect { |x| self.macroSlots(x) };
+		if(each.includes(nil)) { nil } { slots.select { |s| each.any { |e| e.includes(s) } } } }
 	{ w.beginsWith("!") } { self.macroSlots(w.drop(1)) !? { |out| slots.reject { |s| out.includes(s) } } }
 	{ "^tag:[a-z0-9-]+(,[a-z0-9-]+)*$".matchRegexp(w) } { var tags = w.drop(4).split($,);
 		slots.select { |s| (meta.(s)[\tags] ? []).any { |t| tags.includesEqual(t.asString.toLower) } } }
@@ -103,6 +113,10 @@
 	{ self.roleGroup.values.includes(w.asSymbol) } { slots.select { |s| self.roleGroup[roleOf.(s)] == w.asSymbol } }
 	{ self.roleGroup[w.asSymbol].notNil } { slots.select { |s| roleOf.(s) == w.asSymbol } }
 	{ nil } };
+// the parts of "sub+bass": a + joins only before a word, so "energy:4+" stays one
+~ce.macroUnion = { |self, w| var parts = List[""];
+	w.do { |ch, i| if(ch == $+ and: { i + 1 < w.size } and: { w[i + 1] != $+ }) { parts.add("") } { parts[parts.size - 1] = parts.last ++ ch } };
+	parts.asArray };
 // a binding target as targets of the track: "drums k1" → ["1:4 k1", "1:5 k1"]; "master" on a masterless track → every
 // column's Level; any other text stays as it is
 ~ce.macroTargets = { |self, text|
@@ -115,10 +129,64 @@
 // Start a macro (name, length in bars or nil, intensity 0..1 or nil) at the next bar; a running one of that name
 // stops instead. quiet: no echo for takes. Returns the run, or a String: why not.
 ~ce.macroPress = { |self, name, length, intensity, quiet = false|
-	var run = self.macroRuns.detect { |r| r.name == name.asSymbol };
-	if(run.notNil) { self.macroStop(name, quiet); nil } { self.macroStart(name, length, intensity, quiet) } };
-~ce.macroStart = { |self, name, length, intensity, quiet = false|
-	var m = self.macros !? { |x| x[name.asSymbol] }, run, len, q, base;
+	var run = self.macroRuns.detect { |r| r.name == name.asSymbol }, m = self.macros !? { |x| x[name.asSymbol] };
+	case
+	{ run.notNil and: { run.state == \armed } } { self.macroConfirm(run, quiet) }
+	{ run.notNil } { self.macroStop(name, quiet); nil }
+	{ m.notNil and: { m[\set].notNil } } { self.macroArm(name, quiet) }
+	{ self.macroStart(name, length, intensity, quiet) } };
+// a Set macro armed: the group's faders and their Levels now; its run waits (state armed) for the second press
+~ce.macroGlide = 4;
+~ce.macroArm = { |self, name, quiet = false|
+	var m = self.macros[name.asSymbol], run;
+	run = (id: self.macroNext, name: name.asSymbol, def: m, length: 1, intensity: 1, scale: 1, startK: self.bindK.max(0),
+		endK: nil, binds: List[], returns: (), todo: List[], state: \armed, target: (),
+		faders: (self.macroSlots(m[\set]) ? []).collect { |s| [s, self.slotCCs(s)[\fader]] });
+	self.macroNext = self.macroNext + 1;
+	self.macroRuns.add(run);
+	self.logEvent(\macro, "arm % %".format(run.id, name));
+	if(quiet.not) { self.uiSend('/ce/act', 'macro', self.toJSON((name: name.asString))) };
+	self.status("Macro", "% armed: set the faders, knob 3 = glide %, press again".format(name, self.macroGlideText));
+	self.macroChanged;
+	run };
+~ce.macroGlideText = { |self| if(self.macroGlide == 0) { "next bar" } { "% bars".format(self.macroGlide) } };
+// the second press: every Level whose fader moved glides there from the next bar (macroStart with a recipe made now)
+~ce.macroConfirm = { |self, run, quiet = false|
+	var g = self.macroGlide, steps = List[];
+	run.faders.do { |x| var slot = x[0], cc = x[1], to = run.target[cc];
+		if(to.notNil and: { (to - self.baseOf(cc)).abs > (1 / 254) }) {
+			if(to > 0 and: { self.macroMixed(\mute, slot) }) { steps.add((at: 0, unmute: slot.asString)) };
+			steps.add((at: 0, bind: (target: "% level".format(slot), source: "ramp", to: to,
+				over: if(g > 0) { g } { 1 / 16 }, curve: if(g > 0) { "lin" } { "hold" }))) } };
+	self.macroRuns.remove(run);
+	if(quiet.not) { self.uiSend('/ce/act', 'macro', self.toJSON((name: run.name.asString))) };
+	self.syncKnobs;
+	if(steps.isEmpty) { self.status("Macro", "% no change".format(run.name)); self.macroChanged; nil } {
+		self.macroStart(run.name, nil, nil, true, (name: run.def[\name], intent: run.def[\intent], length: g.max(1 / 16),
+			steps: steps.asArray)) } };
+// a Launch Control's fader or knob while a Set is armed: a fader of its group sets a target (the sound stays), column
+// 8's knob 3 sets the glide; true if it took the message
+~ce.macroArmedTake = { |self, uid, num, val|
+	var armed = self.macroRuns.select { |r| r.state == \armed }, c = self.ccAlias[num] ? num;
+	case
+	{ armed.isEmpty } { false }
+	{ self.isFaderCC(num) and: { armed.any { |r| r.faders.any { |x| x[1] == c } } } } {
+		armed.do { |r| if(r.faders.any { |x| x[1] == c }) { r.target[c] = val / 127 } };
+		self.uiSend('/ce/phys', ("c" ++ c).asSymbol, val / 127); self.macroChanged; true }
+	{ c == self.tensionCC and: { self.isKnobCC(num) } } {
+		var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, last = raw[num];
+		raw[num] = val;
+		if(last.notNil and: { val != last }) {
+			self.macroGlide = (self.knobNext(last, val, self.macroGlide / 16) * 16).round.asInteger.clip(0, 16);
+			self.status("Macro", "glide %".format(self.macroGlideText)); self.macroChanged };
+		true }
+	{ false } };
+~ce.tensionCC = { |self| ((self.track !? { |t| t[\global] }) ? ())[\tension] ? self.stemGlobal[\tension] };
+// what a knob's LED shows: the glide on Tension's knob while a Set is armed, else the knob's value
+~ce.knobShown = { |self, c| var t = self.ccAlias[c] ? c;
+	if(t == self.tensionCC and: { self.macroRuns.any { |r| r.state == \armed } }) { self.macroGlide / 16 } { self.baseOf(c) } };
+~ce.macroStart = { |self, name, length, intensity, quiet = false, recipe|
+	var m = recipe ?? { self.macros !? { |x| x[name.asSymbol] } }, run, len, q, base;
 	if(m.isNil) { "macro refused: no macro '%'".format(name).warn; "no macro '%'".format(name) } {
 		base = self.bindBars(m[\length]);
 		len = (self.bindBars(length) ? base).max(1 / 16);
@@ -275,5 +343,6 @@
 			m !? { r = self.macroRunning(n);
 				(id: n.asString, label: m[\name], intent: m[\intent], colour: hex.(self.macroRgb(m, r)),
 					from: hex.(self.macroIntentOf(m).from), state: r !? { |x| x.state.asString } ? "") } } },
+		pages: self.macroPageNames ? [], glide: self.macroGlide,
 		running: self.macroRuns.collect { |r| r.name.asString }))) };
 )
