@@ -288,6 +288,14 @@ const macroAt = (bank, c) => bank.macros[(c.row === 'b1' ? 0 : 8) + c.n - 1] ?? 
 // a click on a bank button starts its macro at the next bar, or stops it while it runs; an armed Set confirms
 const macroPress = entry => fetch('act', { method: 'POST', keepalive: true, body: JSON.stringify(entry.state && entry.state !== 'armed'
   ? { kind: 'unmacro', args: [entry.id] } : { kind: 'macro', args: [JSON.stringify({ name: entry.id })] }) }).catch(() => {})
+// a macro that starts, waits or is armed (from here or a controller): the player's sidebar shows its summary
+let macrosActive = new Set()
+const macroUsed = () => {
+  const now = new Set(S.macros.banks.flat().filter(e => e?.state).map(e => e.id))
+  const fresh = [...now].find(id => !macrosActive.has(id))
+  macrosActive = now
+  if (fresh && parent !== window) parent.postMessage({ macroUsed: fresh }, location.origin)
+}
 const patName = s => /^\d+$/.test(String(s ?? '')) ? 'pat ' + s : s
 
 // ---- sending: coalesced per frame, one POST per batch ----
@@ -477,6 +485,9 @@ const attach = (c, kind) => {
       el.setPointerCapture(e.pointerId)
       send(c.cc, 1)
     })
+    const hover = id => { if (parent !== window) parent.postMessage({ macroHover: id }, location.origin) }
+    el.addEventListener('pointerenter', () => { const bank = bankOf(c.page); hover(bank && macroAt(bank, c)?.id || null) })
+    el.addEventListener('pointerleave', () => hover(null))
     const up = () => { if (!held.has(c.cc) && S.cc[c.cc] > 0.5) send(c.cc, 0) }
     el.addEventListener('pointerup', up)
     el.addEventListener('pointercancel', up)
@@ -1012,7 +1023,7 @@ const connect = () => {
     else if (type === 'pages') { for (const [k, v] of Object.entries(data ?? {})) if (!(performance.now() - (pageMine[k] ?? -1e9) < 300)) S.pages[k] = v }
     else if (type === 'page') { const [k, v] = data; if (!(performance.now() - (pageMine[k] ?? -1e9) < 300)) S.pages[k] = v }
     else if (type === 'surface') S.surface = Array.isArray(data) ? data : []
-    else if (type === 'macros') S.macros = data && Array.isArray(data.banks) ? data : { banks: [], running: [] }
+    else if (type === 'macros') { S.macros = data && Array.isArray(data.banks) ? data : { banks: [], running: [] }; macroUsed() }
     else if (type === 'ccs') { data.forEach((v, i) => { if (!(performance.now() - (mine[i] ?? -1e9) < 300)) S.cc[i] = v }) }
     else if (type === 'cc') {
       for (const [cc, v] of Object.entries(data)) if (!(performance.now() - (mine[cc] ?? -1e9) < 300)) { S.cc[+cc] = v; S.page = pageOfCc(+cc) }

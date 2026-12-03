@@ -83,7 +83,7 @@ Mode 1 is the foundation (beat and bass). Mode 2 is the colour (chords and melod
 - **Page ▲ / ▼** step the buttons through the three **macro pages** (Ride, Build & drop, Break & return) and back to
   Pattern; each page has a bank in Mode 1 and one in Mode 2. In a bank, each of the 16 buttons (column 8 too) starts a move of the whole track at the next bar: a drop, a build-up, a fade. Press it again to stop it.
   Mode 1's banks hold the moves on kick, bass and drums, Mode 2's on pads, leads and fx. A Set (page 1) arms on the
-  first press: move the group's faders, then press again and the levels glide there. See [macros](macros.md).
+  first press: move the group's faders, then press again and the levels glide there. See [macros](macros.md) and the [macro manual](macro-manual.md).
 
 ### What the lights tell you
 

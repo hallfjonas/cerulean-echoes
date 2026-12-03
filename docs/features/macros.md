@@ -4,6 +4,9 @@ A macro is a move of the whole track on one press: a drop, a build-up, a breakdo
 recipe of timed steps: Fades and LFOs ([bindings](bindings.md)), mutes, Break, pattern presses, a reset. Every button
 of a bank is a different kind of move. Length and intensity give the variants.
 
+Every macro, one by one (what moves, timing, how to shape it): the [macro manual](macro-manual.md), made from the
+macro files. In the player, hovering a macro button in the Live view (or using a macro) shows its summary in the sidebar.
+
 Macros run in SuperCollider on the bar clock (`sc/lib/macros.scd`), so they land on the bar, need no screen and play
 in an offline render too. A hand on a control still wins: it takes that control back, and the rest of the macro goes
 on.
