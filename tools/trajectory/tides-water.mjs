@@ -41,7 +41,8 @@ export const createWater = ({ far = 2.2, perspective = 1.2, nx = 264, random = M
       const a = amps[band.id] ?? 0
       if (a < 0.01) continue
       const z = () => band.centre + (random() - 0.5) * band.width * 0.8
-      if (band.id === 'energy' && n % 4 === 0) for (let j = 0; j < 3; j++) bump(visibleX(band.centre), z(), 0.07, 0.35 * a)
+      if (band.id === 'energy' && n % 4 === 0)
+        for (let j = 0; j < 3; j++) bump(visibleX(band.centre), z(), 0.07, 0.35 * a)
       if (band.id === 'drive' && n % 4 === 0) line(Math.min(1, band.centre + band.width / 2), 0.012, 0.3 * a)
       if (band.id === 'funk' && n % 2 === 1 && random() < 0.85 * a) {
         const x = visibleX(band.centre), at = z()
@@ -53,7 +54,8 @@ export const createWater = ({ far = 2.2, perspective = 1.2, nx = 264, random = M
   }
 
   const step = (bands, pos) => {
-    for (const band of bands) amps[band.id] = (amps[band.id] ?? 0) + (band.v - (amps[band.id] ?? 0)) * (1 - Math.exp(-STEP / EASE))
+    const ease = 1 - Math.exp(-STEP / EASE)
+    for (const band of bands) amps[band.id] = (amps[band.id] ?? 0) + (band.v - (amps[band.id] ?? 0)) * ease
     for (const id of Object.keys(amps)) if (!bands.some(band => band.id === id)) amps[id] *= Math.exp(-STEP / EASE)
     if (pos === null) lastSixteenth = null
     else {
@@ -68,7 +70,8 @@ export const createWater = ({ far = 2.2, perspective = 1.2, nx = 264, random = M
     const swing = pos === null ? 0 : grooveSwing(pos, ag)
     for (let k = 1; k < nz - 1; k++) {
       const z = k / (nz - 1)
-      const wt = tension && at > 0.01 ? at * 0.0016 * Math.exp(-(((z - tension.centre) / (tension.width * 0.5)) ** 2)) : 0
+      const wt = tension && at > 0.01
+        ? at * 0.0016 * Math.exp(-(((z - tension.centre) / (tension.width * 0.5)) ** 2)) : 0
       const wg = groove && ag > 0.01 && pos !== null
         ? ag * 0.0012 * Math.exp(-(((z - groove.centre) / (groove.width * 0.5)) ** 2)) : 0
       if (!wt && !wg) continue
