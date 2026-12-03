@@ -6,18 +6,19 @@ into a picture.
 
 Each layer owns a band of depth: Energy at the back (the top edge is the horizon), then Tension, Drive, Groove, and Funk
 at the front. Neighbouring bands blend into each other, so the water has no seams; nearer water is drawn larger.
-The water is lit from the upper left: slopes facing the light and crests are brighter, so it reads without the
-contour lines too.
+The water is a simulated height field (a damped wave equation): each layer only pushes its own band, the waves
+spread from there through the whole body, and when a layer falls to 0 its water slowly comes to rest (a few seconds).
+It is lit from the upper left, by the slope of the surface, so it reads without the contour lines too.
 
 ## What it shows
 
 | Layer | Plain meaning | How it is measured (0..1) | The water |
 |---|---|---|---|
-| Tension | expectation of a change | 0.55·Tension knob + 0.25·Thin knob + 0.2·Break on | the surface is drawn up, a standing wave shivers faster and finer |
-| Energy | how hard it hits | 0.6·master peak (−36..0 dB) + 0.4·mean of the spectrum; without sound: notes per bar / 32 | wave height, an impact on every beat |
-| Drive | forward push of kick and bass | 0.5·kick and bass notes per beat / 3 + 0.5·spectrum 20-135 Hz | a hump of water runs on every beat |
-| Groove | how the rhythm locks and sways | 0.6·how alike the last two bars are + 0.4·16th slots used / 8 | one swell sways with the bar, swung |
-| Funk | off-beat looseness, syncopation | 1.6·share of notes on the off-beat 16ths × how busy the bar is | splashes and droplets on the off-beats |
+| Tension | expectation of a change | 0.55·Tension knob + 0.25·Thin knob + 0.2·Break on | a standing wave held across its band, faster and finer as it rises |
+| Energy | how hard it hits | 0.6·master peak (−36..0 dB) + 0.4·mean of the spectrum; without sound: notes per bar / 32 | the far water is struck in a few places on every beat |
+| Drive | forward push of kick and bass | 0.5·kick and bass notes per beat / 3 + 0.5·spectrum 20-135 Hz | a line of water pushed towards the front on every beat |
+| Groove | how the rhythm locks and sways | 0.6·how alike the last two bars are + 0.4·16th slots used / 8 | a slow swell that sways with the beat, swung |
+| Funk | off-beat looseness, syncopation | 1.6·share of notes on the off-beat 16ths × how busy the bar is | drops splash in on the off-beat 16ths and ring outwards |
 
 Beside the water: each layer's value and its last two minutes, the formula ("how it is measured"), the master spectrum
 and the stems that sound now, by their column names. Every value eases in (about half a second), so the water does not
@@ -44,6 +45,8 @@ jump.
 - `tools/trajectory/tides.mjs` (no page code) reads the messages of `/sc/events`: the controls (`ccs`, `cc`), the
   notes, the beat clock, the master `spectrum` and `level`, the state's head line, and the layout's column names
   (a stem track's stems are named by slot, `s1_3`; the tags name them).
+- `tides-water.mjs` (no page code) simulates the water at a fixed 90 steps a second, so it moves at the same speed at
+  any frame rate.
 - `tides-ui.mjs` draws the page; the play buttons use the player's own play and auto-perform actions.
 - `GET /recording/<track>` lists a track's recordings with what replays them (`recording.mjs`).
 - Tests: `tools/trajectory/tides.test.mjs`.

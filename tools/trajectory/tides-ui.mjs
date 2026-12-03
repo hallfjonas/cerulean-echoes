@@ -3,61 +3,9 @@
 // through the player's actions ({ play, playScript, stop }), so everything it shows is what SC plays now.
 // docs/features/tides.md
 import { createTides, LAYERS } from './tides.mjs'
+import { createWater } from './tides-water.mjs'
 
-const SEED = 0x7e1d5, W16 = [0, 0.85, 0.4, 0.85], TAU = 2 * Math.PI
-const hash = (n, salt) => {
-  let h = Math.imul(n ^ SEED, 0x9e3779b1) ^ Math.imul(salt + 1, 0x85ebca6b)
-  h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; h = Math.imul(h, 0x297a2d39); h ^= h >>> 15
-  return (h >>> 0) / 4294967296
-}
-const RIPPLES = [0, 1, 2, 3].map(i => ({ a: 0.25 + 0.3 * hash(i, 50), k: 1.5 + 6 * hash(i, 51),
-  f: (hash(i, 52) - 0.5) * 1.4, p: TAU * hash(i, 53) }))
-
-const funkEvents = s => {
-  const events = [], last = Math.floor(s.beat * 4), first = Math.floor((s.beat - 1.5 / s.beatSec) * 4)
-  for (let n = first; n <= last + 1; n++) {
-    if (hash(n, 1) >= s.v * W16[((n % 4) + 4) % 4]) continue
-    const age = (s.beat - (n + 0.4 * s.v * (hash(n, 2) - 0.5)) / 4) * s.beatSec
-    if (age < 0 || age > 1.4) continue
-    events.push({ n, age, x: 0.08 + 0.84 * hash(n, 3), a: s.h * (0.05 + 0.1 * s.v) * (0.6 + 0.4 * hash(n, 4)) })
-  }
-  return events
-}
-
-// the surface of each layer's band of water: y(x) for x around 0..1, s = { t seconds, beat, beatSec, v 0..1, h height }
-const SURFACE = {
-  tension: (x, s) => {
-    const v = s.v, z = Math.sin(Math.PI * (2 + 12 * v) * x) * Math.cos(TAU * (0.35 + 2.6 * v) * s.t)
-    const calm = 1 - Math.exp(-(((x - 0.5) / (0.04 + 0.3 * (1 - v))) ** 4))
-    return s.h * (0.2 * v + 0.07 * (0.3 + v) * calm * Math.sign(z) * Math.abs(z) ** (1 - 0.55 * v))
-  },
-  energy: (x, s) => {
-    const v = s.v, hit = 1 + 0.8 * v * Math.exp(-6 * (((s.beat % 1) + 1) % 1))
-    return s.h * 0.12 * (0.12 + 0.88 * v) * hit * (Math.sin(TAU * (2.2 * x - 0.21 * s.t))
-      + 0.55 * Math.sin(TAU * (5.3 * x + 0.35 * s.t) + 1) + 0.25 * Math.sin(TAU * (11.7 * x - 0.62 * s.t) + 2))
-  },
-  drive: (x, s) => {
-    const v = s.v, c = 0.07 + 0.45 * v, a = s.h * 0.32 * (0.08 + 0.92 * v), w = 0.025 / Math.sqrt(0.15 + v)
-    let y = 0.18 * a * Math.sin(TAU * 2.5 * (x - c * s.t))
-    const n0 = Math.floor(s.beat), span = 1.3 / c / s.beatSec
-    for (let n = n0; n > n0 - span - 1; n--) y += a / Math.cosh((x - (-0.05 + c * (s.beat - n) * s.beatSec)) / w) ** 2
-    return y
-  },
-  groove: (x, s) => {
-    const v = s.v, sw = 0.5 + 0.17 * v, u = ((s.beat % 1) + 1) % 1
-    const phase = (Math.floor(s.beat) + (u < sw ? 0.5 * u / sw : 0.5 + 0.5 * (u - sw) / (1 - sw))) / 2
-    const loose = RIPPLES.reduce((sum, g) => sum + g.a * Math.sin(TAU * (g.k * x - g.f * s.t) + g.p), 0)
-    return s.h * 0.16 * (0.3 + 0.7 * v) * (v * Math.sin(TAU * (1.1 * x - phase)) + (1 - v) * loose)
-  },
-  funk: (x, s) => {
-    let y = 0.03 * s.h * s.v * Math.sin(TAU * 9 * x - 7 * s.t) * Math.sin(TAU * 3.3 * x + 2 * s.t)
-    for (const e of s.events) {
-      const d = Math.abs(x - e.x)
-      y += e.a * Math.exp(-3 * e.age) * Math.exp(-((d / (0.02 + 0.25 * e.age)) ** 2)) * Math.cos(60 * d - 16 * e.age)
-    }
-    return y
-  },
-}
+const TAU = 2 * Math.PI, HEIGHT = 0.2, LIGHT = 0.15
 
 const rgbOf = hex => {
   const n = parseInt(String(hex).trim().replace('#', ''), 16) || 0
@@ -69,6 +17,7 @@ const make = (tag, className, text) => Object.assign(document.createElement(tag)
 
 export const mountTides = ({ stage, catalogue, actions }) => {
   const tides = createTides()
+  const water = createWater({ far: 1 + PERSPECTIVE, perspective: PERSPECTIVE })
   const options = { labels: true, contours: true, contourAlpha: 1, rows: 64, sampling: 4 }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
   stage.innerHTML = `
@@ -174,77 +123,62 @@ export const mountTides = ({ stage, catalogue, actions }) => {
       .map(name => [name, style.getPropertyValue('--' + name).trim()]))
   }
 
-  // one body of water seen from an angle: the horizon is the top edge, each layer owns a band of depth (Energy at the
-  // back, Funk at the front), neighbouring bands blend into each other, and rows are painted back to front
+  // the water seen from an angle: the horizon is the top edge, rows of the simulated height field are painted back to
+  // front, each lit by its surface normal (light from the upper left, behind the water) and tinted by the layer whose
+  // band of depth it lies in (Energy at the back, Funk at the front; neighbouring bands blend)
+  let drawnAt = null
   const drawSea = (frame, c) => {
     const [W, H] = fit(sea), bands = DEPTH_ORDER.map(id => LAYERS.find(layer => layer.id === id))
       .filter(layer => shown[layer.id])
+    const now = performance.now() / 1000, count = Math.max(1, bands.length)
+    const states = bands.map((layer, i) => ({ layer, id: layer.id, v: frame.values[layer.id],
+      rgb: rgbOf(c['t-' + layer.id]), centre: (i + 0.5) / count, width: 1 / count }))
+    water.advance(drawnAt === null ? 0 : now - drawnAt, frame.playing ? states : [], frame.playing ? frame.pos : null)
+    drawnAt = now
     seaCtx.fillStyle = c.bg; seaCtx.fillRect(0, 0, W, H)
-    if (!bands.length) return
-    const t = performance.now() / 1000, beatSec = 60 / frame.bpm, beat = frame.pos ?? t / beatSec
-    const count = bands.length, far = 1 + PERSPECTIVE, bandH = H / count, samples = Math.ceil(W / options.sampling) + 1
-    const bg = rgbOf(c.bg), states = bands.map((layer, i) => {
-      const s = { t, beat, beatSec, v: frame.values[layer.id], h: 1 }
-      if (layer.id === 'funk') s.events = funkEvents(s)
-      return { layer, s, rgb: rgbOf(c['t-' + layer.id]), centre: (i + 0.5) / count }
-    })
+    const far = 1 + PERSPECTIVE, samples = Math.ceil(W / options.sampling) + 1, rows = options.rows, bg = rgbOf(c.bg)
+    const tint = states.length ? null : rgbOf(c.dim)
     const screenY = z => H * (1 / (1 + PERSPECTIVE * z) - 1 / far) / (1 - 1 / far)
     const line = new Float32Array(samples)
-    const rows = options.rows
     for (let row = rows; row >= 0; row--) {
-      const z = row / rows, d = 1 + PERSPECTIVE * z, y0 = screenY(z), scale = bandH * 1.3 / d
+      const z = row / rows, d = 1 + PERSPECTIVE * z, y0 = screenY(z), scale = H * HEIGHT / d
       const weights = states.map(st => Math.exp(-(((z - st.centre) * count / 0.75) ** 2)))
       const total = weights.reduce((a, b) => a + b, 0) || 1
-      const rgb = [0, 1, 2].map(k => states.reduce((sum, st, i) => sum + st.rgb[k] * weights[i], 0) / total)
-      for (let j = 0; j < samples; j++) {
-        const x = 0.5 + (j / (samples - 1) - 0.5) * d
-        let y = 0
-        states.forEach((st, i) => {
-          if (weights[i] / total > 0.01) y += weights[i] / total * SURFACE[st.layer.id](x, st.s)
-        })
-        line[j] = y0 - y * scale
-      }
+      const rgb = tint ?? [0, 1, 2].map(k => states.reduce((sum, st, i) => sum + st.rgb[k] * weights[i], 0) / total)
+      const xAt = j => 0.5 + (j / (samples - 1) - 0.5) * d
+      for (let j = 0; j < samples; j++) line[j] = y0 - water.height(xAt(j), z) * scale
       const mix = a => `rgb(${rgb.map((v, k) => Math.round(bg[k] + (v - bg[k]) * a)).join(',')})`
       seaCtx.beginPath(); seaCtx.moveTo(0, line[0])
       for (let j = 1; j < samples; j++) seaCtx.lineTo(j / (samples - 1) * W, line[j])
       seaCtx.lineTo(W, H + 2); seaCtx.lineTo(0, H + 2); seaCtx.closePath()
-      const base = 0.1 + 0.12 * (1 - z), dx = W / (samples - 1), lit = seaCtx.createLinearGradient(0, 0, W, 0)
+      const base = 0.1 + 0.12 * (1 - z), lit = seaCtx.createLinearGradient(0, 0, W, 0)
       for (let stop = 0; stop <= SHADE_STOPS; stop++) {
-        const j = Math.round(stop / SHADE_STOPS * (samples - 1))
-        const slope = (line[Math.min(samples - 1, j + 1)] - line[Math.max(0, j - 1)]) / (2 * dx)
-        const crest = Math.min(1, Math.max(0, (y0 - line[j]) / (bandH * 0.15 / d)))
-        const light = Math.min(1, Math.max(0, 0.5 - 1.6 * slope + 0.5 * crest))
-        lit.addColorStop(stop / SHADE_STOPS, mix(base * (0.45 + 1.6 * light)))
+        const [hx, hz] = water.slope(xAt(Math.round(stop / SHADE_STOPS * (samples - 1))), z)
+        const light = 0.5 + 0.5 * Math.tanh(LIGHT * (0.6 * hx + 0.8 * hz))
+        lit.addColorStop(stop / SHADE_STOPS, mix(base * (0.35 + 1.9 * light)))
       }
-      seaCtx.fillStyle = lit
-      if (row === rows) { seaCtx.fillStyle = mix(base); seaCtx.fillRect(0, 0, W, H); seaCtx.fillStyle = lit }
-      seaCtx.fill()
+      if (row === rows) { seaCtx.fillStyle = mix(base); seaCtx.fillRect(0, 0, W, H) }
+      seaCtx.fillStyle = lit; seaCtx.fill()
       if (options.contours && options.contourAlpha > 0) {
         seaCtx.globalAlpha = options.contourAlpha
         seaCtx.strokeStyle = mix(0.45 + 0.55 * (1 - z)); seaCtx.lineWidth = 0.6 + 1.4 * (1 - z); seaCtx.stroke()
         seaCtx.globalAlpha = 1
       }
     }
-    const funk = states.find(st => st.layer.id === 'funk')
-    if (funk) {
-      const z = funk.centre, d = 1 + PERSPECTIVE * z, scale = bandH * 1.3 / d
-      seaCtx.fillStyle = c['t-funk']
-      for (const e of funk.s.events) for (let k = 0; k < 3; k++) {
-        const up = 1.5 + 2.5 * funk.s.v, lift = (up * e.age - 7 * e.age ** 2) * 0.6 * (0.6 + 0.6 * hash(e.n, 10 + k))
-        if (lift <= 0) continue
-        const x = e.x + (hash(e.n, 20 + k) - 0.5) * 0.25 * e.age
-        seaCtx.beginPath()
-        seaCtx.arc(W / 2 + (x - 0.5) * W / d, screenY(z) - (SURFACE.funk(x, funk.s) + lift) * scale,
-          (1.5 + 1.5 * hash(e.n, 30 + k)) / d * 1.4, 0, TAU)
-        seaCtx.fill()
-      }
+    seaCtx.fillStyle = c['t-funk']
+    for (const p of water.particles) {
+      const d = 1 + PERSPECTIVE * p.z
+      seaCtx.beginPath()
+      const y = screenY(p.z) - water.height(p.x, p.z) * H * HEIGHT / d - p.y * H * 0.5 / d
+      seaCtx.arc(W / 2 + (p.x - 0.5) * W / d, y, 2.2 / d, 0, TAU)
+      seaCtx.fill()
     }
     if (!options.labels) return
     const font = 13
     seaCtx.font = `600 ${font}px ${getComputedStyle(stage).fontFamily}`
     for (const st of states) {
       seaCtx.fillStyle = c.fg
-      seaCtx.fillText(`${st.layer.name}  ${st.s.v.toFixed(2)}`, 12, screenY(st.centre) + font / 2)
+      seaCtx.fillText(`${st.layer.name}  ${st.v.toFixed(2)}`, 12, screenY(st.centre) + font / 2)
     }
   }
 

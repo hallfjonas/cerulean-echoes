@@ -6,19 +6,19 @@ export const CC = { fog: 20, thin: 28, tension: 36, master: 12, chapter: 44, brk
 export const LAYERS = [
   { id: 'tension', name: 'Tension', def: 'expectation of a change',
     formula: '0.55·Tension knob + 0.25·Thin knob + 0.2·Break on',
-    water: 'The surface is drawn up and held: a standing wave shivers faster and finer; it falls when the tension goes.' },
+    water: 'A standing wave held across its band; it shivers faster and finer as the tension rises.' },
   { id: 'energy', name: 'Energy', def: 'how hard it hits',
     formula: '0.6·master peak (−36..0 dB) + 0.4·mean of the spectrum; without sound (muted): notes per bar / 32',
-    water: 'Wave height, and every beat lands as an impact that dies away within the beat.' },
+    water: 'On every beat the far water is struck in a few places; the harder it hits, the higher the waves.' },
   { id: 'drive', name: 'Drive', def: 'forward push of kick and bass',
     formula: '0.5·kick and bass notes per beat / 3 + 0.5·spectrum 20-135 Hz',
-    water: 'A current: every beat sends a hump of water running; taller humps run faster and are narrower.' },
+    water: 'On every beat a line of water is pushed from the back of its band towards the front.' },
   { id: 'groove', name: 'Groove', def: 'how the rhythm locks and sways',
     formula: '0.6·how alike the last two bars are + 0.4·16th slots used / 8',
-    water: 'One swell that sways with the bar, swung; when the rhythm loosens it breaks into unrelated ripples.' },
+    water: 'A slow swell sways across its band with the beat, swung.' },
   { id: 'funk', name: 'Funk', def: 'off-beat looseness, syncopation',
     formula: '1.6·share of notes on the off-beat 16ths × how busy the bar is',
-    water: 'Splashes and droplets on the off-beat 16ths, never on the beat.' },
+    water: 'Drops splash into the near water on the off-beat 16ths and ring outwards.' },
 ]
 
 const LOW = /(kick|bd|bass|sub)/i

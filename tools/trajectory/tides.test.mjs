@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createTides, measure, stemNames, CC, LAYERS } from './tides.mjs'
 import { replayOf } from './recording.mjs'
+import { createWater } from './tides-water.mjs'
 
 const fourOnTheFloor = (bars, extra = []) => {
   const notes = []
@@ -70,4 +71,30 @@ test('stemNames: slots of a stem track get their column names from the layout ta
 
 test('measure: without sound, Energy comes from the notes', () => {
   assert.ok(measure({ ...silent, notes: fourOnTheFloor(4, [1, 2, 3]) }).energy > 0.4)
+})
+
+const seeded = (seed = 1) => () => (seed = (seed * 16807) % 2147483647) / 2147483647
+const allBands = v => ['funk', 'groove', 'drive', 'tension', 'energy']
+  .map((id, i) => ({ id, v, centre: (i + 0.5) / 5, width: 0.2 }))
+const play = (water, seconds, bands, fps = 60) => {
+  let pos = 0
+  for (let f = 0; f < seconds * fps; f++) { water.advance(1 / fps, bands, pos); pos += 2 / fps }
+}
+
+test('water: flat without a push, waves while the layers play, at rest again after they stop', () => {
+  const water = createWater({ nx: 88, random: seeded() })
+  play(water, 2, allBands(0))
+  assert.equal(water.energy(), 0)
+  play(water, 4, allBands(1))
+  const playing = water.energy()
+  assert.ok(playing > 0, 'the layers make waves')
+  for (let f = 0; f < 12 * 60; f++) water.advance(1 / 60, [], null)
+  assert.ok(water.energy() < playing * 0.01, `at rest: ${water.energy()} vs ${playing}`)
+})
+
+test('water: moves at about the same speed at any frame rate', () => {
+  const at30 = createWater({ nx: 88, random: seeded(7) }), at60 = createWater({ nx: 88, random: seeded(7) })
+  play(at30, 3, allBands(0.8), 30)
+  play(at60, 3, allBands(0.8), 60)
+  assert.ok(Math.abs(at30.energy() - at60.energy()) < at60.energy() * 0.25)
 })
