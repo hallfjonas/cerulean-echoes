@@ -38,7 +38,6 @@ Press, set kick and sub with the faders (column 8 knob 3: glide), press again: t
 - **What moves**:
   - press: armed (it flashes)
   - move the faders of the kick and the sub: the sound waits
-  - column 8's knob 3 sets the glide (0 = next bar … 16 bars) instead of Tension
   - press again: each moved Level glides to its fader from the next bar; a muted stem going up comes in
 
 ### BasSet
@@ -53,7 +52,6 @@ Press, set the bass with the faders (column 8 knob 3: glide), press again: the l
 - **What moves**:
   - press: armed (it flashes)
   - move the faders of the bass: the sound waits
-  - column 8's knob 3 sets the glide (0 = next bar … 16 bars) instead of Tension
   - press again: each moved Level glides to its fader from the next bar; a muted stem going up comes in
 
 ### DrmSet
@@ -68,7 +66,6 @@ Press, set the percussion with the faders (column 8 knob 3: glide), press again:
 - **What moves**:
   - press: armed (it flashes)
   - move the faders of the drums (perc, hats, clap): the sound waits
-  - column 8's knob 3 sets the glide (0 = next bar … 16 bars) instead of Tension
   - press again: each moved Level glides to its fader from the next bar; a muted stem going up comes in
 
 ### DrmPat
@@ -102,7 +99,7 @@ Space circles round the drums, each in its own phase, until stopped
 
 - **Where**: Ride · Mode 1 · top 6 (file `sc/macros/spin.macro`)
 - **Function**: groove and variation; **colour**: violet: the sound moves, the energy stays
-- **Timing**: starts at the next bar; open; runs until you press it again; its LFOs then end
+- **Timing**: starts at the next bar; open; press it again: its LFOs end
 - **Shape it**: intensity scales how far it swings; a script or take can give it a length
 - **What moves**:
   - Space of the drums (perc, hats, clap) swings ±0.2 (sine) every 2 bars, each stem its own way
@@ -129,7 +126,7 @@ Brightness and Space drift gently around where they are, each stem its own way, 
 
 - **Where**: Ride · Mode 1 · top 8 (file `sc/macros/wander.macro`)
 - **Function**: groove and variation; **colour**: violet: the sound moves, the energy stays
-- **Timing**: starts at the next bar; open; runs until you press it again; its LFOs then end
+- **Timing**: starts at the next bar; open; press it again: its LFOs end
 - **Shape it**: intensity scales how far it swings; a script or take can give it a length
 - **What moves**:
   - Brightness of every stem swings ±0.12 (drift) every 2 bars, each stem its own way
@@ -231,7 +228,7 @@ Everything above the low end ducks on every beat and swells back, in level and b
 
 - **Where**: Ride · Mode 1 · bottom 8 (file `sc/macros/pump.macro`)
 - **Function**: groove and variation; **colour**: violet: the sound moves, the energy stays
-- **Timing**: starts at the next bar; open; runs until you press it again; its LFOs then end
+- **Timing**: starts at the next bar; open; press it again: its LFOs end
 - **Shape it**: intensity scales how far it swings; a script or take can give it a length
 - **What moves**:
   - Level of everything but kick, sub and bass ducks by 0.35 every 1 beat
@@ -256,7 +253,6 @@ Press, set keys, chords and pads with the faders (column 8 knob 3: glide), press
 - **What moves**:
   - press: armed (it flashes)
   - move the faders of keys, chords and pads: the sound waits
-  - column 8's knob 3 sets the glide (0 = next bar … 16 bars) instead of Tension
   - press again: each moved Level glides to its fader from the next bar; a muted stem going up comes in
 
 ### MelSet
@@ -271,7 +267,6 @@ Press, set the leads with the faders (column 8 knob 3: glide), press again: the 
 - **What moves**:
   - press: armed (it flashes)
   - move the faders of the leads: the sound waits
-  - column 8's knob 3 sets the glide (0 = next bar … 16 bars) instead of Tension
   - press again: each moved Level glides to its fader from the next bar; a muted stem going up comes in
 
 ### FxSet
@@ -286,7 +281,6 @@ Press, set texture and fx with the faders (column 8 knob 3: glide), press again:
 - **What moves**:
   - press: armed (it flashes)
   - move the faders of texture and fx: the sound waits
-  - column 8's knob 3 sets the glide (0 = next bar … 16 bars) instead of Tension
   - press again: each moved Level glides to its fader from the next bar; a muted stem going up comes in
 
 ### Breath
@@ -296,7 +290,7 @@ Pads and texture breathe in Level over 4 bars, taking turns, until stopped
 
 - **Where**: Ride · Mode 2 · top 4 (file `sc/macros/breathe.macro`)
 - **Function**: groove and variation; **colour**: violet: the sound moves, the energy stays
-- **Timing**: starts at the next bar; open; runs until you press it again; its LFOs then end
+- **Timing**: starts at the next bar; open; press it again: its LFOs end
 - **Shape it**: intensity scales how far it swings; a script or take can give it a length
 - **What moves**:
   - Level of keys, chords and pads swings ±0.2 (sine) every 4 bars
@@ -341,7 +335,7 @@ Brightness rises and falls slowly, each stem in its own phase, until stopped
 
 - **Where**: Ride · Mode 2 · top 7 (file `sc/macros/tide.macro`)
 - **Function**: groove and variation; **colour**: violet: the sound moves, the energy stays
-- **Timing**: starts at the next bar; open; runs until you press it again; its LFOs then end
+- **Timing**: starts at the next bar; open; press it again: its LFOs end
 - **Shape it**: intensity scales how far it swings; a script or take can give it a length
 - **What moves**:
   - Brightness of everything but kick, sub and bass swings ±0.15 (sine) every 8 bars, each stem its own way
@@ -450,7 +444,7 @@ Each stem's third knob drifts on its own above the low end, until stopped
 
 - **Where**: Ride · Mode 2 · bottom 7 (file `sc/macros/morph.macro`)
 - **Function**: groove and variation; **colour**: violet: the sound moves, the energy stays
-- **Timing**: starts at the next bar; open; runs until you press it again; its LFOs then end
+- **Timing**: starts at the next bar; open; press it again: its LFOs end
 - **Shape it**: intensity scales how far it swings; a script or take can give it a length
 - **What moves**:
   - row 3 of everything but kick, sub and bass swings ±0.2 (drift) every 4 bars, each stem its own way
@@ -824,7 +818,7 @@ Fog and Thin open, Tension and Brightness up; held until stopped
 
 - **Where**: Build & drop · Mode 2 · bottom 2 (file `sc/macros/peak-hold.macro`)
 - **Function**: peak; **colour**: pink → pale pink: the top, held
-- **Timing**: starts at the next bar; open; runs until you press it again; its LFOs then end
+- **Timing**: starts at the next bar; open; press it again: its LFOs end
 - **Shape it**: intensity scales how far it swings; a script or take can give it a length
 - **What moves**:
   - Fog to 0 over 4 bars (ease-out)
@@ -1238,7 +1232,7 @@ The levels above the low end jump on every beat, like a gate, until stopped
 
 - **Where**: Break & return · Mode 2 · top 7 (file `sc/macros/pulse.macro`)
 - **Function**: groove and variation; **colour**: violet: the sound moves, the energy stays
-- **Timing**: starts at the next bar; open; runs until you press it again; its LFOs then end
+- **Timing**: starts at the next bar; open; press it again: its LFOs end
 - **Shape it**: intensity scales how far it swings; a script or take can give it a length
 - **What moves**:
   - Level of the drums (perc, hats, clap) swings ±0.3 (steps) every 1 beat
@@ -1253,7 +1247,7 @@ Space jumps on every beat and Brightness wanders fast, until stopped
 
 - **Where**: Break & return · Mode 2 · top 8 (file `sc/macros/haze.macro`)
 - **Function**: groove and variation; **colour**: violet: the sound moves, the energy stays
-- **Timing**: starts at the next bar; open; runs until you press it again; its LFOs then end
+- **Timing**: starts at the next bar; open; press it again: its LFOs end
 - **Shape it**: intensity scales how far it swings; a script or take can give it a length
 - **What moves**:
   - Space of the drums (perc, hats, clap) swings ±0.2 (steps) every 1 beat

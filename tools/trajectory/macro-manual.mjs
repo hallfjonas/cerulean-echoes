@@ -90,7 +90,7 @@ const stepText = (step, labels) => {
 const startText = m => barsOf(m.quantize ?? 1) >= 4 ? 'on the next 4-bar phrase' : 'at the next bar'
 const endText = (m, labels) => {
   if (m.set) return 'the levels stay where you set them'
-  if (m.open) return 'runs until you press it again; its LFOs then end'
+  if (m.open) return 'press it again: its LFOs end'
   if (m.end === 'return') return barsOf(m.returnOver ?? 1) > 0
     ? `every control it moved goes back where it was, over ${timeText(m.returnOver ?? 1)}`
     : 'every control it moved snaps back where it was, on the one'
@@ -112,7 +112,6 @@ export const summaryOf = (name, m, place, labels = {}) => {
   const [colour, meaning] = INTENT_TEXT[m.intent] ?? ['', '']
   const does = m.set
     ? [`press: armed (it flashes)`, `move the faders of ${whoText(m.set)}: the sound waits`,
-        "column 8's knob 3 sets the glide (0 = next bar … 16 bars) instead of Tension",
         'press again: each moved Level glides to its fader from the next bar; a muted stem going up comes in']
     : m.steps.map(step => stepText(step, labels))
   return {
@@ -120,6 +119,9 @@ export const summaryOf = (name, m, place, labels = {}) => {
     where: place ? `${place.pageName} · Mode ${place.mode} · ${place.row} ${place.column}` : 'in no bank',
     function: FUNCTION_TEXT[m.function] ?? m.function, colour: `${colour}: ${meaning}`, does,
     timing: m.set ? 'arms now; the glide starts at the next bar' : `starts ${startText(m)}; ${m.open ? 'open' : timeText(m.length)}; ${endText(m, labels)}`,
+    starts: m.set ? 'arms at once; the glide begins at the next bar' : startText(m),
+    lasts: m.set ? 'the glide: 0–16 bars (column 8 knob 3 while armed)' : m.open ? 'until pressed again' : timeText(m.length),
+    ends: endText(m, labels),
     shape: m.set ? 'glide: knob 3 while armed' : m.open
       ? 'intensity scales how far it swings; a script or take can give it a length'
       : 'length scales every time in it; intensity scales how far it moves (a script, a take or the Tracks lab sets them)'

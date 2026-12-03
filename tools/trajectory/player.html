@@ -42,11 +42,15 @@
   #sidebar label select, #settingsPage label select { grid-column: 1 / 3 }
   #sidebar label.inline { display: inline-flex; margin: 0 0 0 10px }
   #autoPerform label output { color: var(--fg) }
-  #macroInfo { font-size: 12px }
-  #macroInfo h3 { margin: 0 0 4px; font-size: 13px }
-  #macroInfo p { margin: 0 0 4px }
-  #macroInfo .dim, #macroInfo .hint { color: var(--dim) }
-  #macroInfo ul { margin: 4px 0; padding-left: 16px }
+  #macroInfo { font-size: 12px; line-height: 1.4 }
+  #macroInfo .title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px }
+  #macroInfo .title strong { font-size: 14px }
+  #macroInfo .tag, #macroInfo .hint, #macroInfo dt { color: var(--dim) }
+  #macroInfo .about { margin: 4px 0 8px }
+  #macroInfo dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0 }
+  #macroInfo dd { margin: 0 }
+  #macroInfo ul { margin: 0; padding-left: 14px }
+  #macroInfo li + li { margin-top: 2px }
   .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 2px; background: var(--control);
     border-radius: var(--radius); margin-bottom: 8px }
   .seg button { background: none; padding: 5px 0; color: var(--dim) }
@@ -217,13 +221,13 @@
   <section id="stemLab" data-pages="labs/stems"></section>
   <section id="spaceLab" data-pages="labs/space"></section>
   <section id="tracksLab" data-pages="labs/tracks"></section>
-  <section id="macroSide" data-pages="live">
-    <h2>Macro</h2>
-    <div id="macroInfo"></div>
-  </section>
   <section id="panelSide" data-pages="live">
     <h2>MIDI devices</h2>
     <output id="devices"></output>
+  </section>
+  <section id="macroSide" data-pages="live">
+    <h2>Macro</h2>
+    <div id="macroInfo"></div>
   </section>
   <section id="placeholderNote" data-pages="labs/sets"></section>
 </aside>
