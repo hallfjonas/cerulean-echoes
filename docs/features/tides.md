@@ -6,6 +6,8 @@ into a picture.
 
 Each layer owns a band of depth: Energy at the back (the top edge is the horizon), then Tension, Drive, Groove, and Funk
 at the front. Neighbouring bands blend into each other, so the water has no seams; nearer water is drawn larger.
+The water is lit from the upper left: slopes facing the light and crests are brighter, so it reads without the
+contour lines too.
 
 ## What it shows
 

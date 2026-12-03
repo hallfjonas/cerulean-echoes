@@ -63,7 +63,7 @@ const rgbOf = hex => {
   const n = parseInt(String(hex).trim().replace('#', ''), 16) || 0
   return [n >> 16 & 255, n >> 8 & 255, n & 255]
 }
-const DEPTH_ORDER = ['funk', 'groove', 'drive', 'tension', 'energy'], ROWS = 64, PERSPECTIVE = 1.2
+const DEPTH_ORDER = ['funk', 'groove', 'drive', 'tension', 'energy'], ROWS = 64, PERSPECTIVE = 1.2, SHADE_STOPS = 48
 const make = (tag, className, text) => Object.assign(document.createElement(tag), { className },
   text === undefined ? {} : { textContent: text })
 
@@ -207,8 +207,16 @@ export const mountTides = ({ stage, catalogue, actions }) => {
       seaCtx.beginPath(); seaCtx.moveTo(0, line[0])
       for (let j = 1; j < samples; j++) seaCtx.lineTo(j / (samples - 1) * W, line[j])
       seaCtx.lineTo(W, H + 2); seaCtx.lineTo(0, H + 2); seaCtx.closePath()
-      seaCtx.fillStyle = mix(0.1 + 0.12 * (1 - z))
-      if (row === ROWS) seaCtx.fillRect(0, 0, W, H)
+      const base = 0.1 + 0.12 * (1 - z), dx = W / (samples - 1), lit = seaCtx.createLinearGradient(0, 0, W, 0)
+      for (let stop = 0; stop <= SHADE_STOPS; stop++) {
+        const j = Math.round(stop / SHADE_STOPS * (samples - 1))
+        const slope = (line[Math.min(samples - 1, j + 1)] - line[Math.max(0, j - 1)]) / (2 * dx)
+        const crest = Math.min(1, Math.max(0, (y0 - line[j]) / (bandH * 0.15 / d)))
+        const light = Math.min(1, Math.max(0, 0.5 - 1.6 * slope + 0.5 * crest))
+        lit.addColorStop(stop / SHADE_STOPS, mix(base * (0.45 + 1.6 * light)))
+      }
+      seaCtx.fillStyle = lit
+      if (row === ROWS) { seaCtx.fillStyle = mix(base); seaCtx.fillRect(0, 0, W, H); seaCtx.fillStyle = lit }
       seaCtx.fill()
       if (options.contours && options.contourAlpha > 0) {
         seaCtx.globalAlpha = options.contourAlpha
