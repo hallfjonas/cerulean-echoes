@@ -37,7 +37,7 @@
 	if(k[\exp] and: { k[\lo] > 0 }) { k[\lo] * ((k[\hi] / k[\lo]) ** v) } { k[\lo] + ((k[\hi] - k[\lo]) * v) } };
 ~ce.pageValue = { |self, slot, page, n|
 	var id = self.pageId(slot, page, n);
-	self.pageVal[id] ?? { self.pageKnob(self.track[\columns][slot], page, n) !? { |k| k[\default] } } ? 0 };
+	self.pageBase[id] ?? { self.pageVal[id] } ?? { self.pageKnob(self.track[\columns][slot], page, n) !? { |k| k[\default] } } ? 0 };
 
 // Where a knob starts: (v, from: \track | \stem); page 1 knob n is the stem's control k<n>
 ~ce.knobStart = { |self, track, slot, page, n|
@@ -67,16 +67,20 @@
 		self.pageVal[self.pageId(slot, page, n)] = v;
 		k[\strip] !? { |s| state.(col.stateName(self.stripState[s]), v) } } } } };
 
-// A page knob to a value (0..1) from anywhere (an LC, the web view, a script, a reset): its strip state, the UI, every
-// LC that shows it. Returns false for an id the track does not have.
+// A page knob to a value (0..1) from anywhere (an LC, the web view, a script, a reset, a write binding): its strip
+// state, the UI, every LC that shows it. v is the base value (bindings.scd). Returns false for an id the track does
+// not have.
 ~ce.setPage = { |self, id, v, send|
 	var p = self.pageIdParse(id), col = p !? { self.track[\columns] !? { |c| c[p[0]] } }, k = p !? { self.pageKnob(col, p[1], p[2]) };
 	if(k.isNil) { false } {
-		id = id.asString; v = v.clip(0, 1);
-		self.pageVal[id] = v;
-		k[\strip] !? { |s| self.setState(col.stateName(self.stripState[s]), v, send) };
+		var eff;
+		id = id.asString; v = v.clip(0, 1); eff = v;
+		self.bindHand(id.asSymbol);
+		if(self.pageBase[id].notNil) { self.pageBase[id] = v; eff = self.bindOn(id.asSymbol, v) };
+		self.pageVal[id] = eff;
+		k[\strip] !? { |s| self.setState(col.stateName(self.stripState[s]), eff, send) };
 		self.uiSend('/ce/page', id, v);
-		self.uiSend('/ce/act', 'knob', id, v);
+		if(self.bindWriting != true) { self.uiSend('/ce/act', 'knob', id, v) };
 		self[\surfPageOut] !? { self.surfPageOut(p[0], p[1], p[2], v) };
 		true }
 };
@@ -90,7 +94,7 @@
 			if(page == 1) { self.setCC(col[\ccs][[\k1, \k2, \k3][n - 1]], s[\v], send) } {
 				self.setPage(self.pageId(slot, page, n), s[\v], send) } } };
 		text = if(from.includes(\track)) { "track default" } { "default" };
-		self.uiSend('/ce/act', 'reset', slot.asString, page);
+		if(self.macroActing != true) { self.uiSend('/ce/act', 'reset', slot.asString, page) };
 		self.status(slot, "page % to %".format(page, text));
 		self.lcDaw.do { |st| st.surf !? { |sf| if(sf.target == slot) { self.surfTell(st, text) } } } } };
 
@@ -131,7 +135,8 @@
 ~ce.slotOfCode = { |self, n| "%:%".format(n div: 10, n % 10).asSymbol };
 ~ce.pageIdOfCode = { |self, n| self.pageId(self.slotOfCode(n div: 100), n div: 10 % 10, n % 10) };
 // what a player did on the LC surface, from a script or the web view: knob id v, mute slot, solo slot, reset slot
-// page, swap slot ref
+// page, swap slot ref, bind json, release what (bindings.scd), macro json (name, length, intensity), unmacro name
+// (macros.scd)
 ~ce.act = { |self, kind, args, send|
 	send = send ? { |m| self.server.sendMsg(*m) };
 	switch(kind.asSymbol,
@@ -140,5 +145,11 @@
 		\solo, { self.solo(args[0].asSymbol) },
 		\reset, { self.resetPage(args[0].asSymbol, args[1].asInteger, send) },
 		\swap, { self.menuSwap(args[0].asSymbol, args[1].asString) },
+		\bind, { self.bindStart(args[0].asString) },
+		\release, { self.bindRelease(args[0].asString) },
+		\macro, { var x = self.jsonEvent(args[0].asString.parseJSON), m = self.macros !? { |ms| ms[x[\name].asSymbol] };
+			// a Set macro arms on one act and confirms on the next, as the two presses on the LC
+			if(m.notNil and: { m[\set].notNil }) { self.macroPress(x[\name]) } { self.macroStart(x[\name], x[\length], x[\intensity]) } },
+		\unmacro, { self.macroStop(args[0].asString) },
 		{ "unknown act %".format(kind).warn }) };
 )

@@ -1,0 +1,39 @@
+{
+  "name": "Rush",
+  "intent": "rise",
+  "function": "peak",
+  "about": "The track pumps through a filter on the beat, then on the 8ths, into the next one",
+  "length": 2,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "fog",
+        "source": "duck",
+        "depth": -0.5,
+        "rate": "1b",
+        "until": 1
+      }
+    },
+    {
+      "at": 1,
+      "bind": {
+        "target": "fog",
+        "source": "duck",
+        "depth": -0.6,
+        "rate": "0.5b",
+        "until": 1
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "!low level",
+        "source": "duck",
+        "depth": 0.5,
+        "rate": "1b",
+        "until": 2
+      }
+    }
+  ]
+}

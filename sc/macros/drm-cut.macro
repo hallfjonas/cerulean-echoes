@@ -1,0 +1,25 @@
+{
+  "name": "DrmCut",
+  "intent": "out",
+  "function": "down",
+  "about": "The percussion thrown into Space for a bar, cut on the one; the tail rings",
+  "length": 1,
+  "end": "return",
+  "returnOver": 0,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "drums k2",
+        "source": "ramp",
+        "to": "+0.4",
+        "over": 1,
+        "curve": "ease-in"
+      }
+    },
+    {
+      "at": 1,
+      "mute": "drums"
+    }
+  ]
+}

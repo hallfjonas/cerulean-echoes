@@ -1,0 +1,42 @@
+{
+  "name": "Call",
+  "intent": "pattern",
+  "function": "groove",
+  "about": "Lead and texture take turns every 2 bars",
+  "length": 8,
+  "quantize": 4,
+  "steps": [
+    {
+      "at": 0,
+      "mute": "texture"
+    },
+    {
+      "at": 2,
+      "unmute": "texture"
+    },
+    {
+      "at": 2,
+      "mute": "lead"
+    },
+    {
+      "at": 4,
+      "mute": "texture"
+    },
+    {
+      "at": 4,
+      "unmute": "lead"
+    },
+    {
+      "at": 6,
+      "unmute": "texture"
+    },
+    {
+      "at": 6,
+      "mute": "lead"
+    },
+    {
+      "at": 8,
+      "unmute": "lead"
+    }
+  ]
+}

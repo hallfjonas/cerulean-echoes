@@ -193,6 +193,7 @@
 	self.uiSend('/ce/ccs', self.toJSON(self.cc));
 	self.uiSend('/ce/pages', self.toJSON(self[\pageVal] ? ()));
 	self[\surfUi] !? { self.surfUi };
+	self[\macroUi] !? { self.macroUi };
 	self.uiSend('/ce/lkccs', self.toJSON(([1] ++ (21..28) ++ (31..38)).collect { |n| n -> self.lkCC[n] }.asDict));
 	self.uiPush;
 	self.uiPorts;

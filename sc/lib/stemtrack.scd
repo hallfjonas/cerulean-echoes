@@ -110,6 +110,7 @@
 			var tension = if(col[\tension]) { ce.ccIndex(self.global.tension) } { -1 };
 			var delayBus = ce.stemDelayBus[name] ? ce.orbitDelayBus[orbit];
 			self.columns[slot] !? { |old| ce.dropHooks(old); self.undo[slot] = old[\stem][\ref] };
+			ce.bindSlotGone(slot);
 			self.columns[slot] = col;
 			ce.pagesStart(self, slot, col, { |name, v| ce.setState(name, v, { |m| msgs.add((msg: m)) }) });
 			self.slots[slot] = col[\stem][\ref];
@@ -152,6 +153,8 @@
 	json[\slots].keysValuesDo { |slot, ref| track.slots[slot] = ref };
 	track.fileSlots = track.slots.copy;
 	track.defaults = json[\defaults];
+	track.genre = json[\genre];
+	track.bindings = json[\bindings];
 	slots !? { self.jsonEvent(slots.parseJSON).keysValuesDo { |slot, ref| track.slots[slot] = ref } };
 	self.stemSlots.do { |slot| track.slots[slot] !? { |ref|
 		track.columns[slot] = self.stemColumn(self.loadStem(ref), slot, track) } };
@@ -284,7 +287,7 @@
 	if(m.isNil or: { t[\columns][slot].isNil }) { false } {
 		key = kind.asString ++ " " ++ slot;
 		if(m.pend.includes(key)) { m.pend.remove(key) } { m.pend.add(key) };
-		self.uiSend('/ce/act', kind, slot.asString);
+		if(self.macroActing != true) { self.uiSend('/ce/act', kind, slot.asString) };
 		if(self.muteTiming == \now) { self.mixApply(t);
 			self.stemSlots.do { |s| self.mixMsgs(t, s).do { |e| self.server.sendMsg(*e[\msg]) } } };
 		self.mixChanged;

@@ -9,7 +9,7 @@ import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { encode, decode } from './osc.mjs'
-import { actArgs, findSclang, loadArgs, pageCode } from './sc-link.mjs'
+import { actArgs, findSclang, loadArgs, pageCode, scLogEvent } from './sc-link.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
@@ -17,6 +17,10 @@ test('OSC: what the link sends reads back the same', () => {
   const m = decode(encode('/ce/cc', [{ i: 13 }, { f: 0.5 }, 'x']))
   assert.equal(m.address, '/ce/cc')
   assert.deepEqual(m.args, [13, 0.5, 'x'])
+})
+
+test('SC log message: its kind, text and 16th become an event of the log', () => {
+  assert.deepEqual(scLogEvent(['bind', 'start 1 fog', 16]), { kind: 'bind', data: { text: 'start 1 fog', k: 16 } })
 })
 
 test('load message: slots, bar-0 values, and button presses only when a script starts later', () => {
@@ -31,6 +35,11 @@ test('surface: page knobs, mutes and solos with the load as numbers; acts as OSC
   assert.deepEqual(loadArgs('/t.track', null, { page: [['2:7 p3 k3', 0.5]], mute: ['1:3'] }),
     ['/t.track', 'cc', 'lk', 'page', { i: 2733 }, { f: 0.5 }, 'mute', { i: 13 }, { i: 1 }])
   assert.deepEqual(actArgs({ kind: 'reset', args: ['1:3', 2] }), ['reset', '1:3', { i: 2 }])
+  assert.deepEqual(actArgs({ kind: 'bind', args: ['{"target":"fog"}'] }), ['bind', '{"target":"fog"}'])
+  assert.deepEqual(actArgs({ kind: 'release', args: ['all'] }), ['release', 'all'])
+  assert.deepEqual(actArgs({ kind: 'macro', args: ['{"name":"drop"}'] }), ['macro', '{"name":"drop"}'])
+  assert.deepEqual(actArgs({ kind: 'unmacro', args: ['drop'] }), ['unmacro', 'drop'])
+  assert.deepEqual(loadArgs('/t.track', null, { bind: ['{}'] }), ['/t.track', 'cc', 'lk', 'bind', '{}'])
   assert.throws(() => actArgs({ kind: 'nope', args: [] }), /act 'nope'/)
 })
 
@@ -264,12 +273,40 @@ test('SuperCollider in the player: start, play, click, switch, stop, quit', { sk
     assert.deepEqual(swapped.body.slots, JSON.parse(demoText).slots)
     assert.equal(fs.readFileSync(demoFile, 'utf8'), demoText, 'the track file is unchanged')
 
+    // the audio output: SC lists its outputs; while a track plays it cannot change
+    const listed = await (await fetch(base + '/sc/devices')).json()
+    assert.equal(typeof listed.current, 'string')
+    assert.ok(Array.isArray(listed.outputs), 'SC lists its outputs')
+    assert.equal((await fetch(base + '/sc/device', { method: 'POST', headers: { Origin: 'http://example.test' }, body: '{}' })).status, 403, 'only own pages switch the output')
+    assert.equal((await post('device', { name: listed.current })).status, 409, 'no switch while a track plays')
+
     // stop: no more bars
     assert.equal((await post('stop')).status, 200)
     await new Promise(resolve => setTimeout(resolve, 1500))
     mark = since()
     await new Promise(resolve => setTimeout(resolve, 1500))
     assert.equal(bars(mark).length, 0, 'nothing plays after Stop')
+
+    // stopped: the output can change (SC restarts its sound server) and a track plays on it
+    response = await post('device', { name: listed.current })
+    assert.equal(response.status, 200, await response.clone().text())
+    assert.deepEqual(await response.json(), { device: listed.current })
+    mark = since()
+    assert.equal((await post('load', { id: '009-house' })).status, 200, 'a track plays on the new output')
+    assert.ok(await waitFor(e => e.type === 'spectrum', mark), 'the spectrum comes back on the new output')
+    assert.equal((await post('stop')).status, 200)
+
+    // an output that cannot be opened: nothing else reaches SC meanwhile, then the one before plays again
+    const switching = post('device', { name: 'No Such Output' })
+    await new Promise(resolve => setTimeout(resolve, 300))
+    assert.equal((await post('load', { id: '009-house' })).status, 409, 'no load while the output changes')
+    response = await switching
+    assert.equal(response.status, 500)
+    assert.match((await response.json()).error, /cannot open this output/)
+    mark = since()
+    assert.equal((await post('load', { id: '009-house' })).status, 200, 'a track plays on the output before')
+    assert.ok(await waitFor(e => e.type === 'spectrum', mark), 'the spectrum comes back after a failed change')
+    assert.equal((await post('stop')).status, 200)
 
     // an unknown track is an error, not a hang
     response = await post('load', { id: 'no-such-track' })

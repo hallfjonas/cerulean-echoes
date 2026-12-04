@@ -7,6 +7,7 @@
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { checkBinding } from '../trajectory/bindings.mjs'
 
 export const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 
@@ -395,6 +396,9 @@ export function checkTrack(file, context = loadContext(repoRoot)) {
     if (!fs.existsSync(path.join(context.root, 'sc', 'stems', ref))) errors.push(`slot ${slot}: stem "${ref}" not found`)
   }
   errors.push(...trackDefaultErrors(track, context))
+  errors.push(...(track.bindings ?? []).flatMap((binding, i) => [...checkBinding(binding),
+    ...(/^[12]:[1-7] /.test(binding?.target ?? '') && !track.slots[binding.target.slice(0, 3)] ? ['its slot holds no stem'] : [])]
+    .map(error => `bindings[${i}]: ${error}`)))
   return errors
 }
 

@@ -1,0 +1,45 @@
+{
+  "name": "Vortx",
+  "intent": "rise",
+  "function": "tension",
+  "about": "Risers in, Space spins up on everything above the low end; cut on the one",
+  "length": 4,
+  "end": "return",
+  "returnOver": 0,
+  "steps": [
+    {
+      "at": 0,
+      "unmute": "tag:riser,whoosh,noise,sweep,siren|texture"
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "tag:riser,whoosh,noise,sweep,siren|texture level",
+        "source": "ramp",
+        "to": "+0.3",
+        "over": 4,
+        "curve": "ease-in"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "!low k2",
+        "source": "ramp",
+        "to": "+0.4",
+        "over": 4,
+        "curve": "ease-in"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "!low k1",
+        "source": "sine",
+        "depth": 0.15,
+        "rate": "1b",
+        "spread": 1
+      }
+    }
+  ]
+}

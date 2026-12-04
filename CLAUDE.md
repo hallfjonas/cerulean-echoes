@@ -26,6 +26,7 @@ User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms
 - `docs/reference/genres.md` — what each genre is (tempo, must-have / must-not-have, groove techno stem by stem); use it
   to pick a track's genre and to judge a stem
 - `docs/reference/listening-list.md` — links to tracks and sets to listen to, by genre, optional note on what to listen for
+- `sc/macros/` — the macro library (`<name>.macro`, `banks.json`: the LC's macro banks); docs `docs/features/macros.md`
 - `sc/stems/` — the stem library (`<sample>/<name>.stem`, one LC column as JSON; schema, add-ons); `sc/lab/samples/` (Sample Designer projects), `sc/lab/stems/` (Stem Designer projects);
   docs: `docs/features/stems.md`, `docs/features/sound-lab.md`
 - `samples/` — audio recordings
@@ -36,6 +37,8 @@ User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms
 - **Non-destructive:** a new version of a track goes into a new file; never overwrite an existing track unless asked.
 - Ask before changing sound, effects, orbits, reverb/delay, naming or the controller layout, unless that is the task.
 - Boards and stems need rhythm, not just held notes.
+- **No local SC tests unless asked:** the SC tests (the SC part of `npm test`, `tools/sc-test/run.scd`) are slow and
+  run on the remote CI pipeline for every PR. Run them locally only when the user asks.
 
 ## Git
 - Never push to main or force-push it; branch from a fresh `origin/main`, one PR per feature.
@@ -93,6 +96,7 @@ Tools (run in `tools/`):
   perform scripts valid, the track loads and plays headless in `sclang`; stems and Sample Designer projects too; no
   args = every changed SC track). Scripts alone: `node trajectory/check-perform.mjs [<track file>]`.
 - Outline a long track before reading it: `npm run track-map -- <track.scd>`, then `sed -n` ranges
+- Macro library (`sc/macros/`): `npm run check-macros`
 - Stem library (`sc/stems/`, `docs/features/stems.md`): `npm run check-stems [-- <file…>]`, `npm run stems` (list,
   filter, used-by); designers from the terminal: `npm run sample-lab`, `npm run stem-lab`
 - Offline render: `sclang sc/tools/render.scd <track.scd|.track> <scenario.json> <out-prefix>`; scenarios,
@@ -120,7 +124,7 @@ The player is the main tool: `cd tools && node trajectory/server.mjs`, then http
   Labs = Sample / Stem Designer, Space (frequency × time map of a stem track, `docs/features/space-analyzer.md`),
   Tracks (edit, check, save and play auto-performances from a bar, `docs/features/tracks-lab.md`); the handle on its
   edge holds the sidebar toggle, the gear (opens Settings: Theme, Visuals, MIDI panel,
-  Recording, keyboard shortcuts) and **?** (opens the help), three equal buttons that stay when the sidebar is hidden.
+  Recording, Sound output, keyboard shortcuts) and **?** (opens the help), three equal buttons that stay when the sidebar is hidden.
 - Auto-perform (sidebar, key P) plays a script (`tools/trajectory/perform/<track>/*.json`, in bars; script format v2:
   controls, buttons, keys, pads, Launchkey CCs); the steps go to SC over OSC (`sc-auto.mjs`). A new control or a changed `@ctl`
   needs the script checked (`node trajectory/check-perform.mjs`, part of `npm run verify-sc`). Every load restarts the
@@ -130,6 +134,9 @@ The player is the main tool: `cd tools && node trajectory/server.mjs`, then http
 - Takes: every load captures all MIDI input; the setting Save take on record stop writes it as a script v2 to `perform/<track>/takes/`
   (gitignored, with the play's tapped events) when a recording ends. Start on a take replays it; `node trajectory/check-replay.mjs <track>`
   compares a replayed take with its original bar by bar. Details: `tools/trajectory/README.md`.
+- Event log: every session logs loads, failed requests, SC start / exit / errors and page errors to
+  `$TMPDIR/cerulean-echoes/*.jsonl`; `curl -s localhost:8766/log` (`?kind=`, `?since=`) is the first look when a
+  try-out misbehaves (`tools/trajectory/README.md`, Event log).
 - Without Web MIDI the player still plays ("No MIDI").
 
 ## Shared code

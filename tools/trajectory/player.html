@@ -42,6 +42,15 @@
   #sidebar label select, #settingsPage label select { grid-column: 1 / 3 }
   #sidebar label.inline { display: inline-flex; margin: 0 0 0 10px }
   #autoPerform label output { color: var(--fg) }
+  #macroInfo { font-size: 12px; line-height: 1.4 }
+  #macroInfo .title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px }
+  #macroInfo .title strong { font-size: 14px }
+  #macroInfo .tag, #macroInfo .hint, #macroInfo dt { color: var(--dim) }
+  #macroInfo .about { margin: 4px 0 8px }
+  #macroInfo dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0 }
+  #macroInfo dd { margin: 0 }
+  #macroInfo ul { margin: 0; padding-left: 14px }
+  #macroInfo li + li { margin-top: 2px }
   .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 2px; background: var(--control);
     border-radius: var(--radius); margin-bottom: 8px }
   .seg button { background: none; padding: 5px 0; color: var(--dim) }
@@ -216,6 +225,10 @@
     <h2>MIDI devices</h2>
     <output id="devices"></output>
   </section>
+  <section id="macroSide" data-pages="live">
+    <h2>Macro</h2>
+    <div id="macroInfo"></div>
+  </section>
   <section id="placeholderNote" data-pages="labs/sets"></section>
 </aside>
 <div id="sideHandle">
@@ -239,6 +252,11 @@
         <div id="theme"></div>
       </section>
       <div id="settings"></div>
+      <section id="settings-audio">
+        <h2>Sound output</h2>
+        <p>The audio output SuperCollider plays through. Changing it restarts the sound, so Stop the track first.</p>
+        <div id="outputDevice"></div>
+      </section>
       <section id="settings-shortcuts">
         <h2>Keyboard shortcuts</h2>
         <p>Work in every view, not while typing in a text field.</p>
@@ -253,12 +271,15 @@
   </div>
 </main>
 <script type="module">
+import { pageLog, watchPageErrors } from './page-log.mjs'
 import { createRenderer } from './render.mjs'
 import { createScSource } from './sc-source.mjs'
 import { createSmoother } from './smoothing.mjs'
 import * as midi from './midi.mjs'
 import { createScEngine } from './engine-sc.mjs'
 import { mountSettings, SETTINGS } from './settings.mjs'
+import { mountOutputDevice } from './output-device.mjs'
+import { mountMacroSide } from './macro-side.mjs'
 import { mountHelp } from './help.mjs'
 import { helpFor } from './page-help.mjs'
 import { mountTheme } from './theme.mjs'
@@ -276,6 +297,7 @@ import { mountSpaceLab } from './space-lab-ui.mjs'
 import { mountTracksLab } from './perform-lab-ui.mjs'
 import { toast } from './toast.mjs'
 import { PAGES, parseHash, hashFor, pageKey, placeholderFor, shownOn, entriesFor, showsShape } from './pages.mjs'
+watchPageErrors()
 
 const $ = id => document.getElementById(id)
 const help = mountHelp(helpFor(pageKey(parseHash(location.hash))), { title: 'About this page', button: '?', startOpen: false, parent: $('sideHandle'), className: 'handle-btn' })
@@ -350,8 +372,10 @@ const sendPick = () => $('scPanel').contentWindow?.postMessage({ pickColumns:
   (page.id === 'live' && !!entryOf(playingId)?.stems) || (page.id === 'labs' && page.sub === 'stems' && isLab(playingId)) },
 location.origin)
 const sendShape = () => $('scPanel').contentWindow?.postMessage({ shapeOn: showsShape(page) }, location.origin)
+const macroSide = mountMacroSide({ el: $('macroInfo'), frame: () => $('scPanel') })
 const setPlaying = id => {
   playingId = id
+  macroSide.reload()
   selection.clear()
   sendPick()
 }
@@ -415,6 +439,7 @@ const startRecording = (source, script = null) => queueRecord(async () => {
     autoRecording = source === 'auto'
   } catch (error) {
     recordError = error.message
+    pageLog('ui-error', { text: 'record start: ' + recordError })
     recordArmed = false
   }
 })
@@ -431,6 +456,7 @@ const stopRecording = (endedBy = 'stop') => {
       if (settings.get('saveTake')) await saveTake()
     } catch (error) {
       recordError = error.message
+      pageLog('ui-error', { text: 'record stop: ' + recordError })
     }
   })
 }
@@ -467,6 +493,7 @@ const stopPerformer = () => {
 // script: the id of the auto-perform script that plays (none for a plain Play); press: [[cc, count]] for a script
 // started at a later bar (autoperform.mjs pressCounts)
 const play = async (script, { track = $('track').value, press = [] } = {}) => {
+  if (engine.host().switching) return false
   stopPerformer()
   scStarted = true
   label = engine.host().ready ? 'loading track …' : 'starting SuperCollider …'
@@ -480,6 +507,7 @@ const play = async (script, { track = $('track').value, press = [] } = {}) => {
   } catch (error) {
     scAuto.live()
     label = 'Error: ' + error.message
+    pageLog('ui-error', { text: label, track })
     attachPanel()
     return false
   }
@@ -518,13 +546,14 @@ const playScript = async (script, id, { track = $('track').value, from = 0, reco
 const startScript = async id => {
   const track = $('track').value
   const response = await fetch(`perform/${encodeURIComponent(track)}/${encodeURIComponent(id)}`, { cache: 'no-store' })
-  if (!response.ok) return void (label = `Error: script ${id}: ${response.status}`)
+  if (!response.ok) return void pageLog('ui-error', { text: label = `Error: script ${id}: ${response.status}` })
   const script = await response.json()
-  if (script.track !== track) return void (label = `Error: script ${id} is for ${script.track}`)
+  if (script.track !== track) return void pageLog('ui-error', { text: label = `Error: script ${id} is for ${script.track}` })
   await playScript(script, id)
 }
 
 const settings = mountSettings($('settings'), { renderer, smoother })
+const outputDevice = mountOutputDevice($('outputDevice'), engine)
 const theme = mountTheme($('theme'), { panel: () => $('scPanel') })
 $('scPanel').addEventListener('load', theme.sendTheme)
 const autoPerform = mountAutoPerform($('autoPerform'), $('autoInfo'), { onStart: startScript, onStop: stopPerformer })
@@ -536,7 +565,7 @@ const saveTake = async () => {
   const response = await fetch('take/' + encodeURIComponent(session.track), { method: 'POST',
     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(session) })
   const result = await response.json()
-  if (!response.ok) return void ($('takeState').textContent = 'Error: ' + result.error)
+  if (!response.ok) return void pageLog('ui-error', { text: $('takeState').textContent = 'Error: ' + result.error })
   const scripts = catalogue.find(entry => entry.id === session.track)?.scripts
   if (scripts) {
     const firstTake = scripts.findIndex(id => id.startsWith('takes/'))
@@ -565,7 +594,8 @@ const showTransport = () => {
     button.setAttribute('aria-label', text)
     button.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">${ICONS[state]}</svg>`
   }
-  button.disabled = state === 'pause'
+  button.disabled = state === 'pause' || Boolean(engine.host().switching)
+  button.title = engine.host().switching ? 'The sound output is changing …' : button.getAttribute('aria-label')
 }
 const RECORD_TITLES = {
   off: 'Record: off. Switch on to record whenever a track plays (key R)',
@@ -605,6 +635,7 @@ const showSettings = open => {
   document.body.classList.toggle('visuals', currentView === 'visuals' && !open)
   document.body.classList.toggle('settings-view', open)
   $('settingsPage').hidden = !open
+  if (open) outputDevice.refresh()
   renderer.setPaused(open || currentView !== 'visuals')
   document.querySelector('[data-view=settings]').classList.toggle('here', open)
 }

@@ -20,6 +20,8 @@
 //   GET /identity    which player this is: version, git branch and commit, folder, pid, port, SC ports (identity.mjs)
 //   POST /quit       end this player and its SuperCollider (the launcher, when another app copy takes the port); own
 //                    pages only
+//   GET /log, POST /log   the event log of this player session (event-log.mjs): server, SuperCollider and page
+//                    events, also in a JSONL file ($TMPDIR/cerulean-echoes/); own host only
 import http from 'http'
 import fs from 'fs'
 import path from 'path'
@@ -38,6 +40,8 @@ import { knobPresets, soundParams } from '../stems/knob.mjs'
 import { createStemSwap } from './stem-swap.mjs'
 import { createStemFit } from './stem-fit.mjs'
 import { identityLabel, readIdentity, runningIdentity } from './identity.mjs'
+import { createEventLog } from './event-log.mjs'
+import { manualOf } from './macro-manual.mjs'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
 const port = Number(process.argv[2] ?? 8766)
@@ -49,11 +53,23 @@ const TYPES = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/ja
   '.wav': 'audio/wav', '.jsonl': 'application/x-ndjson' }
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Private-Network': 'true' }
+const events = createEventLog()
+// steady streams that would drown the log: an auto-perform's controls and the page's own log posts
+const UNLOGGED = ['/sc/cc', '/sc/lk', '/log']
+const logRequest = (request, response, url) => {
+  const started = Date.now()
+  response.on('finish', () => {
+    if (url.pathname === '/favicon.ico') return
+    if (response.statusCode < 400 && (request.method === 'GET' || UNLOGGED.includes(url.pathname))) return
+    events.log('server', 'http', { method: request.method, path: url.pathname, status: response.statusCode,
+      ms: Date.now() - started })
+  })
+}
 const sampleLab = createSampleLab({ getSc: () => sc })
 const stemLab = createStemLab({ getSc: () => sc })
 const spaceLab = createSpaceLab()
 const performLab = createPerformLab()
-const sc = createScLink({ repo, onSave: values => sampleLab.onSave(values),
+const sc = createScLink({ repo, events, onSave: values => sampleLab.onSave(values),
   resolveTrack: id => { const entry = find(id); return entry?.engine === 'sc' ? entry.path : null },
   onLoaded: (id, slots) => { swaps.loaded(id, slots); fits.fitOf(id).catch(() => {}) } })
 const swaps = createStemSwap({ repo, find, sc })
@@ -63,10 +79,12 @@ const identity = readIdentity({ repo, port })
 
 const server = http.createServer((request, response) => {
   const url = new URL(request.url, `http://${request.headers.host}`)
+  logRequest(request, response, url)
   if (url.pathname === '/identity') {
     return response.writeHead(200, { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-      .end(JSON.stringify({ ...identity, scPorts: sc.ports }))
+      .end(JSON.stringify({ ...identity, scPorts: sc.ports, eventLog: events.file }))
   }
+  if (url.pathname === '/log') return events.handle(request, response, url, fromOwnPage)
   if (url.pathname === '/quit') {
     if (!fromOwnPage(request) || request.method !== 'POST') return response.writeHead(403).end('forbidden')
     response.writeHead(202).end('quitting')
@@ -99,6 +117,14 @@ const server = http.createServer((request, response) => {
     return response.writeHead(200, { ...CORS, 'Content-Type': 'application/json' })
       .end(JSON.stringify(scan().map(toPublic)))
   }
+  if (url.pathname === '/macros/manual') {
+    try {
+      return response.writeHead(200, { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+        .end(JSON.stringify(manualOf()))
+    } catch (error) {
+      return response.writeHead(500, CORS).end(error.message)
+    }
+  }
   if (url.pathname === '/stems/fit') return fits.handle(request, response, url)
   if (url.pathname === '/stems') {
     try {
@@ -126,11 +152,15 @@ const server = http.createServer((request, response) => {
   response.writeHead(200, { ...CORS, 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream',
     'Cache-Control': 'no-store' })
   fs.createReadStream(file).pipe(response)
-}).listen(port, '127.0.0.1',
-  () => console.log(`player: http://localhost:${port} (${identityLabel(identity)}, ${repo})`))
+}).listen(port, '127.0.0.1', () => {
+  console.log(`player: http://localhost:${port} (${identityLabel(identity)}, ${repo}, event log: ${events.file})`)
+  events.log('server', 'start', { ...identity, node: process.version })
+})
 server.on('error', async error => {
   if (error.code !== 'EADDRINUSE') throw error
   const other = await runningIdentity(port)
+  events.log('server', 'port-taken', { port, other: other ? identityLabel(other) : null })
+  await events.close()
   console.error(other
     ? `player: port ${port} is taken by player ${identityLabel(other)} (pid ${other.pid}, folder ${other.repo}). ` +
       `Open http://localhost:${port}, or quit it first, or start this one on another port.`
@@ -142,7 +172,9 @@ server.on('error', async error => {
 // end SuperCollider with the server (Ctrl-C or kill): no sclang / scsynth left behind
 const shutdown = async signal => {
   console.log(`player: stopping (${signal}, pid ${process.pid})`)
+  events.log('server', 'stop', { signal })
   await sc.close()
+  await events.close()
   server.close()
   process.exit(0)
 }
