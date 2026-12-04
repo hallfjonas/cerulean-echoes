@@ -272,7 +272,7 @@ The Live view follows the LC: while an LC is on the macro banks, the Mode 1 pane
 
 The bottom-right button of every macro page is not a macro: **Swap**. It has no file in `sc/macros/`; `banks.json` holds
 the name `swap`. Hold it and turn a column's knobs 1-3 to scroll that column's stem menu; release to swap at the next
-bar (see [live mode](live-mode.md)). Macros that lost their button to it (Pump, Ping, AntiDrop, Lights) are in no bank;
+bar (see [live mode](live-mode.md)). Four macros lost their button to it (Pump, Ping, AntiDrop, Lights) and are in no bank, still in the library for scripts and the Tracks lab;
 Reset moved to Break & return, Mode 2, button 15.
 
 ## Length and intensity
