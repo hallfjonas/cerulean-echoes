@@ -115,7 +115,6 @@
 		boostOn: targets.values.flatten(1).any { |t| t[\param] == \boost },
 		busParams: busParams,
 		pats: stem[\patterns].collect { |p| self.stemPart(p) },
-		pages: self.stemPages(stem),
 		layers: layers,
 		kit: stem[\sample][\kit],
 		register: stem[\register] !? { |r| self.numOf(r).asInteger },
@@ -375,13 +374,13 @@
 						n[t[\param]] = if(t[\param] == \pan) { ((n[\pan] ? 0) + v).clip(-1, 1) } { v } } } } } };
 			notes
 		},
-		// the notes of 16th k (asked by the step engine through the stem track's slot), through the column's page knobs
+		// the notes of 16th k (asked by the step engine through the stem track's slot)
 		// every layer: its amount (0: no notes, unless a live amount plays on), hits, chance, voices; the add-on's hits
 		stepNotes: { |col, k|
 			var bar = (k / 16).floor, on, a = col[\addonState], ad = col[\addon], out = List[], p;
 			on = col[\colCode].isNil and: { col.addonOn(bar) };
 			if(on) { a[\since] = a[\since] ? k } { a[\since] = nil };
-			col[\ce].pageNotes(col, case
+			case
 			{ col.gated(bar) or: { on and: { ad[\mute] == true } } } { [] }
 			{ col[\colCode].notNil } { col.overrideNotes(col[\colCode][\notes].(col, k) ? []) }
 			{
@@ -400,7 +399,7 @@
 				};
 				if(on) { ad[\notes] !? { |f| out = out ++ f.(a, col, k) } };
 				out.asArray
-			}, k)
+			}
 		},
 	)
 };

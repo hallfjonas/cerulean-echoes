@@ -6,14 +6,9 @@
 //                  /ce/setsample energy punch tension b1..b64 (every 10 s, for the set view: energy in dB, punch and
 //                  tension 0..1, 64 bands 20 Hz-20 kHz log, 0..1 = -60..0 dB; see uiSetFrame)
 //                  /ce/level peak (the master's peak 0..1 of the last 100 ms, 10 times a second: the recording meter)
-//                  /ce/press name 1|0 (a Launch Control button: page-up, track-left, shift …)
-//                  /ce/page id value (a page knob, '1:3 p2 k1', stempages.scd) · /ce/surface json (each LC's context,
-//                  target and pages, lcxl3-surface.scd) · /ce/act kind args (what a player did that a take keeps:
-//                  knob id v, mute slot, solo slot, reset slot page, swap slot ref)
-//                  /ce/pages json (every page knob's value, on hello)
+//                  /ce/press name 1|0 (a Launch Control button without a job: page-up, track-left, shift …)
 // bridge → SC: /ce/hello (send everything again) · /ce/cc cc value (a click in the UI: the same as a MIDI message)
 //              /ce/lkcc num value · /ce/lknote note velocity chan (the Launchkey row: as the device would send)
-//              /ce/act kind args (a page knob, mute, solo, reset or swap; stempages.scd ~ce.act)
 (
 ~ce.uiAddr = NetAddr("127.0.0.1", 57130);
 ~ce.uiOn = false;
@@ -42,7 +37,7 @@
 	var lines = self.track !? { |t| t[\tagLines] } ?? {
 		if(self.trackFile.notNil) { File.readAllString(self.trackFile).split($\n) } { [] } };
 	lines.do { |line|
-		var m = line.findRegexp("^// @(layout|mode|col|ctl|lk|page) ([^ ]+) (.*)$");
+		var m = line.findRegexp("^// @(layout|mode|col|ctl|lk) ([^ ]+) (.*)$");
 		// @lk lines (the Launchkey row) as lk.<key>, as the Strudel view reads them
 		if(m.notEmpty) { tags[if(m[1][1] == "lk") { "lk." ++ m[2][1] } { m[2][1] }] = m[3][1] };
 	};
@@ -66,13 +61,7 @@
 		++ (self.track[\uiCols] !? { |f| f.(self.track, self) } ? ())
 		++ (self.track[\lkKeys] !? { |k| (keys: (slot: self.track[\lkKeysSlot].asString, label: self.lkColumnLabel,
 			cc: k[\cc])) } ? ())
-		++ (self.track[\mix] !? { |m| self.mixUi(m) } ? ())
 };
-// a stem track's mutes, solos (pending: presses waiting for the bar) and page knob values (in steps of 4 / 127, as
-// takes compare CCs)
-~ce.mixUi = { |self, m| var names = { |set| set.asArray.collect(_.asString).sort };
-	(mix: (muted: names.(m.muted), soloed: names.(m.soloed), pending: m.pend.asArray.sort),
-		pages: (self[\pageVal] ? ()).keys.asArray.sort.collect { |id| [id, (self.pageVal[id] * 127 / 4).round.asInteger] }) };
 ~ce.uiPush = { |self| if(self.uiOn) { self.uiSend('/ce/state', self.toJSON(self.uiState)) } };
 // One entry per device (its ports grouped by the name before " / "): (name, kind, note) and for a Launch Control its
 // mode (1 | 2), the mode's name (the track's @mode tag) and how it plays: via daw (the engine keeps it in DAW mode)
@@ -175,7 +164,6 @@
 	self.uiSpecStart;
 	OSCdef(\ce_ui_cc, { |msg| self.setCC(msg[1].asInteger, msg[2].asFloat.clip(0, 1), { |m| self.server.sendMsg(*m) }) }, '/ce/cc').permanent_(true);
 	OSCdef(\ce_ui_hello, { self.uiHello }, '/ce/hello').permanent_(true);
-	OSCdef(\ce_ui_act, { |msg| { self.act(msg[1], msg.drop(2)) }.try { |e| e.reportError } }, '/ce/act').permanent_(true);
 	// the Launchkey row: a knob / the mod wheel, a key or pad (velocity 0-127, chan 0-based: 9 = pads)
 	OSCdef(\ce_ui_lkcc, { |msg| self.setLkCC(msg[1].asInteger, msg[2].asFloat.clip(0, 1), { |m| self.server.sendMsg(*m) }) }, '/ce/lkcc').permanent_(true);
 	OSCdef(\ce_ui_lknote, { |msg| self.lkPlay(msg[1].asInteger, msg[2].asInteger.clip(1, 127) / 127, msg[3].asInteger) }, '/ce/lknote').permanent_(true);
@@ -191,13 +179,10 @@
 ~ce.uiHello = { |self|
 	self.uiLayout;
 	self.uiSend('/ce/ccs', self.toJSON(self.cc));
-	self.uiSend('/ce/pages', self.toJSON(self[\pageVal] ? ()));
-	self[\surfUi] !? { self.surfUi };
-	self[\macroUi] !? { self.macroUi };
 	self.uiSend('/ce/lkccs', self.toJSON(([1] ++ (21..28) ++ (31..38)).collect { |n| n -> self.lkCC[n] }.asDict));
 	self.uiPush;
 	self.uiPorts;
 };
 ~ce.stopUI = { |self| self.uiOn = false; self.uiBeat !? (_.stop); self.uiSpecStop;
-	[\ce_ui_cc, \ce_ui_hello, \ce_ui_act, \ce_ui_lkcc, \ce_ui_lknote].do { |k| OSCdef(k).free } };
+	[\ce_ui_cc, \ce_ui_hello, \ce_ui_lkcc, \ce_ui_lknote].do { |k| OSCdef(k).free } };
 );

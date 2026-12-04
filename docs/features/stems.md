@@ -326,7 +326,7 @@ or the global column itself.
 And:
 - Level: the fader is the level, applied from the next note; `gain` trims the stem to the common target level
   (Loudness, below).
-- Every stem sounds good at its knob defaults: a control's `default` (0 = `range[0]` if none), a page's `defaults`, a track's `defaults`.
+- All knobs at 0 must already sound good (knob 0 = `range[0]`).
 - Knobs move the sound smoothly, without jumps.
 - The stem is column-agnostic: mode and column are the track's choice.
 
@@ -362,18 +362,6 @@ balance is by ear.
 
 Decided: no tree of categories (role + tags filter enough for 40-60 stems); moods are tags, not a field; "used by" is
 computed from the track files, never stored.
-
-## Knob pages and defaults
-On the LC a column has up to three knob pages (Edit: Shift + button 2, then Page ▲ / ▼; [controllers.md](controllers.md)).
-- Page 1 is the stem's three controls (`k1`-`k3`, above).
-- Pages 2 and 3 are knob groups from `sc/stems/knob-groups.json`, named by the stem's `pages` (up to two, a name or
-  `{ group, defaults }`). Without `pages` the stem has one extra page, *strip* (low cut, pan, echo send). Groups: strip,
-  filter, drive, envelope, rhythm (hits, swing). A strip knob acts at once; a sound knob acts from the next note.
-- A knob starts at its default: the track's `defaults` (only for the stem the track file names; a swapped-in stem
-  does not inherit them), else the stem's (`default` of a control, `defaults` of a page), else the group's, else 0.
-  `npm run check-stems` checks the groups, pages and defaults.
-- In the stem drawer, "Save as with knobs" writes the current knob positions into the new stem.
-- Auto-perform scripts and takes carry page knobs, mutes, solos, resets and swaps.
 
 ## Stem track (format 1)
 A stem track is `sc/tracks/<id>/<id>.track`, JSON, schema `sc/stems/track.schema.json`:

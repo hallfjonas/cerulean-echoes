@@ -41,7 +41,6 @@ import { createStemSwap } from './stem-swap.mjs'
 import { createStemFit } from './stem-fit.mjs'
 import { identityLabel, readIdentity, runningIdentity } from './identity.mjs'
 import { createEventLog } from './event-log.mjs'
-import { manualOf } from './macro-manual.mjs'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
 const port = Number(process.argv[2] ?? 8766)
@@ -116,14 +115,6 @@ const server = http.createServer((request, response) => {
   if (url.pathname === '/catalogue') {
     return response.writeHead(200, { ...CORS, 'Content-Type': 'application/json' })
       .end(JSON.stringify(scan().map(toPublic)))
-  }
-  if (url.pathname === '/macros/manual') {
-    try {
-      return response.writeHead(200, { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-        .end(JSON.stringify(manualOf()))
-    } catch (error) {
-      return response.writeHead(500, CORS).end(error.message)
-    }
   }
   if (url.pathname === '/stems/fit') return fits.handle(request, response, url)
   if (url.pathname === '/stems') {

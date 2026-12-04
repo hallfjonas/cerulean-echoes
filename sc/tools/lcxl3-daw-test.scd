@@ -25,12 +25,6 @@
 //   mode-taps   Mode + button 1, then fast taps: presses lost; auto-return with repaint
 //   shift-mode  Shift + Mode in DAW mode: does the menu open; encoder curve (CC 121), global channel (CC 100)
 //   settings    host sets encoder curve (ch 7 CC 121 = 2) and global channel (CC 100 = 1), queries, sets 1 / 0 back
-// Phase 2 of set mode (epic lc-extended-controls, task 001; CE_DAW_TEST_ONLY=touch,pulse,mode-leds,menu-text):
-//   touch       knob touch: with the feature controls on (9F 0B 7F), does touching a knob report (ch 7 CC 71 or other)?
-//   pulse       pulse speed and colours of the surface: edited column (top button pulses in its hue), armed column
-//               (button 1 green, button 2 red pulse), a press waiting for the bar (flash)
-//   mode-leds   Mute/Select and Solo/Arm in both of their button-mode colours, the small button (CC 104) lit
-//   menu-text   the stem menu's three screen lines (path, item, meta) at full length
 //   lk-on       Launchkey DAW mode: what reports on DAW Out; pad and button LEDs echo each press
 //   lk-knobs    Launchkey knobs and mod wheel with the encoders in Plugin mode (ch 7 CC 30 = 2)
 //   lk-drum     Launchkey drum pads on the DAW port (ch 7 CC 84 = 1, pad layout Drum: CC 29 = 1)
@@ -174,25 +168,6 @@ phases = [
 			query.(num); 0.5.wait };
 		setPage.(1); query.(121, 100); 0.5.wait;
 		set.(121, 2); set.(121, 1); set.(100, 1); set.(100, 0) }),
-	(id: 'touch', lines: ["touch knob 1, no", "turn; then knob 9", "reported? rec"], setup: {
-		setPage.(1); 0.3.wait; lcDo.({ |o| o.noteOn(15, 11, 127) }); log.("feature controls: all (9F 0B 7F)") },
-		end: { lcDo.({ |o| o.noteOn(15, 11, 0) }); log.("feature controls: daw set (9F 0B 00)") }),
-	(id: 'pulse', lines: ["col 1 pulses blue", "col 2: green + red", "col 3 flash; rec"], setup: {
-		setPage.(1); 0.3.wait; lcDo.({ |o| custom.(o);
-			o.control(0, 37, 45); o.control(2, 37, 45);
-			o.control(2, 38, 21); o.control(2, 46, 5);
-			o.control(0, 39, 25); o.control(1, 39, 13) });
-		log.("ch 3 CC 37 = 45; ch 3 CC 38 = 21, CC 46 = 5; static 25 + ch 2 CC 39 = 13") },
-		end: { lcDo.(custom) }),
-	(id: 'mode-leds', lines: ["mute/select and", "solo/arm: 2 colours", "small btn lit? rec"], setup: {
-		setPage.(1); 0.3.wait;
-		lcDo.({ |o| o.control(0, 104, 53) });
-		fork { while { current == 'mode-leds' } {
-			[[3, 45], [5, 13]].do { |c| if(current == 'mode-leds') {
-				lcDo.({ |o| o.control(0, 66, c[0]); o.control(0, 65, c[1]) });
-				log.("CC 66 = %, CC 65 = %".format(c[0], c[1])); 2.wait } } } } },
-		end: { lcDo.({ |o| [65, 66, 104].do { |n| o.control(0, n, 0) } }) }),
-	(id: 'menu-text', lines: ["bass > bassFM", "bass fm octave 2", "e3 F v2 18 chars"], setup: { setPage.(1) }),
 	(id: 'lk-on', lk: true, lines: ["lk: tap pads,", "buttons, keys", "play = next"], setup: {
 		lk.out.noteOn(15, 12, 127); log.("lk daw mode on"); 0.5.wait;
 		lk.out.control(7, 29, 0); lk.out.control(7, 30, 0); log.("lk query ch 8 CC 29, 30"); lkEcho = true }),

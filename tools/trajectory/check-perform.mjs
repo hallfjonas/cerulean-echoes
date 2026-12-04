@@ -1,8 +1,6 @@
 // Checks the auto-perform scripts (perform/<track>/<script>.json, see autoperform.mjs) against their track: the meta
 // fields (sections in order, inside `bars`, every step in a section), the shape of every step, every CC a control of
-// the track's @ctl tags, every press one of its buttons, on a stem track every page knob one of its @page knobs and
-// every mute / solo / reset / swap a slot with a stem, every bind step a binding on a control of the track (bindings.mjs),
-// Launchkey pads 36-51, LK CCs 1 / 21-28 / 31-38, keys that parse,
+// the track's @ctl tags, every press one of its buttons, Launchkey pads 36-51, LK CCs 1 / 21-28 / 31-38, keys that parse,
 // velocities 0..1, and the `take` meta field of a take (perform/<track>/takes/<take>.json, checked like a script).
 // A track's scripts are checked against its SuperCollider version (sc/tracks/<id>/<id>.scd). A stem track (sc/tracks/<id>/<id>.track) takes its controls from
 // its stems and frame.
@@ -15,8 +13,6 @@ import { fileURLToPath } from 'url'
 import { parse } from '../lcxl-layout/ctl.mjs'
 import { LK_CCS, PADS, isLaunchkeyStep, keyNotes } from './autoperform.mjs'
 import { trackTags } from '../stems/stem-tags.mjs'
-import { checkBinding, checkRelease } from './bindings.mjs'
-import { checkMacroStep, loadLibrary } from './macros.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repo = path.resolve(here, '..', '..')
@@ -39,56 +35,8 @@ export const controlsOf = src => {
     add(BASE[row] + 8, row, `Global ${name}`)
     if (!tags.globalSame) add(BASE[row] + 56, row, `Global ${name}`)
   }
-  controls.surface = surfaceOf(tags)
   return controls
 }
-
-// A stem track's LC surface (its @page tags): the slots that hold a stem, their page counts, the page knob ids
-// ('1:3 p2 k1'). A hand-written track has none.
-const surfaceOf = tags => {
-  const stemTrack = /\(stem track\)\s*$/.test(tags.title)
-  const slotOf = (mode, col) => `${mode === '16' ? 1 : 2}:${col}`
-  const slots = new Map(), knobs = new Set()
-  if (stemTrack) for (const ctl of tags.ctls) if (ctl.row === 'k1') slots.set(slotOf(ctl.mode, ctl.from), 1)
-  for (const page of tags.pages) {
-    const slot = slotOf(page.mode, page.col)
-    slots.set(slot, Math.max(slots.get(slot) ?? 1, page.page))
-    if (page.knob) knobs.add(`${slot} p${page.page} k${page.knob}`)
-  }
-  return { slots, knobs }
-}
-const STEM_REF = /^[A-Za-z0-9]+\/[a-z0-9-]+\.stem$/
-
-const checkSurfaceStep = (step, at, surface) => {
-  const errors = [], keys = Object.keys(step).sort().join(',')
-  const slotOk = slot => surface.slots.has(slot) || errors.push(`${at}: slot '${slot}' holds no stem (stem tracks only)`)
-  if (step.knob !== undefined) {
-    if (!['bar,knob,value', 'bar,knob,ramp,value'].includes(keys)) errors.push(`${at}: needs bar, knob, value (ramp)`)
-    if (!surface.knobs.has(step.knob)) errors.push(`${at}: knob '${step.knob}' is not a page knob of the track`)
-    if (!(step.value >= 0 && step.value <= 1)) errors.push(`${at}: value must be 0..1`)
-    if (step.ramp !== undefined && !(step.ramp > 0)) errors.push(`${at}: ramp must be > 0 bars`)
-  } else if (step.reset !== undefined) {
-    if (keys !== 'bar,page,reset') errors.push(`${at}: a reset step has bar, reset, page`)
-    if (slotOk(step.reset) === true && !(Number.isInteger(step.page) && step.page >= 1 && step.page <= surface.slots.get(step.reset)))
-      errors.push(`${at}: page must be 1-${surface.slots.get(step.reset)} for ${step.reset}`)
-  } else if (step.swap !== undefined) {
-    if (keys !== 'bar,stem,swap') errors.push(`${at}: a swap step has bar, swap, stem`)
-    slotOk(step.swap)
-    if (!STEM_REF.test(step.stem ?? '') || !fs.existsSync(path.join(repo, 'sc', 'stems', step.stem)))
-      errors.push(`${at}: stem '${step.stem}' is not in sc/stems`)
-  } else {
-    const kind = step.mute !== undefined ? 'mute' : 'solo'
-    if (keys !== `bar,${kind}`) errors.push(`${at}: a ${kind} step has only bar and ${kind}`)
-    slotOk(step[kind])
-  }
-  return errors
-}
-let macroNamesCache = null
-const macroNames = () => macroNamesCache ??= new Set(loadLibrary().macros.keys())
-const isSurfaceStep = step => ['knob', 'mute', 'solo', 'reset', 'swap'].some(k => step[k] !== undefined)
-// a binding's target is a knob or fader of the track's @ctl tags, or one of its page knobs
-const bindTargetOf = controls => ({ cc, page }) => page !== undefined
-  ? (controls.surface?.knobs ?? new Set()).has(page) : controls.has(cc) && !controls.get(cc).button
 
 const isBar = bar => Number.isFinite(bar) && bar >= 0
 const SCRIPT_FIELDS = ['track', 'steps', 'title', 'bars', 'mood', 'sections', 'take']
@@ -175,16 +123,7 @@ export const checkScript = (script, controls, trackId) => {
       errors.push(`${at}: in no section`)
     if (script.bars !== undefined && step.bar + (step.ramp ?? 0) > script.bars)
       errors.push(`${at}: ends after bar ${script.bars}`)
-    if (step.bind !== undefined) {
-      if (keys !== 'bar,bind') errors.push(`${at}: a bind step has only bar and bind`)
-      errors.push(...checkBinding(step.bind, bindTargetOf(controls)).map(e => `${at}: ${e}`))
-    } else if (step.macro !== undefined || step.stop !== undefined) {
-      errors.push(...checkMacroStep(step, macroNames()).map(e => `${at}: ${e}`))
-    } else if (step.release !== undefined) {
-      if (keys !== 'bar,release') errors.push(`${at}: a release step has only bar and release`)
-      errors.push(...checkRelease(step.release).map(e => `${at}: ${e}`))
-    } else if (isSurfaceStep(step)) errors.push(...checkSurfaceStep(step, at, controls.surface ?? { slots: new Map(), knobs: new Set() }))
-    else if (isLaunchkeyStep(step)) errors.push(...checkLaunchkeyStep(step, at))
+    if (isLaunchkeyStep(step)) errors.push(...checkLaunchkeyStep(step, at))
     else if (step.press !== undefined) {
       if (keys !== 'bar,press') errors.push(`${at}: a press step has only bar and press`)
       else if (!controls.has(step.press)) errors.push(`${at}: press ${step.press} is not a control of the track`)

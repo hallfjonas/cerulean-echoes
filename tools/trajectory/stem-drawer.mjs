@@ -79,10 +79,7 @@ export const mountStemDrawer = ({ selection, onSaved = () => {} }) => {
       fit && !fit.misfits ? checking : list,
       ...(lab ? [] : [el('div', { className: 'row' },
         el('button', { disabled: !state.playing, onclick: revert, title: 'Put the file\'s stems back' }, 'Revert'),
-        el('button', { onclick: saveAs, title: 'Write a new track file with the stems that play' }, 'Save as …'),
-        el('button', { disabled: !state.playing, onclick: () => saveAs(true),
-          title: 'Write a new track file with the stems that play; it starts the knobs where they are now' },
-        'Save as with knobs …'))]),
+        el('button', { onclick: saveAs, title: 'Write a new track file with the stems that play' }, 'Save as …'))]),
       el('output', { textContent: message || fitNote() || (fit && !fit.misfits ? '' : lab
         ? 'Pick a stem: the project file changes.' : state.playing
         ? 'Pick a stem: it plays from the next bar.' : 'Press Play to swap; the list shows the file.') }))
@@ -162,11 +159,11 @@ export const mountStemDrawer = ({ selection, onSaved = () => {} }) => {
     }
   }
 
-  async function saveAs (knobs = false) {
+  async function saveAs () {
     const name = await askText('Name of the new track (NNN-name). Empty: the next free -v2, -v3 …', '')
     if (name === null) return
     try {
-      const result = await post('track/save-as', { track: current.track, name: name.trim(), knobs })
+      const result = await post('track/save-as', { track: current.track, name: name.trim() })
       say(`Saved as ${result.file}: pick ${result.id} in the track list.`)
       onSaved(result)
     } catch (error) {

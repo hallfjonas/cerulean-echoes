@@ -7,15 +7,12 @@
 //   POST /swap              { track, slot, stem } → { track, slot, stem, mode: 'next-bar' | 'reload', reason?, slots }
 //                           (track must be playing; slot must hold a stem; stem = path under sc/stems/)
 //   POST /swap/revert       { track } → { track, mode: 'next-bar' | 'reload' | 'none', slots }
-//   POST /track/save-as     { track, name?, knobs? } → 201 { id, name, file, slots, defaults? }: sc/tracks/<name>/<name>.track
-//                           with the slots that play (the file's when it does not play) and a copy of the frame as
-//                           <name>-frame.scd; never overwrites (409). No name: <track name>-v2, -v3 … (first free).
-//                           knobs: true (the track plays): the knobs that sit away from their stem's default become
-//                           the new track's `defaults` (where it starts them, docs/features/stems.md)
+//   POST /track/save-as     { track, name? } → 201 { id, name, file, slots }: sc/tracks/<name>/<name>.track with the
+//                           slots that play (the file's when it does not play) and a copy of the frame as
+//                           <name>-frame.scd; never overwrites (409). No name: <track name>-v2, -v3 … (first free)
 // slots in answers: { '1:1': stem, … }. POSTs only from the player's own pages. Errors: { error } with 400/404/409/500.
 import fs from 'fs'
 import path from 'path'
-import { readGroups, stemPages } from '../stems/check-stems.mjs'
 
 const SLOT = /^[12]:[1-7]$/
 const STEM_REF = /^[A-Za-z0-9]+\/[a-z0-9-]+\.stem$/
@@ -23,28 +20,6 @@ const TRACK_NAME = /^[0-9]{3}-[a-z0-9]+(-[a-z0-9]+)*$/
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'))
 const fail = (status, message) => Object.assign(new Error(message), { status })
 const sorted = slots => Object.fromEntries(Object.entries(slots).sort(([a], [b]) => a.localeCompare(b)))
-const KNOB_BASE = { k1: 12, k2: 20, k3: 28 }
-
-// The knobs of the slots that sit away from their stem's default (more than half a MIDI step): { slot: { k1, p2.pan } }.
-// ccs: { cc: value } (the engine's CCs), pages: { '<slot> p<page> k<knob>': value }
-export const knobDefaults = (slots, ccs, pages, repo) => {
-  const groups = readGroups(repo).groups, out = {}, round = v => Math.round(v * 1000) / 1000
-  const away = (v, def) => v !== undefined && v !== null && Math.abs(v - def) > 0.5 / 127
-  for (const [slot, ref] of Object.entries(slots)) {
-    const stem = readJson(path.join(repo, 'sc', 'stems', ref)), knobs = {}, plus = slot[0] === '2' ? 48 : 0
-    for (const [key, base] of Object.entries(KNOB_BASE)) {
-      const v = ccs?.[base + Number(slot[2]) + plus]
-      if (away(v, stem.controls[key].default ?? 0)) knobs[key] = round(v)
-    }
-    stemPages(stem).forEach(({ group, defaults }, i) => (groups[group]?.knobs ?? []).forEach((knob, k) => {
-      const v = pages?.[`${slot} p${i + 2} k${k + 1}`]
-      if (away(v, defaults[knob.name] ?? knob.default)) knobs[`p${i + 2}.${knob.name}`] = round(v)
-    }))
-    if (Object.keys(knobs).length) out[slot] = knobs
-  }
-  return out
-}
-
 const readBody = request => new Promise((resolve, reject) => {
   let body = ''
   request.on('data', chunk => { body += chunk })
@@ -118,7 +93,7 @@ export const createStemSwap = ({ repo, find, sc }) => {
     for (let n = 2; ; n++) if (!fs.existsSync(path.join(repo, 'sc', 'tracks', `${stem}-v${n}`))) return `${stem}-v${n}`
   }
 
-  const saveAs = ({ track, name, knobs }) => {
+  const saveAs = ({ track, name }) => {
     const { entry, json } = stemTrack(track)
     const target = name || freeName(json.name)
     if (!TRACK_NAME.test(target)) throw fail(400, `name '${target}': three digits, a dash, lowercase words (009-house-v2)`)
@@ -132,13 +107,9 @@ export const createStemSwap = ({ repo, find, sc }) => {
     const frame = `${target}-frame.scd`
     fs.copyFileSync(path.join(path.dirname(entry.path), json.frame), path.join(dir, frame))
     const slots = sorted(playing(track) ? session.slots : json.slots)
-    const defaults = knobs && playing(track) ? knobDefaults(slots, sc.state?.ccs, sc.state?.pages, repo) : json.defaults
     const file = path.join(dir, `${target}.track`)
-    const { defaults: _, ...rest } = json
-    fs.writeFileSync(file, JSON.stringify({ ...rest, name: target, frame, slots,
-      ...defaults && Object.keys(defaults).length && { defaults } }, null, 2) + '\n', { flag: 'wx' })
-    return { id: target, name: target, file: path.relative(repo, file).split(path.sep).join('/'), slots,
-      ...defaults && { defaults } }
+    fs.writeFileSync(file, JSON.stringify({ ...json, name: target, frame, slots }, null, 2) + '\n', { flag: 'wx' })
+    return { id: target, name: target, file: path.relative(repo, file).split(path.sep).join('/'), slots }
   }
 
   const handle = async (request, response, url, fromOwnPage) => {

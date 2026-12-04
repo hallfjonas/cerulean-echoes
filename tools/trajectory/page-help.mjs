@@ -17,7 +17,7 @@ const LIVE = [
   { heading: 'Takes', text: ['Every Play starts a new capture of all controller input (auto-perform included).',
     'With the setting "Save take on record stop" ticked (Settings, Recording), ending a recording writes the capture as a script; '
     + 'it shows up in the Auto-perform list as takes/<name>.',
-    'Picking it in the list plays it back from a fresh load (the clock restarts at bar 0); what you play on top during a replay is '
+    'Start plays it back from a fresh load (the clock restarts at bar 0); what you play on top during a replay is '
     + 'captured too.',
     'A take saved after a replay names its original and shows the replay check; node trajectory/check-replay.mjs '
     + 'lists every differing bar.',
@@ -26,7 +26,7 @@ const LIVE = [
     + 'run check-perform and commit it. Takes left in takes/ stay out of git.'] },
   { heading: 'Recording', text: ['Record (R) is a switch: while it is on, whatever plays is written to recordings/<track>/ as a WAV.',
     'White = off, steady red = on and waiting for Play, pulsing = recording. Stop leaves it on; click it again to switch off.',
-    'Auto-perform with Record on records from Start to the end of the script plus 4 s.',
+    'Auto-perform with Record audio ticked (or Record on) records from Start to the end of the script plus 4 s.',
     'Stop or another track ends a recording. Recordings stay out of git.'] },
   { heading: 'Stem swap', text: ['Stem tracks only: click a column\'s name in the Live panel.',
     'The drawer lists the library stems of that column\'s role; filter by role (any shows every role), genre, energy and tag.',
