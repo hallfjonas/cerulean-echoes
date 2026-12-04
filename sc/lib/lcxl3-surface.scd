@@ -28,7 +28,7 @@
 (
 ~ce.surfChan = (static: 0, flash: 1, pulse: 2);
 // palette colours (ch 1-3 CC) and RGB (sysex) of the surface; a role group's hue on its column's top button
-~ce.surfColours = (select: 3, mute: 5, arm: 45, solo: 13, confirm: 21, cancel: 5, bottom: 37,
+~ce.surfColours = (mark: 13, select: 3, mute: 5, arm: 45, solo: 13, confirm: 21, cancel: 5, bottom: 37,
 	muted: [5, [127, 0, 0]], soloed: [13, [127, 110, 0]],
 	roles: (low: [45, [0, 40, 127]], drums: [37, [0, 110, 127]], harmony: [21, [0, 127, 16]], lead: [49, [90, 0, 127]],
 		texture: [53, [127, 0, 80]], other: [3, [100, 100, 100]]));
@@ -321,7 +321,8 @@
 			var topMode = case
 			{ on and: { s.context == \browse } and: { slot == s.armed } } { [\pulse, c[\confirm]] }
 			{ mix.notNil and: { mix[\pendSolo] } } { [\flash, if(mix[\soloed]) { c[\roles][role][0] } { c[\soloed][0] }] }
-			{ slot.notNil and: { self.bindModulated(("cc" ++ self.slotCCs(slot)[\fader]).asSymbol) } } { [\pulse, c[\roles][role][0]] }
+			{ slot.notNil and: { var key = ("cc" ++ self.slotCCs(slot)[\fader]).asSymbol;
+				self.bindModulated(key) or: { self.bindPageMarked(st, key) } } } { [\pulse, c[\roles][role][0]] }
 			{ [\static] };
 			var bottomMode = case
 			{ on and: { s.context == \browse } and: { slot == s.armed } } { [\pulse, c[\cancel]] }

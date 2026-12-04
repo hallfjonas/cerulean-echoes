@@ -111,6 +111,10 @@
 	(13..36).do { |k| var num = k + (48 * (st.mode - 1)), page = self.surfKnobInfo(st, k);
 		var b = ((page !? { |p| p[\v] } ?? { self.baseOf(num) }) * 127).round.asInteger.clip(0, 127);
 		raw[num] = b; self.dawKnobSend(st, k, b) } };
+// the knob LEDs alone (a pulse marking a control comes and goes without moving the knobs)
+~ce.dawKnobLeds = { |self, uid| var st = self.lcDaw[uid];
+	(13..36).do { |k| var page = self.surfKnobInfo(st, k);
+		self.dawLed(st, k, ((page !? { |p| p[\v] } ?? { self.baseOf(k + (48 * (st.mode - 1))) }) * 127).round.asInteger.clip(0, 127)) } };
 ~ce.dawKnobSend = { |self, st, k, b| self.dawSend(st, { st.out.control(15, k, b) }); self.dawLed(st, k, b) };
 // the knob LED's brightness, sent when it changes (also to the LC that turned the knob: it gets no knob feedback)
 // (the colour: ~ce.knobLook, lcxl3-surface.scd; a pulse is a palette colour on ch 3)
@@ -123,6 +127,7 @@
 		b = ((if(self.surfKnobInfo(st, k).notNil) { self.pageVal[key.asString] } { self.cc[key.asString.drop(2).asInteger] } ? 0) * 127)
 			.round.asInteger.clip(0, 127) };
 	look = self.knobLook(st, k, b); rgb = look[\rgb];
+	if(self.bindPageMarked(st, key)) { look = look.copy.put(\pulse, self.surfColours[\mark]) };
 	st.led = st.led ? ();
 	if(look[\pulse].notNil) { self.surfLed(st, k, [\pulse, look[\pulse]], { }) } {
 		self.surfLed(st, k, [\static], { st.led[k] = nil });

@@ -102,7 +102,7 @@ Mode 1 is the foundation (beat and bass). Mode 2 is the colour (chords and melod
 ```
 
 Colours of the kinds of parts: low end (kick, sub, bass) blue, drums cyan, harmony green, lead violet, texture pink.
-The small button next to Solo/Arm has no light. It opens the binding page (a prototype): a Fade or an LFO on any
+The small button next to Solo/Arm has no light. It opens the binding page: the running bindings with a release, and a Fade or an LFO on any
 control, see [bindings](bindings.md).
 
 ## More knobs per part: pages

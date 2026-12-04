@@ -62,7 +62,7 @@ you move something. Every control sends a number from 0 to 127.
   "back" holds the stem before the last swap. Only stems that fit the slot while the track plays are offered.
 - **Colours.** Top button: the column's role hue (low blue, drums cyan, harmony green, lead violet, texture pink) as bright
   as its fader, yellow while soloed, dark while silent (muted, or another column soloed), flashing while a solo waits for
-  the bar. Bottom button: red while muted, flashing while a mute waits. The small button (CC 104) has no LED; it opens the [binding page](bindings.md) (prototype).
+  the bar. Bottom button: red while muted, flashing while a mute waits. The small button (CC 104) has no LED; it opens the [binding page](bindings.md).
 - Knob LEDs: one colour per row, brightness = value. Other schemes are in `~ce.knobColours`.
 - Facts about the device: [lcxl3-daw-mode.md](../reference/lcxl3-daw-mode.md).
 
