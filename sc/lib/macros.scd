@@ -133,7 +133,7 @@
 	case
 	{ run.notNil and: { run.state == \armed } } { self.macroConfirm(run, quiet) }
 	{ run.notNil } { self.macroStop(name, quiet); nil }
-	{ m.notNil and: { m[\set].notNil } } { self.macroArm(name, quiet) }
+	{ m.notNil and: { m[\set].notNil } } { if(self.faderMode == 'set-point') { self.macroSetNow(name, quiet) } { self.macroArm(name, quiet) } }
 	{ self.macroStart(name, length, intensity, quiet) } };
 // a Set macro armed: the group's faders and their Levels now; its run waits (state armed) for the second press
 ~ce.macroGlide = 4;
@@ -149,6 +149,11 @@
 	self.status("Macro", "% armed: set the faders, knob 3 = glide %, press again".format(name, self.macroGlideText));
 	self.macroChanged;
 	run };
+// set-point faders (controls.scd): one press glides the group to where its faders were set, as arm and confirm at once
+~ce.macroSetNow = { |self, name, quiet = false|
+	var run = self.macroArm(name, true);
+	run.faders.do { |x| self.faderSet[x[1]] !? { |v| run.target[x[1]] = v } };
+	self.macroConfirm(run, quiet) };
 ~ce.macroGlideText = { |self| if(self.macroGlide == 0) { "next bar" } { "% bars".format(self.macroGlide) } };
 // the second press: every Level whose fader moved glides there from the next bar (macroStart with a recipe made now)
 ~ce.macroConfirm = { |self, run, quiet = false|

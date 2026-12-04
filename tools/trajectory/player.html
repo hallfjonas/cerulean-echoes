@@ -552,7 +552,7 @@ const startScript = async id => {
   await playScript(script, id)
 }
 
-const settings = mountSettings($('settings'), { renderer, smoother })
+const settings = mountSettings($('settings'), { renderer, smoother, engine })
 const outputDevice = mountOutputDevice($('outputDevice'), engine)
 const theme = mountTheme($('theme'), { panel: () => $('scPanel') })
 $('scPanel').addEventListener('load', theme.sendTheme)

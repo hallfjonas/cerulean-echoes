@@ -104,6 +104,8 @@ export const pageCode = id => {
   if (!slot) throw new Error(`page knob '${id}': '<slot> p<page> k<knob>', e.g. '1:3 p2 k1'`)
   return slotCode(slot) * 100 + Number(page) * 10 + Number(knob)
 }
+// the player's Faders setting (settings.mjs), as SC names it (sc/lib/controls.scd, faderModes)
+export const FADER_MODES = ['jump', 'pickup', 'set-point']
 // /sc/act body { kind, args } as OSC arguments: knob id value, mute slot, solo slot, reset slot page, swap slot stem,
 // bind json, release what, macro json (name, length, intensity), unmacro name
 export const actArgs = ({ kind, args = [] }) => {
@@ -138,6 +140,8 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null, pages: null, surface: null, macros: null }
   const host = { running: false, ready: false, track: null, error: null, device: process.env.CE_SC_OUT_DEVICE ?? '', switching: false }
   let lastMidi = null
+  // the Faders setting a page sent last: SC gets it again whenever it (re)starts; null = SC's own default (pickup)
+  let faderMode = null
   const clients = new Set()
   const waiters = new Set()
   // the set's history for the set view: kept for the whole server session (survives track loads and SC restarts),
@@ -197,7 +201,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     if (m.address === '/ce/log') { const { kind, data } = scLogEvent(m.args); events.log('sc', kind, data) }
     if (m.address === '/ce/midi' && m.args[0] !== lastMidi) { lastMidi = m.args[0]; events.log('sc', 'midi', { devices: lastMidi }) }
     switch (m.address) {
-      case '/ce/ready': setHost({ running: true, ready: true, error: null }); break
+      case '/ce/ready': setHost({ running: true, ready: true, error: null }); if (faderMode) toSc('/ce/fadermode', faderMode); break
       case '/ce/loaded': setHost({ track: m.args[0], error: null }); break
       case '/ce/stopped': setHost({ track: null }); break
       case '/ce/error': setHost({ error: m.args[0] }); break
@@ -418,6 +422,13 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
         return response.writeHead(204).end()
       }
       if (route === '/load') { const b = JSON.parse(body); dropSettle(); return json(200, { track: await load(b.id, b.slots, b) }) }
+      if (route === '/fader-mode') {
+        const mode = String(JSON.parse(body).mode)
+        if (!FADER_MODES.includes(mode)) return json(400, { error: `fader mode: ${FADER_MODES.join(', ')}` })
+        faderMode = mode
+        if (host.ready) toSc('/ce/fadermode', mode)
+        return response.writeHead(204).end()
+      }
       if (route === '/device') { dropSettle(); return json(200, { device: await setDevice(String(JSON.parse(body).name ?? '')) }) }
       if (route === '/stop') { stop(); return json(200, { stopped: true }) }
       return response.writeHead(404).end('not found')

@@ -139,6 +139,29 @@
 		cg[key] = true };
 	if(cg[key] == true) { self.pickFrom = uid; set.value; self.pickFrom = nil; self.uiSend('/ce/phys', key, -1) }
 		{ self.uiSend('/ce/phys', key, v) } };
+// Fader behaviour (the player's setting Faders, docs/features/controllers.md) for the Launch Control faders; the
+// Launchkey mod wheel always has pickup. 'pickup' (default): as above. 'jump': a move sets the value at once.
+// 'set-point': a move only stores where the fader sits (faderSet; the web view shows it as an uncaught fader); the
+// value is left to macros, bindings and scenes: a Set macro glides its group there in one press (macroSetNow).
+~ce.faderModes = [\jump, \pickup, 'set-point'];
+~ce.faderMode = \pickup;
+~ce.faderSet = ();   // cc (after aliasing) → the fader's last position 0..1 (set-point)
+// a new behaviour starts clean: no fader caught, no set-point, no fader shown away from its value
+~ce.setFaderMode = { |self, mode|
+	var keys = Set[];
+	mode = mode.asSymbol;
+	if(self.faderModes.includes(mode) and: { mode != self.faderMode }) {
+		self.pickRaw.do { |r| keys.addAll(r.keys) };
+		self.faderSet.keysDo { |c| keys.add(("c" ++ c).asSymbol) };
+		keys.remove(\lk1);
+		keys.do { |key| self.uiSend('/ce/phys', key, -1); self.pickRaw.do(_.removeAt(key)); self.caught.do(_.removeAt(key)) };
+		self.faderMode = mode; self.faderSet = () } };
+~ce.faderMove = { |self, uid, num, v|
+	var c = self.ccAlias[num] ? num, key = ("c" ++ c).asSymbol, set = { self.setCC(num, v, { |msg| self.server.sendMsg(*msg) }) };
+	switch(self.faderMode,
+		\jump, set,
+		'set-point', { self.faderSet[c] = v; self.uiSend('/ce/phys', key, v) },
+		{ self.bindHand(("cc" ++ c).asSymbol); self.pickup(uid, key, v, self.baseOf(c), set) }) };
 ~ce.isKnobCC = { |self, cc| (cc >= 13 and: { cc <= 36 }) or: { cc >= 61 and: { cc <= 84 } } };
 // Mode switch (user 2026-11-22): the physical faders stay where they are, but now send the other mode's CCs; while
 // in the other mode a fader may have moved, so a "caught" state of the new mode's faders is stale. The first CC of a
@@ -168,17 +191,14 @@
 ~ce.knobNext = { |self, last, val, cur|
 	(if(val > last) { cur + ((val - last) * max((1 - cur) / (127 - last), 1 / 127)) } {
 		cur - ((last - val) * max(cur / last, 1 / 127)) }).clip(0, 1) };
-// A knob, fader or button of a Launch Control as the engine numbers it (Mode 2: + 48): knob value scaling, fader
-// pickup, the Mode 1 / 2 fader handover, presses
+// A knob, fader or button of a Launch Control as the engine numbers it (Mode 2: + 48): knob value scaling, the fader
+// behaviour, the Mode 1 / 2 fader handover, presses
 ~ce.lcControl = { |self, uid, val, num|
 	self.lcModeSwitch(uid, num);
 	case
 	{ self.macroArmedTake(uid, num, val) } { }
 	{ self.isKnobCC(num) } { self.knobTurn(uid, num, val) }
-	{ self.isFaderCC(num) } { var c = self.ccAlias[num] ? num;
-		self.bindHand(("cc" ++ c).asSymbol);
-		self.pickup(uid, ("c" ++ c).asSymbol, val / 127, self.baseOf(c),
-			{ self.setCC(num, val / 127, { |msg| self.server.sendMsg(*msg) }) }) }
+	{ self.isFaderCC(num) } { self.faderMove(uid, num, val / 127) }
 	{ self.setCC(num, val / 127, { |msg| self.server.sendMsg(*msg) }) } };
 // One CC message from a port (also usable without hardware, for tests)
 ~ce.midiCC = { |self, val, num, uid, chan| self.driverFor(uid) !? { |d| d.inCC(self, uid, val, num, chan) } };

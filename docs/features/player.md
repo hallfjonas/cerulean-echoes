@@ -32,7 +32,7 @@ analysis shows under the controllers on Samples only. **Labs / Space** has its o
 [space analyzer](space-analyzer.md)), **Labs / Tracks** its own sidebar and timeline (see the
 [Tracks lab](tracks-lab.md)). **Visuals**: Stop. Switching pages keeps the sound playing; a page has its own address
 (`#live`, `#labs/samples`, `#labs/stems`, `#labs/space`, `#labs/tracks`, `#labs/sets`, `#visuals`). The gear next to
-the pages opens **Settings** on top of the current page: Theme, Visuals, MIDI panel, Recording, Sound output and a list of the keyboard
+the pages opens **Settings** on top of the current page: Theme, Visuals, MIDI panel, Recording, Controllers (the fader behaviour), Sound output and a list of the keyboard
 shortcuts, with a list of sections on the left to jump between them.
 
 Keys:
