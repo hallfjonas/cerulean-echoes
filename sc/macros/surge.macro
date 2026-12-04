@@ -1,0 +1,34 @@
+{
+  "name": "Surge",
+  "intent": "hit",
+  "function": "up",
+  "about": "The low end lands on the phrase, the drivers brighten and Tension steps up, and stay",
+  "length": 2,
+  "quantize": 4,
+  "steps": [
+    {
+      "at": 0,
+      "unmute": "low"
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "tension",
+        "source": "ramp",
+        "to": "+0.15",
+        "over": 2,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "energy:4+ k1",
+        "source": "ramp",
+        "to": "+0.15",
+        "over": 2,
+        "curve": "ease-out"
+      }
+    }
+  ]
+}

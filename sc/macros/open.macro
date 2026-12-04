@@ -1,0 +1,29 @@
+{
+  "name": "Open",
+  "intent": "peak",
+  "function": "peak",
+  "about": "Fog and Thin open in 2 bars, and stay: the full, clear sound",
+  "length": 2,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "fog",
+        "source": "ramp",
+        "to": 0,
+        "over": 2,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "thin",
+        "source": "ramp",
+        "to": 0,
+        "over": 2,
+        "curve": "ease-out"
+      }
+    }
+  ]
+}

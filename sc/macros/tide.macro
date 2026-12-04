@@ -1,0 +1,20 @@
+{
+  "name": "Tide",
+  "intent": "colour",
+  "function": "groove",
+  "about": "Brightness rises and falls slowly, each stem in its own phase, until stopped",
+  "length": 8,
+  "open": true,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "!low k1",
+        "source": "sine",
+        "depth": 0.15,
+        "rate": 8,
+        "spread": 1
+      }
+    }
+  ]
+}

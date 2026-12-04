@@ -9,14 +9,18 @@
 
 // Set a CC to v (0..1): language copy, presses, and the bus. send: a function taking one OSC message
 // (live: sends now; score: puts it into the score at the current time).
+// v is the control's base value: under an add binding (bindings.scd) the language copy and the bus get the effective one
 ~ce.setCC = { |self, cc, v, send, force = false|
-	var c = self.ccAlias[cc] ? cc, was = self.cc[c];
+	var c = self.ccAlias[cc] ? cc, was = self.cc[c], base = v, key = ("cc" ++ c).asSymbol;
+	self.bindHand(key);
+	if(self.bindWriting != true and: { self.bindRunningOn(key) }) { self.logEvent(\bindhand, "cc % %".format(c, v.round(0.001))) };
+	if(self.bindBase[c].notNil) { self.bindBase[c] = base; v = self.bindOn(key, base) };
 	self.cc[c] = v;
 	send.([\c_set, self.ccBase + c, v]);
-	self.uiSend('/ce/cc', c, v);
+	self.uiSend('/ce/cc', c, base);
 	// column state (lab columns keep their start values until a control moves; as Strudel, only a change counts)
 	if(force or: { v != was }) { (self.ccHooks[c] ? []).do { |f| f.(v, send) } };
-	if(self.isKnobCC(c)) { self.knobOut(c, v) };
+	if(self.isKnobCC(c)) { self.knobOut(c, base) };
 	if(self.isFaderCC(c) and: { v != was }) { self.releasePickup(("c" ++ c).asSymbol); self.faderOut(c) };
 	if(v > 0.5 and: { was <= 0.5 }) { (self.pressFns[c] ? []).do(_.value); self.uiPush };
 };
@@ -116,7 +120,7 @@
 ~ce.faderOut = { |self, c| self.midiPorts.keysDo { |uid| self.driverFor(uid) !? { |d| d.outFader(self, uid, c) } } };
 ~ce.knobOut = { |self, c, v| self.midiPorts.keysDo { |uid| self.driverFor(uid) !? { |d| d.outKnob(self, uid, c, v) } } };
 // every knob to its current value on every Launch Control (after a load: the new track's values)
-~ce.syncKnobs = { |self| ((13..36) ++ (61..84)).do { |c| if(self.ccAlias[c].isNil) { self.knobOut(c, self.cc[c]) } } };
+~ce.syncKnobs = { |self| ((13..36) ++ (61..84)).do { |c| if(self.ccAlias[c].isNil) { self.knobOut(c, self.baseOf(c)) } } };
 // Faders and the Launchkey mod wheel have a physical position SC cannot set (no motor). Pickup ("soft takeover", user
 // 2026-11-22): a device's fader changes nothing until it meets the current value (within 2 steps, or passing it between
 // two messages); from then on 1:1. A value set from anywhere else (the other LC, the web view, a script, a load: the
@@ -159,18 +163,21 @@
 	var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, last = raw[num];
 	raw[num] = val;
 	if(last.notNil and: { val != last }) {
-		var cur = self.val(num), next = if(val > last) {
-			cur + ((val - last) * max((1 - cur) / (127 - last), 1 / 127))
-		} { cur - ((last - val) * max(cur / last, 1 / 127)) };
-		self.setCC(num, next.clip(0, 1), { |msg| self.server.sendMsg(*msg) }) } };
+		self.setCC(num, self.knobNext(last, val, self.baseOf(num)), { |msg| self.server.sendMsg(*msg) }) } };
+// the shared value cur after a device's knob went from last to val (0..127)
+~ce.knobNext = { |self, last, val, cur|
+	(if(val > last) { cur + ((val - last) * max((1 - cur) / (127 - last), 1 / 127)) } {
+		cur - ((last - val) * max(cur / last, 1 / 127)) }).clip(0, 1) };
 // A knob, fader or button of a Launch Control as the engine numbers it (Mode 2: + 48): knob value scaling, fader
 // pickup, the Mode 1 / 2 fader handover, presses
 ~ce.lcControl = { |self, uid, val, num|
 	self.lcModeSwitch(uid, num);
 	case
+	{ self.macroArmedTake(uid, num, val) } { }
 	{ self.isKnobCC(num) } { self.knobTurn(uid, num, val) }
 	{ self.isFaderCC(num) } { var c = self.ccAlias[num] ? num;
-		self.pickup(uid, ("c" ++ c).asSymbol, val / 127, self.cc[c],
+		self.bindHand(("cc" ++ c).asSymbol);
+		self.pickup(uid, ("c" ++ c).asSymbol, val / 127, self.baseOf(c),
 			{ self.setCC(num, val / 127, { |msg| self.server.sendMsg(*msg) }) }) }
 	{ self.setCC(num, val / 127, { |msg| self.server.sendMsg(*msg) }) } };
 // One CC message from a port (also usable without hardware, for tests)

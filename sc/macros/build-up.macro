@@ -1,0 +1,42 @@
+{
+  "name": "Build",
+  "intent": "rise",
+  "function": "tension",
+  "about": "Thin, Tension and every Brightness rise; all snap back on the one",
+  "length": 8,
+  "quantize": 4,
+  "end": "return",
+  "returnOver": 0,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "thin",
+        "source": "ramp",
+        "to": 0.6,
+        "over": 8,
+        "curve": "ease-in"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "tension",
+        "source": "ramp",
+        "to": 0.8,
+        "over": 8,
+        "curve": "ease-in"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "all k1",
+        "source": "ramp",
+        "to": "+0.3",
+        "over": 8,
+        "curve": "ease-in"
+      }
+    }
+  ]
+}

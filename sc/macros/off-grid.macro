@@ -1,0 +1,20 @@
+{
+  "name": "OddPat",
+  "intent": "pattern",
+  "function": "groove",
+  "about": "Drums and texture change pattern every 3 bars, across the phrase",
+  "length": 12,
+  "quantize": 4,
+  "steps": [
+    {
+      "at": 0,
+      "every": 3,
+      "press": "drums b1"
+    },
+    {
+      "at": 2,
+      "every": 3,
+      "press": "texture b1"
+    }
+  ]
+}

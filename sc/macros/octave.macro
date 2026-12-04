@@ -1,0 +1,17 @@
+{
+  "name": "Octave",
+  "intent": "pattern",
+  "function": "groove",
+  "about": "The bass and leads' second button: octave and lift",
+  "length": 1,
+  "steps": [
+    {
+      "at": 0,
+      "press": "bass b2"
+    },
+    {
+      "at": 0,
+      "press": "lead b2"
+    }
+  ]
+}

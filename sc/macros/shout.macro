@@ -1,0 +1,39 @@
+{
+  "name": "Shout",
+  "intent": "peak",
+  "function": "peak",
+  "about": "The hook stems step forward: brighter, louder, more Space; back over 2 bars",
+  "length": 8,
+  "end": "return",
+  "returnOver": 2,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "tag:brass,sequence,answer,guitar|lead k1",
+        "source": "ramp",
+        "to": "+0.4",
+        "over": 1,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "tag:brass,sequence,answer,guitar|lead level",
+        "source": "ramp",
+        "to": "+0.15",
+        "over": 1
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "tag:brass,sequence,answer,guitar|lead k2",
+        "source": "ramp",
+        "to": "+0.2",
+        "over": 1
+      }
+    }
+  ]
+}

@@ -21,10 +21,14 @@
 // space, at most 0.9, or Tension's echo (0 → 0.45 over the first half of the knob) where that is larger; delayOn 0
 // for dry stems (Strudel dryBus: kick, sub, bass). tEchoAmt: Tension's echo at half the knob (0.45 in most tracks; a
 // track sets its own with tensionEchoAmt); tRoomAmt: how far Tension opens the room towards 0.95 (1 = all the way).
+// A stem column's Strip page (stempages.scd): sThin (its own Thin, also where the voices do the global one), sPan
+// (0.5 = as it is), sEcho (an echo send of its own, where the orbit has an echo: echoAvail 1). mute: mute and solo
+// (0 or 1, stemtrack.scd), ramped like the level.
 ~ce.defs[\ce_strip] = SynthDef(\ce_strip, { |in, out, level = 0, master = 0, trim = 1, thinF = 1, hpOwn = 0, thinOn = 1,
 	space = 0, tension = 0, roomOut, roomOn = 1, delayOut, delayOn = 0, echo = 0, rDirect = -1, dDirect = -1, tEchoOn = 1,
-	tEchoAmt = 0.45, tRoomAmt = 1|
-	var sig = In.ar(in, 2), f = Lag.kr(thinF, 0.02), base = hpOwn.max(30) * (hpOwn <= 0) + (hpOwn * (hpOwn > 0));
+	tEchoAmt = 0.45, tRoomAmt = 1, mute = 1, sThin = 0, sPan = 0.5, sEcho = 0, echoAvail = 0|
+	var own = Lag.kr((1 / 0.06) ** sThin, 0.02), sig = In.ar(in, 2), pan;
+	var f = Select.kr(thinOn > 0, [own, Lag.kr(thinF, 0.02) * own]), base = hpOwn.max(30) * (hpOwn <= 0) + (hpOwn * (hpOwn > 0));
 	var cut = (base * f).min(5000).max(base);
 	var hp = ~ce.hpf(sig, cut, 1 / (10 ** (1/20)));
 	var mix = ((f - 1) / 0.02).clip(0, 1).max(hpOwn > 0);
@@ -32,11 +36,13 @@
 	var r = Select.kr(rDirect >= 0, [0.9 * space, rDirect]), room = Lag.kr(r + ((0.95 - r) * tension * tRoomAmt), 0.02) * roomOn;
 	var dbase = Select.kr(dDirect >= 0, [(echo * 2 * space).min(0.9), dDirect]);
 	var dsend = Lag.kr(dbase.max((tension / 0.5).clip(0, 1) * tEchoAmt * tEchoOn), 0.02) * delayOn;   // tEchoOn 0: no Tension echo
-	sig = Select.ar(thinOn > 0, [sig, XFade2.ar(sig, hp, mix * 2 - 1)]);
-	sig = sig * Lag.kr(level * master * trim, 0.02);
+	sig = Select.ar((thinOn > 0) + (sThin > 0) > 0, [sig, XFade2.ar(sig, hp, mix * 2 - 1)]);
+	sig = sig * Lag.kr(level * master * trim * mute, 0.02);
+	pan = Lag.kr(sPan * 2 - 1, 0.02);
+	sig = [sig[0] * (1 - pan).min(1), sig[1] * (1 + pan).min(1)];   // 0.5: both sides as they are (no pan law)
 	Out.ar(out, sig);
 	Out.ar(roomOut, sig * room);
-	Out.ar(delayOut, sig * dsend);
+	Out.ar(delayOut, sig * dsend.max(Lag.kr(sEcho * 0.9, 0.02) * echoAvail));
 });
 
 // Delay return of one orbit (superdough's feedback delay: y = x(t − T) + feedback × y(t − T)), into the master

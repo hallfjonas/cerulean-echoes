@@ -1,0 +1,28 @@
+{
+  "track": "018-acid-tech-house",
+  "title": "Bindings test",
+  "bars": 40,
+  "mood": "a plain groove; the bass opens and swings by itself, the shakers pulse",
+  "sections": [
+    { "name": "Groove", "from": 0, "to": 4, "intent": "Kick, shakers, sub, bass, hats, clap; the bass dark" },
+    { "name": "Fade", "from": 4, "to": 16, "intent": "Bass Brightness opens to 0.6 over 8 bars, the knob turns on the LC" },
+    { "name": "Pulse", "from": 16, "to": 24, "intent": "A sine on the shakers' Level, one pulse a bar; its top button pulses" },
+    { "name": "Filter LFO", "from": 24, "to": 32, "intent": "A sine on bass Brightness around its base: does the filter step?" },
+    { "name": "Release", "from": 32, "to": 40, "intent": "The shakers pulse ends, then every binding" }
+  ],
+  "steps": [
+    { "bar": 0, "cc": 12, "value": 0.7 },
+    { "bar": 0, "cc": 5, "value": 0.9 },
+    { "bar": 0, "cc": 6, "value": 0.6 },
+    { "bar": 0, "cc": 7, "value": 0.7 },
+    { "bar": 0, "cc": 8, "value": 0.7 },
+    { "bar": 0, "cc": 10, "value": 0.6 },
+    { "bar": 0, "cc": 11, "value": 0.6 },
+    { "bar": 0, "cc": 16, "value": 0.15 },
+    { "bar": 4, "bind": { "target": "1:4 k1", "source": "ramp", "to": 0.6, "over": 8, "curve": "ease-in" } },
+    { "bar": 16, "bind": { "target": "1:2 level", "source": "sine", "depth": 0.5, "rate": 1 } },
+    { "bar": 24, "bind": { "target": "1:4 k1", "source": "sine", "depth": 0.3, "rate": 2 } },
+    { "bar": 32, "release": "1:2 level" },
+    { "bar": 36, "release": "all" }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Shuffl",
+  "intent": "pattern",
+  "function": "groove",
+  "about": "The drums' second button: rolls, fills, open hats",
+  "length": 1,
+  "steps": [
+    {
+      "at": 0,
+      "press": "drums b2"
+    }
+  ]
+}

@@ -9,6 +9,7 @@
 	self.server = server;
 	self.track = track;
 	self.pressFns = (); self.latches = List[]; self.ccAlias = (); self.uiRows = (); self.ccHooks = ();   // a fresh session (re-running starts clean)
+	self.bindReset; self.macroReset; self.macroLoad;
 	self.ccBase = ctl.(track[\ccCount] ? 128);
 	(track[\ccStart] ? ()).keysValuesDo { |c, v| self.cc[c] = v; msgs.add([\c_set, self.ccBase + c, v]) };
 	self.toneBus = ctl.(); self.fogBus = ctl.(); self.thinBus = ctl.();
@@ -146,7 +147,11 @@
 				\delayOut, self.stemDelayBus[st.name] ? self.orbitDelayBus[orbit] ? 0,
 				\delayOn, (((ln[\echo] ? st[\echo]).notNil or: { (ln[\echoSend] ? st[\echoSend]).notNil })
 					and: { (self.stemDelayBus[st.name] ? self.orbitDelayBus[orbit]).notNil }).asInteger,
-				\echo, val.(ln[\echo] ? st[\echo] ? 0)]);
+				\echo, val.(ln[\echo] ? st[\echo] ? 0),
+				\echoAvail, (self.stemDelayBus[st.name] ? self.orbitDelayBus[orbit]).notNil.asInteger]
+				// a stem column's Strip page (stempages.scd): low cut, pan, echo on its state buses
+				++ (st[\pageStrip] ? ()).asKeyValuePairs.collect { |x, i|
+					if(i.odd) { if(self.stateBus[x].notNil) { self.stateMap(x) } { self.stripNeutral[x.asString.split($_).last.asSymbol] } } { x } });
 		};
 	};
 	msgs.add([\s_new, \ce_master, node.(), 0, self.groups.master, \in, self.masterIn, \out, self.mainOut ? 0, \trimDb, self.trimDb, \limit, self.limit]);
@@ -176,10 +181,11 @@
 	s.sync;
 };
 
-// Language side of the track (latches, buttons) and its stem patterns, as one Ppar.
+// Language side of the track (latches, buttons, standing bindings) and its stem patterns, as one Ppar.
 ~ce.patterns = { |self|
 	var track = self.track;
 	track.build(self);
+	self.bindStanding(track);
 	Ppar(track.stems.collect { |st|
 		self.stepPattern(st.name, st[\notes], self.stemBus[st.name], self.groups.src)
 	})

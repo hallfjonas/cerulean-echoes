@@ -11,6 +11,7 @@
 //                                             its patterns and chapters are where a script started at a later bar has
 //                                             put them
 //                /ce/swap <slot> <stem ref>   that stem takes over the slot at the next bar (~ce.swapSlot)
+//                /ce/act <kind> <args>        a page knob, mute, solo, reset or swap as the LC surface does it (ui.scd)
 //                /ce/stop                     stop what plays (the server keeps running)
 //                /ce/quit                     stop and end sclang (the server quits with it)
 //                /ce/devices                  ask for the audio outputs (answer: /ce/devices)
@@ -106,15 +107,21 @@ stopTrack = {
 	~ceClock !? { |c| c.clear };
 	s.freeAll;
 };
-// the values a load starts with: init = [cc, n, v, …, lk, n, v, …, press, cc, count, …] as /ce/load sends them
-// (LC CCs, Launchkey CCs, button presses)
+// the values a load starts with: init = [cc, n, v, …, lk, n, v, …, press, cc, count, …, page, code, v, …, mute,
+// slot, 1, …, solo, slot, 1, …, bind, json, …] as /ce/load sends them (LC CCs, Launchkey CCs, button presses, page
+// knobs as <slot><page><knob> = 1321, mutes and solos of slots as 13: they hold from the first note; bindings as
+// JSON: they start at bar 0)
 setInit = { |ce, init|
 	var kind = \cc, i = 0, send = { |m| s.sendMsg(*m) };
 	while { i < init.size } {
-		if(init[i].isKindOf(Symbol) or: { init[i].isString }) { kind = init[i].asSymbol; i = i + 1 } {
+		case
+		{ kind == \bind and: { init[i].asString.beginsWith("{") } } { ce.bindStart(init[i].asString); i = i + 1 }
+		{ init[i].isKindOf(Symbol) or: { init[i].isString } } { kind = init[i].asSymbol; i = i + 1 } {
 			var n = init[i].asInteger;
 			case
 			{ kind == \press } { init[i + 1].asInteger.do { ce.setCC(n, 1, send); ce.setCC(n, 0, send) } }
+			{ kind == \page } { ce.setPage(ce.pageIdOfCode(n), init[i + 1].asFloat, send) }
+			{ [\mute, \solo].includes(kind) } { ce.mixPress(kind, ce.slotOfCode(n)); ce.mixApply(ce.track) }
 			{ kind == \lk } { ce.setLkCC(n, init[i + 1].asFloat.clip(0, 1), send) }
 			{ ce.setCC(n, init[i + 1].asFloat.clip(0, 1), send) };
 			i = i + 2
@@ -145,7 +152,7 @@ loadTrack = { |path, slots, init|
 	ce.sendInit(ce.prepare(s, track));
 	// MIDI: keep the ports already connected (connecting twice would double every message)
 	old !? { ce.midiPorts = old.midiPorts; ce.lcRaw = old.lcRaw; ce.lcOuts = old.lcOuts; ce.lcChan = old.lcChan;
-		ce.lcDaw = old.lcDaw;
+		ce.lcDaw = old.lcDaw; ce.surfLoad;
 		old.midiWatch !? (_.stop) };
 	{ ce.connectMidi } .try { |e| "MIDI not available (%): the track plays, no controller".format(e.errorString).warn };
 	// a new clock per load: bar 0 = now, as the player expects (scripts and takes count bars from the load)
