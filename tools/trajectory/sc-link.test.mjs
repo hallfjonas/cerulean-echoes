@@ -9,7 +9,7 @@ import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { encode, decode } from './osc.mjs'
-import { actArgs, findSclang, loadArgs, pageCode, scLogEvent } from './sc-link.mjs'
+import { actArgs, FADER_MODES, findSclang, loadArgs, pageCode, scLogEvent } from './sc-link.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
@@ -116,6 +116,43 @@ test('set samples: passed on as they come, a new page gets the history; failed c
   } finally {
     udp.close()
     for (const abort of streams) abort.abort()
+    const exited = new Promise(resolve => server.once('exit', resolve))
+    server.kill('SIGINT')
+    await exited
+  }
+})
+
+// the Faders setting without SuperCollider: a page's choice is kept by the server and reaches SC now (if it runs) and
+// again whenever SC reports ready (a restart); an unknown behaviour is refused; Settings offers the same names
+test('fader behaviour: kept by the server, sent to SC on change and on every start', { timeout: 30e3 }, async () => {
+  const { SETTINGS } = await import('./settings.mjs')
+  assert.deepEqual(SETTINGS.find(setting => setting.id === 'faderMode').options, FADER_MODES)
+  const port = 8797, osc = 57191
+  const server = spawn(process.execPath, [path.join(here, 'server.mjs'), String(port)],
+    { env: { ...process.env, CE_SC_PORT: String(osc), CE_SC_SERVER_PORT: '57192', SCLANG: 'none' }, stdio: 'ignore' })
+  const base = `http://localhost:${port}`
+  const fakeSc = (await import('dgram')).default.createSocket('udp4')
+  const got = []
+  fakeSc.on('message', buf => { const m = decode(buf); if (m.address === '/ce/fadermode') got.push(m.args[0]) })
+  await new Promise(resolve => fakeSc.bind(0, '127.0.0.1', resolve))
+  const until = async (test, ms = 5000) => {
+    for (const end = Date.now() + ms; Date.now() < end; await new Promise(resolve => setTimeout(resolve, 50))) if (test()) return true
+    return false
+  }
+  const choose = mode => fetch(base + '/sc/fader-mode', { method: 'POST', body: JSON.stringify({ mode }) })
+  try {
+    for (let i = 0; i < 50; i++) {
+      try { if ((await fetch(base + '/catalogue')).ok) break } catch {}
+      await new Promise(resolve => setTimeout(resolve, 100))
+    }
+    assert.equal((await choose('set-point')).status, 204, 'kept while SC is not running')
+    await new Promise(resolve => fakeSc.send(encode('/ce/ready', []), osc, '127.0.0.1', resolve))
+    assert.ok(await until(() => got.includes('set-point')), 'SC gets the setting when it is ready')
+    assert.equal((await choose('jump')).status, 204)
+    assert.ok(await until(() => got.at(-1) === 'jump'), 'a change reaches a running SC')
+    assert.equal((await choose('nope')).status, 400, 'an unknown behaviour is refused')
+  } finally {
+    fakeSc.close()
     const exited = new Promise(resolve => server.once('exit', resolve))
     server.kill('SIGINT')
     await exited

@@ -81,6 +81,14 @@ you move something. Every control sends a number from 0 to 127.
 
 - **Last moved wins.** If two controllers move the same control, the one you touched last sets the value. Button
   presses count from all of them. Agree who plays which page.
+- **Faders** have no motor, so after a mode switch, a macro or a binding a fader can sit away from its level. Settings
+  → Controllers → **Faders** picks what a move does then (every LC fader, Master too; the Launchkey mod wheel always
+  has pickup):
+  - **pickup** (default): the fader does nothing until it meets the level, then takes over.
+  - **jump**: the level jumps to the fader on the first move.
+  - **set-point**: a move changes nothing in the sound, it only sets where the level should go. Macros, bindings and
+    scenes move the levels: a **Set** macro (KckSet …) glides its group to the faders in one press (over 4 bars).
+    The Live view shows where each fader sits.
 - Controls not moved yet read their default (0 unless the stem or track says otherwise), and every stem must already sound good there.
 - The keys have no note-off: each note rings for a fixed length that a knob sets, whatever time you hold the key.
 - After renaming a device in macOS or plugging in a new one, restart Chrome fully, or the browser still sees the old

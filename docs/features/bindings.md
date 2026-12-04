@@ -28,7 +28,7 @@ The binding page is a prototype on stem tracks. Its screen says "proto", and its
 What you see while bindings run:
 
 - A Fade turns the knob on every LC. A fader cannot move by itself: after a Fade, the fader picks the value up again
-  when you meet it (pickup).
+  when you meet it (pickup; Settings → Controllers → Faders can make it jump instead, [controllers](controllers.md)).
 - A knob under an LFO shows its base value (where the hand left it), but its LED follows the swinging value, once
   per 16th: a slow LFO breathes slowly, a fast one flickers. A fader under an LFO pulses its top button.
 

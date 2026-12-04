@@ -227,7 +227,8 @@ A stem is one part as a file (for example "kick 909 punch"). You can swap a part
 
 - Last move wins, if two controllers move the same control.
 - Knobs and faders in Mode 2 are separate from Mode 1. Moving a fader in one mode does not move it in the other.
-- A fader has pickup: after a mode switch, a fader does nothing until you move it to the value it has.
+- A fader has pickup: after a mode switch, a fader does nothing until you move it to the value it has. Settings →
+  Controllers → Faders changes this ([controllers](controllers.md)).
 - Solo and mute wait for the bar on purpose. If nothing seems to happen, wait one bar.
 - If the LC shows no lights or the wrong page, press Mode again or restart the player.
 

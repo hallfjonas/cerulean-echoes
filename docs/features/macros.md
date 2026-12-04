@@ -112,6 +112,9 @@ Six groups, three per mode: **Kck** (kick and sub), **Bas** (bass), **Drm** (per
 
 A fader you leave alone changes nothing; pressing Set twice without moving a fader changes nothing.
 
+With the Faders setting at **set-point** ([controllers](controllers.md)) the faders always only set targets, so one
+press of a Set glides its group there: no arming, no second press.
+
 | Kind | Length | What it does |
 |---|---|---|
 | Set | glide | the levels go where the faders are, over the glide (above) |

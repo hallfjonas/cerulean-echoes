@@ -79,6 +79,20 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		ce.midiCC(100, 1, 3); r.add(ce.lkCC[1] == 0);                                   // the mod wheel: same
 		ce.midiCC(1, 1, 3); r.add(ce.lkCC[1] == (1 / 127));
 		r.every(_.value) });
+	check.("faders: jump sets the level on the first move; set-point only stores the fader, the level stays", {
+		var ce = loadCe.value.ccBase_(0), r = List[];
+		ce.server = (sendMsg: { });
+		ce.midiPorts[1] = (name: "LCXL3 1", kind: \lc); ce.midiPorts[3] = (name: "Launchkey MK4 25", kind: \launchkey);
+		ce.setFaderMode(\jump);
+		ce.midiCC(64, 5, 1); r.add(ce.val(5) == (64 / 127));                            // no pickup: the level jumps
+		ce.setCC(5, 0.2, { }); ce.midiCC(70, 5, 1); r.add(ce.val(5) == (70 / 127));      // after a web-view move too
+		ce.midiCC(100, 1, 3); r.add(ce.lkCC[1] == 0);                                   // the mod wheel keeps pickup
+		ce.setFaderMode('set-point');
+		ce.midiCC(20, 5, 1); r.add(ce.val(5) == (70 / 127)); r.add(ce.faderSet[5] == (20 / 127));
+		ce.setFaderMode(\nope); r.add(ce.faderMode == 'set-point');                     // an unknown mode changes nothing
+		ce.setFaderMode(\pickup); r.add(ce.faderSet.isEmpty);
+		ce.midiCC(10, 5, 1); r.add(ce.val(5) == (70 / 127));                            // pickup again: far away, nothing
+		r.every(_.value) });
 	check.("Launchkey key pan: spread 0 keeps every key in the middle, 1 pans the keyboard window left to right", {
 		var ce = loadCe.value, r = List[];
 		r.add(ce.lkKeyPan(48) == 0.5); r.add(ce.lkKeyPanArgs(48).isEmpty);
@@ -725,6 +739,13 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ce.macroPress("kick-set"); ok = ce.macroRunning("kick-set").state == \armed;
 			ce.lcControl(7, 100, 5); ok = ok and: { ce.val(5) == 0.5 } and: { ce.macroRunning("kick-set").target[5] == (100 / 127) };
 			ce.macroGlide = 1; ce.macroPress("kick-set"); ~ticks.(ce, 4, 40); ce.macroGlide = 4;
+			ok and: { (ce.val(5) - (100 / 127)).abs < 0.01 } and: { ce.macroRuns.isEmpty } });
+		check.("macros: with set-point faders a Set glides in one press to where its faders were set", {
+			var x = ~surf.value, ce = x[0], ok;
+			ce.setCC(5, 0.5, { }); ~ticks.(ce, 0, 3);
+			ce.setFaderMode('set-point'); ce.lcControl(7, 100, 5); ok = ce.val(5) == 0.5;
+			ce.macroGlide = 1; ce.macroPress("kick-set"); ok = ok and: { ce.macroRunning("kick-set").state != \armed };
+			~ticks.(ce, 4, 40); ce.macroGlide = 4;
 			ok and: { (ce.val(5) - (100 / 127)).abs < 0.01 } and: { ce.macroRuns.isEmpty } });
 		check.("macros: kick-out mutes the kick at the next bar and brings it back at its end; the macro ends", {
 			var x = ~surf.value, ce = x[0], r, ok;
