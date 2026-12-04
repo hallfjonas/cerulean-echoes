@@ -8,9 +8,9 @@ A binding latches a signal onto one control, so the control moves without a hand
 Bindings run in SuperCollider on the bar clock (`sc/lib/bindings.scd`), so they stay in time with the patterns, need
 no screen and play in an offline render too. A hand on the control always wins.
 
-## Make one on the LC (prototype)
+## Make one on the LC
 
-The binding page is a prototype on stem tracks. Its screen says "proto", and its layout will change.
+The binding page is on stem tracks. It shows every running binding and lets you make a new one.
 
 1. Press the **small button** next to Solo/Arm to open the page. The screen says "touch a control".
 2. **Touch a control**: turn a knob (on any page the column shows) or move a fader of columns 1-7. Column 8's knobs
@@ -22,7 +22,10 @@ The binding page is a prototype on stem tracks. Its screen says "proto", and its
    - LFO: the shape (sine, drift, steps), how far it swings (depth), how slow (rate, a quarter bar to 16 bars)
 5. **Column 8's top button** (pulsing green) confirms. The binding starts at the next bar. The **bottom button**
    (pulsing red) cancels.
-6. **Page ▲ ▼** step through the running bindings. **Mute/Select** releases the one shown.
+6. **Page ▲ ▼** step through every running binding: the ones you made, the track's standing ones and the ones a macro
+   started. Line 2 of the screen gives its place and its control (`2/5 fog`), line 3 where it came from (`hand`,
+   `track` or the macro's name) and its kind (`sine`, `ramp`). The control it moves pulses yellow: a knob's LED, or a
+   fader's top button. **Mute/Select** releases the one shown; a released Fade stays where it is.
 7. The small button again closes the page.
 
 What you see while bindings run:

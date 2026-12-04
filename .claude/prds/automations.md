@@ -263,9 +263,9 @@ A macro may hold any of these, bindings included (a drop that also starts an LFO
   (epic 3, task 1):** holding a bank button and turning column 8's knob 1 / 2 sets that macro's `length` (its own, 1, 2,
   4, 8, 16, 32 bars) and `intensity` for its next tap; holding never starts it, a tap (release without a turn) does;
   the screen counts a running macro's bars ("drop 5/8"). **Still open
-  (epic 3):** the set-wide controls of phase 3, and
-  the small button (CC 104) as the real binding page (a prototype is built, with the list of running bindings and a
-  release action).
+  (epic 3):** the set-wide controls of phase 3. **Built (epic 3, task 2):** the small button (CC 104) opens the
+  binding page: Page ▲ / ▼ list every running binding with its source (hand, track, a macro's name), Mute/Select
+  releases the one shown, and its control pulses yellow.
 - FR20 **Shift + button 1 / 2** of columns 1-7 stay arm / edit (phase 2) in every layer; held Solo/Arm and
   Mute/Select act on the column buttons only in the Pattern layer.
 - FR20a **Quick swap (epic 3, task 004):** the bottom-right bank button (16th, column 8) is Swap on every page and mode.

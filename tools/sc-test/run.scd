@@ -712,6 +712,32 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			~press.(ce, 52);
 			(s.bind.kind == \lfo) and: { s.bind.target.isNil } and: { ce.bindings.isEmpty }
 				and: { ce.midiCC(60, 13, 1, 15); ~press.(ce, 44); ce.bindings[0].mode == \add } });
+		check.("binding page: Page ▲ ▼ list every running binding with its source; the shown control pulses; Mute/Select releases it", {
+			var x = ~surf.value, ce = x[0], sent = x[2], st, s, ok, lines, v, fade;
+			~ticks.(ce, 0, 3);
+			ce.bindStart((target: "fog", source: "sine", depth: 0.1, rate: 1));
+			ce.bindStart((target: "thin", source: "drift", depth: 0.1, rate: 2), true);
+			ce.macroPress("wander"); ~ticks.(ce, 4, 40);
+			~press.(ce, 104); st = ce.lcDaw[1]; s = st.surf; lines = { ce.bindPageLines(st) };
+			ok = lines.value[0] == "fade · % on".format(ce.bindRunning.size);
+			sent.clear; ~press.(ce, 107);
+			ok = ok and: { lines.value[1] == "1/% fog".format(ce.bindRunning.size) } and: { lines.value[2] == "hand · sine" }
+				and: { sent.includesEqual([\cc, 2, 20, ce.surfColours[\mark]]) };
+			sent.clear; ~press.(ce, 107);
+			ok = ok and: { lines.value[2] == "track · drift" } and: { s.bind.sel == 2 }
+				and: { sent.includesEqual([\cc, 2, 28, ce.surfColours[\mark]]) };
+			~press.(ce, 107);
+			ok = ok and: { lines.value[2].beginsWith("wander") };
+			~press.(ce, 106); ~press.(ce, 106);
+			ok = ok and: { s.bind.sel == 1 };
+			~press.(ce, 106); ok = ok and: { lines.value[1].beginsWith("%/".format(ce.bindRunning.size)) };
+			~press.(ce, 107); ~press.(ce, 66);
+			ok = ok and: { ce.bindRunning.collect(_.id).includes(1).not } and: { s.bind.sel.isNil };
+			~press.(ce, 107); ~press.(ce, 66);
+			ok = ok and: { ce.bindRunning.collect(_.id).includes(2).not };
+			fade = ce.bindStart((target: "1:1 k1", source: "ramp", to: 1, over: 8)); ~ticks.(ce, 41, 150);
+			v = ce.val(13); ce.bindRelease(fade.id.asString); ~ticks.(ce, 151, 200);
+			ok and: { v > 0.01 } and: { v < 1 } and: { ce.val(13) == v } });
 		// --- macros (macros.scd, sc/macros/): a press starts a recipe at the next bar, again stops it ---
 		check.("macros: targets by role (all, a role, a group, a slot); the library and bank 1 load", {
 			var x = ~surf.value, ce = x[0];
