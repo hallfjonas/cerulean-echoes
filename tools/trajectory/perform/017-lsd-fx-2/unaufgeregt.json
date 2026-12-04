@@ -1,0 +1,1127 @@
+{
+  "track": "017-lsd-fx-2",
+  "title": "Unaufgeregt",
+  "bars": 200,
+  "mood": "cool, calm, collected, driven; never more than four stems, varied instead of built up",
+  "sections": [
+    {
+      "name": "Pulse",
+      "from": 0,
+      "to": 8,
+      "intent": "Three elements, a forward pulse"
+    },
+    {
+      "name": "Wood",
+      "from": 8,
+      "to": 16,
+      "intent": "The wooden rhythm lands on the line"
+    },
+    {
+      "name": "Swap",
+      "from": 16,
+      "to": 24,
+      "intent": "Bass takes the sub's place; the congas turn"
+    },
+    {
+      "name": "Stab",
+      "from": 24,
+      "to": 40,
+      "intent": "Main character 1: the stab, dry and cool"
+    },
+    {
+      "name": "Stab wood",
+      "from": 40,
+      "to": 48,
+      "intent": "The stab over wood; the kick doubles into the gap"
+    },
+    {
+      "name": "Gap",
+      "from": 48,
+      "to": 56,
+      "intent": "No main character; the fx play"
+    },
+    {
+      "name": "Strings",
+      "from": 56,
+      "to": 72,
+      "intent": "Main character 2: the strings; the hats open up"
+    },
+    {
+      "name": "Strings wood",
+      "from": 72,
+      "to": 80,
+      "intent": "Wood under the strings as they leave"
+    },
+    {
+      "name": "Air",
+      "from": 80,
+      "to": 88,
+      "intent": "A thin breath before the leads"
+    },
+    {
+      "name": "Leads",
+      "from": 88,
+      "to": 104,
+      "intent": "Main character 3: the leads, the sub bounces"
+    },
+    {
+      "name": "Leads clap",
+      "from": 104,
+      "to": 112,
+      "intent": "The beat changes: claps instead of hats"
+    },
+    {
+      "name": "Dub",
+      "from": 112,
+      "to": 120,
+      "intent": "No main character; fx over a lean groove"
+    },
+    {
+      "name": "Dub 2",
+      "from": 120,
+      "to": 128,
+      "intent": "The radio stays, the riser takes the metal's place"
+    },
+    {
+      "name": "Stab back",
+      "from": 128,
+      "to": 144,
+      "intent": "The stab returns, a little different"
+    },
+    {
+      "name": "Stab congas",
+      "from": 144,
+      "to": 160,
+      "intent": "The stab over wood; the kick doubles out of it"
+    },
+    {
+      "name": "Settle",
+      "from": 160,
+      "to": 176,
+      "intent": "The strings carry it home; the hats speed up"
+    },
+    {
+      "name": "Last strings",
+      "from": 176,
+      "to": 184,
+      "intent": "The strings leave"
+    },
+    {
+      "name": "Home",
+      "from": 184,
+      "to": 200,
+      "intent": "Back to the three elements, then out"
+    }
+  ],
+  "steps": [
+    {
+      "bar": 0,
+      "cc": 6,
+      "value": 0
+    },
+    {
+      "bar": 0,
+      "cc": 8,
+      "value": 0
+    },
+    {
+      "bar": 0,
+      "cc": 9,
+      "value": 0
+    },
+    {
+      "bar": 0,
+      "cc": 11,
+      "value": 0
+    },
+    {
+      "bar": 0,
+      "cc": 53,
+      "value": 0
+    },
+    {
+      "bar": 0,
+      "cc": 54,
+      "value": 0
+    },
+    {
+      "bar": 0,
+      "cc": 55,
+      "value": 0
+    },
+    {
+      "bar": 0,
+      "cc": 56,
+      "value": 0
+    },
+    {
+      "bar": 0,
+      "cc": 57,
+      "value": 0
+    },
+    {
+      "bar": 0,
+      "cc": 58,
+      "value": 0
+    },
+    {
+      "bar": 0,
+      "cc": 59,
+      "value": 0
+    },
+    {
+      "bar": 0,
+      "cc": 5,
+      "value": 0.8
+    },
+    {
+      "bar": 0,
+      "cc": 10,
+      "value": 0.45
+    },
+    {
+      "bar": 0,
+      "cc": 7,
+      "value": 0.5
+    },
+    {
+      "bar": 0,
+      "cc": 12,
+      "value": 0.6
+    },
+    {
+      "bar": 0,
+      "cc": 20,
+      "value": 0
+    },
+    {
+      "bar": 0,
+      "cc": 28,
+      "value": 0
+    },
+    {
+      "bar": 0,
+      "cc": 36,
+      "value": 0
+    },
+    {
+      "bar": 0,
+      "cc": 21,
+      "value": 0.15
+    },
+    {
+      "bar": 0,
+      "cc": 22,
+      "value": 0.15
+    },
+    {
+      "bar": 0,
+      "cc": 23,
+      "value": 0.15
+    },
+    {
+      "bar": 0,
+      "cc": 24,
+      "value": 0.15
+    },
+    {
+      "bar": 0,
+      "cc": 25,
+      "value": 0.15
+    },
+    {
+      "bar": 0,
+      "cc": 26,
+      "value": 0.15
+    },
+    {
+      "bar": 0,
+      "cc": 27,
+      "value": 0.15
+    },
+    {
+      "bar": 0,
+      "cc": 69,
+      "value": 0.15
+    },
+    {
+      "bar": 0,
+      "cc": 70,
+      "value": 0.15
+    },
+    {
+      "bar": 0,
+      "cc": 71,
+      "value": 0.15
+    },
+    {
+      "bar": 0,
+      "cc": 72,
+      "value": 0.15
+    },
+    {
+      "bar": 0,
+      "cc": 73,
+      "value": 0.15
+    },
+    {
+      "bar": 0,
+      "cc": 74,
+      "value": 0.15
+    },
+    {
+      "bar": 0,
+      "cc": 75,
+      "value": 0.15
+    },
+    {
+      "bar": 0,
+      "cc": 18,
+      "value": 0.5
+    },
+    {
+      "bar": 0,
+      "cc": 17,
+      "value": 0.5
+    },
+    {
+      "bar": 0,
+      "cc": 19,
+      "value": 0.5
+    },
+    {
+      "bar": 0,
+      "cc": 16,
+      "value": 0.5
+    },
+    {
+      "bar": 0,
+      "cc": 15,
+      "value": 0.5
+    },
+    {
+      "bar": 0,
+      "cc": 34,
+      "value": 0.1
+    },
+    {
+      "bar": 0,
+      "cc": 33,
+      "value": 0.3
+    },
+    {
+      "bar": 0,
+      "cc": 35,
+      "value": 0.1
+    },
+    {
+      "bar": 0,
+      "cc": 32,
+      "value": 0.1
+    },
+    {
+      "bar": 0,
+      "cc": 77,
+      "value": 0.3
+    },
+    {
+      "bar": 0,
+      "cc": 78,
+      "value": 0
+    },
+    {
+      "bar": 0,
+      "cc": 80,
+      "value": 0.3
+    },
+    {
+      "bar": 0,
+      "cc": 81,
+      "value": 0
+    },
+    {
+      "bar": 0,
+      "cc": 82,
+      "value": 0.2
+    },
+    {
+      "bar": 0,
+      "cc": 83,
+      "value": 0
+    },
+    {
+      "bar": 8,
+      "cc": 9,
+      "value": 0.4
+    },
+    {
+      "bar": 8,
+      "cc": 9,
+      "value": 0.4
+    },
+    {
+      "bar": 12,
+      "cc": 34,
+      "value": 0.25
+    },
+    {
+      "bar": 12,
+      "cc": 10,
+      "value": 0.5,
+      "ramp": 1
+    },
+    {
+      "bar": 16,
+      "cc": 7,
+      "value": 0
+    },
+    {
+      "bar": 16,
+      "cc": 8,
+      "value": 0.35
+    },
+    {
+      "bar": 16,
+      "cc": 8,
+      "value": 0.35
+    },
+    {
+      "bar": 19.25,
+      "press": 41
+    },
+    {
+      "bar": 24,
+      "cc": 7,
+      "value": 0.5
+    },
+    {
+      "bar": 24,
+      "cc": 9,
+      "value": 0
+    },
+    {
+      "bar": 24,
+      "cc": 8,
+      "value": 0
+    },
+    {
+      "bar": 24,
+      "cc": 54,
+      "value": 0.45
+    },
+    {
+      "bar": 24,
+      "cc": 7,
+      "value": 0.5
+    },
+    {
+      "bar": 28,
+      "cc": 7,
+      "value": 0.55,
+      "ramp": 2
+    },
+    {
+      "bar": 30.9,
+      "cc": 94,
+      "value": 1
+    },
+    {
+      "bar": 31.25,
+      "press": 39
+    },
+    {
+      "bar": 31.9,
+      "cc": 94,
+      "value": 0
+    },
+    {
+      "bar": 36,
+      "cc": 34,
+      "value": 0.4
+    },
+    {
+      "bar": 38.9,
+      "cc": 94,
+      "value": 1
+    },
+    {
+      "bar": 39.9,
+      "cc": 94,
+      "value": 0
+    },
+    {
+      "bar": 40,
+      "cc": 7,
+      "value": 0
+    },
+    {
+      "bar": 40,
+      "cc": 9,
+      "value": 0.4
+    },
+    {
+      "bar": 40,
+      "cc": 78,
+      "value": 0.3,
+      "ramp": 8
+    },
+    {
+      "bar": 40,
+      "cc": 9,
+      "value": 0.4
+    },
+    {
+      "bar": 44,
+      "cc": 9,
+      "value": 0.45,
+      "ramp": 2
+    },
+    {
+      "bar": 45.9,
+      "cc": 37,
+      "value": 1
+    },
+    {
+      "bar": 47.9,
+      "cc": 37,
+      "value": 0
+    },
+    {
+      "bar": 48,
+      "cc": 7,
+      "value": 0.5
+    },
+    {
+      "bar": 48,
+      "cc": 9,
+      "value": 0
+    },
+    {
+      "bar": 48,
+      "cc": 54,
+      "value": 0
+    },
+    {
+      "bar": 48,
+      "cc": 57,
+      "value": 0.35
+    },
+    {
+      "bar": 48,
+      "cc": 56,
+      "value": 0.35
+    },
+    {
+      "bar": 48,
+      "cc": 20,
+      "value": 0.35,
+      "ramp": 4
+    },
+    {
+      "bar": 48,
+      "cc": 7,
+      "value": 0.5
+    },
+    {
+      "bar": 49.25,
+      "press": 85
+    },
+    {
+      "bar": 49.9,
+      "cc": 97,
+      "value": 1
+    },
+    {
+      "bar": 51.9,
+      "cc": 97,
+      "value": 0
+    },
+    {
+      "bar": 52,
+      "cc": 20,
+      "value": 0,
+      "ramp": 3
+    },
+    {
+      "bar": 52,
+      "cc": 18,
+      "value": 0.6
+    },
+    {
+      "bar": 54,
+      "press": 52
+    },
+    {
+      "bar": 55,
+      "press": 52
+    },
+    {
+      "bar": 56,
+      "cc": 53,
+      "value": 0.4,
+      "ramp": 4
+    },
+    {
+      "bar": 56,
+      "cc": 57,
+      "value": 0
+    },
+    {
+      "bar": 56,
+      "cc": 56,
+      "value": 0
+    },
+    {
+      "bar": 56,
+      "cc": 77,
+      "value": 0.55,
+      "ramp": 16
+    },
+    {
+      "bar": 60,
+      "cc": 15,
+      "value": 0.4
+    },
+    {
+      "bar": 62.9,
+      "cc": 93,
+      "value": 1
+    },
+    {
+      "bar": 63.25,
+      "press": 42
+    },
+    {
+      "bar": 63.9,
+      "cc": 93,
+      "value": 0
+    },
+    {
+      "bar": 68,
+      "cc": 10,
+      "value": 0.45,
+      "ramp": 1
+    },
+    {
+      "bar": 70.9,
+      "cc": 93,
+      "value": 1
+    },
+    {
+      "bar": 71.25,
+      "press": 42
+    },
+    {
+      "bar": 71.5,
+      "press": 42
+    },
+    {
+      "bar": 71.9,
+      "cc": 93,
+      "value": 0
+    },
+    {
+      "bar": 72,
+      "cc": 7,
+      "value": 0
+    },
+    {
+      "bar": 72,
+      "cc": 9,
+      "value": 0.4
+    },
+    {
+      "bar": 72,
+      "cc": 9,
+      "value": 0.4
+    },
+    {
+      "bar": 75.25,
+      "press": 41
+    },
+    {
+      "bar": 76,
+      "cc": 53,
+      "value": 0,
+      "ramp": 4
+    },
+    {
+      "bar": 77.25,
+      "press": 87
+    },
+    {
+      "bar": 80,
+      "cc": 58,
+      "value": 0.3
+    },
+    {
+      "bar": 82.9,
+      "cc": 98,
+      "value": 1
+    },
+    {
+      "bar": 83.9,
+      "cc": 98,
+      "value": 0
+    },
+    {
+      "bar": 84,
+      "cc": 28,
+      "value": 0.3,
+      "ramp": 4
+    },
+    {
+      "bar": 84,
+      "cc": 33,
+      "value": 0.15
+    },
+    {
+      "bar": 87.25,
+      "press": 44
+    },
+    {
+      "bar": 88,
+      "cc": 7,
+      "value": 0.5
+    },
+    {
+      "bar": 88,
+      "cc": 9,
+      "value": 0
+    },
+    {
+      "bar": 88,
+      "cc": 55,
+      "value": 0.4
+    },
+    {
+      "bar": 88,
+      "cc": 58,
+      "value": 0
+    },
+    {
+      "bar": 88,
+      "cc": 28,
+      "value": 0
+    },
+    {
+      "bar": 88,
+      "cc": 7,
+      "value": 0.5
+    },
+    {
+      "bar": 92,
+      "cc": 34,
+      "value": 0.25
+    },
+    {
+      "bar": 95.25,
+      "press": 39
+    },
+    {
+      "bar": 100,
+      "cc": 7,
+      "value": 0.5,
+      "ramp": 1
+    },
+    {
+      "bar": 104,
+      "cc": 10,
+      "value": 0
+    },
+    {
+      "bar": 104,
+      "cc": 11,
+      "value": 0.25
+    },
+    {
+      "bar": 104,
+      "cc": 11,
+      "value": 0.25
+    },
+    {
+      "bar": 107.25,
+      "press": 43
+    },
+    {
+      "bar": 109.9,
+      "cc": 95,
+      "value": 1
+    },
+    {
+      "bar": 111.9,
+      "cc": 95,
+      "value": 0
+    },
+    {
+      "bar": 111.9,
+      "cc": 45,
+      "value": 1
+    },
+    {
+      "bar": 112,
+      "cc": 10,
+      "value": 0.45
+    },
+    {
+      "bar": 112,
+      "cc": 7,
+      "value": 0
+    },
+    {
+      "bar": 112,
+      "cc": 8,
+      "value": 0.35
+    },
+    {
+      "bar": 112,
+      "cc": 11,
+      "value": 0
+    },
+    {
+      "bar": 112,
+      "cc": 55,
+      "value": 0
+    },
+    {
+      "bar": 112,
+      "cc": 57,
+      "value": 0.35
+    },
+    {
+      "bar": 112,
+      "cc": 56,
+      "value": 0.4
+    },
+    {
+      "bar": 112,
+      "cc": 81,
+      "value": 0.3
+    },
+    {
+      "bar": 112,
+      "cc": 10,
+      "value": 0.45
+    },
+    {
+      "bar": 112,
+      "cc": 8,
+      "value": 0.35
+    },
+    {
+      "bar": 112.9,
+      "cc": 45,
+      "value": 0
+    },
+    {
+      "bar": 113.25,
+      "press": 86
+    },
+    {
+      "bar": 116,
+      "cc": 18,
+      "value": 0.5
+    },
+    {
+      "bar": 118.9,
+      "cc": 96,
+      "value": 1
+    },
+    {
+      "bar": 119.25,
+      "press": 40
+    },
+    {
+      "bar": 119.9,
+      "cc": 96,
+      "value": 0
+    },
+    {
+      "bar": 120,
+      "cc": 56,
+      "value": 0
+    },
+    {
+      "bar": 120,
+      "cc": 59,
+      "value": 0.35
+    },
+    {
+      "bar": 120,
+      "cc": 20,
+      "value": 0.3,
+      "ramp": 6
+    },
+    {
+      "bar": 123.9,
+      "cc": 99,
+      "value": 1
+    },
+    {
+      "bar": 124,
+      "cc": 8,
+      "value": 0.3,
+      "ramp": 2
+    },
+    {
+      "bar": 126,
+      "cc": 20,
+      "value": 0
+    },
+    {
+      "bar": 126,
+      "press": 52
+    },
+    {
+      "bar": 127,
+      "press": 52
+    },
+    {
+      "bar": 127.25,
+      "press": 39
+    },
+    {
+      "bar": 127.9,
+      "cc": 99,
+      "value": 0
+    },
+    {
+      "bar": 128,
+      "cc": 7,
+      "value": 0.5
+    },
+    {
+      "bar": 128,
+      "cc": 8,
+      "value": 0
+    },
+    {
+      "bar": 128,
+      "cc": 54,
+      "value": 0.45
+    },
+    {
+      "bar": 128,
+      "cc": 57,
+      "value": 0
+    },
+    {
+      "bar": 128,
+      "cc": 59,
+      "value": 0
+    },
+    {
+      "bar": 128,
+      "cc": 78,
+      "value": 0.2
+    },
+    {
+      "bar": 128,
+      "cc": 7,
+      "value": 0.5
+    },
+    {
+      "bar": 132,
+      "cc": 10,
+      "value": 0.5,
+      "ramp": 2
+    },
+    {
+      "bar": 134.9,
+      "cc": 94,
+      "value": 1
+    },
+    {
+      "bar": 135.9,
+      "cc": 94,
+      "value": 0
+    },
+    {
+      "bar": 140,
+      "cc": 15,
+      "value": 0.5
+    },
+    {
+      "bar": 142.9,
+      "cc": 94,
+      "value": 1
+    },
+    {
+      "bar": 143.25,
+      "press": 41
+    },
+    {
+      "bar": 143.9,
+      "cc": 94,
+      "value": 0
+    },
+    {
+      "bar": 144,
+      "cc": 7,
+      "value": 0
+    },
+    {
+      "bar": 144,
+      "cc": 9,
+      "value": 0.4
+    },
+    {
+      "bar": 144,
+      "cc": 9,
+      "value": 0.4
+    },
+    {
+      "bar": 148,
+      "cc": 34,
+      "value": 0.1
+    },
+    {
+      "bar": 149.25,
+      "press": 85
+    },
+    {
+      "bar": 150.9,
+      "cc": 94,
+      "value": 1
+    },
+    {
+      "bar": 151.25,
+      "press": 85
+    },
+    {
+      "bar": 151.9,
+      "cc": 94,
+      "value": 0
+    },
+    {
+      "bar": 156,
+      "cc": 17,
+      "value": 0.6
+    },
+    {
+      "bar": 157.9,
+      "cc": 37,
+      "value": 1
+    },
+    {
+      "bar": 158.9,
+      "cc": 94,
+      "value": 1
+    },
+    {
+      "bar": 159.25,
+      "press": 44
+    },
+    {
+      "bar": 159.9,
+      "cc": 94,
+      "value": 0
+    },
+    {
+      "bar": 159.9,
+      "cc": 37,
+      "value": 0
+    },
+    {
+      "bar": 160,
+      "cc": 7,
+      "value": 0.5
+    },
+    {
+      "bar": 160,
+      "cc": 9,
+      "value": 0
+    },
+    {
+      "bar": 160,
+      "cc": 54,
+      "value": 0
+    },
+    {
+      "bar": 160,
+      "cc": 53,
+      "value": 0.35,
+      "ramp": 4
+    },
+    {
+      "bar": 160,
+      "cc": 7,
+      "value": 0.5
+    },
+    {
+      "bar": 164,
+      "cc": 18,
+      "value": 0.4
+    },
+    {
+      "bar": 167.25,
+      "press": 42
+    },
+    {
+      "bar": 167.5,
+      "press": 42
+    },
+    {
+      "bar": 172,
+      "cc": 7,
+      "value": 0.45,
+      "ramp": 2
+    },
+    {
+      "bar": 175.25,
+      "press": 42
+    },
+    {
+      "bar": 176,
+      "cc": 53,
+      "value": 0,
+      "ramp": 8
+    },
+    {
+      "bar": 180,
+      "cc": 10,
+      "value": 0.45,
+      "ramp": 2
+    },
+    {
+      "bar": 184,
+      "cc": 57,
+      "value": 0.3
+    },
+    {
+      "bar": 184,
+      "cc": 73,
+      "value": 0.5
+    },
+    {
+      "bar": 184,
+      "cc": 12,
+      "value": 0.4,
+      "ramp": 16
+    },
+    {
+      "bar": 188,
+      "cc": 10,
+      "value": 0,
+      "ramp": 4
+    },
+    {
+      "bar": 192,
+      "cc": 5,
+      "value": 0,
+      "ramp": 8
+    },
+    {
+      "bar": 192,
+      "cc": 7,
+      "value": 0,
+      "ramp": 8
+    },
+    {
+      "bar": 192,
+      "cc": 57,
+      "value": 0,
+      "ramp": 2
+    }
+  ]
+}

@@ -111,3 +111,79 @@
   Stab 1); "held" button steps are a press on each bar of the hold; Hats at 0.5 in the Final drop (the design said
   "Groove" without a level); Metal space and brightness reset to 0.6 / 0.5 at 157 after the keys' 0.9.
 - Decision: pending (listen in the player)
+
+## Loop 1 / Round 1 - unaufgeregt.md (2026-12-01)
+- User: "Create a new auto-performance for lsd-fx-2 with the following rules: start with 3 elements; never play more
+  than one main character at once; vary the side characters constantly but slightly (at least some change every 8
+  bars) sometimes also after 4 bars; make changes clear cut where you can and smooth fades where you should; the energy
+  is forward groove; the title is 'unaufgeregt'; have fun with fx; don't overload space; be cool calm and collected;
+  but driven"
+- Changed: new design `unaufgeregt.md` (200 bars, 5 min 58 s): kick, sub, hats to start and end; Chords, Pads and Leads
+  take turns as main characters with gaps between them for the fx; side character moves every 4-8 bars; Space low,
+  Tension at most 0.1 and rising only; no Launchkey steps.
+- Decision: again (the design is not approved yet)
+
+## Loop 1 / Round 2 - unaufgeregt.md (2026-12-01)
+- User: "I like it."
+- Changed: nothing; the open questions resolve to the design's defaults (Metal is an fx, not a main character; Chapter
+  Tight at 89 and Warm at 161; 200 bars).
+- Decision: approved
+- Approval: Design approved by the user on 2026-12-01 ("I like it.").
+
+## Loop 2 / Round 1 - unaufgeregt.json (2026-12-01)
+- Script written from the approved design: 226 steps, 200 bars. Checks: check-perform ok, verify-sc ok (load, 9 checks).
+- Holds (Echo throw, Tune, Burst, Riser, Rewind, Octave, Drop out) are the button CC at 1 a tenth of a bar before the
+  held bar and back to 0 a tenth before its end; Break and pattern buttons are presses.
+- Side character moves are generated: Hats and Claps on phrase lines, Congas and Bass on the halves (each every 8
+  bars while it plays), one of a level nudge, Complexity or Brightness; Congas Pattern presses land on 41, 97, 145.
+- Not checked by any tool: levels, clipping, CPU, how the moves sound. Only the listen decides.
+- Decision: pending (listen in the player)
+
+## Loop 1 / Round 1 - unaufgeregt-2.md (2026-12-01)
+- User: "I like it. In parallel, build a second one, following the same paradign but starting with: kick, synth, groove
+  hat"
+- Changed: new design `unaufgeregt-2.md` (208 bars, 6 min 12 s) with Unaufgeregt's rules: starts with Kick, Bass (the
+  reading of "synth") and Hats on Groove; main characters in another order (Leads, Chords, Pads, Leads); its own fx gaps.
+- Decision: again (the design is not approved yet)
+
+## Loop 2 / Round 2 - unaufgeregt.json (2026-12-01)
+- User: "way too much going on; never contain more than 4 stems in parallel (or 5 if two are fx); don't think build
+  up; think vary what you have (don't underestimate change of beat ocassionally without loosing the ryrthm)."
+- Mapping: the whole track (every section above four stems: Stab 25-48 had up to seven, Stab back 129-160 up to eight).
+- Changed: design and script rebuilt on the stem rule (a "Stems" column per section; the generator counts stems per
+  bar and finds none above the rule). Kick and Hats are the core, the other places swap on phrase lines; Rumble out;
+  Wumms flat 0.6, Tension 0; beat changes every 8-16 bars (Sub, Hats, Congas, Claps, Bass patterns, Kick double time
+  47-48 and 159-160, a bar without kick at 113, Claps for Hats 105-112); nudges on bar 5 of a phrase. Sections: Swap,
+  Stab wood, Leads clap, Dub 2, Stab congas, Last strings are new. 202 steps; check-perform ok.
+- Decision: again (listen)
+
+## Loop 1 / Round 2 - unaufgeregt-2.md (2026-12-01)
+- User: "create unaufgeregt-2" (and the Unaufgeregt feedback above, applied here too)
+- Changed: design reworked on the stem rule (Stems column, swaps, no build-up, Tension 0, beat changes); open
+  questions resolve to the defaults (synth = Bass, title Unaufgeregt II, leads twice, Tight at 73 and Warm at 185);
+  press counts corrected (Hats Groove -> Fast two presses, Pads Lift -> Line up two presses).
+- Decision: approved
+- Approval: Design approved by the user on 2026-12-01 ("create unaufgeregt-2").
+
+## Loop 2 / Round 1 - unaufgeregt-2.json (2026-12-01)
+- Script written from the design: 214 steps, 208 bars; stem rule checked per bar by the generator; check-perform ok.
+- Decision: pending (listen in the player)
+
+## Loop 2 / Round 3 - unaufgeregt.json (2026-12-01)
+- User: "approved"
+- Changed: nothing
+- Decision: approved
+- Approval: Performance approved by the user on 2026-12-01 ("approved").
+
+## Loop 2 / Round 2 - unaufgeregt-2.json (2026-12-01)
+- User: "approved"
+- Changed: nothing
+- Decision: approved
+- Approval: Performance approved by the user on 2026-12-01 ("approved").
+
+## Lessons (Unaufgeregt, Unaufgeregt II)
+- At most 4 stems at once (5 when two are fx); Rumble counts. Give every section a Stems column and count per bar.
+- Vary, don't build: swap one stem for another on a phrase line; Wumms flat, Tension 0.
+- Beat changes (sub, hats, congas, claps, bass patterns, double-time kick, a bar without kick, claps for hats) every
+  8-16 bars keep a calm track driven without adding layers.
+- Count pattern presses from the column's current pattern: Hats Groove -> Fast and Pads Lift -> Line up take two.
