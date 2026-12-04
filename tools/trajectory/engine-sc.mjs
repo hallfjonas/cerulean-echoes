@@ -56,6 +56,8 @@ export const createScEngine = ({ onEvent = () => {} } = {}) => {
       return result
     },
     setDevice: async name => { connect(); return (await post('device', { name })).device },
+    // the Faders setting: the server keeps it and hands it to SC now and on every SC start
+    setFaderMode: mode => post('fader-mode', { mode }).catch(() => {}),
     stop: () => {
       if (!playing) return
       playing = false

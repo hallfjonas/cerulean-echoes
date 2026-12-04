@@ -26,6 +26,7 @@ User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms
 - `docs/reference/genres.md` — what each genre is (tempo, must-have / must-not-have, groove techno stem by stem); use it
   to pick a track's genre and to judge a stem
 - `docs/reference/listening-list.md` — links to tracks and sets to listen to, by genre, optional note on what to listen for
+- `sc/macros/` — the macro library (`<name>.macro`, `banks.json`: the LC's macro banks); docs `docs/features/macros.md`
 - `sc/stems/` — the stem library (`<sample>/<name>.stem`, one LC column as JSON; schema, add-ons); `sc/lab/samples/` (Sample Designer projects), `sc/lab/stems/` (Stem Designer projects);
   docs: `docs/features/stems.md`, `docs/features/sound-lab.md`
 - `samples/` — audio recordings
@@ -49,7 +50,7 @@ User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms
 All live tracks play on SC (`sc/tracks/<id>/<id>.scd`: 001, 002, 007, 008, 009, 010, 016, 017; stem tracks 009-house-2/3, 017-lsd-fx(-2), 018-acid-tech-house),
 every controller optional. Edit the `.scd`; a new version goes into a new folder (e.g. `009-house-2`).
 - Rows and columns: Mode 1 = foundation, Mode 2 = colour (CC + 48) on columns 1-7, column 8 global on
-  both. Same row meaning everywhere; Mode 1's button 1 has at most 3 patterns; all knobs at 0 must already sound good.
+  both. Same row meaning everywhere; Mode 1's button 1 has at most 3 patterns; every stem sounds good at its knob defaults (0 unless the stem or track says otherwise).
 - Knobs act at once, also on sounding notes (control buses); faders from the next note, with pickup (a device's fader
   changes nothing until it meets the value); pattern buttons switch at the next bar, Chapter at the next bar or phrase.
 - Every connected LC XL 3 (port name contains `LCXL3`) gets the full layout; several LCs share every value (SC sends
@@ -95,6 +96,7 @@ Tools (run in `tools/`):
   perform scripts valid, the track loads and plays headless in `sclang`; stems and Sample Designer projects too; no
   args = every changed SC track). Scripts alone: `node trajectory/check-perform.mjs [<track file>]`.
 - Outline a long track before reading it: `npm run track-map -- <track.scd>`, then `sed -n` ranges
+- Macro library (`sc/macros/`): `npm run check-macros`
 - Stem library (`sc/stems/`, `docs/features/stems.md`): `npm run check-stems [-- <file…>]`, `npm run stems` (list,
   filter, used-by); designers from the terminal: `npm run sample-lab`, `npm run stem-lab`
 - Offline render: `sclang sc/tools/render.scd <track.scd|.track> <scenario.json> <out-prefix>`; scenarios,

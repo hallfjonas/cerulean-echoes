@@ -5,7 +5,7 @@ import path from 'path'
 import test from 'node:test'
 import { compile } from './autoperform.mjs'
 import { PERFORM, checkScript, controlsOf, tagSource, trackFileOf } from './check-perform.mjs'
-import { addMessage, createRecorder, createSession, noteName, thin, toScript } from './take.mjs'
+import { SURFACE_PORT, addMessage, createRecorder, createSession, noteName, thin, toScript } from './take.mjs'
 
 const LC = 'LCXL3 1 MIDI In'
 const LK = 'Launchkey MK4 25 MIDI In'
@@ -164,4 +164,61 @@ test('POST /take: a live track gets a take in perform/<track>/takes/ that the ca
   } finally {
     fs.rmSync(file)
   }
+})
+
+test('surface: page knob moves, mutes, solos, resets and swaps become steps; the knob CC of a page move is dropped', () => {
+  const s = createSession({ track: 'test', trackHash: 'abc', cps: 0.5, recordedAt: '2026-11-17T20:00:00Z', snapshot: [] })
+  const act = (data, bar) => addMessage(s, { port: SURFACE_PORT, status: 'act', data, time: bar * 2000 }, bar)
+  addMessage(s, { port: LC, status: 0xbf, data: [15, 64], time: 2000 }, 1)
+  act(['knob', '1:3 p2 k1', 0.5], 1)
+  act(['mute', '1:3'], 2)
+  act(['reset', '1:3', 2], 3)
+  act(['swap', '1:1', 'kick909/x.stem'], 4)
+  const script = toScript(s, new Map([[15, { button: false }]]))
+  assert.deepEqual(script.steps, [{ bar: 1, knob: '1:3 p2 k1', value: 0.5 }, { bar: 2, mute: '1:3' },
+    { bar: 3, reset: '1:3', page: 2 }, { bar: 4, swap: '1:1', stem: 'kick909/x.stem' }])
+  assert.deepEqual(script.take.inputs, [LC])
+})
+
+test('check-perform: surface steps are checked against the stem track (page knobs, slots, pages, stems)', () => {
+  const track = '018-acid-tech-house'
+  const real = controlsOf(tagSource(trackFileOf(track)))
+  const check = steps => checkScript({ track, steps }, real, track)
+  assert.deepEqual(check([{ bar: 0, knob: '1:3 p2 k2', value: 0.5 }, { bar: 1, mute: '1:3' }, { bar: 1, solo: '2:1' },
+    { bar: 2, reset: '1:3', page: 2 }, { bar: 3, swap: '1:1', stem: 'kick909/kick909-brightness-space-punch-pattern-drop-out.stem' }]), [])
+  assert.match(check([{ bar: 0, knob: '1:3 p3 k1', value: 0.5 }]).join(), /not a page knob/)
+  assert.match(check([{ bar: 0, reset: '1:3', page: 3 }]).join(), /page must be 1-2/)
+  assert.match(check([{ bar: 0, swap: '1:3', stem: 'nope/x.stem' }]).join(), /not in sc\/stems/)
+  const hand = controlsOf('// @layout 099 Hand-written\n// @ctl 16:3.k1 Brightness | dull ↔ bright.')
+  assert.match(checkScript({ track: 'x', steps: [{ bar: 0, mute: '1:3' }] }, hand, 'x').join(), /stem tracks only/)
+})
+
+test('bindings: a take keeps the bindings started and released on the LC as bind / release steps; check-perform checks them', () => {
+  const s = createSession({ track: 'test', trackHash: 'abc', cps: 0.5, recordedAt: '2026-11-17T20:00:00Z', snapshot: [] })
+  const act = (data, bar) => addMessage(s, { port: SURFACE_PORT, status: 'act', data, time: bar * 2000 }, bar)
+  act(['bind', '{"source":"sine","target":"fog","depth":0.2,"rate":1}'], 1)
+  act(['release', 'fog'], 3)
+  assert.deepEqual(toScript(s, new Map()).steps, [{ bar: 1, bind: { source: 'sine', target: 'fog', depth: 0.2, rate: 1 } },
+    { bar: 3, release: 'fog' }])
+  const track = '018-acid-tech-house'
+  const real = controlsOf(tagSource(trackFileOf(track)))
+  const check = steps => checkScript({ track, steps }, real, track)
+  assert.deepEqual(check([{ bar: 0, bind: { target: '1:3 k1', source: 'ramp', to: 0.8, over: 4 } },
+    { bar: 1, bind: { target: '1:3 p2 k2', source: 'drift', depth: 0.3, rate: '3b' } }, { bar: 2, release: 'all' }]), [])
+  assert.match(check([{ bar: 0, bind: { target: '1:3 p3 k1', source: 'sine', depth: 0.2, rate: 1 } }]).join(), /not a control/)
+  assert.match(check([{ bar: 0, bind: { target: 'fog', source: 'sine', depth: 0.2, rate: 1 }, value: 1 }]).join(), /only bar and bind/)
+  assert.match(check([{ bar: 0, release: 'nothing' }]).join(), /release 'nothing'/)
+})
+
+test('macros: a take keeps the macros started and stopped on the LC as macro / stop steps; check-perform checks them', () => {
+  const s = createSession({ track: 'test', trackHash: 'abc', cps: 0.5, recordedAt: '2026-11-17T20:00:00Z', snapshot: [] })
+  const act = (data, bar) => addMessage(s, { port: SURFACE_PORT, status: 'act', data, time: bar * 2000 }, bar)
+  act(['macro', '{"name":"wander","length":8,"intensity":1}'], 1)
+  act(['unmacro', 'wander'], 5)
+  assert.deepEqual(toScript(s, new Map()).steps, [{ bar: 1, macro: 'wander', length: 8, intensity: 1 }, { bar: 5, stop: 'wander' }])
+  const track = '018-acid-tech-house'
+  const check = steps => checkScript({ track, steps }, controlsOf(tagSource(trackFileOf(track))), track)
+  assert.deepEqual(check([{ bar: 0, macro: 'drop' }, { bar: 4, macro: 'filter-dive', length: 2, intensity: 0.5 },
+    { bar: 8, stop: 'all' }]), [])
+  assert.match(check([{ bar: 0, macro: 'nope' }]).join(), /no macro 'nope'/)
 })

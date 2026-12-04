@@ -8,6 +8,7 @@ export const GROUPS = [
   { id: 'visualization', title: 'Visuals', blurb: 'How the Visuals view draws the stems.' },
   { id: 'midi-panel', title: 'MIDI panel', blurb: 'What the MIDI panel shows around the controllers.' },
   { id: 'recording', title: 'Recording', blurb: 'What happens when a recording ends.' },
+  { id: 'controllers', title: 'Controllers', blurb: 'How a Launch Control fader acts when its level is not where the fader sits.' },
 ]
 
 export const SETTINGS = [
@@ -23,9 +24,8 @@ export const SETTINGS = [
     apply: (value, { renderer }) => renderer.setLabels(value) },
   { id: 'rings', group: 'visualization', label: 'Beat rings', kind: 'toggle', default: true, key: 'b', tip: 'Key B: rings from the kick on every beat',
     apply: (value, { renderer }) => renderer.setRings(value) },
-  { id: 'lcFrame', group: 'midi-panel', label: 'LC frame', kind: 'toggle', default: true, key: 'h',
+  { id: 'lcFrame', group: 'midi-panel', label: 'LC frame', kind: 'toggle', default: false, key: 'h',
     tip: 'Key H: frame around the controller used last in the LC view / MIDI panel', apply: () => {} },
-  // shown in the sidebar (Live), not on the Settings page: player.html moves the field there
   { id: 'panelNames', group: 'midi-panel', label: 'Section names', kind: 'toggle', default: true, key: 'n',
     tip: 'Key N: the names above the panels (mode 1 · foundation, mode 2 · colour, launchkey, spectrum, energy)',
     apply: value => document.getElementById('scPanel')?.contentWindow?.postMessage({ panelNames: value }, location.origin) },
@@ -41,6 +41,10 @@ export const SETTINGS = [
       try { localStorage.setItem('ce.setView', value) } catch {}
       document.getElementById('scPanel')?.contentWindow?.postMessage({ setView: value }, location.origin)
     } },
+  // the fader behaviour of the Launch Controls (sc/lib/controls.scd, faderModes), sent to SuperCollider
+  { id: 'faderMode', group: 'controllers', label: 'Faders', kind: 'choice', options: ['jump', 'pickup', 'set-point'], default: 'pickup',
+    key: null, tip: 'jump: a move sets the level · pickup: the fader acts once it meets the level · set-point: the fader only sets where a Set macro glides',
+    apply: (value, { engine }) => engine?.setFaderMode(value) },
   { id: 'widen', group: 'visualization', label: 'Pan width', kind: 'toggle', default: true, key: 'w',
     tip: 'Key W: widen the pan range the music used', apply: (value, { renderer }) => renderer.setWiden(value) },
 ]

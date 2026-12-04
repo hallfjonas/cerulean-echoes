@@ -1,0 +1,21 @@
+{
+  "name": "Gap",
+  "intent": "hit",
+  "function": "tension",
+  "about": "Silence on the last beat of the bar: the one lands into a hole",
+  "length": 1,
+  "end": "return",
+  "returnOver": 0,
+  "steps": [
+    {
+      "at": 0.6875,
+      "bind": {
+        "target": "all level",
+        "source": "ramp",
+        "to": 0,
+        "over": "0.25b",
+        "curve": "ease-out"
+      }
+    }
+  ]
+}

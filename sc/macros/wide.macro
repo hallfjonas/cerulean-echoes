@@ -1,0 +1,18 @@
+{
+  "name": "Wide",
+  "intent": "peak",
+  "function": "peak",
+  "about": "Space opens on everything above the low end, and stays",
+  "length": 4,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "!low k2",
+        "source": "ramp",
+        "to": "+0.25",
+        "over": 4
+      }
+    }
+  ]
+}
