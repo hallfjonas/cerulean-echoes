@@ -11,7 +11,7 @@ github: (not synced; issue sync is off, see CONTRIBUTING.md)
 # Epic: automations-lc
 
 ## Status
-Started 2026-12-04 (tasks 001-003). The macros epic built the page layer (three pages, a bank per mode, intent colours, the running macro's
+Started 2026-12-04 (tasks 001-004). The macros epic built the page layer (three pages, a bank per mode, intent colours, the running macro's
 colour and pulse, the page and mode on the screen). What is left: `length` and `intensity` on the knobs, a bar counter
 on the screen, the running-bindings list with release as the real page behind the small button (replacing the
 prototype), and the user docs in `docs/features/live-mode.md`.
@@ -19,7 +19,8 @@ prototype), and the user docs in `docs/features/live-mode.md`.
 ## Overview
 Epic 3 of 5 of the automations PRD. Completes the macro pages (Page ▲ / ▼: `length` and `intensity` on
 the knobs, colours, pulses and the three-line screen) and replaces the prototype binding page behind the small
-button with the real one: the list of running bindings with release.
+button with the real one: the list of running bindings with release. Also adds the Swap button: a held macro-page button that opens the stem
+menu on the knobs (task 004).
 
 ## Done when
 The drop and build-up success criteria pass from the macro banks on one LC, and a running LFO can be seen and released
@@ -36,7 +37,8 @@ from the LC.
 |---|---|---|---|
 | [001](001.md) | Variant knobs (`length`, `intensity`) and the bar counter | open | - |
 | [002](002.md) | Binding page: running bindings and release, pulses | open | - |
-| [003](003.md) | Docs and rehearsal on one LC | open | 001, 002 |
+| [003](003.md) | Docs and rehearsal on one LC | open | 001, 002, 004 |
+| [004](004.md) | Quick swap: hold the Swap button, turn the stem knobs | open | - (edit after 001) |
 
 ## Dependencies
 - Bindings and macros (built, #168, #184-#189); phase 2 surface model.

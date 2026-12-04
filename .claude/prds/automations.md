@@ -22,7 +22,7 @@ Epics 1 and 2 are built and merged (their epic files are removed); this PRD stay
 | 1 `automations-bindings` | done (#168), epic file removed | `docs/features/bindings.md`, `sc/lib/bindings.scd` |
 | 2 `automations-macros` | done (#184, #185, #189), epic file removed; swap sequence and tempo glide moved to epic 4 | `docs/features/macros.md`, `docs/features/macro-manual.md`, `sc/macros/`, `sc/lib/macros.scd` |
 | 3 `automations-lc` | in progress (started 2026-12-04): `length` / `intensity` knobs, the real binding page, a bar counter on the screen | `.claude/epics/automations-lc/` |
-| 4 `automations-rules` | open, with swap sequence and tempo glide (they wait for phase 3) | |
+| 4 `automations-rules` | in progress (started 2026-12-04, same work stream as epic 3); swap sequence and tempo glide wait for phase 3 | `.claude/epics/automations-rules/` |
 | 5 `automations-lab` | open | |
 
 What the build changed against the plan below (the text keeps the original wording where it still holds):
@@ -266,6 +266,9 @@ A macro may hold any of these, bindings included (a drop that also starts an LFO
   release action).
 - FR20 **Shift + button 1 / 2** of columns 1-7 stay arm / edit (phase 2) in every layer; held Solo/Arm and
   Mute/Select act on the column buttons only in the Pattern layer.
+- FR20a **Quick swap (epic 3, task 004):** the bottom-right bank button (16th, column 8) is Swap on every page and mode.
+  Held, a column's knobs 1-3 scroll that column's stem menu (Category, Stem, Version); letting go confirms at the next
+  bar. Hold versus latch, the exact slot and what Track / Page do while held are settled on the device.
 - FR21 **Colours:** a running macro's button pulses (ch 3, measured); a target a binding moves pulses its LED; the
   screen shows the macro's bar ("drop 5 / 8") in the three-line style of phase 2.
 
