@@ -213,15 +213,20 @@
 		self.surfLeds(uid) } };
 // every knob and fader's temporary display (the edited column's knobs show the Edit screen's lines, the armed column's the menu's): the column's name, the control's name and value, the column's button 2
 ~ce.dawNames = { |self, uid|
-	var st = self.lcDaw[uid], tags = self.uiTags;
+	var st = self.lcDaw[uid];
 	st.shown = (); st.names = ();
-	(5..36).do { |k| var col = self.dawCol(k), own = if(self[\surfKnobTexts].notNil) { self.surfKnobTexts(st, k) };
-		st.names[k] = self.ctlName(tags, st.mode, k);
-		self.dawSysex(st, [4, k, 0x62]);
-		if(own.notNil) { 3.do { |f| self.dawText(st, k, f, own[f]) } } {
-			self.dawText(st, k, 0, self.colName(tags, st.mode, col));
-			self.dawText(st, k, 2, self.ctlRowName(tags, st.mode, col, "b2") !? { |b| "b2: " ++ b } ? "");
-			self.dawValue(uid, k) } } };
+	(5..36).do { |k| self.dawNameKnob(uid, k) } };
+// one knob or fader's temporary display (the control's name and value, or the surface's own lines)
+~ce.dawNameKnob = { |self, uid, k|
+	var st = self.lcDaw[uid], tags = self.uiTags, col = self.dawCol(k), own = if(self[\surfKnobTexts].notNil) { self.surfKnobTexts(st, k) };
+	st.shown = st.shown ? (); st.names = st.names ? ();
+	st.names[k] = self.ctlName(tags, st.mode, k);
+	st.shown[k] = nil;
+	self.dawSysex(st, [4, k, 0x62]);
+	if(own.notNil) { 3.do { |f| self.dawText(st, k, f, own[f]) } } {
+		self.dawText(st, k, 0, self.colName(tags, st.mode, col));
+		self.dawText(st, k, 2, self.ctlRowName(tags, st.mode, col, "b2") !? { |b| "b2: " ++ b } ? "");
+		self.dawValue(uid, k) } };
 ~ce.dawMode = { |self, uid, m|
 	var st = self.lcDaw[uid];
 	if(m != st.mode) {

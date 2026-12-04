@@ -126,7 +126,8 @@
 		raw[key] = val;
 		if(last.notNil and: { val != last } and: { s.holding[\name].notNil }) {
 			s.holding[\turned] = true;
-			self.macroConfigTurn(s.holding[\name], self.surfConfigKnobs[num], last, val) };
+			self.macroConfigTurn(s.holding[\name], self.surfConfigKnobs[num], last, val);
+			self.dawNameKnob(uid, num) };
 		true }
 	{ info.notNil and: { info[\menu].notNil } } {
 		var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
@@ -160,6 +161,7 @@
 ~ce.surfMacroRelease = { |self, uid, num| var st = self.lcDaw[uid], s = self.surfOf(st), h = s.holding;
 	s.holding = nil;
 	s.swallow.remove(num);
+	if(h[\turned]) { self.surfConfigKnobs.keysDo { |k| self.dawNameKnob(uid, k) } };
 	case
 	{ h[\swap] } { if(s.context == \browse and: { s.armed.notNil }) { self.surfConfirm(uid) } { s.note = nil; self.surfScreen(st) } }
 	{ h[\turned] } { self.surfScreen(st) }
@@ -179,7 +181,7 @@
 		case { s.holding.notNil and: { s.shown.notNil } } { self.macroConfigText(s.shown) }
 		{ s.note.notNil } { s.note }
 		{ run.any { |r| r.state == \armed } } { "knob 3 glide %".format(self.macroGlideText) }
-		{ run.isEmpty } { s.shown !? { |n| if(self.macroConfigDefault(n)) { "" } { self.macroConfigText(n) } } ? "" }
+		{ run.isEmpty } { s.shown !? { |n| if(self.macroConfigDefault(n)) { "" } { self.macroConfigText(n) } } ? "small: bindings" }
 		{ run.collect { |r| r.name }.join(" ") }] };
 // a bank's 16 buttons: the macro's intent colour (RGB), travelling from start to end colour while it runs, flashing
 // while it waits for its bar, dark if empty (macros.scd macroRgb)
@@ -221,8 +223,17 @@
 // Edit: one line per knob of the target's page, its name and a bar of its value across its range ("lowcut [==#------]")
 // a knob of the edited column: its temporary display (the LC shows it on every move) carries the Edit screen's lines
 ~ce.surfKeepScreen = { |self, st, k| var s = st.surf;
-	s.notNil and: { self.surfOn } and: { (s.context == \bind) or: {
+	s.notNil and: { self.surfOn } and: { (s.context == \bind) or: { self.surfConfigKnobHeld(st, k) } or: {
 		(s.context == \edit) and: { k >= 13 } and: { self.dawCol(k) == self.surfCol(s.target) } } } };
+// column 8's knob 1 / 2 while a macro's button is held: they show that macro's length / intensity
+~ce.surfConfigKnobHeld = { |self, st, k| var s = st.surf;
+	s.notNil and: { s.context == \play } and: { s.holding.notNil } and: { s[\holding][\swap].not } and: { s.holding[\name].notNil }
+		and: { self.surfConfigKnobs[k].notNil } };
+~ce.surfConfigTexts = { |self, st, k| var name = st.surf.holding[\name], m = self.macros !? { |x| x[name] };
+	[self.surfConfigKnobs[k].asString,
+		if(self.surfConfigKnobs[k] == \length) { self.macroConfigLength(name) !? { |l| "% bars".format(l) } ? "own" } {
+			(self.macroConfigIntensity(name) * 100).round.asInteger.asString ++ "%" },
+		(m !? { |x| x[\name] } ? name).asString] };
 ~ce.surfKnobB = { |self, st, k| var info = self.surfKnobInfo(st, k);
 	if(info.notNil) { (info[\v] * 127).round.asInteger.clip(0, 127) } { (self.val(k + (48 * (st.mode - 1))) * 127).round.asInteger.clip(0, 127) } };
 ~ce.surfBar = { |self, v, cells = 9| var at = (v.clip(0, 1) * (cells - 1)).round.asInteger;
@@ -265,6 +276,7 @@
 // the three menu lines on an armed column's knob display (name line, value line, button line), else nil
 ~ce.surfKnobTexts = { |self, st, k| var info = st.surf !? { |s| if(s.context == \browse) { self.surfKnobInfo(st, k) } };
 	case
+	{ self.surfConfigKnobHeld(st, k) } { self.surfConfigTexts(st, k) }
 	{ self.surfKeepScreen(st, k) } { if(st.surf.context == \bind) { self.bindPageLines(st) } { self.surfEditLines(st) } }
 	{ info !? { |i| i[\menu] !? { |m| self.menuLines(m) } } } };
 ~ce.surfMenuDraw = { |self, uid, turning| var st = self.lcDaw[uid], s = self.surfOf(st);
