@@ -47,7 +47,8 @@ control labels: camelCase splits (`bassWarm` → `bass-warm`), everything that i
 Example: sample `flute`, labels Brightness, Space, Complexity, Pattern, Echo throw →
 `flute-brightness-space-complexity-pattern-echo-throw.stem`.
 
-A second version with the same labels gets `-2`, then `-3`. The `name` field is the file name without `.stem`.
+A second version with the same labels gets a suffix that says what it changes (`-short-tail`, `-eighths`; lowercase
+kebab-case words); a number (`-2`, `-3`) is allowed too. The `name` field is the file name without `.stem`.
 `check-stems` builds the name from the file and refuses a mismatch.
 
 ## Versions

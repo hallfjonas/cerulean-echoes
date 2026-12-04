@@ -61,6 +61,8 @@ test('the file name comes from sample and labels', () => {
   assert.match(brokenStem(() => {}, KICK, ref => ref.replace('punch', 'kick')), /name should be/)
   assert.match(brokenStem(stem => { stem.controls.k3.label = 'Drive' }), /name should be ".*-drive-/)
   assert.deepEqual(brokenStem(stem => { stem.name += '-2' }, KICK, ref => ref.replace('.stem', '-2.stem')), '')
+  const described = ref => ref.replace('.stem', '-short-tail.stem')
+  assert.deepEqual(brokenStem(stem => { stem.name += '-short-tail' }, KICK, described), '')
 })
 
 test('the stem lives in its sample folder and the sample exists', () => {
