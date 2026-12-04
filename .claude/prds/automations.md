@@ -21,7 +21,7 @@ Epics 1 and 2 are built and merged (their epic files are removed); this PRD stay
 |---|---|---|
 | 1 `automations-bindings` | done (#168), epic file removed | `docs/features/bindings.md`, `sc/lib/bindings.scd` |
 | 2 `automations-macros` | done (#184, #185, #189), epic file removed; swap sequence and tempo glide moved to epic 4 | `docs/features/macros.md`, `docs/features/macro-manual.md`, `sc/macros/`, `sc/lib/macros.scd` |
-| 3 `automations-lc` | open: `length` / `intensity` knobs, the real binding page, a bar counter on the screen | |
+| 3 `automations-lc` | in progress (started 2026-12-04): `length` / `intensity` knobs, the real binding page, a bar counter on the screen | `.claude/epics/automations-lc/` |
 | 4 `automations-rules` | open, with swap sequence and tempo glide (they wait for phase 3) | |
 | 5 `automations-lab` | open | |
 
