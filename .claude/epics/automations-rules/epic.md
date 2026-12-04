@@ -32,7 +32,7 @@ A drop sets Fog to 0 by a rule, and muting the kick steps the hats, with no hand
 ## Tasks
 | # | Task | Status | Depends on |
 |---|---|---|---|
-| [001](001.md) | Event bus, once per bar, loop cut | open | - |
+| [001](001.md) | Event bus, once per bar, loop cut | built | - |
 | [002](002.md) | Rule format and loading (decides Q7, Q9) | open | 001 |
 | [003](003.md) | Rules and firings on the LC and the Live page | open | 002, `automations-lc` 001 |
 | [004](004.md) | Control as a source (Follow) and value triggers (decides Q8) | open | 001 |

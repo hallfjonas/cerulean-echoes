@@ -259,7 +259,8 @@
 	self.status("Macro", "% %".format(run.name, if(natural) { "done" } { "stopped" }));
 	if(natural and: { run.def[\end] == "chain" } and: { run.def[\chain].notNil }) {
 		self.macroStart(run.def[\chain], nil, run.intensity, true) };
-	self.macroChanged };
+	self.macroChanged;
+	self.ruleEmit('macro-end', run.name, (natural: natural)) };
 // "return": every control a Fade of the run moved goes back to where it was at the run's start
 ~ce.macroReturn = { |self, run|
 	var over = (self.bindBars(run.def[\returnOver]) ? 1) * run.scale, k = self.bindK.max(0) + 1;
@@ -353,7 +354,7 @@
 // one 16th (from ~ce.bindTick, before the bindings run): due steps, natural ends
 ~ce.macroTick = { |self, k, send|
 	self.macroRuns.copy.do { |run|
-		if(run.state == \wait and: { k >= run.startK }) { run.state = \run; self.macroChanged };
+		if(run.state == \wait and: { k >= run.startK }) { run.state = \run; self.macroChanged; self.ruleEmit('macro-start', run.name) };
 		self.macroDue(run, k, send);
 		if(run.endK.notNil and: { k >= run.endK }) { self.macroEnd(run, send, true) } };
 	// the colours travel: the bank buttons every 8th, the web view every beat

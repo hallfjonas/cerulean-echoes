@@ -207,6 +207,7 @@
 	var msgs = List[], changed = false;
 	if(k > self.bindK) {
 		self.bindK = k;
+		if(k % 16 == 0 and: { self.rules.notEmpty }) { self.ruleEveryBar };
 		if(self.macroRuns.notEmpty) { self.macroTick(k, { |m| msgs.add((msg: m, at: 0)) }) };
 		if(self.bindings.notEmpty) {
 			var now = { |at| { |m| msgs.add((msg: m, at: at)) } }, adds;

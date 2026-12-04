@@ -19,6 +19,6 @@ var dir = thisProcess.nowExecutingPath.dirname;
 );
 ["sounds.scd", "controls.scd", "lcxl3-custom.scd", "lcxl3-daw.scd", "lcxl3-surface.scd", "launchkey-mk4.scd", "mixer.scd", "steps.scd", "score.scd",
 	"setup.scd", "ui.scd", "strudel.scd", "mini.scd", "addons.scd", "stems.scd", "stemlayers.scd", "stemtrack.scd",
-	"stemkit.scd", "stempages.scd", "stemmenu.scd", "bindings.scd", "lcxl3-bind.scd", "macros.scd", "log.scd"].do { |f| (dir +/+ f).load };
+	"stemkit.scd", "stempages.scd", "stemmenu.scd", "bindings.scd", "lcxl3-bind.scd", "macros.scd", "rules.scd", "log.scd"].do { |f| (dir +/+ f).load };
 ~ce
 )

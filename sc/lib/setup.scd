@@ -9,7 +9,7 @@
 	self.server = server;
 	self.track = track;
 	self.pressFns = (); self.latches = List[]; self.ccAlias = (); self.uiRows = (); self.ccHooks = ();   // a fresh session (re-running starts clean)
-	self.bindReset; self.macroReset; self.macroLoad;
+	self.bindReset; self.macroReset; self.ruleReset; self.macroLoad;
 	self.ccBase = ctl.(track[\ccCount] ? 128);
 	(track[\ccStart] ? ()).keysValuesDo { |c, v| self.cc[c] = v; msgs.add([\c_set, self.ccBase + c, v]) };
 	self.toneBus = ctl.(); self.fogBus = ctl.(); self.thinBus = ctl.();

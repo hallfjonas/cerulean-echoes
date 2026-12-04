@@ -893,6 +893,51 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			~ticks.(ce, 0, 3); ce.macroPress(name, ce.macroConfigLength(name), ce.macroConfigIntensity(name)); ~ticks.(ce, 4, 16);
 			ce.macroUi; e = sent.last.parseJSON["banks"][0][3];
 			ok and: { e["bar"] == "1/32" } and: { e["state"] == "run" } });
+		// --- rules (rules.scd): the event bus ---
+		check.("rules: a rule runs once per bar, a loop is cut, `from` filters, every runs every n bars, a bad rule is refused", {
+			var x = ~surf.value, ce = x[0], log = List[], a, b, ok;
+			a = ce.ruleAdd((on: 'drop', act: { |e| log.add(\a); ce.ruleEmit('swap', "1:1") }));
+			b = ce.ruleAdd((on: 'swap', act: { |e| log.add(\b); ce.ruleEmit('drop', 'break') }));
+			ce.bindK = 20;
+			ce.ruleEmit('drop', 'break');
+			ok = (log == [\a, \b]) and: { ce.ruleEmit('drop', 'break') == 0 } and: { log.size == 2 };
+			ce.bindK = 36; ce.ruleEmit('drop', 'break');
+			ok = ok and: { log == [\a, \b, \a, \b] } and: { a.fired == 2 } and: { b.fired == 2 };
+			ce.ruleReset; log.clear;
+			ce.ruleAdd((on: 'mute', from: "1:4", act: { |e| log.add(e.source) }));
+			ce.ruleAdd((on: 'mute', act: { |e| log.add(\any) }));
+			ce.bindK = 52; ce.ruleEmit('mute', '1:1'); ce.ruleEmit('mute', '1:4');
+			ok = ok and: { log == [\any, "1:4"] };
+			ce.ruleReset; log.clear; ce.bindReset;
+			ce.ruleAdd((on: 'every', every: 4, act: { |e| log.add(e.bar) }));
+			~ticks.(ce, 0, 140);
+			ok = ok and: { log == [0, 4, 8] };
+			ok and: { ce.ruleAdd((on: 'nope', act: { })).isString } and: { ce.ruleAdd((on: 'every', act: { })).isString }
+				and: { ce.ruleAdd((on: 'drop')).isString } and: { ce.ruleAdd((on: 'drop', act: { })).isString.not } });
+		check.("rules: events land at their bar line (macro start / end, mute, solo, swap, drop, pattern); a press taken back emits none", {
+			var x = ~surf.value, ce = x[0], track = x[1], got = List[], ok, menu, other, col = track.columns['1:4'], was = track.slots['1:1'];
+			var seen = { |on, source| got.any { |g| g == [on, source] } };
+			ce.ruleEvents.reject { |e| e == 'every' }.do { |ev| ce.ruleAdd((on: ev, act: { |e| got.add([e.on, e.source]) })) };
+			~ticks.(ce, 0, 3); ce.macroStart("filter-dive"); ~ticks.(ce, 4, 20);
+			ok = seen.('macro-start', "filter-dive") and: { seen.('macro-end', "filter-dive").not };
+			ce.macroStop("filter-dive");
+			ok = ok and: { seen.('macro-end', "filter-dive") };
+			ce.mute('1:4'); ce.mute('1:4'); track.slotStep('1:4', 32);
+			ok = ok and: { got.any { |g| g[0] == 'mute' }.not };
+			ce.mute('1:1'); track.slotStep('1:1', 48);
+			ok = ok and: { seen.('mute', "1:1") };
+			ce.solo('1:4'); track.slotStep('1:4', 64);
+			ok = ok and: { seen.('solo', "1:4") };
+			menu = ce.menuOpen('1:1', 1);
+			other = menu.cands.detect { |e| e.ref != was and: { ce.menuFits(menu, e.ref) } }.ref;
+			ce.menuSwap('1:1', other); ce.bindK = 80; track.slotStep('1:1', 80);
+			ok = ok and: { seen.('swap', "1:1") } and: { track.slots['1:1'] == other };
+			track.breakL.pending = 1; ce.tickLatches(10);
+			ok = ok and: { seen.('drop', "break").not };
+			track.breakL.pending = 0; ce.tickLatches(11);
+			ok = ok and: { seen.('drop', "break") };
+			if(col[\pats].size > 1) { col[\patLatch].pending = 1; ce.tickLatches(12); ok = ok and: { seen.('pattern', "1:4") } };
+			ok });
 		check.("macro banks: banks.json gives every genre the six banks of the three pages; an unnamed genre too", {
 			var ce = loadCe.value, banks = { |genre| ce.track = (genre: genre); ce.macroLoad; ce.macroBanks };
 			var house = banks.("house"), groove = banks.("groove-techno");
