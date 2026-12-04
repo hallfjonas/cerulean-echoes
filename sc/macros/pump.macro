@@ -1,0 +1,28 @@
+{
+  "name": "Pump",
+  "intent": "colour",
+  "function": "groove",
+  "about": "Everything above the low end ducks on every beat and swells back, in level and brightness, like a sidechain, until stopped",
+  "length": 4,
+  "open": true,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "!low level",
+        "source": "duck",
+        "depth": 0.35,
+        "rate": "1b"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "!low k1",
+        "source": "duck",
+        "depth": 0.2,
+        "rate": "1b"
+      }
+    }
+  ]
+}

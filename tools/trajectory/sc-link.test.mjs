@@ -9,7 +9,7 @@ import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { encode, decode } from './osc.mjs'
-import { findSclang, loadArgs } from './sc-link.mjs'
+import { actArgs, findSclang, loadArgs, pageCode, scLogEvent } from './sc-link.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
@@ -19,11 +19,28 @@ test('OSC: what the link sends reads back the same', () => {
   assert.deepEqual(m.args, [13, 0.5, 'x'])
 })
 
+test('SC log message: its kind, text and 16th become an event of the log', () => {
+  assert.deepEqual(scLogEvent(['bind', 'start 1 fog', 16]), { kind: 'bind', data: { text: 'start 1 fog', k: 16 } })
+})
+
 test('load message: slots, bar-0 values, and button presses only when a script starts later', () => {
   assert.deepEqual(loadArgs('/t.track', null, { cc: [[13, 0.5]], lk: [[1, 2]] }),
     ['/t.track', 'cc', { i: 13 }, { f: 0.5 }, 'lk', { i: 1 }, { f: 1 }])
   assert.deepEqual(loadArgs('/t.track', { '1:4': 'x.stem' }, { press: [[44, 2], [37, 0]] }),
     ['/t.track', '{"1:4":"x.stem"}', 'cc', 'lk', 'press', { i: 44 }, { i: 2 }])
+})
+
+test('surface: page knobs, mutes and solos with the load as numbers; acts as OSC arguments', () => {
+  assert.equal(pageCode('1:3 p2 k1'), 1321)
+  assert.deepEqual(loadArgs('/t.track', null, { page: [['2:7 p3 k3', 0.5]], mute: ['1:3'] }),
+    ['/t.track', 'cc', 'lk', 'page', { i: 2733 }, { f: 0.5 }, 'mute', { i: 13 }, { i: 1 }])
+  assert.deepEqual(actArgs({ kind: 'reset', args: ['1:3', 2] }), ['reset', '1:3', { i: 2 }])
+  assert.deepEqual(actArgs({ kind: 'bind', args: ['{"target":"fog"}'] }), ['bind', '{"target":"fog"}'])
+  assert.deepEqual(actArgs({ kind: 'release', args: ['all'] }), ['release', 'all'])
+  assert.deepEqual(actArgs({ kind: 'macro', args: ['{"name":"drop"}'] }), ['macro', '{"name":"drop"}'])
+  assert.deepEqual(actArgs({ kind: 'unmacro', args: ['drop'] }), ['unmacro', 'drop'])
+  assert.deepEqual(loadArgs('/t.track', null, { bind: ['{}'] }), ['/t.track', 'cc', 'lk', 'bind', '{}'])
+  assert.throws(() => actArgs({ kind: 'nope', args: [] }), /act 'nope'/)
 })
 
 test('track list: every SC track is a live track on engine sc', async () => {

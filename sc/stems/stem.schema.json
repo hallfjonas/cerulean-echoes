@@ -88,6 +88,11 @@
     },
     "patterns": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/pattern"}},
     "layers": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/layer"}},
+    "pages": {
+      "description": "Knob groups (sc/stems/knob-groups.json) for pages 2 and 3; page 1 is the three controls. No pages = page 2 is Strip.",
+      "type": "array", "maxItems": 2,
+      "items": {"type": ["string", "object"]}
+    },
     "controls": {
       "type": "object",
       "required": ["k1", "k2", "k3", "fader", "b1", "b2"],

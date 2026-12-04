@@ -51,7 +51,7 @@ built-in browser pane), the status line says "No MIDI" and the track plays as be
 - **Sidebar** (left): the pages (Live, Labs, Visuals; Labs has the sub-tabs Samples, Stems, Space,
   Tracks, Sets) and the sections of the page
   you are on: Live = the live track list with Play / Pause, Stop and Record (icon buttons), the status line (what plays,
-  MIDI inputs, auto-perform bar) and Auto-perform (with Record audio); Labs = the project list of the sub-tab, Play /
+  MIDI inputs, auto-perform bar) and Auto-perform (one script list, None by default); Labs = the project list of the sub-tab, Play /
   Pause, Stop and the designer's buttons; Visuals = Stop and the status line. Each element names its pages in
   `data-pages`; `pages.mjs` holds the page table, the pickers and the URL hash
   (`#live`, `#labs/<sub>`, `#visuals`).
@@ -80,7 +80,7 @@ has a `group`); every value is kept in `localStorage`. Visuals:
   the music used).
 - MIDI panel (sidebar, Live): the devices SC sees, one line each; a Launch Control with its mode (`mode 1 · foundation`,
   `mode 2 · colour`, names from the track's `@mode` tags; `custom mode` when it plays through its custom mode, `off its page` after a Mode press). The Live
-  view names the LCs on each mode next to the mode's title. Settings: **H** LC frame (the frame around the controller page used last, on at start) · **C** set view (the
+  view names the LCs on each mode next to the mode's title. Settings: **H** LC frame (the frame around the controller page used last, off at start) · **C** set view (the
   SuperCollider panel's set view).
 - Recording: **Save take on record stop** (see Takes).
 - Sound output (Settings): the audio output SuperCollider plays through. The list comes from SC (`GET /sc/devices`;
@@ -153,8 +153,8 @@ can be tried without hardware. It is open loop: the script does not listen to wh
   cycle 0: bar 0 of a script is cycle 0, alternations (`<a b>`) and slow patterns start in the same phase on every
   Play and Start, and the query grid is the same on every run. Values set before a load survive it (the ports keep
   their last value per CC), which is why a script is primed before the load (see Takes).
-- Pick a script in the sidebar, **Start** (or **P**) reloads the track so the script begins from silence; **Stop** (or
-  **P**) ends it and releases held keys (the controls keep their values). The next Start sets every control of both
+- Pick a script in the sidebar list (None by default) or press **P**: it reloads the track so the script begins from
+  silence; picking **None** (or **P**) ends it and releases held keys (the controls keep their values). The next Start sets every control of both
   virtual inputs back to 0 before the track loads, then sets the script's bar-0 values.
 - Takes you saved (below) are listed with the scripts as `takes/<name>` and play the same way.
 - **On a SuperCollider track** the same scripts play (from `perform/<id>/`, one set per track id),
@@ -182,8 +182,8 @@ plays is written as a WAV file of the master output. White = off; steady red = o
 = a file is being written.
 
 - Human recording: from Play to Stop (or another track, or switching Record off). Stop leaves the switch on, so the next
-  Play records again. Auto-perform with **Record audio** ticked, or with the switch on, records from Start to the end of
-  the script plus 4 s (then a human recording continues if the track still plays); Stop, another track or a new Start
+  Play records again. Auto-perform with the switch on records from Start to the end of
+  the script plus 4 s (then a human recording continues if the track still plays); Stop, another track or a new script
   ends it earlier. A failed start (SuperCollider down, disk full) switches Record off and shows the error.
 - Files: `recordings/<track>/<YYYY-MM-DD>-<HHMMSS>-<human|auto>.wav` (16-bit PCM, stereo, SC's sample
   rate) and a `.json` sidecar of the same name (track, track hash, script, take, start cycle, cps,
@@ -213,7 +213,7 @@ and thinned with Ramer-Douglas-Peucker (tolerance 1 MIDI step) into `ramp` steps
 note (note-off as `length`), drum pads 36-51 `pad` steps with their `velocity`. Controls the track does not have and
 other Launchkey CCs are dropped.
 
-**Replay:** pick the take in the Auto-perform list and Start. The performer sets the take's bar-0 values before the
+**Replay:** pick the take in the Auto-perform list. The performer sets the take's bar-0 values before the
 load, the load restarts the clock, and the steps play into the virtual inputs, so the track does what your hands did.
 What you play on top is captured as well (last moved wins). A tab in the background throttles its timers to 1 s and
 spoils a capture or a replay; keep the player visible.
@@ -246,7 +246,8 @@ or `page`.
   (method, path, status, ms; not the controls an auto-perform sends) and every failed request.
 - **sc:** `spawn` (sclang, ports, SC's own log file), `ready`, `exit`, `no-sclang`, `loaded`, `stopped`, `error`,
   `stemerror`, `timeout`, recording and swap answers, `midi` (the devices, when they change), `press` (buttons without
-  a job).
+  a job), and what SC reports itself with `/ce/log kind text k` (bindings: `bind`, `bindwrite`, `bindhand`, see
+  `docs/features/bindings.md`).
 - **page:** `page-load`, uncaught `error` and `rejection` (message, place, stack), `ui-error` (every error the page
   shows: error toasts, a failed load, script, recording or take save).
 

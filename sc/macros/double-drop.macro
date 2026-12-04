@@ -1,0 +1,33 @@
+{
+  "name": "Drop+",
+  "intent": "hit",
+  "function": "peak",
+  "about": "Drop, and new patterns land with the beat on the one",
+  "length": 2,
+  "steps": [
+    {
+      "at": 0,
+      "break": "on"
+    },
+    {
+      "at": 1,
+      "break": "off"
+    },
+    {
+      "at": 1,
+      "press": "low b1"
+    },
+    {
+      "at": 1,
+      "press": "drums b1"
+    },
+    {
+      "at": 1,
+      "press": "lead b1"
+    },
+    {
+      "at": 1,
+      "press": "texture b1"
+    }
+  ]
+}

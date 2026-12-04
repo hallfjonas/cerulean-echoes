@@ -93,6 +93,10 @@ body:not([data-theme=retro]) .fader .handle{left:50%;transform:translateX(-50%);
 .btns{display:flex;flex-direction:column;align-items:center;gap:calc(4 * var(--px));min-width:0;max-width:100%}
 .btn{font-size:var(--fs-btn);max-width:100%;color:var(--off)}
 .b1{color:var(--text)}.b1.dim{color:var(--off)}.b2.on{color:var(--accent)}
+/* a macro bank (Page ▲ / ▼ on the LC): each button its macro, in its intent colour; filled while it runs, the colour
+   travelling from start to end as on the LC */
+.btn.macro{color:var(--mc);cursor:pointer;visibility:visible}.btn.macro.run{background:var(--mc);color:var(--bg);border-radius:4px;padding:0 .3em}
+.bank{color:var(--accent);margin-left:.6em}
 .blink{animation:blink 1s steps(1,end) infinite}body.designer .blink{animation:none}
 body.designer:not(.stemlab) .duo{display:none}
 body.stemlab .cl:not(.global) .kw .kl{cursor:pointer;text-decoration:underline dotted}
@@ -171,6 +175,11 @@ body.nonames .duo .lab.beatline,body.nonames .lab.beatline>span{visibility:visib
 .marks+.marks,.chord{margin-left:.5em}.marks i:first-child{margin-left:0}
 .ctl{cursor:ns-resize;touch-action:none}.btn.ctl{cursor:pointer}.fader.ctl,.wheel.ctl{cursor:pointer}
 body.pick .name[data-col]{cursor:pointer;text-decoration:underline dotted}
+/* stem tracks (lcxl3-surface.scd): a column on page 2-3, the edited / armed column, mutes and solos, as on the LC */
+.name[data-pg]::after{content:' p' attr(data-pg);color:var(--accent)}
+.kw.paged .kl{color:var(--accent)}.kw.unused{opacity:.3}
+.name.edit{outline:1px solid var(--accent);animation:blink 1.2s infinite}.name.armed{outline:1px solid #2c2;animation:blink 1.2s infinite}
+.cl.silent .kw,.cl.silent .fader{opacity:.4}.cl.muted .b2{color:#e33}.cl.soloed .b1{color:#e8c400}
 body.shape-on{height:calc(100% - 230px);--px:min(calc(96vw / var(--W)), calc((94vh - 230px) / var(--H)));
   --free:max(0px, calc(94vh - 230px - var(--H) * var(--px)))}
 #shape{display:none;position:fixed;left:0;right:0;bottom:0;box-sizing:border-box;height:230px;padding:4px 10px 10px;font:11px var(--font);color:var(--text);background:var(--bg)}
@@ -247,7 +256,9 @@ const CC_ROW = { k1: 12, k2: 20, k3: 28, fader: 4, b1: 36, b2: 44 }   // CC = ro
 const PAGES = ['foundation', 'colour'], PREFIX = { foundation: '16', colour: '2' }
 const S = { phys: {}, layout: null, cc: Array(128).fill(0), state: null, beat: null, midi: [], sc: false, page: 'foundation', bridge: false,
   lk: {}, lkBase: 48, lkLit: new Map(), lkLive: -1e9, lkPad: null,   // Launchkey: control values, keyboard window, lit keys/pads
-  spec: new Float32Array(48), specAt: -1e9 }                          // the latest spectrum frame and when it came
+  spec: new Float32Array(48), specAt: -1e9,                           // the latest spectrum frame and when it came
+  pages: {}, surface: [],   // stem tracks: page knob values ('1:3 p2 k1'), each LC's context, target, pages and layer
+  macros: { banks: [], running: [] } }   // the macro banks (each button's macro, label, colour, state) and what runs
 const held = new Set()   // CCs kept held by Shift-click
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const tags = () => S.layout?.tags ?? {}
@@ -264,6 +275,27 @@ const modeLabel = page => {
   return m ? 'mode ' + m[1] + ' · ' + m[2].trim() : 'mode ' + n
 }
 // a pattern without a name (SC sends its number) shows as 'pat N' (UI-REDESIGN.md "One LC column")
+// the macro bank of this page's mode while an LC shows a bank pair (its layer > 0: Page ▲ / ▼), else null: a layer
+// holds two banks, Mode 1 the first, Mode 2 the second
+const bankOf = page => {
+  const lc = (S.surface ?? []).find(l => l.layer > 0)
+  const n = lc ? (lc.layer - 1) * 2 + (page === 'foundation' ? 1 : 2) : 0
+  const page2 = S.macros?.pages?.[lc ? lc.layer - 1 : -1]
+  return lc ? { n, name: page2 ? page2 + ' · ' + (page === 'foundation' ? 'M1' : 'M2') : 'macros ' + n,
+    macros: S.macros?.banks?.[n - 1] ?? [] } : null
+}
+const macroAt = (bank, c) => bank.macros[(c.row === 'b1' ? 0 : 8) + c.n - 1] ?? null
+// a click on a bank button starts its macro at the next bar, or stops it while it runs; an armed Set confirms
+const macroPress = entry => fetch('act', { method: 'POST', keepalive: true, body: JSON.stringify(entry.state && entry.state !== 'armed'
+  ? { kind: 'unmacro', args: [entry.id] } : { kind: 'macro', args: [JSON.stringify({ name: entry.id })] }) }).catch(() => {})
+// a macro that starts, waits or is armed (from here or a controller): the player's sidebar shows its summary
+let macrosActive = new Set()
+const macroUsed = () => {
+  const now = new Set(S.macros.banks.flat().filter(e => e?.state).map(e => e.id))
+  const fresh = [...now].find(id => !macrosActive.has(id))
+  macrosActive = now
+  if (fresh && parent !== window) parent.postMessage({ macroUsed: fresh }, location.origin)
+}
 const patName = s => /^\d+$/.test(String(s ?? '')) ? 'pat ' + s : s
 
 // ---- sending: coalesced per frame, one POST per batch ----
@@ -285,6 +317,31 @@ const flush = async () => {
   try { await fetch('cc', { method: 'POST', body: JSON.stringify(batch), keepalive: true }) } catch (e) {}
   flushing = false
   if (outbox.length) { flushing = true; requestAnimationFrame(flush) }
+}
+
+// ---- knob pages (stem tracks): a column an LC has on page 2 or 3 shows and moves that page's knobs here too ----
+const slotOf = (page, n) => (page === 'foundation' ? 1 : 2) + ':' + n
+const pageOfCol = (page, n) => {
+  const slot = slotOf(page, n)
+  for (const lc of S.surface ?? []) { const p = (lc.pages ?? []).find(([s]) => s === slot)?.[1]; if (p > 1) return p }
+  return 1
+}
+const pageKnobOf = c => {
+  if (isGlobal(c.n) || c.row[0] !== 'k') return null
+  const pg = pageOfCol(c.page, c.n)
+  if (pg <= 1) return null
+  const [name, desc] = (tags()[PREFIX[c.page] + ':' + c.n + '.p' + pg + 'k' + c.row[1]] ?? '').split(' | ')
+  return { id: slotOf(c.page, c.n) + ' p' + pg + ' k' + c.row[1], page: pg, name: name || '', desc: desc || '' }
+}
+let actOut = {}, actFlushing = false
+const pageMine = {}
+const sendPage = (id, v) => {
+  S.pages[id] = v; pageMine[id] = performance.now(); actOut[id] = v; update()
+  if (!actFlushing) { actFlushing = true; requestAnimationFrame(async () => {
+    const acts = Object.entries(actOut).map(([k, x]) => ({ kind: 'knob', args: [k, x] })); actOut = {}
+    try { await fetch('act', { method: 'POST', body: JSON.stringify(acts), keepalive: true }) } catch (e) {}
+    actFlushing = false
+  }) }
 }
 
 // ---- the Launchkey row sends as the device would: controls (coalesced per frame) and keys / pads ----
@@ -371,7 +428,7 @@ const build = () => {
   cells.length = 0
   const cols = [1, 2, 3, 4, 5, 6, 7, 8]
   const cell = (page, n, row) => '<div data-cell="' + page + ':' + n + ':' + row + '"></div>'
-  const panels = PAGES.map(page => '<section><p class=lab><span>' + esc(modeLabel(page)) + '</span><span class=devs data-page=' + page + '></span>' + (page === 'colour' ? '<span class=devwarn id=ports></span>' : '') + '</p><div class="pn page" data-page=' + page + '><div class=gr>' +
+  const panels = PAGES.map(page => '<section><p class=lab><span>' + esc(modeLabel(page)) + '</span><span class=bank data-page=' + page + '></span><span class=devs data-page=' + page + '></span>' + (page === 'colour' ? '<span class=devwarn id=ports></span>' : '') + '</p><div class="pn page" data-page=' + page + '><div class=gr>' +
     cols.map(n => { const name = (tags()[PREFIX[page] + ':' + n] ?? (isGlobal(n) ? 'Global' : '')).replace(/^\d+\s*/, '')
       return '<div class="cl' + (isGlobal(n) ? ' global' : '') + '"><span class=name' +
       (isGlobal(n) || !name ? '' : ' data-col="' + (page === 'foundation' ? 1 : 2) + ':' + n + '"') + '>' + esc(name) + '</span>' +
@@ -392,12 +449,12 @@ const build = () => {
     const [page, n0, row] = div.dataset.cell.split(':'), n = +n0
     const [name, desc] = (tagOf(page, n, row) ?? '').split(' | ')
     const c = { el: div, page, n, row, cc: ccOf(page, n, row), on: ported(page, n) && !!tagOf(page, n, row), name: name ?? '' }
-    div.title = name ? name + (desc ? ': ' + desc : '') : ''
+    div.title = c.tip = name ? name + (desc ? ': ' + desc : '') : ''
     const kind = row === 'fader' ? 'fader' : row[0] === 'k' ? 'knob' : 'btn'
     div.className = (kind === 'knob' ? 'kw r' + row[1] : kind === 'btn' ? 'btn ' + row : 'fader') + (c.on ? ' ctl' : ' off')
     div.innerHTML = kind === 'fader' ? '<div class=bar></div><div class=handle></div><div class=ghost></div>'
       : kind === 'knob' ? knobSvg() + '<span class=kl>' + esc(name) + '</span>' : esc(name)
-    if (c.on) attach(c, kind)
+    if (c.on || kind === 'btn') attach(c, kind)
     cells.push(c)
   }
   // a knob label that is the same in every stem column of its row on a page (Brightness, Space) goes with the names off
@@ -418,6 +475,9 @@ const attach = (c, kind) => {
   if (kind === 'btn') {
     el.addEventListener('pointerdown', e => {
       e.preventDefault()
+      const bank = bankOf(c.page), entry = bank && macroAt(bank, c)
+      if (bank) { if (entry) macroPress(entry); return }
+      if (!c.on) return
       if (e.shiftKey || held.has(c.cc)) {   // Shift-click: keep held; the next click lets go
         if (held.has(c.cc)) { held.delete(c.cc); send(c.cc, 0) } else { held.add(c.cc); send(c.cc, 1) }
         return
@@ -425,6 +485,9 @@ const attach = (c, kind) => {
       el.setPointerCapture(e.pointerId)
       send(c.cc, 1)
     })
+    const hover = id => { if (parent !== window) parent.postMessage({ macroHover: id }, location.origin) }
+    el.addEventListener('pointerenter', () => { const bank = bankOf(c.page); hover(bank && macroAt(bank, c)?.id || null) })
+    el.addEventListener('pointerleave', () => hover(null))
     const up = () => { if (!held.has(c.cc) && S.cc[c.cc] > 0.5) send(c.cc, 0) }
     el.addEventListener('pointerup', up)
     el.addEventListener('pointercancel', up)
@@ -439,13 +502,18 @@ const attach = (c, kind) => {
     el.addEventListener('pointermove', e => { if (el.hasPointerCapture(e.pointerId)) send(c.cc, at(e)) })
   } else {
     let y0 = 0, v0 = 0
-    el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = shownOf(c.cc) })
+    // a knob on page 2-3 (pageKnobOf) moves that page's knob; an unused one does nothing
+    const value = () => { const pk = pageKnobOf(c); return pk ? S.pages[pk.id] ?? 0 : shownOf(c.cc) }
+    const set = v => { const pk = pageKnobOf(c); if (!pk) send(c.cc, v); else if (pk.name) sendPage(pk.id, v) }
+    el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = value() })
     el.addEventListener('pointermove', e => {
       if (!el.hasPointerCapture(e.pointerId)) return
       const range = e.shiftKey ? 800 : 200   // pixels for the whole knob travel
-      send(c.cc, Math.min(1, Math.max(0, v0 + (y0 - e.clientY) / range)))
+      set(Math.min(1, Math.max(0, v0 + (y0 - e.clientY) / range)))
     })
-    el.addEventListener('dblclick', () => send(c.cc, 0))
+    el.addEventListener('dblclick', () => set(0))
+    el.addEventListener('wheel', e => { e.preventDefault(); set(Math.min(1, Math.max(0, value() - Math.sign(e.deltaY) * (e.shiftKey ? 0.005 : 0.02)))) }, { passive: false })
+    return
   }
   el.addEventListener('wheel', e => { e.preventDefault(); send(c.cc, Math.min(1, Math.max(0, shownOf(c.cc) - Math.sign(e.deltaY) * (e.shiftKey ? 0.005 : 0.02)))) }, { passive: false })
 }
@@ -485,7 +553,24 @@ const draw = () => {
   // frame on the page last moved: only with at most one Launch Control (with two, each board has its own page)
   const lcs = S.midi.filter(d => d.kind === 'lc').length
   for (const p of document.querySelectorAll('.page')) p.classList.toggle('live', lcs < 2 && p.dataset.page === S.page)
+  for (const page of PAGES) setText(document.querySelector('.bank[data-page=' + page + ']'), bankOf(page) ? bankOf(page).name : '')
   for (const c of cells) {
+    if (c.row === 'b1' || c.row === 'b2') {
+      const bank = bankOf(c.page), entry = bank && macroAt(bank, c)
+      c.el.classList.toggle('macro', !!bank)
+      c.el.classList.toggle('run', entry?.state === 'run')
+      if (bank) {
+        c.el.style.setProperty('--mc', entry?.colour ?? 'var(--off)')
+        c.el.classList.toggle('blink', entry?.state === 'wait' || entry?.state === 'armed')
+        c.el.classList.remove('on', 'dim')
+        setText(c.el, entry?.label ?? '')
+        c.el.title = entry ? entry.label + ': click starts it at the next bar, again stops it' : ''
+        continue
+      }
+      c.el.style.removeProperty('--mc')
+      c.el.title = c.tip
+      if (!c.on) { setText(c.el, c.name); c.el.classList.remove('blink'); continue }
+    }
     if (!c.on) continue
     const v = S.cc[c.cc] ?? 0
     // the track may rename a control (keys with Sound on: the sound mix) or mark a button unused (state.dim)
@@ -511,7 +596,27 @@ const draw = () => {
     const sv = shownOf(c.cc)
     if (c.row === 'fader') { c.el.style.setProperty('--v', sv); const g = S.phys['c' + c.cc]
       c.el.classList.toggle('ghosted', g != null); if (g != null) c.el.style.setProperty('--g', g) }
-    else { setKnob(c.el, sv); setText(c.el.querySelector('.kl'), name ?? c.name) }
+    else {
+      const pk = pageKnobOf(c)
+      c.el.classList.toggle('paged', !!pk)
+      c.el.classList.toggle('unused', !!pk && !pk.name)
+      if (pk) { setKnob(c.el, S.pages[pk.id] ?? 0); setText(c.el.querySelector('.kl'), pk.name || '–')
+        c.el.title = pk.name ? pk.name + (pk.desc ? ': ' + pk.desc : '') + ' (page ' + pk.page + ')' : '' }
+      else { setKnob(c.el, sv); setText(c.el.querySelector('.kl'), name ?? c.name) }
+    }
+  }
+  // stem tracks: each column's page, the LCs' edited and armed columns, mutes and solos (colours as on the LC)
+  const mix = S.state?.mix
+  for (const el of document.querySelectorAll('.name[data-col]')) {
+    const slot = el.dataset.col, [m, n] = slot.split(':').map(Number), pg = pageOfCol(m === 1 ? 'foundation' : 'colour', n)
+    if (pg > 1) el.dataset.pg = pg; else delete el.dataset.pg
+    el.classList.toggle('edit', (S.surface ?? []).some(lc => lc.context === 'edit' && lc.target === slot))
+    el.classList.toggle('armed', (S.surface ?? []).some(lc => lc.context === 'browse' && lc.armed === slot))
+    const cl = el.closest('.cl'), muted = !!mix?.muted?.includes(slot), soloed = !!mix?.soloed?.includes(slot)
+    cl.classList.toggle('muted', muted)
+    cl.classList.toggle('soloed', soloed)
+    cl.classList.toggle('silent', muted || (!!mix?.soloed?.length && !soloed))
+    el.classList.toggle('blink', !!mix?.pending?.some(p => p.endsWith(' ' + slot)))
   }
   for (const el of document.querySelectorAll('.name[data-col]'))
     el.classList.toggle('kpick', el.dataset.col === S.state?.keys?.slot)
@@ -915,6 +1020,10 @@ const connect = () => {
     if (type === 'setfasthistory') { if (Array.isArray(data)) { S.setFast = data; setDraw() } return }
     if (type === 'setfast') { if (data && typeof data.t === 'number') { S.setFast.push(data); if (S.setFast.length > 3 * 3600) S.setFast.shift(); setDraw() } return }
     if (type === 'layout') { const first = !S.layout || JSON.stringify(S.layout) !== JSON.stringify(data); S.layout = data; document.title = data.name + ' · LC XL 3'; if (first) { S.phys = {}; build() } }
+    else if (type === 'pages') { for (const [k, v] of Object.entries(data ?? {})) if (!(performance.now() - (pageMine[k] ?? -1e9) < 300)) S.pages[k] = v }
+    else if (type === 'page') { const [k, v] = data; if (!(performance.now() - (pageMine[k] ?? -1e9) < 300)) S.pages[k] = v }
+    else if (type === 'surface') S.surface = Array.isArray(data) ? data : []
+    else if (type === 'macros') { S.macros = data && Array.isArray(data.banks) ? data : { banks: [], running: [] }; macroUsed() }
     else if (type === 'ccs') { data.forEach((v, i) => { if (!(performance.now() - (mine[i] ?? -1e9) < 300)) S.cc[i] = v }) }
     else if (type === 'cc') {
       for (const [cc, v] of Object.entries(data)) if (!(performance.now() - (mine[cc] ?? -1e9) < 300)) { S.cc[+cc] = v; S.page = pageOfCc(+cc) }

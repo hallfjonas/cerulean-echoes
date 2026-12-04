@@ -56,7 +56,8 @@
 	frame[\forward] = { |fr, selector| Error("the frame has no %".format(selector)).throw };
 	track = (
 		name: json[\name], bpm: bpm, swing: self.numOf(json[\swing] ? 0), frame: frame, frameFile: frameFile,
-		slots: (), columns: (), backing: (), pending: (), lab: json[\lab] == true,
+		slots: (), columns: (), backing: (), pending: (), lab: json[\lab] == true, undo: (),
+		mix: (muted: Set[], soloed: Set[], pend: Set[], bar: -inf, gains: ()),
 		ccCount: json[\ccCount], ccStart: (), lkNote: frame[\lkNote], lkCtl: frame[\lkCtl], lkStart: frame[\lkStart],
 		lkPadNames: frame[\lkPadNames], lkKeys: frame[\lkKeys], lkKeysSlot: frame[\lkKeys] !? { |k| k[\start] },
 		global: frame[\global] ?? { if(frame[\masterless] == true) { (fog: glob.fog, thin: glob.thin, tension: glob.tension) } {
@@ -90,6 +91,7 @@
 		slotStep: { |self, slot, k|
 			var msgs = if(k % 16 == 0 and: { self.pending[slot].notNil }) { self.switchSlot(slot) } { [] };
 			var col = self.columns[slot] ?? { self.backing[slot] }, notes = [];
+			if(k % 16 == 0) { msgs = msgs ++ self.ce.mixBar(self, slot, (k / 16).floor) };
 			// the try is its own statement: a primitive that fails inside it corrupts an expression the try is part of
 			if(col[\failed].isNil) { notes = { col.stepNotes(k) }.try { |e| self.columnFailed(slot, col, e); [] } };
 			msgs ++ notes
@@ -107,8 +109,10 @@
 			var node = ce.stripNode[name][\main], entry = ce.columnStem(col, self), orbit = entry[\orbit];
 			var tension = if(col[\tension]) { ce.ccIndex(self.global.tension) } { -1 };
 			var delayBus = ce.stemDelayBus[name] ? ce.orbitDelayBus[orbit];
-			self.columns[slot] !? { |old| ce.dropHooks(old) };
+			self.columns[slot] !? { |old| ce.dropHooks(old); self.undo[slot] = old[\stem][\ref] };
+			ce.bindSlotGone(slot);
 			self.columns[slot] = col;
+			ce.pagesStart(self, slot, col, { |name, v| ce.setState(name, v, { |m| msgs.add((msg: m)) }) });
 			self.slots[slot] = col[\stem][\ref];
 			msgs.add((msg: [\n_set, node, \hpOwn, col[\hpOwn], \thinOn, col.thinOnStrip.asInteger,
 				\tEchoOn, (col[\tension] and: { col[\tensionEchoOn] }).asInteger, \roomOut, ce.orbitBus[orbit] ? 0, \roomOn, ce.orbitBus[orbit].notNil.asInteger,
@@ -120,6 +124,7 @@
 			col.refreshStates({ |m| msgs.add((msg: m)) });
 			col.showRow;
 			self.tagLines = ce.stemTrackTags(self);
+			ce[\surfSwapped] !? { ce.surfSwapped(slot) };
 			ce.status(slot, col[\stem][\name]);
 			ce.uiLayout;
 			ce.uiPush;
@@ -146,6 +151,10 @@
 		}
 	);
 	json[\slots].keysValuesDo { |slot, ref| track.slots[slot] = ref };
+	track.fileSlots = track.slots.copy;
+	track.defaults = json[\defaults];
+	track.genre = json[\genre];
+	track.bindings = json[\bindings];
 	slots !? { self.jsonEvent(slots.parseJSON).keysValuesDo { |slot, ref| track.slots[slot] = ref } };
 	self.stemSlots.do { |slot| track.slots[slot] !? { |ref|
 		track.columns[slot] = self.stemColumn(self.loadStem(ref), slot, track) } };
@@ -155,8 +164,6 @@
 		col[\ccs].values.do { |c| track.ccStart[c] = 0 };
 		track.ccStart[col[\ccs][\fader]] = 1
 	};
-	track.columns.do { |col| [\k1, \k2, \k3].do { |kk|
-		col[\stem][\controls][kk][\default] !? { |d| track.ccStart[col[\ccs][kk]] = self.numOf(d) } } };
 	if(track.lab) { track.ccStart[glob.master] = 1; track.ccStart[self.labLevelCc[\stems]] = 1; track.ccStart[self.labLevelCc[\context]] = 1 };
 	track.stems = self.stemSlots.select { |slot| track.columns[slot].notNil }.collect { |slot|
 		self.columnStem(track.columns[slot], track) } ++ track.backing.values.collect { |col|
@@ -164,6 +171,8 @@
 	track.states = (frame[\states] ? ()).copy;
 	track.columns.do { |col| track.states.putAll(col.stateValues) };
 	track.backing.do { |col| track.states.putAll(col.stateValues) };
+	self.pageVal = Dictionary.new;
+	self.pagesLoad(track);
 	track.maps = (frame[\maps] ? ()).copy;
 	track.columns.do { |col| track.maps.putAll(col[\maps]) };
 	track.backing.do { |col| track.maps.putAll(col[\maps]) };
@@ -180,7 +189,9 @@
 	var entry = (name: col[\stemName], sounds: col[\sounds], level: col[\ccs][\fader], orbit: col[\orbit],
 		hpOwn: col[\hpOwn], master: self.masterCcOf(col), roomR: col.stateName(\room), echoSend: if(col[\echoOn]) { col.stateName(\echo) },
 		thin: col.thinOnStrip, trim: col[\gain], tension: col[\tension], tensionEcho: col[\tension] and: { col[\tensionEchoOn] },
-		notes: { |k| track.slotStep(slot, k) });
+		notes: { |k| track.slotStep(slot, k) },
+		pageStrip: if(track[\columns][slot] === col) { (sThin: col.stateName(\sThin), sPan: col.stateName(\sPan),
+			sEcho: col.stateName(\sEcho)) });
 	if(col[\boostOn] == true) { entry[\level] = col.stateName(\boost) };
 	if(col[\maps].includesKey(col.mapName(\trim))) { entry[\trim] = col.mapName(\trim) };
 	col[\echoOwn] !? { var e = col.echoValues(false); entry[\ownDelay] = [e[0] * 60 / track.bpm, e[1]];
@@ -246,7 +257,7 @@
 };
 
 // The @ tags of a stem track (read by the web UI instead of the file's comments): modes, a heading and six @ctl
-// lines per slot from the stems, then the frame file's own `// @` lines. tools/stems/stem-tags.mjs makes the same.
+// lines per slot from the stems, its @page lines (stempages.scd), then the frame file's own `// @` lines. tools/stems/stem-tags.mjs makes the same.
 ~ce.stemTrackTags = { |self, track|
 	var lines = List["// @layout % (stem track)".format(track.name), "// @mode 16 Mode 1 — Foundation",
 		"// @mode 2 Mode 2 — Colour"];
@@ -256,11 +267,57 @@
 		var role = (stem[\meta][\label] ? stem[\meta][\role]).asString;
 		lines.add("// @col %:% % %".format(mode, n, n, role[0].toUpper.asString ++ role.drop(1)));
 		[\k1, \k2, \k3, \fader, \b1, \b2].do { |kk| var c = stem[\controls][kk];
-			lines.add("// @ctl %:%.% % | %".format(mode, n, kk, c[\label], c[\about])) }
+			lines.add("// @ctl %:%.% % | %".format(mode, n, kk, c[\label], c[\about])) };
+		col[\pages].do { |g, i| var at = "%:%.p%".format(mode, n, i + 2);
+			lines.add("// @page % % | %".format(at, g[\label], g[\about]));
+			g[\knobs].do { |k, j| lines.add("// @page %k% % | %".format(at, j + 1, k[\label], k[\about])) } }
 	} };
 	lines = lines ++ File.readAllString(track[\frameFile]).split($\n).select { |l| l.beginsWith("// @") };
 	track[\labTags] !? { |f| f.(lines) } ? lines
 };
+
+// Mute and Solo (docs/features/controllers.md): a press toggles a column's mute or solo at the next bar
+// (~ce.muteTiming \bar; \now: at once); a second press before the bar takes it back. A muted column keeps playing into
+// its strip at gain 0 (it comes back in phase); while any column is soloed, the columns not soloed are silent too. The
+// faders keep their values and pickup; the Launchkey's own sounds are not columns and play on. A load starts clear.
+~ce.muteTiming = \bar;
+~ce.mixPress = { |self, kind, slot|
+	var t = self.track, m = t !? { t[\mix] }, key;
+	slot = slot.asSymbol;
+	if(m.isNil or: { t[\columns][slot].isNil }) { false } {
+		key = kind.asString ++ " " ++ slot;
+		if(m.pend.includes(key)) { m.pend.remove(key) } { m.pend.add(key) };
+		if(self.macroActing != true) { self.uiSend('/ce/act', kind, slot.asString) };
+		if(self.muteTiming == \now) { self.mixApply(t);
+			self.stemSlots.do { |s| self.mixMsgs(t, s).do { |e| self.server.sendMsg(*e[\msg]) } } };
+		self.mixChanged;
+		true }
+};
+~ce.mute = { |self, slot| self.mixPress(\mute, slot) };
+~ce.solo = { |self, slot| self.mixPress(\solo, slot) };
+~ce.mixApply = { |self, t|
+	var m = t[\mix];
+	m.pend.do { |key| var w = key.split($ ), set = if(w[0] == "mute") { m.muted } { m.soloed }, slot = w[1].asSymbol;
+		if(set.includes(slot)) { set.remove(slot) } { set.add(slot) } };
+	m.pend = Set[] };
+~ce.mixGain = { |self, t, slot| var m = t[\mix];
+	if(m.muted.includes(slot) or: { m.soloed.notEmpty and: { m.soloed.includes(slot).not } }) { 0 } { 1 } };
+// the strip messages of a slot whose gain changed
+~ce.mixMsgs = { |self, t, slot|
+	var col = t[\columns][slot], g = self.mixGain(t, slot);
+	if(col.isNil or: { (t[\mix][\gains][slot] ? 1) == g }) { [] } {
+		t[\mix][\gains][slot] = g;
+		(self.stripNode !? { |n| n[col[\stemName]] } ? ()).values.asSet.asArray.collect { |node| (msg: [\n_set, node, \mute, g]) } } };
+// at a slot's bar line: the presses waiting for this bar take over (once per bar), then the slot's strip follows
+~ce.mixBar = { |self, t, slot, bar|
+	var m = t[\mix];
+	if(bar > m.bar) { m.bar = bar; if(m.pend.notEmpty) { self.mixApply(t); self.mixChanged } };
+	self.mixMsgs(t, slot) };
+~ce.mixChanged = { |self| self.uiPush; self[\surfMix] !? { self.surfMix } };
+~ce.mixState = { |self, slot| var t = self.track, m = t !? { t[\mix] };
+	m !? { (muted: m.muted.includes(slot), soloed: m.soloed.includes(slot), silent: self.mixGain(t, slot) == 0,
+		pendMute: m.pend.includes("mute " ++ slot),
+		pendSolo: m.pend.includes("solo " ++ slot)) } };
 
 // Swap hook (the stem swap in the player): the stem `ref` takes over `slot` at the next bar line, the other columns
 // play on. load.(msgs, done) delivers the new sounds, samples and state buses to the server and then calls done
