@@ -35,7 +35,7 @@ from the LC.
 ## Tasks
 | # | Task | Status | Depends on |
 |---|---|---|---|
-| [001](001.md) | Variant knobs (`length`, `intensity`) and the bar counter | open | - |
+| [001](001.md) | Variant knobs (`length`, `intensity`) and the bar counter | in progress | - |
 | [002](002.md) | Binding page: running bindings and release, pulses | open | - |
 | [003](003.md) | Docs and rehearsal on one LC | open | 001, 002, 004 |
 | [004](004.md) | Quick swap: hold the Swap button, turn the stem knobs | open | - (edit after 001) |

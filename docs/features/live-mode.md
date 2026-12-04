@@ -84,6 +84,10 @@ Mode 1 is the foundation (beat and bass). Mode 2 is the colour (chords and melod
   Pattern; each page has a bank in Mode 1 and one in Mode 2. In a bank, each of the 16 buttons (column 8 too) starts a move of the whole track at the next bar: a drop, a build-up, a fade. Press it again to stop it.
   Mode 1's banks hold the moves on kick, bass and drums, Mode 2's on pads, leads and fx. A Set (page 1) arms on the
   first press: move the group's faders, then press again and the levels glide there. See [macros](macros.md) and the [macro manual](macro-manual.md).
+- **Length and intensity.** On a macro page, hold **Shift** and turn column 8's knob 1 (length: the macro's own, 1, 2, 4, 8,
+  16 or 32 bars) or knob 2 (intensity). The screen shows `len 8 int 70`. The next start uses them, and they stay until you
+  turn the knobs again. A macro that already runs keeps its own. Without Shift the knobs are Fog and Thin as always.
+- **Where it is.** While a macro runs, the screen counts its bars next to its name (`drop 5/8`).
 
 ### What the lights tell you
 

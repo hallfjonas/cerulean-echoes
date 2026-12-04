@@ -12,6 +12,8 @@
 // without sounding, and column 8's knob 3 (either mode) sets the glide (0 = on the next bar, up to 16 bars) instead of
 // Tension; the second press confirms: from the next bar every Level the faders moved glides to its fader, a muted
 // stem going up comes in. A fader left where it was changes nothing.
+// On a macro page the next start takes its `length` and `intensity` from Shift + column 8's knob 1 (length: the macro's
+// own, 1, 2, 4, 8, 16 or 32 bars) and knob 2 (intensity): they stay until turned again, a running macro keeps its own.
 // A start takes `length` (bars) and `intensity` (0..1): times scale with length / the file's length (an LFO's rate
 // does not), intensity scales how far a binding moves (a write ramp's distance from where the control is, an LFO's
 // depth). The macro starts at the next bar (`quantize`: phrase); presses, mutes and Break act at the bar they name,
@@ -48,7 +50,7 @@
 ~ce.macroFields = [\name, \intent, \function, \set, \length, \steps, \end, \returnOver, \chain, \open, \quantize, \about];
 ~ce.macroLeaveOrder = [\fx, \texture, \lead, \keys, \chords, \pad, \perc, \clap, \hats, \bass, \sub, \kick];
 ~ce.bindCapAll = 64;
-~ce.macroReset = { |self| self.macroRuns = List[]; self.macroNext = 1 };
+~ce.macroReset = { |self| self.macroRuns = List[]; self.macroNext = 1; self.macroVariant = (lengthPos: 0, intensity: 1) };
 ~ce.macroReset;
 
 // the library: every sc/macros/*.macro, read again on every load (a file edit plays at the next load), and the banks of
@@ -149,6 +151,24 @@
 	self.status("Macro", "% armed: set the faders, knob 3 = glide %, press again".format(name, self.macroGlideText));
 	self.macroChanged;
 	run };
+// the variant the next bank press starts with (lengthPos 0..1 picks from macroLengths, index 0 = the macro's own length)
+~ce.macroLengths = [nil, 1, 2, 4, 8, 16, 32];
+~ce.macroVariant = (lengthPos: 0, intensity: 1);
+~ce.macroVariantIndex = { |self| (self.macroVariant[\lengthPos] * (self.macroLengths.size - 1)).round.asInteger };
+~ce.macroVariantLength = { |self| self.macroLengths[self.macroVariantIndex] };
+~ce.macroVariantDefault = { |self| self.macroVariantIndex == 0 and: { self.macroVariant[\intensity] >= 1 } };
+~ce.macroVariantText = { |self|
+	"len % int %".format(self.macroVariantLength ? "own", (self.macroVariant[\intensity] * 100).round.asInteger) };
+// a knob of the variant (which: \length or \intensity) moved from raw value last to val
+~ce.macroVariantTurn = { |self, which, last, val| var v = self.macroVariant;
+	if(which == \length) { v[\lengthPos] = self.knobNext(last, val, v[\lengthPos]) }
+		{ v[\intensity] = self.knobNext(last, val, v[\intensity]) };
+	self.status("Macro", self.macroVariantText); self.macroChangedSoon };
+// a running macro's bar for the screen: "5/8", or "on" for an open macro or one shorter than a bar
+~ce.macroBarText = { |self, run| var total = run.length;
+	if(run.endK.isNil or: { total < 1 }) { "on" } {
+		"%/%".format(((self.bindK - run.startK) div: 16 + 1).clip(1, total.round.asInteger.max(1)),
+			if(total.frac == 0) { total.asInteger } { total.round(0.1) }) } };
 ~ce.macroGlideText = { |self| if(self.macroGlide == 0) { "next bar" } { "% bars".format(self.macroGlide) } };
 // the second press: every Level whose fader moved glides there from the next bar (macroStart with a recipe made now)
 ~ce.macroConfirm = { |self, run, quiet = false|
@@ -326,6 +346,7 @@
 		if(run.endK.notNil and: { k >= run.endK }) { self.macroEnd(run, send, true) } };
 	// the colours travel: the bank buttons every 8th, the web view every beat
 	if(k.even and: { self.macroRuns.notEmpty }) { self.macroLeds };
+	if(k % 16 == 0 and: { self.macroRuns.any { |r| r.state == \run and: { r.endK.notNil } } }) { self.macroChanged };
 	if(k % 4 == 0 and: { self.macroRuns.notEmpty }) { self.macroUi } };
 ~ce.macroRunning = { |self, name| self.macroRuns.detect { |r| r.name == name.asSymbol } };
 // a macro started, began or ended: the LCs' bank buttons and screens, the web view

@@ -6,6 +6,7 @@
 // Values, mutes, solos and swaps are the track's: shared by every LC, the last move wins.
 // Column buttons: live by default (button 1 Pattern, button 2 the add-on). Held Solo/Arm + button 1 solos the column,
 // held Mute/Select + button 2 mutes it, at the next bar (stemtrack.scd); other buttons do nothing while one is held.
+// On a macro page, Shift + column 8's knob 1 / 2 set the length and intensity of the next macro start (macros.scd).
 // Shift + button 1 arms the column for a swap (Browse), Shift + button 2 edits it (Edit; again: ends Edit).
 // The Solo/Arm LED always shines blue, Mute/Select red.
 // Contexts:
@@ -48,7 +49,8 @@
 ~ce.surfTell = { |self, st, text| var s = self.surfOf(st); s.note = text; self.surfScreen(st) };
 
 // --- input (from lcxl3-daw.scd): each returns true when the surface took the message ---
-~ce.surfShift = { |self, uid, down| self.lcDaw[uid] !? { |st| self.surfOf(st).shift = down } };
+~ce.surfShift = { |self, uid, down| self.lcDaw[uid] !? { |st| var s = self.surfOf(st); s.shift = down;
+	if(s.layer > 0 and: { self.surfOn }) { self.surfScreen(st) } } };
 ~ce.surfButton = { |self, uid, num, val|
 	var st = self.lcDaw[uid], s = self.surfOf(st), name = self.dawButtons[num], down = val > 0, on = self.surfOn;
 	var page = ['page-up', 'page-down'].includes(name), up = name == 'page-up';
@@ -106,9 +108,15 @@
 	{ false } };
 // a knob (device number 13-36) of a column on page 2 or 3 moves that page's knob (value scaling as knobTurn); an
 // unused knob of a page does nothing
+~ce.surfVariantKnobs = (20: \length, 28: \intensity);
 ~ce.surfKnob = { |self, uid, num, val|
-	var st = self.lcDaw[uid], info = self.surfKnobInfo(st, num);
+	var st = self.lcDaw[uid], info = self.surfKnobInfo(st, num), s = self.surfOf(st);
 	case
+	{ self.surfVariantKnobs[num].notNil and: { self.surfOn } and: { s.context == \play } and: { s.layer > 0 } and: { s.shift } } {
+		var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, key = num + (48 * (st.mode - 1)), last = raw[key];
+		raw[key] = val;
+		if(last.notNil and: { val != last }) { self.macroVariantTurn(self.surfVariantKnobs[num], last, val) };
+		true }
 	{ info.notNil and: { info[\menu].notNil } } {
 		var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
 		raw[num + (48 * (st.mode - 1))] = val;
@@ -134,7 +142,7 @@
 // a bank button: its macro starts at the next bar, or stops if it runs
 ~ce.surfMacro = { |self, uid, i| var st = self.lcDaw[uid], s = self.surfOf(st), name = self.surfBankName(st, i);
 	if(name.isNil) { self.surfTell(st, "empty") } {
-		var r = self.macroPress(name);
+		var r = self.macroPress(name, self.macroVariantLength, self.macroVariant[\intensity]);
 		s.shown = name; s.note = if(r.isString) { r };
 		self.surfLeds(uid); self.surfScreen(st) } };
 ~ce.surfBankLines = { |self, st| var s = self.surfOf(st), run = self.macroRuns ? [];
@@ -142,9 +150,11 @@
 	[self.surfPageName(st),
 		s.shown !? { |n| var r = self.macroRunning(n);
 			"% %".format(m !? { |x| x[\name] } ? n, case { r.isNil } { "" } { r.state == \wait } { "next" }
-				{ r.state == \armed } { "set faders" } { "on" }) } ? "press to start",
-		s.note ?? { var a = run.detect { |r| r.state == \armed };
-			case { a.notNil } { "knob 3 glide %".format(self.macroGlideText) } { run.isEmpty } { "" } { run.collect { |r| r.name }.join(" ") } }] };
+				{ r.state == \armed } { "set faders" } { self.macroBarText(r) }) } ? "press to start",
+		if(s.shift) { self.macroVariantText } { s.note ?? { var a = run.detect { |r| r.state == \armed };
+			case { a.notNil } { "knob 3 glide %".format(self.macroGlideText) }
+			{ run.isEmpty } { if(self.macroVariantDefault) { "" } { self.macroVariantText } }
+			{ run.collect { |r| r.name }.join(" ") } } }] };
 // a bank's 16 buttons: the macro's intent colour (RGB), travelling from start to end colour while it runs, flashing
 // while it waits for its bar, dark if empty (macros.scd macroRgb)
 ~ce.surfBankLeds = { |self, st, s|
