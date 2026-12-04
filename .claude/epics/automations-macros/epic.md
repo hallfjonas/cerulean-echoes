@@ -1,14 +1,20 @@
 ---
 name: automations-macros
-status: in-progress
+status: completed
 created: 2026-12-01T15:00:00Z
-updated: 2026-12-02T22:55:00Z
-progress: 70%
+updated: 2026-12-04T12:00:00Z
+progress: 100%
 prd: .claude/prds/automations.md
 github: (not synced; issue sync is off, see CONTRIBUTING.md)
 ---
 
 # Epic: automations-macros
+
+## Status
+Done, merged in #184, #185 and #189. It grew past this plan: three pages of 16 moves per mode (94 macros), the Set /
+Hit / Cut groups, intent colours, targets by vibe, and `docs/features/macros.md` with the macro manual. Left out and
+moved: swap sequence and tempo glide go to `automations-rules` (they need phase 3); the `length` / `intensity` knobs
+go to `automations-lc`. Bank 1 below is the first design; the pages are in `docs/features/macros.md`.
 
 ## Overview
 Epic 2 of 5 of the automations PRD. A macro is a recipe: a timed bundle of bindings and discrete actions (press, mute,
@@ -20,7 +26,7 @@ The 16 different moves of bank 1 (below), each at two lengths and two intensitie
 on one LC; a hand on a knob takes it back.
 
 ## Architecture Decisions
-- `sc/macros/<name>.macro` (JSON, schema `sc/macros/macro.schema.json`); a `bind` entry, the move short form and
+- `sc/macros/<name>.macro` (JSON, checked by `npm run check-macros`); a `bind` entry, the move short form and
   discrete actions share one timeline in bars.
 - Targets by role (`all drums`, `the pad`) resolved at start, so one macro works in every track (Q1).
 - End modes `stay`, `return`, `chain`; a press stops a macro and releases its bindings (Q3).

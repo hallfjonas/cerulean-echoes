@@ -2,13 +2,19 @@
 name: automations-lc
 status: backlog
 created: 2026-12-01T15:00:00Z
-updated: 2026-12-01T15:00:00Z
+updated: 2026-12-04T12:00:00Z
 progress: 0%
 prd: .claude/prds/automations.md
 github: (not synced; issue sync is off, see CONTRIBUTING.md)
 ---
 
 # Epic: automations-lc
+
+## Status
+Not started. Epic 2 already built the page layer (three pages, a bank per mode, intent colours, the running macro's
+colour and pulse, the page and mode on the screen). What is left: `length` and `intensity` on the knobs, a bar counter
+on the screen, the running-bindings list with release as the real page behind the small button (replacing the
+prototype), and the user docs in `docs/features/live-mode.md`.
 
 ## Overview
 Epic 3 of 5 of the automations PRD. Completes the macro banks of epic 2 (Page ▲ / ▼: `length` and `intensity` on

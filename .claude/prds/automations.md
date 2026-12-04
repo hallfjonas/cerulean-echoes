@@ -1,9 +1,9 @@
 ---
 name: automations
-description: Phase 4 of set mode (draft) - bindings (a source latched onto a control: ramps, LFOs, drift) under macros (recipes that start bindings and presses on one clock) and event rules - run in SuperCollider; no LLM in the live path
+description: Phase 4 of set mode (draft; bindings and macros shipped, rules, LC polish and lab open) - bindings (a source latched onto a control: ramps, LFOs, drift) under macros (recipes that start bindings and presses on one clock) and event rules - run in SuperCollider; no LLM in the live path
 status: draft
 created: 2026-11-29T12:00:00Z
-updated: 2026-12-01T15:00:00Z
+updated: 2026-12-04T12:00:00Z
 ---
 
 # PRD: automations (draft)
@@ -12,6 +12,34 @@ Phase 4 of 4 in the set-mode plan. Builds on phase 2 (`lc-extended-controls`: su
 defaults, mute / solo, stem menu; done on the device) and phase 3 (`set-mode`: sets, swaps, tempo). The `drop-buildup`
 epic (Break recipes, no PRD) folds into this PRD: its recipes become the first macro library, and the epic is removed
 when this PRD is approved.
+
+## Status (2026-12-04)
+
+Epics 1 and 2 are built and merged; this PRD stays `draft` for what is left.
+
+| Epic | State | Where |
+|---|---|---|
+| 1 `automations-bindings` | done (#168) | `docs/features/bindings.md`, `sc/lib/bindings.scd` |
+| 2 `automations-macros` | done except swap sequence and tempo glide (#184, #185, #189) | `docs/features/macros.md`, `docs/features/macro-manual.md`, `sc/macros/`, `sc/lib/macros.scd` |
+| 3 `automations-lc` | open: `length` / `intensity` knobs, the real binding page, a bar counter on the screen | |
+| 4 `automations-rules` | open, with swap sequence and tempo glide (they wait for phase 3) | |
+| 5 `automations-lab` | open | |
+
+What the build changed against the plan below (the text keeps the original wording where it still holds):
+- **Banks became pages.** Page ▲ / ▼ step Pattern → three scene pages (Ride, Build & drop, Break & return) → Pattern;
+  each page has a bank per mode (Track ◀ ▶), so 94 macros, not 16. Colour says the macro's `intent`; `function` says
+  what it does in the music (scenes read it).
+- **Groups.** Set / Hit / Cut per group (Kck, Bas, Drm, Pad, Mel, Fx): Set arms a group, the faders choose the levels,
+  column 8 knob 3 becomes the glide, a second press glides there (FR19).
+- **More sources.** `duck` (sidechain-style) and `gate` join `ramp`, `sine`, `drift`, `steps` (FR2); `spread` and
+  `stagger` set several stems apart.
+- **Targets by vibe** next to role: `tag:`, `energy:`, `mode:`, `!`, `+`.
+- **Decided by the build:** Q1-Q3 (2026-12-02), Q6 (the fader picks the value up again), Q10 (language tick, 4 per
+  16th, measured at about 0.6 ms per 16th for 8 LFOs), Q11 (knob shows the base, its LED follows the swing), Q12 (8
+  by hand, 64 in all), Q13 (standing bindings in track files).
+- **Schema** is `npm run check-macros` (`tools/trajectory/macros.mjs`), not a JSON schema file.
+- **Takes** record a macro's and a binding's start and stop, not their inner steps (FR25).
+- **Scenes** (the scenes PRD, planned in #187) sit on top: a macro step may recall a scene.
 
 ## Executive Summary
 
@@ -165,6 +193,7 @@ A macro may hold any of these, bindings included (a drop that also starts an LFO
   | `sine` | `depth`, `rate`, `phase?` | `add` |
   | `drift` | `depth`, `rate` (time to a new value), `seed` | `add` |
   | `steps` | `depth`, `rate` (step length), `seed` | `add` |
+  | `duck`, `gate` | `depth`, `rate`, `phase?` (down on each cycle's start, curving back; down for its second half) | `add` |
   | a control (later) | `from`, `depth`, `curve` | `add` |
 
   `to` is absolute (0..1), relative to the value at the start, or `default` (the phase 2 knob default). Curves: `lin`,
@@ -186,8 +215,8 @@ A macro may hold any of these, bindings included (a drop that also starts an LFO
   the same.
 
 ### Macro format
-- FR5 `sc/macros/<name>.macro` (JSON, schema `sc/macros/macro.schema.json`): name, about, parameters (`length`,
-  `intensity`, with defaults and ranges), and a timeline of entries at `at` bars from the start: a `bind` entry (FR2),
+- FR5 `sc/macros/<name>.macro` (JSON, checked by `npm run check-macros`): name, about, `intent`, `function`, parameters
+  (`length`, `intensity`, with defaults and ranges), and a timeline of entries at `at` bars from the start: a `bind` entry (FR2),
   a move (short form), a press, a mute, a solo, a reset, a swap, a macro start.
 - FR6 **Targets by role, not only by slot** (Q1): a macro or binding can name a slot (`1:3 k1`), a column-8 control
   (`Fog`), or a role (`all drums`, `the pad`), resolved when it starts; so one macro works in every track and set.
@@ -224,25 +253,24 @@ A macro may hold any of these, bindings included (a drop that also starts an LFO
   return over one bar when stopped (Q3). A standing binding is released from the LC.
 
 ### On the LC
-- FR19 **Macro banks (Q2):** in Play, Page ▲ / ▼ step the column buttons through layers, wrapping round: Pattern
-  (the default, phase 2) → macro bank 1 → macro bank 2 → … → Pattern. In a macro bank each of the 16 column buttons
-  (columns 1-8, both rows) fires one macro; pressing it again stops it (Q3). The screen names the layer, and the
-  buttons' colours show it (a bank's buttons lit in their macro's colour, a running macro's button pulsing). Mode 1 / 2
-  stays on Track ◀ ▶ (on hand-written tracks too, which today switch it with Page). **Every button is a different
-  kind of move** (decided 2026-12-02): no two buttons are variants of one macro; variants come from `length` and
-  `intensity` on the knobs. Top row big moves, bottom row slow and running moves; the first bank is in epic
-  `automations-macros`;
-  later banks may hold the set-wide controls from phase 3 (tempo, glide, back to start). A macro's column knobs set
-  `length` and `intensity` of its next start; the screen names the macro under the last button touched and shows
-  its variant. The small button (CC 104) stays the binding page (epic 1), with the list of running bindings and a
-  release action.
+- FR19 **Macro pages (Q2, built):** in Play, Page ▲ / ▼ step the column buttons through layers, wrapping round:
+  Pattern (the default, phase 2) → page 1 Ride → page 2 Build & drop → page 3 Break & return → Pattern. Each page has a
+  bank for Mode 1 (kick, bass, drums) and one for Mode 2 (pads, leads, fx), switched with Track ◀ ▶ (on hand-written
+  tracks, which have no banks, Page ▲ / ▼ still switch the mode). Each of the 16 column buttons fires one macro;
+  pressing it again stops it (Q3). The screen names the page and mode ("Ride M1"); the buttons are lit in the colour of
+  the macro's intent and a running macro's button pulses. **Every button is a different kind of move**: variants come
+  from `length` and `intensity`. `sc/macros/banks.json` holds the pages; a genre may have its own. **Still open
+  (epic 3):** the column knobs setting `length` and `intensity` of the next start (today a press starts at the macro's
+  own length and full intensity), a bar counter ("drop 5 / 8") on the screen, the set-wide controls of phase 3, and
+  the small button (CC 104) as the real binding page (a prototype is built, with the list of running bindings and a
+  release action).
 - FR20 **Shift + button 1 / 2** of columns 1-7 stay arm / edit (phase 2) in every layer; held Solo/Arm and
   Mute/Select act on the column buttons only in the Pattern layer.
 - FR21 **Colours:** a running macro's button pulses (ch 3, measured); a target a binding moves pulses its LED; the
   screen shows the macro's bar ("drop 5 / 8") in the three-line style of phase 2.
 
 ### Library and tools
-- FR22 **First library** from the `drop-buildup` recipes: build-ups (riser, filter sweep, snare roll), drops (1, 2, 4,
+- FR22 **First library** (built: 94 macros, the manual in `docs/features/macro-manual.md`) from the `drop-buildup` recipes: build-ups (riser, filter sweep, snare roll), drops (1, 2, 4,
   8 bars, with and without crash), slow moves (filter open / close, space wash), fades (in, out), LFO
   presets (Level pulse, Brightness sweep, Space drift), entrances, a pattern cycle; each with `length` and `intensity`
   where it makes sense.
@@ -274,13 +302,13 @@ A macro may hold any of these, bindings included (a drop that also starts an LFO
   `return`, a chain, a seeded drift, a rule firing once per bar, a loop cut, a replayed take with bindings and macros.
 - `npm run path-lint` clean.
 
-## Phasing (proposed: five epics, simple to hard)
+## Phasing (five epics, simple to hard; 1 and 2 are done, see Status)
 
 Four stages: bindings first, then macros, then rules, then the lab. Each epic ends in something that works on the
 device or in a test, and builds on the one before. The base / effective value model goes in at the start, even though
 the first milestone only has `write`, so the LFO sources are added without reworking the runner.
 
-### Epic 1: `automations-bindings` - a binding on any control, from the LC
+### Epic 1: `automations-bindings` - a binding on any control, from the LC (done, #168)
 Goal: a player latches a Fade or an LFO onto any stem control from the LC, confirms it, and it plays. A hand always
 takes the control back.
 
@@ -309,7 +337,7 @@ Scope, in the order to build it (simple to hard; each milestone is testable on i
   the LFO choice on the page, the pulse, and tests: an `add` binding follows a moved base, a seeded drift repeats in a
   render, the cap holds. The first test of Q11 on the device.
 
-### Epic 2: `automations-macros` - a drop on one press
+### Epic 2: `automations-macros` - a drop on one press (done except swap sequence and tempo glide, #184, #185, #189)
 Goal: a player starts a build-up or a drop with one press and it lands on the bar it says.
 - The macro format and schema (FR5), parameters `length` and `intensity`, discrete actions (press, mute / solo, Break,
   reset, macro start), bindings inside a macro, the end modes (FR7), targets by role (FR6), stop (FR18).
@@ -322,7 +350,7 @@ Goal: a player starts a build-up or a drop with one press and it lands on the ba
 - Done when: three kinds of drops and two build-ups, each at two lengths and two intensities, play from a macro
   bank.
 
-### Epic 3: `automations-lc` - see and steer on the controller
+### Epic 3: `automations-lc` - see and steer on the controller (open: what FR19 lists as still open)
 Goal: a player picks, varies and releases macros and bindings on the LC without the screen.
 - The macro banks made complete (FR19): `length` and `intensity` on the knobs, the set-wide controls from phase 3;
   the binding page (small button) rebuilt from the epic 1 prototype (kept where it worked, redesigned where it did
@@ -337,6 +365,7 @@ Goal: a drop or a mute at a bar line sets off moves elsewhere.
 - Events and rules (FR9-FR13): the event bus on the runner, once per bar, loop cut, rules shown on the LC; decides
   Q7, Q9.
 - Control as a source (Follow) and value triggers if wanted: decides Q8.
+- Swap sequence and tempo glide, once phase 3 has landed the swap and tempo controls (moved here from epic 2).
 - Rule checks and takes that record rule firings (FR23, FR25).
 - Done when: a drop sets Fog to 0 by a rule, and muting the kick steps the hats, with no hand on either control.
 
@@ -366,21 +395,17 @@ Why this order: first bindings, then macros, then rules, then the lab.
 - **Q4 Authoring:** a Macro lab of its own (proposed), macros inside the Tracks lab, or files and a `/macro` skill
   first?
 - **Q5 Live recording of a macro:** "record what I do for 8 bars as a macro", now or later (proposed later)?
-- **Q6 Faders after a `write` binding:** the base stays and the fader picks up again (proposed), or the binding hands
-  back at the fader's own position?
+- **Q6 Faders after a `write` binding:** **decided 2026-12-03: the base stays and the fader picks up again.**
 - **Q7 Where rules live:** inside the macro, in the track and set files (proposed: both), or a separate rules file?
 - **Q8 Value triggers:** an event like "Fog reaches 0" as well as bar events? With control-as-source in epic 4 the engine
   already watches controls; proposed: decide in epic 4, not before.
 - **Q9 How many rules:** a handful per set (proposed), so the LC can show them; or no limit?
-- **Q10 How the signal is made:** a language tick per 16th (no new synths, but an LFO on a filter steps audibly and
-  every tick costs language time), or a small server-side signal per `add` binding written to a control bus (smooth and
-  off the language side, but a new synth per binding)? Needs a measurement against how `sc/lib/controls.scd` sums its
-  control buses before the epic starts. Proposed: server-side for `sine` / `drift`, language tick for `ramp` and rules.
-- **Q11 What the LC shows for a modulated control:** the base (proposed, with a pulse while modulated) or the
-  effective value?
-- **Q12 How many bindings:** a cap on running bindings (proposed: a small number, shown in the list), so a forgotten
-  LFO cannot pile up.
-- **Q13 Standing bindings in track files** (FR3): in the first version (proposed), or macro-started only?
+- **Q10 How the signal is made:** **decided 2026-12-03: a language tick**, 4 per 16th, smoothed by the control buses'
+  lag; 8 LFOs measured at about 0.6 ms per 16th. Smoothness on a filter still needs a listen on the device.
+- **Q11 What the LC shows for a modulated control:** **decided 2026-12-03: the base**; the knob LED follows the swing.
+- **Q12 How many bindings:** **decided 2026-12-03: 8 made by hand, by a script or by a track; a macro's own do not
+  count; 64 in all.**
+- **Q13 Standing bindings in track files** (FR3): **decided 2026-12-03: in the first version.**
 
 ## Out of Scope
 - LLM steering in the live path (auto-perform steering stays an offline tool).

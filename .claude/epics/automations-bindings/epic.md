@@ -1,14 +1,18 @@
 ---
 name: automations-bindings
-status: backlog
+status: completed
 created: 2026-12-01T15:00:00Z
-updated: 2026-12-01T16:00:00Z
-progress: 0%
+updated: 2026-12-04T12:00:00Z
+progress: 100%
 prd: .claude/prds/automations.md
 github: (not synced; issue sync is off, see CONTRIBUTING.md)
 ---
 
 # Epic: automations-bindings
+
+## Status
+Done, merged in #168. User guide: `docs/features/bindings.md`. Q6, Q10, Q11 (engine side), Q12 and Q13 are
+decided in the PRD. The LC page is the prototype this epic planned; epic 3 replaces it.
 
 ## Overview
 Epic 1 of 5 of the automations PRD. A binding attaches a signal source to a control: a Fade (a ramp that moves the

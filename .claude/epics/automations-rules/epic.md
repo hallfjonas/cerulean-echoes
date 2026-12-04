@@ -2,7 +2,7 @@
 name: automations-rules
 status: backlog
 created: 2026-12-01T15:00:00Z
-updated: 2026-12-01T15:00:00Z
+updated: 2026-12-04T12:00:00Z
 progress: 0%
 prd: .claude/prds/automations.md
 github: (not synced; issue sync is off, see CONTRIBUTING.md)
@@ -31,6 +31,7 @@ A drop sets Fog to 0 by a rule, and muting the kick steps the hats, with no hand
 3. Rules and firings on the LC and the Live page.
 4. Control as a source; value triggers if wanted.
 5. Rule checks, tests and takes that record firings.
+6. Swap sequence and tempo glide, when phase 3 has landed swap and tempo (moved from `automations-macros`).
 
 ## Dependencies
 - Epics `automations-bindings`, `automations-macros`, `automations-lc`.
