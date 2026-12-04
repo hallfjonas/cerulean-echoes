@@ -5,8 +5,7 @@
 // server, like a click in the LC view: an LC CC → POST /sc/cc (→ /ce/cc), a Launchkey CC → POST /sc/lk { cc } (→ /ce/lkcc), keys and pads
 // → POST /sc/lk { note: [note, velocity 1-127, channel 0-based: 9 = pads] } (→ /ce/lknote). SC plays a key at once
 // and has no note-off: noteOffAuto only reaches the capture. The requests go out one after the other in step order
-// (consecutive CCs of a tick share one), so a ramp never ends on an older value. The scripts stay as they are. The LC
-// surface's steps (page knobs, mutes, solos, resets, swaps) → POST /sc/act (→ /ce/act).
+// (consecutive CCs of a tick share one), so a ramp never ends on an older value. The scripts stay as they are.
 // hold() (before prime): nothing is sent, the values are kept and go with the load (loadInit() → POST /sc/load
 // { id, cc, lk }), so SC sets a script's bar 0 before its first note; live() after the load. Every step also
 // reaches onMessage listeners as the MIDI message a virtual port would send (ports 'LCXL3 Auto' / 'Launchkey MK4 25
@@ -29,8 +28,7 @@ const byte = value => Math.round(value * 127)
 
 export const createScAuto = ({ post, now = () => performance.now(), onError = () => {} }) => {
   const lc = new Map(), lk = new Map(), sounding = new Map(), listeners = new Set()
-  const knobs = new Map(), toggled = { mute: new Set(), solo: new Set() }
-  let holding = false, queue = [], sending = null, afterLoad = [], binds = []
+  let holding = false, queue = [], sending = null
 
   const emit = (port, status, a, b) => {
     const message = { port, status, data: [a, b], time: now() }
@@ -38,11 +36,6 @@ export const createScAuto = ({ post, now = () => performance.now(), onError = ()
   }
   // the next request: consecutive LC CCs as one /sc/cc, or consecutive Launchkey CCs plus the note after them as /sc/lk
   const nextRequest = () => {
-    if (queue[0].kind === 'act') {
-      const acts = []
-      while (queue[0]?.kind === 'act') acts.push(queue.shift().act)
-      return ['act', acts]
-    }
     if (queue[0].kind === 'cc') {
       const pairs = []
       while (queue[0]?.kind === 'cc') pairs.push(queue.shift().pair)
@@ -82,37 +75,12 @@ export const createScAuto = ({ post, now = () => performance.now(), onError = ()
     emit(LK_AUTO_PORT, 0xb0, number, byte(value))
     enqueue({ kind: 'lk', pair: [number, value] })
   }
-  // a release while holding drops the held bindings it would end ('all', or a target's text)
-  const releaseHeld = what => {
-    binds = binds.filter(json => what !== 'all' && JSON.parse(json).target?.toLowerCase() !== String(what).toLowerCase())
-  }
-  // the LC surface's moves (a page knob, mute, solo, reset, swap, bind, release): SC echoes each as /ce/act, which a
-  // take keeps. While holding, page knobs, mutes / solos and bindings go with the load (bindings start at bar 0);
-  // resets and swaps right after it (live); macros before the start bar are dropped (a macro is a moment, not a state)
-  const setAutoKnob = (id, value) => {
-    knobs.set(id, value)
-    if (!holding) enqueue({ kind: 'act', act: { kind: 'knob', args: [id, value] } })
-  }
-  const actAuto = (kind, args) => {
-    if (kind === 'knob') return setAutoKnob(...args)
-    if (holding) {
-      if (kind === 'bind') binds.push(args[0])
-      else if (kind === 'release') releaseHeld(args[0])
-      else if (kind === 'macro' || kind === 'unmacro') return
-      else if (toggled[kind]) toggled[kind].has(args[0]) ? toggled[kind].delete(args[0]) : toggled[kind].add(args[0])
-      else afterLoad.push({ kind, args })
-      return
-    }
-    enqueue({ kind: 'act', act: { kind, args } })
-  }
   const pairs = map => [...map].filter(([, { value }]) => value > 0).map(([number, { value }]) => [number, value])
   const held = (map, port) => [...map].map(([cc, { value, time }]) => ({ port, cc, value, time }))
 
   return {
     setAuto,
     setAutoLk,
-    setAutoKnob,
-    actAuto,
     noteAuto: (note, velocity, midichan) => {
       const velocityByte = Math.max(1, byte(velocity))
       sounding.set(`${midichan}:${note}`, { note, midichan })
@@ -129,19 +97,12 @@ export const createScAuto = ({ post, now = () => performance.now(), onError = ()
       lk.clear()
       releaseAutoKeys()
     },
-    hold: () => { holding = true; queue = []; afterLoad = []; binds = []; knobs.clear(); toggled.mute.clear(); toggled.solo.clear() },
-    live: () => {
-      holding = false
-      for (const act of afterLoad.splice(0)) enqueue({ kind: 'act', act })
-    },
+    hold: () => { holding = true; queue = [] },
+    live: () => { holding = false },
     // forget every value without sending (before a load without a script: SC starts from 0)
-    clear: () => { lc.clear(); lk.clear(); sounding.clear(); knobs.clear(); afterLoad = []; binds = [] },
-    // what the load sets before the first note: { cc: [[cc, value]], lk: [[number, value]] } (non-zero values),
-    // page: [[id, value]] (every page knob the script set), mute / solo: [slot] (pressed an odd number of times),
-    // bind: [JSON] (the bindings started and not released before the start bar: they start again at bar 0)
-    loadInit: () => ({ cc: pairs(lc), lk: pairs(lk), ...knobs.size && { page: [...knobs] },
-      ...toggled.mute.size && { mute: [...toggled.mute] }, ...toggled.solo.size && { solo: [...toggled.solo] },
-      ...binds.length && { bind: [...binds] } }),
+    clear: () => { lc.clear(); lk.clear(); sounding.clear() },
+    // what the load sets before the first note: { cc: [[cc, value]], lk: [[number, value]] } (non-zero values)
+    loadInit: () => ({ cc: pairs(lc), lk: pairs(lk) }),
     heldCcs: () => [...held(lc, AUTO_PORT), ...held(lk, LK_AUTO_PORT)],
     onMessage: callback => {
       listeners.add(callback)

@@ -13,8 +13,6 @@
 //   // @ctl <pos> <name> | <description>
 //   // @guide <heading> | <paragraph>        explanation pages after the board; same heading = more paragraphs
 //   // @recipe <name> | <settings> | <use>   recipe table on the explanation pages
-//   // @page <mode>:<col>.p<page> <group> | <description>        a knob page of a column (pages 2-3, stem tracks)
-//   // @page <mode>:<col>.p<page>k<knob> <name> | <description>  a knob on that page (id: <slot> p<page> k<knob>)
 //   // @globalcc same                        column 8 sends the same CCs in every mode (default: Mode 2 = +48)
 // <row>: k1 k2 k3 (knob rows), fader, b1 b2 (button rows)
 // <pos>: <mode>:<col>.<row>, e.g. 16:1.k1 or B16:1.k1; a column range 2:1-7.k1 puts the description on the first column
@@ -26,9 +24,9 @@ const ROWS = ['k1', 'k2', 'k3', 'fader', 'b1', 'b2']
 const MODE = '(B?(?:16|2))'   // B = second controller
 
 export function parse(src, source) {
-  const d = { title: path.basename(source), source, notes: [], modes: [], cols: {}, rows: {}, ctls: [], pages: [], global: {}, globalSame: false, guide: [], recipes: [] }
+  const d = { title: path.basename(source), source, notes: [], modes: [], cols: {}, rows: {}, ctls: [], global: {}, globalSame: false, guide: [], recipes: [] }
   for (const line of src.split('\n')) {
-    const m = line.match(/\/\/\s*@(layout|note|mode|col|row|ctl|page|guide|recipe|globalcc)\s+(.*?)\s*$/)
+    const m = line.match(/\/\/\s*@(layout|note|mode|col|row|ctl|guide|recipe|globalcc)\s+(.*?)\s*$/)
     if (!m) continue
     const [, tag, rest] = m
     const bad = () => { throw new Error(`${source}: cannot read tag: ${line.trim()}`) }
@@ -43,10 +41,6 @@ export function parse(src, source) {
     }
     else if (tag === 'recipe') { const [, name, settings, use] = rest.match(/^(.*?)\s*\|\s*(.*?)\s*\|\s*(.*)$/) ?? bad(); d.recipes.push({ name, settings, use }) }
     else if (tag === 'globalcc') { if (!/^(same|shifted)$/.test(rest)) bad(); d.globalSame = rest === 'same' }
-    else if (tag === 'page') {
-      const [, mode, col, page, knob, name, desc] = rest.match(new RegExp(`^${MODE}:([1-7])\\.p([23])(?:k([1-3]))?\\s+(.*?)\\s*\\|\\s*(.*)$`)) ?? bad()
-      d.pages.push({ mode, col: +col, page: +page, knob: knob ? +knob : null, name, desc })
-    }
     else if (tag === 'row') { const [, mode, row, label] = rest.match(new RegExp(`^${MODE}:(\\w+)\\s+(.*)$`)) ?? bad(); d.rows[`${mode}:${row}`] = label }
     else {
       const [, pos, name, desc] = rest.match(/^(\S+)\s+(.*?)\s*\|\s*(.*)$/) ?? bad()
