@@ -1,7 +1,7 @@
 ---
 name: lc-extended-controls
 description: Phase 2 of set mode - one surface model for the LC XL 3 in DAW mode - target a column, page its knobs through meaningful groups, browse a stem menu to swap it, mute and solo, a colour language - and stems that sound good at their own knob defaults
-status: backlog
+status: in-progress
 approved: 2026-11-29
 created: 2026-11-29T12:00:00Z
 ---
@@ -15,7 +15,7 @@ Phase 2 of 4 in the set-mode plan:
 4. `automations`: macros in bars, drops and build-ups on one press, tempo glides.
 
 Approved 2026-11-29; epic `.claude/epics/lc-extended-controls/`. The questions marked **(spike)** are answered on the
-devices in the epic's first task; Q9 and Q10 are built as switchable options and chosen in the rehearsal.
+devices in the epic's first task; Q9 is decided; Q10 (knob colours) is chosen in the rehearsal.
 
 ## Executive Summary
 
@@ -226,8 +226,7 @@ column button 1. T1 stays a possible addition after the spike.
   version; cost: many near-duplicate stems.
 - **Q8 Mode kinds** (decided 2026-11-29): kick, perc, hats, clap, sub, bass = foundation (Mode 1); keys,
   chords, pad, lead, texture, fx = colour (Mode 2). No override per stem, by a player or a set, for now; a stem's kind is fixed by its role.
-- **Q9 Menu tree** (open, tried while building): M1-M3 are all built as switchable options and tried together on the
-  device; whether the choice stays a setting for the player is decided after trying.
+- **Q9 Menu tree** (decided on the device): Category / Stem / Version on the armed column's knobs; M1-M3 removed.
 - **Q10 Knob colours** (open, tried while building): K1-K5 are built behind one setting and tried together; whether
   the choice stays a setting is decided after trying.
 - **Q11 Launchkey** (decided 2026-11-29): stays out of this PRD; its own PRD follows after phase 3 as a follow-up effort.

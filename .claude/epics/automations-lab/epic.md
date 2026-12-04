@@ -28,7 +28,7 @@ A binding, a macro and a rule are written, tried from a bar at different lengths
 3. The skill and its checks.
 
 ## Dependencies
-- Epics `automations-bindings` to `automations-rules` (the formats used by hand first).
+- Bindings and macros (built, `docs/features/bindings.md`, `docs/features/macros.md`) and epic `automations-rules` (the formats used by hand first).
 
 ## Success Criteria (Technical)
 - `npm test` covers the lab's save and load; `npm run path-lint` clean.

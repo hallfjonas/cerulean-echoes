@@ -31,10 +31,10 @@ A drop sets Fog to 0 by a rule, and muting the kick steps the hats, with no hand
 3. Rules and firings on the LC and the Live page.
 4. Control as a source; value triggers if wanted.
 5. Rule checks, tests and takes that record firings.
-6. Swap sequence and tempo glide, when phase 3 has landed swap and tempo (moved from `automations-macros`).
+6. Swap sequence and tempo glide, when phase 3 has landed swap and tempo (left over from the macros epic, which is done).
 
 ## Dependencies
-- Epics `automations-bindings`, `automations-macros`, `automations-lc`.
+- Bindings and macros (built); epic `automations-lc`.
 
 ## Success Criteria (Technical)
 - `npm test` covers: a rule fires once per bar, a loop is cut, a replayed take with rules.

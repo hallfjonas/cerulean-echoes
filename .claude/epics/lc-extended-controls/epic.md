@@ -46,11 +46,10 @@ Hand-written `.scd` tracks keep today's behaviour. The pilot is 018-acid-tech-ho
   is one setting (`~ce.muteTiming`: `\bar`, later `\now`).
 - **Stem menu from the stem index.** `tools/stems/stem-index.mjs` gives SC the candidates. SC filters them with
   `~ce.swapProblem`, the mode kind (fixed by role: kick, perc, hats, clap, sub, bass = Mode 1; the rest = Mode 2) and
-  `meta.harmony`. Trees M1-M3 are switchable behind one setting (`~ce.menuTree`). The swap itself is
+  `meta.harmony`. The tree is Category / Stem / Version (M1-M3 removed). The swap itself is
   `~ce.swapSlot`. Undo is the menu's first item, the stem that played before the last swap.
-- **Colours behind settings while trying.** The knob colour approaches K1-K5 sit behind `~ce.knobColours`. The menu
-  tree and the knob colours are tried together on the device. Whether either stays a setting for the player is
-  decided after the rehearsal; options that lose are removed.
+- **Colours behind a setting while trying.** The knob colour approaches K1-K5 sit behind `~ce.knobColours` (K4 is
+  the default). Whether it stays a setting for the player is decided after the rehearsal; options that lose are removed.
 
 ## Technical Approach
 
@@ -80,14 +79,8 @@ Hand-written `.scd` tracks keep today's behaviour. The pilot is 018-acid-tech-ho
 - `CLAUDE.md`: "all knobs at 0 must sound good" becomes "every stem sounds good at its knob defaults".
 
 ## Implementation Strategy
-1. Start with the device spike (001). Everything that drives LEDs or reads touch waits for its measurements.
-2. The surface (002) is the spine; mute / solo (003), pages (006) and the menu (008) hang off it.
-3. Defaults (004) and the group library (005) do not need the surface, so they can run beside 002.
-4. Then ids and replay (007), colours (009) and track overrides (010).
-5. Last, the pilot and rehearsal on 018 (011).
-
-Branches are `epic/lc-extended-controls-<nnn>` off a fresh `origin/main`, one PR per task. Before each task, check
-`gh pr list` for work on `sc/lib/lcxl3-daw.scd`, `stemtrack.scd` and the stem schema.
+Only the pilot and rehearsal (011) is left. Branches are `epic/lc-extended-controls-<nnn>` off a fresh `origin/main`.
+Before it, check `gh pr list` for work on `sc/lib/lcxl3-daw.scd`, `stemtrack.scd` and the stem schema.
 
 Risks:
 - **Repaint speed:** a page or context change repaints a whole LC. Phase 1's coalescing must keep it under a beat at
@@ -101,20 +94,12 @@ Risks:
   messages sent, not the device.
 
 ## Task Breakdown Preview
+Tasks 001-010 (device spike, surface layer, mute / solo, defaults, group library, knob pages, ids in takes and replay,
+stem menu, colours, track default overrides) are built and closed; their files are removed. What is open:
 
-| # | Task | Depends on | Parallel |
-|---|---|---|---|
-| 001 | Device spike: touch, flash / pulse channels, mode-button LEDs, screen lines and bitmap | - | yes |
-| 002 | Surface layer: contexts, button modes, held combos, target / arm, pulses, screen line 1 | 001 | no |
-| 003 | Mute and Solo on the bar | 002 | with 006, 008 |
-| 004 | Knob defaults: the rule, load, reset gesture | - | with 001, 005 |
-| 005 | Knob group library, `pages` in the stem format, checks, Strip group | - | with 001, 004 |
-| 006 | Knob pages in the engine: routing, Page ▲ / ▼ in Edit, feedback, ids | 002, 004, 005 | with 003, 008 |
-| 007 | Ids in takes, auto-perform, `check-perform`, replay, web view | 003, 006, 008 | no |
-| 008 | Stem menu: candidates, trees M1-M3, screen, preload, confirm / cancel, undo | 002 | with 003, 006 |
-| 009 | Colours: buttons (FR19), knob approaches K1-K5, colour table, Live view hues | 001, 003, 006 | no |
-| 010 | Track default overrides (FR9) | 004, 006 | with 009 |
-| 011 | Pilot and rehearsal on 018; choose M and K; remove the losers; docs | all | no |
+| # | Task | Depends on |
+|---|---|---|
+| 011 | Pilot and rehearsal on 018 with both LCs; choose the knob colours (K1-K5) and remove the losers; replay a take with `check-replay` | all of the above |
 
 ## Dependencies
 - Phase 1 (`sc/lib/lcxl3-daw.scd`, `docs/reference/lcxl3-daw-mode.md`).
@@ -133,4 +118,4 @@ Risks:
 - `npm test`, `npm run verify-sc`, `npm run check-stems` and `npm run path-lint` are clean.
 
 ## Estimated Effort
-Eleven short branches. The larger ones are 002, 006 and 008; 001 and 011 need device time.
+One short branch; it needs device time with both LCs.
