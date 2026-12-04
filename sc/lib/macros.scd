@@ -138,20 +138,26 @@
 	case
 	{ run.notNil and: { run.state == \armed } } { self.macroConfirm(run, quiet) }
 	{ run.notNil } { self.macroStop(name, quiet); nil }
-	{ m.notNil and: { m[\set].notNil } } { if(self.faderMode == 'set-point') { self.macroSetNow(name, quiet) } { self.macroArm(name, quiet) } }
+	{ m.notNil and: { m[\set].notNil } } {
+		if(self.faderMode == 'set-point') { self.macroSetNow(name, quiet, length, intensity) } {
+			self.macroArm(name, quiet, length, intensity) } }
 	{ self.macroStart(name, length, intensity, quiet) } };
 // a Set macro armed: the group's faders and their Levels now; its run waits (state armed) for the second press
 ~ce.macroGlide = 4;
-~ce.macroArm = { |self, name, quiet = false|
+// A Set macro's configuration: its length is the glide in bars (else column 8's knob 3 sets it), its intensity how far
+// of the way to the faders' values the levels go.
+~ce.macroArm = { |self, name, quiet = false, length, intensity|
 	var m = self.macros[name.asSymbol], run;
-	run = (id: self.macroNext, name: name.asSymbol, def: m, length: 1, intensity: 1, scale: 1, startK: self.bindK.max(0),
+	run = (id: self.macroNext, name: name.asSymbol, def: m, length: 1, intensity: (self.bindNum(intensity) ? 1).clip(0, 1),
+		glide: self.bindBars(length), scale: 1, startK: self.bindK.max(0),
 		endK: nil, binds: List[], returns: (), todo: List[], state: \armed, target: (),
 		faders: (self.macroSlots(m[\set]) ? []).collect { |s| [s, self.slotCCs(s)[\fader]] });
 	self.macroNext = self.macroNext + 1;
 	self.macroRuns.add(run);
 	self.logEvent(\macro, "arm % %".format(run.id, name));
 	if(quiet.not) { self.uiSend('/ce/act', 'macro', self.toJSON((name: name.asString))) };
-	self.status("Macro", "% armed: set the faders, knob 3 = glide %, press again".format(name, self.macroGlideText));
+	self.status("Macro", "% armed: set the faders, % glide %, press again".format(name,
+		if(run.glide.isNil) { "knob 3 =" } { "configured" }, self.macroGlideText(run)));
 	self.macroChanged;
 	run };
 // a macro's configuration for the next bank press: lengthPos 0..1 picks from macroLengths (index 0 = the macro's own
@@ -166,8 +172,8 @@
 ~ce.macroConfigLength = { |self, name| self.macroLengths[self.macroConfigIndex(name)] };
 ~ce.macroConfigIntensity = { |self, name| self.macroConfigOf(name)[\intensity] };
 ~ce.macroConfigDefault = { |self, name| self.macroConfigIndex(name) == 0 and: { self.macroConfigIntensity(name) >= 1 } };
-~ce.macroConfigText = { |self, name|
-	"len % int %".format(self.macroConfigLength(name) ? "own", (self.macroConfigIntensity(name) * 100).round.asInteger) };
+~ce.macroConfigText = { |self, name| var length = self.macroConfigLength(name);
+	"% %%".format(if(length.isNil) { "own" } { "% bars".format(length) }, (self.macroConfigIntensity(name) * 100).round.asInteger, "%") };
 // a knob of the configuration (which: \length or \intensity) moved from raw value last to val
 ~ce.macroConfigTurn = { |self, name, which, last, val| var c = self.macroConfigOf(name);
 	if(which == \length) { c[\lengthPos] = self.knobNext(last, val, c[\lengthPos]) }
@@ -179,15 +185,17 @@
 		"%/%".format(((self.bindK - run.startK) div: 16 + 1).clip(1, total.round.asInteger.max(1)),
 			if(total.frac == 0) { total.asInteger } { total.round(0.1) }) } };
 // set-point faders (controls.scd): one press glides the group to where its faders were set, as arm and confirm at once
-~ce.macroSetNow = { |self, name, quiet = false|
-	var run = self.macroArm(name, true);
+~ce.macroSetNow = { |self, name, quiet = false, length, intensity|
+	var run = self.macroArm(name, true, length, intensity);
 	run.faders.do { |x| self.faderSet[x[1]] !? { |v| run.target[x[1]] = v } };
 	self.macroConfirm(run, quiet) };
-~ce.macroGlideText = { |self| if(self.macroGlide == 0) { "next bar" } { "% bars".format(self.macroGlide) } };
+~ce.macroGlideText = { |self, run| var g = run !? { |r| r.glide } ? self.macroGlide;
+	if(g == 0) { "next bar" } { "% bars".format(g.round(0.1).asString.replace(".0", "")) } };
 // the second press: every Level whose fader moved glides there from the next bar (macroStart with a recipe made now)
 ~ce.macroConfirm = { |self, run, quiet = false|
-	var g = self.macroGlide, steps = List[];
-	run.faders.do { |x| var slot = x[0], cc = x[1], to = run.target[cc];
+	var g = run.glide ? self.macroGlide, steps = List[];
+	run.faders.do { |x| var slot = x[0], cc = x[1], base = self.baseOf(cc), to = run.target[cc];
+		to !? { to = base + ((to - base) * run.intensity) };
 		if(to.notNil and: { (to - self.baseOf(cc)).abs > (1 / 254) }) {
 			if(to > 0 and: { self.macroMixed(\mute, slot) }) { steps.add((at: 0, unmute: slot.asString)) };
 			steps.add((at: 0, bind: (target: "% level".format(slot), source: "ramp", to: to,
@@ -381,7 +389,7 @@
 	if(self.macroSoon != true) { self.macroSoon = true;
 		SystemClock.sched(0.1, { self.macroSoon = false; self.macroChanged; nil }) } };
 ~ce.macroLeds = { |self| self.lcDaw.do { |st| var s = st.surf;
-	if(st.state == \on and: { s.notNil } and: { (s[\layer] ? 0) > 0 } and: { s.context == \play } and: { self.surfOn }) {
+	if(st.state == \on and: { s.notNil } and: { (s[\layer] ? 0) > 0 } and: { [\play, \browse].includes(s.context) } and: { self.surfOn }) {
 		self.surfBankLeds(st, s) } } };
 // the web view: the banks (each button's macro, label, intent and colour now) and the running macros
 ~ce.macroUi = { |self| var hex = { |c| "#" ++ c.collect { |x| (x * 2).clip(0, 255).asInteger.asHexString(2) }.join };

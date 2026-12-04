@@ -446,6 +446,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		~press = { |ce, num, uid = 1| ce.midiCC(127, num, uid, 0); ce.midiCC(0, num, uid, 0) };
 		~hold = { |ce, held, num, uid = 1| ce.midiCC(127, held, uid, 0); ~press.(ce, num, uid); ce.midiCC(0, held, uid, 0) };
 		~shift = { |ce, num, uid = 1| ce.midiCC(127, 63, uid, 6); ~press.(ce, num, uid); ce.midiCC(0, 63, uid, 6) };
+		~swapOpen = { |ce, slot, uid = 1| ~press.(ce, 106, uid); ce.midiCC(127, 52, uid, 0); ce.surfArm(uid, slot) };
+		~swapEnd = { |ce, uid = 1| ce.midiCC(0, 52, uid, 0) };
 		check.("surface: held Solo/Arm + button 1 solos, held Mute/Select + button 2 mutes, plain buttons stay live; LEDs blue / red", {
 			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], pattern = track.columns['1:1'][\patLatch].pending, ok;
 			ok = sent.includesEqual([\cc, 0, 65, ce.surfColours[\arm]]) and: { sent.includesEqual([\cc, 0, 66, ce.surfColours[\mute]]) };
@@ -556,22 +558,28 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			track.slotStep('1:1', 0); ce.solo('1:4'); sent.clear;
 			track.slotStep('1:1', 16);
 			(top.(40) == ce.surfColours[\soloed][1]) and: { top.(37) == [0, 0, 0] } });
-		check.("menu: Shift + button 1 arms a column, the menu on the screen, button 2 cancels (nothing changes)", {
+		check.("menu: holding Swap and turning a column's knobs opens its menu on the screen; the cancel button leaves it (nothing changes)", {
 			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], s = ce.lcDaw[1].surf, ok, text;
-			sent.clear; ~shift.(ce, 37);
+			sent.clear; ~swapOpen.(ce, '1:1');
 			text = sent.select { |m| m[0] == \sx and: { m[1] == 6 } and: { m[2] == 0x35 } }.collect(~sxText);
 			ok = (s.context == \browse) and: { s.armed == '1:1' } and: { text.notEmpty }
 				and: { s.menu.cands.every { |e| ce.lowRoles.includes(e.role) } };
-			~press.(ce, 107); ~press.(ce, 102);
-			~press.(ce, 45);
+			~press.(ce, 44);
 			ok = ok and: { s.context == \play } and: { track.pending['1:1'].isNil };
-			~shift.(ce, 37); ~press.(ce, 37);                                           // keep: no change
+			ce.midiCC(64, 29, 1, 15);
+			ok = ok and: { s.context == \play };
+			~swapEnd.(ce);
+			ok = ok and: { s.holding.isNil } and: { track.pending['1:1'].isNil };
+			~swapOpen.(ce, '1:1'); ~swapEnd.(ce);                                       // released without a turn: no change
 			ok = ok and: { s.context == \play } and: { track.pending['1:1'].isNil };
-			~shift.(ce, 37); ~press.(ce, 65);                                           // a tap of Solo/Arm leaves
-			ok and: { s.context == \play } and: { track.pending['1:1'].isNil } });
+			~shift.(ce, 37);                                                            // Shift + button 1 arms nothing
+			ok and: { s.context == \play } });
+		check.("menu: only stems the track's frame plays are offered", {
+			var x = ~surf.value, ce = x[0], menu = ce.menuOpen('2:1', 2);
+			menu.cands.every { |e| e.ref == menu.now.ref or: { ce.stemMisfits[e.ref.asSymbol].isNil } } });
 		check.("menu: the armed column's knobs scroll Category, Stem, Version; confirm swaps at the next bar", {
 			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], s = ce.lcDaw[1].surf, was = track.slots['1:1'], ok, ref, lines;
-			~shift.(ce, 37);
+			~swapOpen.(ce, '1:1');
 			lines = ce.menuLines(s.menu);
 			ok = lines[0].beginsWith("kick") and: { lines[2].contains("now") } and: { ce.menuChoice(s.menu).isNil };
 			ce.midiCC(64, 29, 1, 15); ce.midiCC(127, 29, 1, 15);                    // knob 3: the last version
@@ -580,25 +588,25 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			sent.clear; ce.midiCC(64, 13, 1, 15); ce.midiCC(0, 13, 1, 15);           // knob 1: the first category
 			ok = ok and: { s.menu.sel[0] == 0 } and: { ~knobSends.(sent).any { |m| m[2] == 21 } };   // knob 2 follows
 			ce.menuGo(s.menu, s.menu.cands.detect { |e| e.ref == ref });
-			~press.(ce, 37);
+			~swapEnd.(ce);
 			ok = ok and: { track.pending['1:1'].notNil } and: { track.slots['1:1'] == was };
 			track.slotStep('1:1', 16);
 			ok and: { track.slots['1:1'] == ref } and: { track.undo['1:1'] == was } });
 		check.("menu: after a swap the category back (first) holds the stem before it; Track ◀ ▶ step categories", {
 			var x = ~surf.value, ce = x[0], track = x[1], s = ce.lcDaw[1].surf, was = track.slots['1:1'], other, ok;
-			~shift.(ce, 37);
+			~swapOpen.(ce, '1:1');
 			other = s.menu.cands.detect { |e| e.ref != was and: { ce.menuFits(s.menu, e.ref) } }.ref;
-			ce.menuSwap('1:1', other); ~press.(ce, 45); track.slotStep('1:1', 16);
-			~shift.(ce, 37);
+			ce.menuSwap('1:1', other); ~press.(ce, 44); ~swapEnd.(ce); track.slotStep('1:1', 16);
+			ce.midiCC(127, 52, 1, 0); ce.surfArm(1, '1:1');
 			ok = (s.menu.cats[0] == \back) and: { s.menu.sel[0] == 1 };
 			~press.(ce, 103);
 			ok and: { ce.menuLines(s.menu)[0] == ("back 1/%".format(s.menu.cats.size)) } and: { ce.menuChoice(s.menu) == was }
-				and: { ~press.(ce, 37); track.slotStep('1:1', 32); track.slots['1:1'] == was } });
+				and: { ~swapEnd.(ce); track.slotStep('1:1', 32); track.slots['1:1'] == was } });
 		check.("surface: two LCs have their own context; arming the other LC's armed slot moves the arm", {
 			var x = ~surf.value(true), ce = x[0];
-			~shift.(ce, 37, 1); ~shift.(ce, 48, 2);
+			~swapOpen.(ce, '1:1', 1); ~shift.(ce, 48, 2);
 			(ce.lcDaw[1].surf.context == \browse) and: { ce.lcDaw[2].surf.context == \edit }
-				and: { ~shift.(ce, 37, 2); ce.lcDaw[1].surf.context == \play } and: { ce.lcDaw[1].surf.note.contains("armed") }
+				and: { ~swapOpen.(ce, '1:1', 2); ce.lcDaw[1].surf.context == \play } and: { ce.lcDaw[1].surf.note.contains("armed") }
 				and: { ce.lcDaw[2].surf.armed == '1:1' } });
 		check.("surface: on a hand-written track, or a track that opts out, Page ▲ / ▼ switch the mode (phase 1)", {
 			var r = ~dawLc.value, ce = r[0], x = ~surf.value, ce2 = x[0];
@@ -857,11 +865,11 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ce.midiCC(127, 40, 1, 0);
 			ok = ok and: { s.holding.notNil } and: { ce.macroRuns.isEmpty };
 			ce.midiCC(0, 20, 1, 15); ce.midiCC(127, 20, 1, 15); ce.midiCC(127, 28, 1, 15); ce.midiCC(64, 28, 1, 15);
-			ok = ok and: { lines.value[2] == "len 32 int 50" } and: { ce.baseOf(20) == fog };
+			ok = ok and: { lines.value[2] == "32 bars 50%" } and: { ce.baseOf(20) == fog };
 			ce.midiCC(0, 40, 1, 0);
 			ok = ok and: { s.holding.isNil } and: { ce.macroRuns.isEmpty } and: { ce.macroConfigLength(name) == 32 }
 				and: { ce.macroConfigLength(other).isNil } and: { ce.macroConfigIntensity(other) == 1 }
-				and: { lines.value[2] == "len 32 int 50" };
+				and: { lines.value[2] == "32 bars 50%" };
 			~ticks.(ce, 0, 3); ~press.(ce, 40); run = ce.macroRunning(name);
 			ok = ok and: { run.notNil } and: { run.length == 32 } and: { (run.intensity - 0.504).abs < 0.01 };
 			~press.(ce, 41); ok = ok and: { ce.macroRunning(other).notNil } and: { ce.macroRunning(other).length != 32 };
@@ -888,7 +896,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ok = ok and: { track.slots['1:1'] == ref } and: { track.undo['1:1'] == was };
 			ce.midiCC(127, 52, 1, 0); ce.midiCC(0, 52, 1, 0);
 			ok = ok and: { s.context == \play } and: { track.pending['1:1'].isNil } and: { ce.macroRuns.isEmpty };
-			ce.midiCC(127, 52, 1, 0); ce.midiCC(64, 29, 1, 15); ce.midiCC(127, 29, 1, 15); ~press.(ce, 65); ce.midiCC(0, 52, 1, 0);
+			ce.midiCC(127, 52, 1, 0); ce.midiCC(64, 29, 1, 15); ce.midiCC(127, 29, 1, 15); ~press.(ce, 44); ce.midiCC(0, 52, 1, 0);
 			ok and: { s.context == \play } and: { track.pending['1:1'].isNil } });
 		check.("macro banks: the web view's banks carry Swap, each macro's configuration, and a running macro's bar", {
 			var x = ~surf.value, ce = x[0], name = ce.macroBanks[0][3], sent = List[], bank, e, ok;
@@ -900,6 +908,16 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			~ticks.(ce, 0, 3); ce.macroPress(name, ce.macroConfigLength(name), ce.macroConfigIntensity(name)); ~ticks.(ce, 4, 16);
 			ce.macroUi; e = sent.last.parseJSON["banks"][0][3];
 			ok and: { e["bar"] == "1/32" } and: { e["state"] == "run" } });
+		check.("macros: a Set macro glides over its configured length, to the faders' values scaled by its intensity", {
+			var x = ~surf.value, ce = x[0], run, cc, base, target, bind, ok;
+			~ticks.(ce, 0, 3);
+			run = ce.macroArm("kick-set", true, 16, 0.5);
+			cc = run.faders[0][1]; base = ce.baseOf(cc); target = if(base > 0.5) { 0 } { 1 };
+			ok = (run.glide == 16) and: { run.intensity == 0.5 };
+			run.target[cc] = target;
+			run = ce.macroConfirm(run, true);
+			bind = run.def[\steps][0][\bind];
+			ok and: { bind[\over] == 16 } and: { (bind[\to] - (base + ((target - base) * 0.5))).abs < 0.001 } });
 		// --- rules (rules.scd): the event bus ---
 		check.("rules: a rule runs once per bar, a loop is cut, `from` filters, every runs every n bars, a bad rule is refused", {
 			var x = ~surf.value, ce = x[0], log = List[], a, b, ok;

@@ -85,13 +85,13 @@ Mode 1 is the foundation (beat and bass). Mode 2 is the colour (chords and melod
   Mode 1's banks hold the moves on kick, bass and drums, Mode 2's on pads, leads and fx. A Set (page 1) arms on the
   first press: move the group's faders, then press again and the levels glide there. See [macros](macros.md) and the [macro manual](macro-manual.md).
 - **Configure a macro.** Each macro has its own length and intensity. Hold its button and turn column 8's knob 1 (length:
-  the macro's own, 1, 2, 4, 8, 16 or 32 bars) or knob 2 (intensity); the screen shows `len 8 int 70`. Holding never
+  the macro's own, 1, 2, 4, 8, 16 or 32 bars) or knob 2 (intensity); the two knobs show the values (`8 bars`, `70%`). Holding never
   starts the macro. A quick tap does, with the values it has. A macro that already runs keeps its own. Without a held
   button the two knobs are Fog and Thin as always. The values last until the track loads.
 - **Swap a stem.** The bottom-right button of every macro page (column 8) is **Swap**, not a macro. Hold it and turn
   the knobs 1-3 of any column 1-7: its stem menu opens (category, stem, version, as in Browse). Let go of Swap and the
-  chosen stem comes in at the next bar. Let go without turning a knob, or tap Solo/Arm while holding, and nothing
-  changes. Shift + button 1 still arms a swap on the Pattern page.
+  chosen stem comes in at the next bar. Let go without turning a knob and nothing changes. The button above Swap
+  pulses red while you hold it: press it to cancel. This is the only way to swap a stem.
 - **In the Live view** the macro buttons show the same: the running macro's bar (`Drop 5/8`), its length and intensity
   when they are not its own (`Drop 8b 70%`), and the Swap button (hover for how to use it; it works on the controller
   only). A click on a macro button starts it with those values.
@@ -164,7 +164,7 @@ Groups of extra knobs:
 
 A stem is one part as a file (for example "kick 909 punch"). You can swap a part for another stem while the track plays.
 
-**Shift + button 1** of a column **arms** it. The screen shows the swap menu, and the part's knobs scroll it:
+On a macro page, hold **Swap** (bottom-right) and turn the knobs of a column. The screen shows the swap menu, and the part's knobs scroll it:
 
 ```
    +------------------+
@@ -178,10 +178,10 @@ A stem is one part as a file (for example "kick 909 punch"). You can swap a part
 - You can also use **Track ◀ / ▶** (category) and **Page ▲ / ▼** (stem).
 - The menu opens on the stem that plays now ("now"). The category **back** holds the stem you had before your last swap,
   so you can undo.
-- **Button 1** of the armed column confirms. The new stem starts at the next bar. If you did not change anything, nothing
+- Letting go of **Swap** confirms. The new stem starts at the next bar. If you did not change anything, nothing
   happens.
-- **Button 2** of the armed column, or a tap on Solo/Arm, leaves without a change.
-- Only stems that fit the part while the track plays are listed.
+- The button above Swap (it pulses red) leaves without a change.
+- Only stems that fit the part while the track plays, and that the track's frame can play, are listed.
 - The track file never changes. On the Live page you can **Save as** a new track with the stems that play (and with the
   knob positions: "Save as with knobs").
 
@@ -228,7 +228,7 @@ A stem is one part as a file (for example "kick 909 punch"). You can swap a part
 3. Hold **Mute/Select** and press the hats' button 2. Do it again to bring them back.
    Press **Page ▲** twice for the Build & drop page, try Drop (bottom row, button 6), then **Page ▼** twice back.
 4. **Shift + button 2** on a column. Press Page ▲ to see more knobs. Turn them. Leave with Shift + button 2.
-5. **Shift + button 1** on a column. Turn knob 2 to see other stems. Press button 1 to swap.
+5. On a macro page, hold **Swap** (bottom-right) and turn a column's knob 2 to see other stems. Let go to swap.
 
 ## Good to know
 

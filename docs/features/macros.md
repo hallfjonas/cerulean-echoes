@@ -25,7 +25,7 @@ on.
 4. Most macros end by themselves. The open ones (Wander, Tide, Breath, Morph, Spin, Pump, Gate, Haze, Peak and the
    Cuts) run until you press them again.
 
-In a bank, **Shift + button 1 / 2** of columns 1-7 still arm a swap or edit a column. Held Solo/Arm and Mute/Select act
+In a bank, **Shift + button 2** of columns 1-7 still edits a column. Held Solo/Arm and Mute/Select act
 on the column buttons only in the Pattern layer. A hand-written track has no banks: there Page ▲ / ▼ switch the mode,
 as before.
 
@@ -274,7 +274,7 @@ The Live view follows the LC: while an LC is on the macro banks, the Mode 1 pane
 
 The bottom-right button of every macro page is not a macro: **Swap**. It has no file in `sc/macros/`; `banks.json` holds
 the name `swap`. Hold it and turn a column's knobs 1-3 to scroll that column's stem menu; release to swap at the next
-bar (see [live mode](live-mode.md)). Three macros lost their button to it (Ping, AntiDrop, Lights) and are in no bank, still in the library for scripts and the Tracks lab;
+bar (see [live mode](live-mode.md)); the button above Swap pulses red meanwhile and cancels the swap. Three macros lost their button to it (Ping, AntiDrop, Lights) and are in no bank, still in the library for scripts and the Tracks lab;
 Reset moved to Break & return, Mode 2, button 15.
 
 ## Length and intensity
@@ -283,7 +283,8 @@ A start can take a **length** (bars) and an **intensity** (0..1). Every time in 
 LFO's speed does not). Intensity scales how far it moves: a Fade goes that part of the way from where the control is
 to its target, an LFO swings that much of its depth. From the LC a macro starts at its own length and full
 intensity until you hold its button and turn column 8's knob 1 (length) or knob 2 (intensity); each macro keeps its
-own values for the next tap (see [live mode](live-mode.md)).
+own values for the next tap (see [live mode](live-mode.md)). A Set macro uses the length as its glide in bars (else
+column 8's knob 3 sets it) and the intensity as how far the levels go toward where the faders are.
 
 ## Targets by role and vibe
 

@@ -50,16 +50,17 @@ you move something. Every control sends a number from 0 to 127.
   blue, Mute/Select red.
 - **Macro banks.** Page ▲ / ▼ step the column buttons from Pattern to macro bank 1 and back: in a bank each of the
   16 buttons (column 8 too) starts a macro at the next bar, again stops it ([macros.md](macros.md)).
-- **Shift + button 1** arms a column for a stem swap, **Shift + button 2** selects it for Edit (its knobs).
+- **Shift + button 2** selects a column for Edit (its knobs). A stem is swapped from a macro page: hold Swap (below).
 - **Edit** (the column's bottom button pulses): Page ▲ / ▼ step the column's knob page (page 1 = the stem's three
   controls, page 2-3 = knob groups: Strip = low cut / pan / echo, filter, drive, envelope, rhythm), Track ◀ ▶ move to
   another column, Shift + Track ◀ sets the page back to its defaults, Shift + Track ▶ steps every column's page. The
   column keeps its page after Edit. The three knobs pulse between dark and their value's brightness; the screen shows
   each knob's name and a bar of its value across its range. Shift + button 2 again leaves.
-- **Stem swap** (Browse; the armed column's buttons pulse): the screen shows Category, Stem, Version of the closest
-  replacements, scrolled by the armed column's knobs 1-3 (Track ◀ ▶ = category, Page ▲ / ▼ = stem). Button 1 confirms
-  (swap at the next bar; on the playing stem nothing changes), button 2 or a tap of Solo/Arm leaves. The category
-  "back" holds the stem before the last swap. Only stems that fit the slot while the track plays are offered.
+- **Stem swap** (Browse, only while Swap is held on a macro page): the screen shows Category, Stem, Version of the
+  closest replacements, scrolled by the knobs 1-3 of the column you turn (Track ◀ ▶ = category, Page ▲ / ▼ = stem).
+  Letting go of Swap confirms (swap at the next bar; on the playing stem nothing changes); the button above Swap pulses
+  red and cancels. The category "back" holds the stem before the last swap. Only stems that fit the slot while the
+  track plays and that the track's frame can play are offered.
 - **Colours.** Top button: the column's role hue (low blue, drums cyan, harmony green, lead violet, texture pink) as bright
   as its fader, yellow while soloed, dark while silent (muted, or another column soloed), flashing while a solo waits for
   the bar. Bottom button: red while muted, flashing while a mute waits. The small button (CC 104) has no LED; it opens the [binding page](bindings.md).

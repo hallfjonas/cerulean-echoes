@@ -6,7 +6,8 @@
 // Offered: library stems of the mode's kind (Mode 1: kick, perc, hats, clap, sub, bass; Mode 2: the rest), in the
 // slot's harmony (the same `meta.harmony` as the playing stem, or none); the categories and stems closest to the
 // playing stem first (role, energy, tags, genres, sample). Only stems that can take over the slot while the track
-// plays (no ~ce.swapProblem) are offered; the others would need a reload.
+// plays (no ~ce.swapProblem) and that the track's frame can play (not in ~ce.stemMisfits) are offered; the others would
+// need a reload or be silent.
 // Confirm swaps at the next bar (~ce.swapSlot); resting on a version for menuRest seconds loads its sounds, so the
 // swap lands on the bar. The library is read from sc/stems once per session (the fields of tools/stems/stem-index.mjs).
 (
@@ -23,6 +24,13 @@
 				k3: stem[\controls][\k3][\label].asString.toLower) } }
 		.reject(_.isNil);
 	topEnvironment[\ceStemLibrary] = lib; lib } };
+// the stems that fail in this track's frame (it has no function they call, they would be silent): the known failures
+// that npm test checks (tools/sc-test/stem-frames-known.json, by track folder); {} for a track not listed
+~ce.stemMisfits = { |self| var id = self.track !? { |t| t[\frameFile] } !? { |f| f.dirname.basename }, all;
+	all = topEnvironment[\ceStemMisfits] ?? {
+		var read = { self.readJSON(self.root.dirname +/+ "tools" +/+ "sc-test" +/+ "stem-frames-known.json") }.try { () };
+		topEnvironment[\ceStemMisfits] = read; read };
+	(id !? { |i| all[i.asSymbol] } ? ()) };
 ~ce.menuKind = { |self, role| if(self.lowRoles.includes(role)) { 1 } { 2 } };
 ~ce.menuScore = { |self, a, b|
 	(if(a.role == b.role) { 100 } { 0 }) - (10 * (a.energy - b.energy).abs) + (5 * a.tags.count { |t| b.tags.includes(t) })
@@ -31,7 +39,7 @@
 ~ce.menuStemName = { |self, e| "% %".format(e[\label] ?? { e[\sample] }, e[\k3] ? "") };
 // the menu of a slot: categories (roles, "back" first after a swap) and the playing stem's place in them
 ~ce.menuOpen = { |self, slot, m|
-	var t = self.track, col = t[\columns][slot], lib = self.stemLibrary, now, cands, roles, undo, menu, best;
+	var t = self.track, col = t[\columns][slot], lib = self.stemLibrary, now, cands, roles, undo, menu, best, misfits;
 	now = lib.detect { |e| e.ref == col[\stem][\ref] } ?? { (ref: col[\stem][\ref], name: col[\stem][\name].asString,
 		role: col[\stem][\meta][\role].asSymbol, energy: self.numOf(col[\stem][\meta][\energy] ? 3).asInteger, tags: [],
 		genres: [], sample: col[\stem][\sample][\name].asString, base: col[\stem][\name].asString, version: 1,
@@ -39,7 +47,9 @@
 	cands = lib.select { |e| (self.menuKind(e.role) == slot.asString[0].digit)
 		and: { (e.harmony == now.harmony) or: { e.harmony == "none" } } };
 	if(cands.any { |e| e.ref == now.ref }.not) { cands = cands.add(now) };
-	cands = cands.select { |e| e.ref == now.ref or: { ({ self.swapProblem(slot, e.ref).isNil }.try { false }) == true } };
+	misfits = self.stemMisfits;
+	cands = cands.select { |e| e.ref == now.ref or: { misfits[e.ref.asSymbol].isNil and: {
+		({ self.swapProblem(slot, e.ref).isNil }.try { false }) == true } } };
 	best = { |role| cands.select { |e| e.role == role }.collect { |e| self.menuScore(e, now) }.maxItem ? -inf };
 	roles = cands.collect(_.role).asSet.asArray.sort { |a, b| var sa = best.(a), sb = best.(b);
 		if(sa == sb) { a < b } { sa > sb } };

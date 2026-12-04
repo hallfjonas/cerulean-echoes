@@ -8,19 +8,19 @@
 // held Mute/Select + button 2 mutes it, at the next bar (stemtrack.scd); other buttons do nothing while one is held.
 // On a macro page, a bank button held and column 8's knob 1 / 2 turned set that macro's length and intensity; holding
 // never starts it, a tap does (surfMacroHold, macros.scd).
-// Shift + button 1 arms the column for a swap (Browse), Shift + button 2 edits it (Edit; again: ends Edit).
+// A stem is swapped by holding Swap (a macro bank's button 16) and turning that column's knobs 1-3 (Browse); the button
+// over Swap cancels while it pulses red. Shift + button 2 edits a column (Edit; again: ends Edit).
 // The Solo/Arm LED always shines blue, Mute/Select red.
 // Contexts:
 //   Play    knobs = each column's page (1 until Edit pages it); Track ◀ ▶ = Mode 1 / 2; Page ▲ / ▼ step the column
 //           buttons' layer: Pattern → macro banks 1 + 2 → (3 + 4 …) → Pattern (macros.scd): Mode 1 shows the first bank of
-//           the pair, Mode 2 the second. In a bank each of the 16 buttons (column 8 too) fires its macro, again stops it; Shift + button 1 / 2 of columns 1-7 still arm / edit
+//           the pair, Mode 2 the second. In a bank each of the 16 buttons (column 8 too) fires its macro, again stops it; Shift + button 2 of columns 1-7 still edits
 //   Edit    the target's bottom button pulses; Page ▲ / ▼ step its knob page, Track ◀ ▶ move the target, Shift +
 //           Track ◀ sets its page back to its defaults, Shift + Track ▶ steps every column's page. A column keeps its
 //           page after Edit (its knobs stay on it in Play)
-//   Browse  the stem menu (stemmenu.scd): screen rows Category, Stem, Version, scrolled by the armed column's knobs
-//           1-3 (also Track ◀ ▶ = category, Page ▲ ▼ = stem); it opens on the playing stem; the armed column's
-//           button 1 confirms (swap at the next bar; on the playing stem: no change), its button 2 or a tap of
-//           Solo/Arm leaves
+//   Browse  the stem menu (stemmenu.scd), only while Swap is held: screen rows Category, Stem, Version, scrolled by the
+//           knobs 1-3 of the column being turned (also Track ◀ ▶ = category, Page ▲ ▼ = stem); it opens on the playing
+//           stem; releasing Swap confirms (swap at the next bar; on the playing stem: no change)
 // Top buttons: yellow = soloed, dark = silent (muted, or another column soloed); bottom buttons: red = muted. The small button (CC 104) opens the binding page (lcxl3-bind.scd).
 // Hand-written .scd tracks (and a track with `surface: false`, or its frame's): Pattern only, Play only, phase 1 jobs.
 // Device facts the colours rely on (flash ch 2, pulse ch 3, two colours per mode button; CC 104 has no LED, knobs
@@ -59,7 +59,7 @@
 	{ name == \small } { if(down and: { on }) { self.bindPageToggle(uid) }; true }
 	{ [\mute, \solo].includes(name) } {
 		if(down and: { on }) {
-			if(s.context == \browse and: { name == \solo }) { self.surfCancel(uid) } { s.held = name } };
+			s.held = name };
 		if(down.not and: { s.held == name }) { s.held = nil };
 		true }
 	{ on.not } { false }
@@ -93,14 +93,15 @@
 	{ val <= 0 and: { s.holding.notNil } and: { s.holding[\num] == num } } { self.surfMacroRelease(uid, num); true }
 	{ val <= 0 } { s.swallow.remove(num).notNil }
 	{ s.context == \bind and: { col == 8 } and: { self.surfOn } } { s.swallow.add(num); self.bindPageConfirm(uid, b1); true }
+	{ self.surfOn and: { s.layer > 0 } and: { s.holding.notNil } and: { s.holding[\swap] } } { s.swallow.add(num);
+		if(num == self.surfSwapCancel) { self.surfSwapCancelNow(uid) }; true }
+	{ self.surfOn and: { s.context == \play } and: { s.layer > 0 } and: { s.holding.notNil } } { s.swallow.add(num); true }
 	{ self.surfOn and: { s.context == \play } and: { s.layer > 0 } and: { (s.shift and: { col <= 7 }).not } } {
 		s.swallow.add(num); self.surfMacroHold(uid, num, if(b1) { col - 1 } { col + 7 }); true }
 	{ slot.isNil or: { self.surfOn.not } } { false }
-	{ s.context == \browse and: { slot == s.armed } } { s.swallow.add(num);
-		if(b1) { self.surfConfirm(uid) } { self.surfCancel(uid) }; true }
 	{ s.shift } { s.swallow.add(num);
 		case
-		{ b1 } { self.surfArm(uid, slot) }
+		{ b1 } { }
 		{ s.context == \edit and: { slot == s.target } } { self.surfLeave(uid) }
 		{ self.surfTarget(uid, slot) };
 		true }
@@ -115,8 +116,8 @@
 	case
 	{ s.holding.notNil and: { s.holding[\swap] } and: { self.surfOn } and: { num >= 13 } and: { self.dawCol(num) <= 7 } } {
 		var slot = self.surfSlot(st, self.dawCol(num)), raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
-		if(s.armed != slot) { self.surfArm(uid, slot) };
-		if(s.armed == slot and: { s.menu.notNil }) {
+		if(s.holding[\cancelled].not and: { s.armed != slot } and: { self.surfColumn(slot).notNil }) { self.surfArm(uid, slot) };
+		if(s.holding[\cancelled].not and: { s.armed == slot } and: { s.menu.notNil }) {
 			raw[num + (48 * (st.mode - 1))] = val;
 			if(self.menuKnob(s.menu, (num - 13) div: 8, val)) { self.surfMenuShow(uid, num) } };
 		true }
@@ -155,17 +156,25 @@
 // whose knobs stayed still is a tap
 ~ce.surfMacroHold = { |self, uid, num, i| var st = self.lcDaw[uid], s = self.surfOf(st);
 	var name = self.surfBankName(st, i), swap = name == self.macroSwapName;
-	s.holding = (num: num, i: i, name: if(swap) { nil } { name }, turned: false, swap: swap);
+	s.holding = (num: num, i: i, name: if(swap) { nil } { name }, turned: false, swap: swap, cancelled: false);
 	s.shown = s.holding[\name] ?? { s.shown }; s.note = if(swap) { "turn a stem's knobs" };
-	self.surfScreen(st) };
+	if(swap.not and: { s.shown.notNil }) { self.surfConfigKnobs.keysDo { |k| self.dawNameKnob(uid, k) } };
+	self.surfScreen(st); self.surfLeds(uid) };
 ~ce.surfMacroRelease = { |self, uid, num| var st = self.lcDaw[uid], s = self.surfOf(st), h = s.holding;
 	s.holding = nil;
 	s.swallow.remove(num);
-	if(h[\turned]) { self.surfConfigKnobs.keysDo { |k| self.dawNameKnob(uid, k) } };
+	if(h[\swap].not) { self.surfConfigKnobs.keysDo { |k| self.dawNameKnob(uid, k) } };
 	case
-	{ h[\swap] } { if(s.context == \browse and: { s.armed.notNil }) { self.surfConfirm(uid) } { s.note = nil; self.surfScreen(st) } }
+	{ h[\swap] } { if(s.context == \browse and: { s.armed.notNil }) { self.surfConfirm(uid) } {
+		s.note = nil; self.surfScreen(st); self.surfLeds(uid) } }
 	{ h[\turned] } { self.surfScreen(st) }
 	{ self.surfMacro(uid, h[\i]) } };
+// the button over Swap (top right) cancels the swap while Swap is held: it pulses red meanwhile
+~ce.surfSwapCancel = 44;
+~ce.surfSwapCancelNow = { |self, uid| var st = self.lcDaw[uid], s = self.surfOf(st);
+	s.holding[\cancelled] = true;
+	if(s.context == \browse) { self.surfLeave(uid) };
+	s.note = "cancelled"; self.surfScreen(st); self.surfLeds(uid) };
 // a tap: the macro starts at the next bar with its configuration, or stops if it runs
 ~ce.surfMacro = { |self, uid, i| var st = self.lcDaw[uid], s = self.surfOf(st), name = self.surfBankName(st, i);
 	if(name.isNil) { self.surfTell(st, "empty") } {
@@ -180,8 +189,8 @@
 				{ r.state == \armed } { "set faders" } { self.macroBarText(r) }) } ? "press to start",
 		case { s.holding.notNil and: { s.shown.notNil } } { self.macroConfigText(s.shown) }
 		{ s.note.notNil } { s.note }
-		{ run.any { |r| r.state == \armed } } { "knob 3 glide %".format(self.macroGlideText) }
-		{ run.isEmpty } { s.shown !? { |n| if(self.macroConfigDefault(n)) { "" } { self.macroConfigText(n) } } ? "small: bindings" }
+		{ run.any { |r| r.state == \armed } } { "knob 3 glide %".format(self.macroGlideText(run.detect { |r| r.state == \armed })) }
+		{ run.isEmpty } { s.shown !? { |n| if(self.macroConfigDefault(n)) { "" } { self.macroConfigText(n) } } ? "" }
 		{ run.collect { |r| r.name }.join(" ") }] };
 // a bank's 16 buttons: the macro's intent colour (RGB), travelling from start to end colour while it runs, flashing
 // while it waits for its bar, dark if empty (macros.scd macroRgb)
@@ -191,6 +200,8 @@
 		var m = name !? { self.macros !? { |x| x[name] } }, r = name !? { self.macroRunning(name) };
 		var pal = m !? { self.macroIntentOf(m)[\palette] } ? 0;
 		case
+		{ num == self.surfSwapCancel and: { s.holding.notNil } and: { s.holding[\swap] } and: { s.holding[\cancelled].not } } {
+			self.surfLed(st, num, [\pulse, self.surfColours[\cancel]], { }) }
 		{ name == self.macroSwapName } { var swap = self.surfColours[\swap];
 			self.surfLed(st, num, [\static, \rgb], { st.led[num] = nil; self.dawSend(st, { st.out.control(0, num, swap[0]) }) });
 			if(st.led[num] != swap[1]) { st.led[num] = swap[1]; self.dawSysexSoon(st, (\led ++ num).asSymbol, [1, 0x53, num] ++ swap[1]) } }
@@ -292,7 +303,6 @@
 	var st = self.lcDaw[uid], s = self.surfOf(st), ref = s.menu !? { |m| self.menuChoice(m) }, slot = s.armed;
 	self.surfLeave(uid);
 	ref !? { self.menuSwap(slot, ref) } };
-~ce.surfCancel = { |self, uid| self.surfLeave(uid) };
 // after a swap (stemtrack.scd switchSlot): the slot's pages may differ
 ~ce.surfSwapped = { |self, slot| self.lcDaw.keysValuesDo { |uid, st| st.surf !? { |s| s.pages.removeAt(slot);
 	if(st.state == \on) { self.surfShow(uid) } } } };
@@ -336,23 +346,21 @@
 		self.dawSysex(st, [4, 0x35, 0x7F]) } };
 // Mute/Select is always red and Solo/Arm always blue; the top buttons: role hue as bright as the fader, yellow while
 // soloed, dark while silent, flashing while a solo waits for the bar; the bottom buttons: red while muted, flashing while a mute waits, pulsing
-// on the edited column; an armed column's buttons pulse green (confirm) and red (cancel)
+// on the edited column
 ~ce.surfLeds = { |self, uid| self.lcDaw[uid] !? { |st| if(st.state == \on) {
 	var s = self.surfOf(st), c = self.surfColours, on = self.surfOn;
 	self.dawSend(st, {
 		st.out.control(0, 66, if(on) { c[\mute] } { 0 }); st.out.control(0, 65, if(on) { c[\arm] } { 0 });
 		[102, 103].do { |b| st.out.control(0, b, if(on) { self.dawPageColour } { 0 }) } });
-	if(on and: { s.context == \play } and: { s.layer > 0 }) { self.surfBankLeds(st, s) } {
+	if(on and: { [\play, \browse].includes(s.context) } and: { s.layer > 0 }) { self.surfBankLeds(st, s) } {
 		(1..7).do { |col| var slot = self.surfSlot(st, col), top = 36 + col, bottom = 44 + col;
 			var mix = if(on) { self.mixState(slot) }, role = self.surfRole(slot);
 			var topMode = case
-			{ on and: { s.context == \browse } and: { slot == s.armed } } { [\pulse, c[\confirm]] }
 			{ mix.notNil and: { mix[\pendSolo] } } { [\flash, if(mix[\soloed]) { c[\roles][role][0] } { c[\soloed][0] }] }
 			{ slot.notNil and: { var key = ("cc" ++ self.slotCCs(slot)[\fader]).asSymbol;
 				self.bindModulated(key) or: { self.bindPageMarked(st, key) } } } { [\pulse, c[\roles][role][0]] }
 			{ [\static] };
 			var bottomMode = case
-			{ on and: { s.context == \browse } and: { slot == s.armed } } { [\pulse, c[\cancel]] }
 			{ on and: { s.context == \edit } and: { slot == s.target } } { [\pulse, c[\roles][role][0]] }
 			{ mix.notNil and: { mix[\pendMute] } } { [\flash, if(mix[\muted]) { c[\bottom] } { c[\muted][0] }] }
 			{ [\static, if(mix.notNil and: { mix[\muted] }) { c[\muted][0] } { c[\bottom] }] };
