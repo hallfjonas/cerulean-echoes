@@ -260,8 +260,9 @@ A macro may hold any of these, bindings included (a drop that also starts an LFO
   pressing it again stops it (Q3). The screen names the page and mode ("Ride M1"); the buttons are lit in the colour of
   the macro's intent and a running macro's button pulses. **Every button is a different kind of move**: variants come
   from `length` and `intensity`. `sc/macros/banks.json` holds the pages; a genre may have its own. **Built
-  (epic 3, task 1):** Shift + column 8's knob 1 / 2 set `length` (the macro's own, 1, 2, 4, 8, 16, 32 bars) and
-  `intensity` of the next start, and the screen counts a running macro's bars ("drop 5/8"). **Still open
+  (epic 3, task 1):** holding a bank button and turning column 8's knob 1 / 2 sets that macro's `length` (its own, 1, 2,
+  4, 8, 16, 32 bars) and `intensity` for its next tap; holding never starts it, a tap (release without a turn) does;
+  the screen counts a running macro's bars ("drop 5/8"). **Still open
   (epic 3):** the set-wide controls of phase 3, and
   the small button (CC 104) as the real binding page (a prototype is built, with the list of running bindings and a
   release action).

@@ -270,8 +270,8 @@ The Live view follows the LC: while an LC is on the macro banks, the Mode 1 pane
 A start can take a **length** (bars) and an **intensity** (0..1). Every time in the macro scales with the length (an
 LFO's speed does not). Intensity scales how far it moves: a Fade goes that part of the way from where the control is
 to its target, an LFO swings that much of its depth. From the LC a macro starts at its own length and full
-intensity until you turn Shift + column 8's knob 1 (length) or knob 2 (intensity) on a macro page; the next start
-takes those values (see [live mode](live-mode.md)).
+intensity until you hold its button and turn column 8's knob 1 (length) or knob 2 (intensity); each macro keeps its
+own values for the next tap (see [live mode](live-mode.md)).
 
 ## Targets by role and vibe
 

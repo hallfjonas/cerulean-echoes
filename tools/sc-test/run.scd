@@ -793,22 +793,27 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			(ce.lcDaw[1].mode == 2) and: { ~press.(ce, 49); ce.macroRunning(ce.macroBanks[1][12]).notNil }
 				and: { ~press.(ce, 103); ~press.(ce, 49); ce.macroRunning(ce.macroBanks[0][12]).notNil }
 				and: { ~shift.(ce, 45); s.context == \edit } });
-		check.("macro banks: Shift + column 8 knobs 1 / 2 set the next start's length and intensity; the screen counts its bars", {
-			var x = ~surf.value, ce = x[0], s = ce.lcDaw[1].surf, ok, fog = ce.baseOf(20), run, name = ce.macroBanks[0][3];
+		check.("macro banks: hold a bank button and turn column 8 knobs 1 / 2 to configure that macro; holding never starts it", {
+			var x = ~surf.value, ce = x[0], s = ce.lcDaw[1].surf, ok, fog = ce.baseOf(20), run;
+			var name = ce.macroBanks[0][3], other = ce.macroBanks[0][4], lines = { ce.surfBankLines(ce.lcDaw[1]) };
 			~press.(ce, 106);
 			ce.midiCC(0, 20, 1, 15); ce.midiCC(127, 20, 1, 15);
-			ok = ce.macroVariantLength.isNil;
-			ce.midiCC(127, 63, 1, 6);
+			ok = ce.macroConfigLength(name).isNil;
+			ce.midiCC(127, 40, 1, 0);
+			ok = ok and: { s.holding.notNil } and: { ce.macroRuns.isEmpty };
 			ce.midiCC(0, 20, 1, 15); ce.midiCC(127, 20, 1, 15); ce.midiCC(127, 28, 1, 15); ce.midiCC(64, 28, 1, 15);
-			ok = ok and: { ce.macroVariantLength == 32 } and: { (ce.macroVariant[\intensity] - 0.504).abs < 0.01 }
-				and: { ce.baseOf(20) == fog } and: { ce.surfBankLines(ce.lcDaw[1])[2] == "len 32 int 50" };
-			ce.midiCC(0, 63, 1, 6);
-			ok = ok and: { ce.surfBankLines(ce.lcDaw[1])[2] == "len 32 int 50" };
+			ok = ok and: { lines.value[2] == "len 32 int 50" } and: { ce.baseOf(20) == fog };
+			ce.midiCC(0, 40, 1, 0);
+			ok = ok and: { s.holding.isNil } and: { ce.macroRuns.isEmpty } and: { ce.macroConfigLength(name) == 32 }
+				and: { ce.macroConfigLength(other).isNil } and: { ce.macroConfigIntensity(other) == 1 }
+				and: { lines.value[2] == "len 32 int 50" };
 			~ticks.(ce, 0, 3); ~press.(ce, 40); run = ce.macroRunning(name);
 			ok = ok and: { run.notNil } and: { run.length == 32 } and: { (run.intensity - 0.504).abs < 0.01 };
+			~press.(ce, 41); ok = ok and: { ce.macroRunning(other).notNil } and: { ce.macroRunning(other).length != 32 };
 			~ticks.(ce, 4, 16); ok = ok and: { ce.macroBarText(run) == "1/32" };
 			~ticks.(ce, 17, 48); ok = ok and: { ce.macroBarText(run) == "3/32" };
-			ok and: { ce.surfBankLines(ce.lcDaw[1])[1] == (ce.macros[name][\name] ++ " 3/32") } });
+			s.shown = name;
+			ok and: { lines.value[1] == (ce.macros[name][\name] ++ " 3/32") } });
 		check.("macro banks: banks.json gives every genre the six banks of the three pages; an unnamed genre too", {
 			var ce = loadCe.value, banks = { |genre| ce.track = (genre: genre); ce.macroLoad; ce.macroBanks };
 			var house = banks.("house"), groove = banks.("groove-techno");
