@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { barsOf } from './bindings.mjs'
-import { loadLibrary, pagesOf } from './macros.mjs'
+import { loadLibrary, pagesOf, SWAP_BUTTON } from './macros.mjs'
 
 export const MANUAL_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'docs', 'features',
   'macro-manual.md')
@@ -102,7 +102,7 @@ const endText = (m, labels) => {
 export const placesOf = banks => {
   const where = {}
   pagesOf(banks, 'default').forEach((p, i) => (p.banks ?? [p]).forEach((bank, mode) => bank.forEach((name, b) => {
-    if (name) where[name] = { page: i + 1, pageName: p.name ?? `page ${i + 1}`, mode: mode + 1, row: b < 8 ? 'top' : 'bottom', column: (b % 8) + 1 }
+    if (name && name !== SWAP_BUTTON) where[name] = { page: i + 1, pageName: p.name ?? `page ${i + 1}`, mode: mode + 1, row: b < 8 ? 'top' : 'bottom', column: (b % 8) + 1 }
   })))
   return where
 }
@@ -124,7 +124,7 @@ export const summaryOf = (name, m, place, labels = {}) => {
     ends: endText(m, labels),
     shape: m.set ? 'glide: knob 3 while armed' : m.open
       ? 'intensity scales how far it swings; a script or take can give it a length'
-      : 'length scales every time in it; intensity scales how far it moves (a script, a take or the Tracks lab sets them)'
+      : 'length scales every time in it; intensity scales how far it moves (hold its button and turn column 8 knobs 1 and 2; a script or take can set them too)'
   }
 }
 
@@ -149,12 +149,15 @@ hovering a macro button in the Live view (or using one) shows the same summary i
 | What | How | Applies to |
 |---|---|---|
 | Start | at the next bar, or on the next 4-bar phrase (\`quantize: 4\`) | every macro |
-| Length | scales every time in the macro (a ramp's bars, an LFO's run, when steps happen); an LFO's speed stays | a start from a script, a take or the Tracks lab |
-| Intensity | 0..1: how far a ramp goes from where the control is, how deep an LFO swings | the same |
+| Length | scales every time in the macro (a ramp's bars, an LFO's run, when steps happen); an LFO's speed stays | hold its button and turn column 8's knob 1 on the LC; a script, a take or the Tracks lab |
+| Intensity | 0..1: how far a ramp goes from where the control is, how deep an LFO swings | the same, with knob 2 |
 | End | stays, returns (back over N bars, or a snap on the one), chains into another macro, or runs until pressed again (open) | the file's \`end\`, \`open\` |
 | Targets | by role, group, tag, energy or mode, across both modes; a target the track lacks is skipped | every step |
 | Glide | 0 (next bar) to 16 bars, column 8's knob 3 while a Set is armed | the Sets |
 | Stop | press it again: its LFOs end; a returning macro returns | every macro |
+
+The bottom-right button of every page is **Swap**, not a macro: hold it and turn a column's knobs 1-3 to pick a stem,
+let go to swap it in at the next bar.
 
 How to read a label: \`+\` / \`-\` more or less of it, \`No…\` a part leaves for a while, \`…Pat\` a pattern change, a
 group first (Kck, Bas, Drm, Pad, Mel, Fx) that group only.
@@ -163,9 +166,9 @@ group first (Kck, Bas, Drm, Pad, Mel, Fx) that group only.
     out.push(`## ${p.name ?? `Page ${i + 1}`}, Mode ${mode + 1}\n`)
     out.push('| | ' + [1, 2, 3, 4, 5, 6, 7, 8].join(' | ') + ' |\n|' + '---|'.repeat(9))
     for (const [r, from] of [['top', 0], ['bottom', 8]])
-      out.push(`| ${r} | ` + bank.slice(from, from + 8).map(n => n ? `[${manual[n].label}](#${n})` : '–').join(' | ') + ' |')
+      out.push(`| ${r} | ` + bank.slice(from, from + 8).map(n => n === SWAP_BUTTON ? 'Swap' : n ? `[${manual[n].label}](#${n})` : '–').join(' | ') + ' |')
     out.push('')
-    for (const n of bank.filter(Boolean)) {
+    for (const n of bank.filter(x => x && x !== SWAP_BUTTON)) {
       const s = manual[n]
       out.push(`### ${s.label}`, `<a id="${n}"></a>`, '', `${s.about}`, '',
         `- **Where**: ${s.where} (file \`sc/macros/${n}.macro\`)`, `- **Function**: ${s.function}; **colour**: ${s.colour}`,

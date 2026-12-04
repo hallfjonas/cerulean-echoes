@@ -748,7 +748,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				and: { ce.macroTargets("all k1") == ["1:1 k1", "1:4 k1"] } and: { ce.macroTargets("fog") == ["fog"] }
 				and: { ce.macroTargets("master") == ["master"] }
 				and: { x[1].global.removeAt(\master); ce.macroTargets("master") == ["1:1 level", "1:4 level"] }
-				and: { ce.macroBanks[0].size == 16 } and: { ce.macroBanks[0].every { |n| ce.macros[n].notNil } } });
+				and: { ce.macroBanks[0].size == 16 } and: { ce.macroBanks[0].every { |n| n == ce.macroSwapName or: { ce.macros[n].notNil } } }
+				and: { ce.macroBanks.every { |b| b[15] == ce.macroSwapName } } });
 		check.("macros: leave skips a column whose fader is down; spread gives each target its own seed", {
 			var x = ~surf.value, ce = x[0], ok;
 			ce.setCC(5, 0, { }); ce.setCC(8, 0.8, { });
@@ -861,6 +862,27 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			~ticks.(ce, 17, 48); ok = ok and: { ce.macroBarText(run) == "3/32" };
 			s.shown = name;
 			ok and: { lines.value[1] == (ce.macros[name][\name] ++ " 3/32") } });
+		check.("macro banks: hold Swap (button 16) and turn a column's knobs for its stem menu; release swaps at the next bar", {
+			var x = ~surf.value, ce = x[0], track = x[1], s = ce.lcDaw[1].surf, was = track.slots['1:1'], ok, ref;
+			~press.(ce, 106);
+			ok = ce.surfBankName(ce.lcDaw[1], 15) == ce.macroSwapName;
+			ce.midiCC(127, 52, 1, 0);
+			ok = ok and: { s.holding[\swap] } and: { s.context == \play } and: { ce.macroRuns.isEmpty };
+			ce.midiCC(64, 29, 1, 15);
+			ok = ok and: { s.context == \browse } and: { s.armed == '1:1' } and: { s.layer == 1 };
+			ce.midiCC(127, 29, 1, 15);
+			ref = ce.menuChoice(s.menu);
+			ok = ok and: { ref.notNil } and: { ref != was } and: { ce.val(29) == 0 } and: { track.pending['1:1'].isNil };
+			ce.menuGo(s.menu, s.menu.cands.detect { |e| e.ref == ref });
+			ce.midiCC(0, 52, 1, 0);
+			ok = ok and: { s.holding.isNil } and: { s.context == \play } and: { s.layer == 1 } and: { track.pending['1:1'].notNil }
+				and: { ce.macroRuns.isEmpty };
+			track.slotStep('1:1', 16);
+			ok = ok and: { track.slots['1:1'] == ref } and: { track.undo['1:1'] == was };
+			ce.midiCC(127, 52, 1, 0); ce.midiCC(0, 52, 1, 0);
+			ok = ok and: { s.context == \play } and: { track.pending['1:1'].isNil } and: { ce.macroRuns.isEmpty };
+			ce.midiCC(127, 52, 1, 0); ce.midiCC(64, 29, 1, 15); ce.midiCC(127, 29, 1, 15); ~press.(ce, 65); ce.midiCC(0, 52, 1, 0);
+			ok and: { s.context == \play } and: { track.pending['1:1'].isNil } });
 		check.("macro banks: banks.json gives every genre the six banks of the three pages; an unnamed genre too", {
 			var ce = loadCe.value, banks = { |genre| ce.track = (genre: genre); ce.macroLoad; ce.macroBanks };
 			var house = banks.("house"), groove = banks.("groove-techno");
@@ -870,7 +892,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		check.("macros: every macro of the banks plays on 009-house-2 without an error; open ones keep running", {
 			var ce = loadCe.value, track = ce.loadTrack(root +/+ "sc/tracks/009-house-2/009-house-2.track");
 			ce.prepare(ScoreStreamPlayer.new, track); ce.patterns; ce.server = (sendMsg: { }, latency: 0);
-			ce.macroBanks.flatten.reject(_.isNil).every { |name| var open = ce.macros[name][\open].asString == "true";
+			ce.macros.keys.asArray.sort.every { |name| var open = ce.macros[name][\open].asString == "true";
 				ce.macroReset; ce.bindReset; (0..3).do { |k| ce.bindTick(k) };
 				ce.macroStart(name).isString.not and: { (4..400).do { |k| ce.bindTick(k); ce.tickLatches(k div: 16) };
 					(ce.macroRuns.size == open.binaryValue) } } });

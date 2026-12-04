@@ -16,6 +16,8 @@ const STEPS = ['bind', 'mute', 'unmute', 'solo', 'unsolo', 'break', 'chapter', '
 const ROLES = ['kick', 'sub', 'bass', 'perc', 'hats', 'clap', 'keys', 'chords', 'pad', 'lead', 'texture', 'fx']
 const GROUPS = ['low', 'drums', 'harmony', 'lead', 'texture']
 export const BANK_SIZE = 16
+// the bank button that swaps a stem (held, see sc/lib/lcxl3-surface.scd): a name in banks.json, no macro file
+export const SWAP_BUTTON = 'swap'
 
 // a word that names slots (sc/lib/macros.scd macroSlots): a slot ('1:3'), 'all', a role, a role group, a stem tag
 // ('tag:riser,noise'), an energy ('energy:4+'), a mode ('mode:2'), all but some ('!low'), or the first that names any
@@ -109,7 +111,7 @@ const checkBankList = (list, names, where = '') => {
   const banks = flatBanks(list)
   return pageErrors.concat(banks.flatMap((bank, b) => !Array.isArray(bank) || bank.length > BANK_SIZE
     ? [`${where}bank ${b + 1}: a list of at most ${BANK_SIZE} macro names`]
-    : bank.flatMap(name => name === null || name === '' || names.has(name) ? [] : [`${where}bank ${b + 1}: no macro '${name}'`])))
+    : bank.flatMap(name => name === null || name === '' || name === SWAP_BUTTON || names.has(name) ? [] : [`${where}bank ${b + 1}: no macro '${name}'`])))
 }
 // banks.json: a genre → its banks (lists of up to 16 names) or another genre's name; "default" for the genres it does
 // not name. A plain list of banks serves every genre.
@@ -141,6 +143,7 @@ export const loadLibrary = (dir = MACRO_DIR) => {
     }
   }
   const names = new Set(macros.keys())
+  if (names.has(SWAP_BUTTON)) errors.push(`${SWAP_BUTTON}.macro: '${SWAP_BUTTON}' is the Swap button's name in banks.json`)
   for (const [name, macro] of macros) errors.push(...checkMacro(macro, names).map(e => `${name}.macro: ${e}`))
   let banks = []
   const banksFile = path.join(dir, 'banks.json')

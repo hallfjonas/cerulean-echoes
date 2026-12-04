@@ -1,19 +1,21 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { actOf } from './autoperform.mjs'
-import { BANK_SIZE, banksOf, pagesOf, checkBanks, checkMacro, checkMacroStep, loadLibrary } from './macros.mjs'
+import { BANK_SIZE, SWAP_BUTTON, banksOf, pagesOf, checkBanks, checkMacro, checkMacroStep, loadLibrary } from './macros.mjs'
 
 const names = new Set(['drop', 'reset'])
 const macro = steps => ({ name: 'Test', intent: 'hit', function: 'peak', length: 4, steps })
 
-test('macros: the library passes; three named pages of two banks hold every macro once, the group Sets on page 1', () => {
+test('macros: the library passes; three named pages of two banks hold no macro twice, each ends on Swap, the group Sets on page 1', () => {
   const { macros, banks, errors } = loadLibrary()
   assert.deepEqual(errors, [])
   assert.deepEqual(pagesOf(banks, 'house').map(p => p.name), ['Ride', 'Build & drop', 'Break & return'])
   const all = banksOf(banks, 'house')
   assert.equal(all.length, 6)
-  assert.ok(all.every(bank => bank.length === BANK_SIZE && bank.every(name => !name || macros.has(name))))
-  assert.equal(new Set(all.flat().filter(Boolean)).size, macros.size)
+  assert.ok(all.every(bank => bank.length === BANK_SIZE && bank.every(name => !name || name === SWAP_BUTTON || macros.has(name))))
+  assert.ok(all.every(bank => bank[BANK_SIZE - 1] === SWAP_BUTTON))
+  const banked = all.flat().filter(name => name && name !== SWAP_BUTTON)
+  assert.equal(new Set(banked).size, banked.length)
   const sets = [...all[0].slice(0, 3), ...all[1].slice(0, 3)].map(n => macros.get(n).set)
   assert.deepEqual(sets, ['kick+sub', 'bass', 'drums', 'harmony', 'lead', 'texture'])
   for (const genre of ['groove-techno', 'techno', 'ambient', 'polka']) assert.deepEqual(banksOf(banks, genre), all)

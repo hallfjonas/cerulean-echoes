@@ -88,6 +88,10 @@ Mode 1 is the foundation (beat and bass). Mode 2 is the colour (chords and melod
   the macro's own, 1, 2, 4, 8, 16 or 32 bars) or knob 2 (intensity); the screen shows `len 8 int 70`. Holding never
   starts the macro. A quick tap does, with the values it has. A macro that already runs keeps its own. Without a held
   button the two knobs are Fog and Thin as always. The values last until the track loads.
+- **Swap a stem.** The bottom-right button of every macro page (column 8) is **Swap**, not a macro. Hold it and turn
+  the knobs 1-3 of any column 1-7: its stem menu opens (category, stem, version, as in Browse). Let go of Swap and the
+  chosen stem comes in at the next bar. Let go without turning a knob, or tap Solo/Arm while holding, and nothing
+  changes. Shift + button 1 still arms a swap on the Pattern page.
 - **Where it is.** While a macro runs, the screen counts its bars next to its name (`drop 5/8`).
 
 ### What the lights tell you

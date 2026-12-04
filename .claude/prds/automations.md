@@ -268,9 +268,10 @@ A macro may hold any of these, bindings included (a drop that also starts an LFO
   releases the one shown, and its control pulses yellow.
 - FR20 **Shift + button 1 / 2** of columns 1-7 stay arm / edit (phase 2) in every layer; held Solo/Arm and
   Mute/Select act on the column buttons only in the Pattern layer.
-- FR20a **Quick swap (epic 3, task 004):** the bottom-right bank button (16th, column 8) is Swap on every page and mode.
-  Held, a column's knobs 1-3 scroll that column's stem menu (Category, Stem, Version); letting go confirms at the next
-  bar. Hold versus latch, the exact slot and what Track / Page do while held are settled on the device.
+- FR20a **Quick swap (epic 3, task 004, built):** the bottom-right bank button (16th, column 8) is Swap on every page and
+  mode (the name `swap` in `banks.json`, no macro file). Held, a column's knobs 1-3 scroll that column's stem menu
+  (Category, Stem, Version); letting go confirms at the next bar, a tap of Solo/Arm while holding cancels. Pump, Ping,
+  AntiDrop and Lights lost their button (still in the library); Reset moved to Break & return, Mode 2.
 - FR21 **Colours:** a running macro's button pulses (ch 3, measured); a target a binding moves pulses its LED; the
   screen shows the macro's bar ("drop 5 / 8") in the three-line style of phase 2.
 

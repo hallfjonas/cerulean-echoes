@@ -28,7 +28,7 @@
 (
 ~ce.surfChan = (static: 0, flash: 1, pulse: 2);
 // palette colours (ch 1-3 CC) and RGB (sysex) of the surface; a role group's hue on its column's top button
-~ce.surfColours = (mark: 13, select: 3, mute: 5, arm: 45, solo: 13, confirm: 21, cancel: 5, bottom: 37,
+~ce.surfColours = (swap: [37, [0, 110, 127]], mark: 13, select: 3, mute: 5, arm: 45, solo: 13, confirm: 21, cancel: 5, bottom: 37,
 	muted: [5, [127, 0, 0]], soloed: [13, [127, 110, 0]],
 	roles: (low: [45, [0, 40, 127]], drums: [37, [0, 110, 127]], harmony: [21, [0, 127, 16]], lead: [49, [90, 0, 127]],
 		texture: [53, [127, 0, 80]], other: [3, [100, 100, 100]]));
@@ -113,7 +113,15 @@
 ~ce.surfKnob = { |self, uid, num, val|
 	var st = self.lcDaw[uid], info = self.surfKnobInfo(st, num), s = self.surfOf(st);
 	case
-	{ self.surfConfigKnobs[num].notNil and: { self.surfOn } and: { s.context == \play } and: { s.holding.notNil } } {
+	{ s.holding.notNil and: { s.holding[\swap] } and: { self.surfOn } and: { num >= 13 } and: { self.dawCol(num) <= 7 } } {
+		var slot = self.surfSlot(st, self.dawCol(num)), raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
+		if(s.armed != slot) { self.surfArm(uid, slot) };
+		if(s.armed == slot and: { s.menu.notNil }) {
+			raw[num + (48 * (st.mode - 1))] = val;
+			if(self.menuKnob(s.menu, (num - 13) div: 8, val)) { self.surfMenuShow(uid, num) } };
+		true }
+	{ self.surfConfigKnobs[num].notNil and: { self.surfOn } and: { s.context == \play } and: { s.holding.notNil }
+		and: { s.holding[\swap].not } } {
 		var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, key = num + (48 * (st.mode - 1)), last = raw[key];
 		raw[key] = val;
 		if(last.notNil and: { val != last } and: { s.holding[\name].notNil }) {
@@ -145,13 +153,17 @@
 // a bank button down: the macro is held, not started; a knob turn configures it (surfKnob), the release of a button
 // whose knobs stayed still is a tap
 ~ce.surfMacroHold = { |self, uid, num, i| var st = self.lcDaw[uid], s = self.surfOf(st);
-	s.holding = (num: num, i: i, name: self.surfBankName(st, i), turned: false);
-	s.shown = s.holding[\name] ?? { s.shown }; s.note = nil;
+	var name = self.surfBankName(st, i), swap = name == self.macroSwapName;
+	s.holding = (num: num, i: i, name: if(swap) { nil } { name }, turned: false, swap: swap);
+	s.shown = s.holding[\name] ?? { s.shown }; s.note = if(swap) { "turn a stem's knobs" };
 	self.surfScreen(st) };
 ~ce.surfMacroRelease = { |self, uid, num| var st = self.lcDaw[uid], s = self.surfOf(st), h = s.holding;
 	s.holding = nil;
 	s.swallow.remove(num);
-	if(h[\turned]) { self.surfScreen(st) } { self.surfMacro(uid, h[\i]) } };
+	case
+	{ h[\swap] } { if(s.context == \browse and: { s.armed.notNil }) { self.surfConfirm(uid) } { s.note = nil; self.surfScreen(st) } }
+	{ h[\turned] } { self.surfScreen(st) }
+	{ self.surfMacro(uid, h[\i]) } };
 // a tap: the macro starts at the next bar with its configuration, or stops if it runs
 ~ce.surfMacro = { |self, uid, i| var st = self.lcDaw[uid], s = self.surfOf(st), name = self.surfBankName(st, i);
 	if(name.isNil) { self.surfTell(st, "empty") } {
@@ -177,6 +189,9 @@
 		var m = name !? { self.macros !? { |x| x[name] } }, r = name !? { self.macroRunning(name) };
 		var pal = m !? { self.macroIntentOf(m)[\palette] } ? 0;
 		case
+		{ name == self.macroSwapName } { var swap = self.surfColours[\swap];
+			self.surfLed(st, num, [\static, \rgb], { st.led[num] = nil; self.dawSend(st, { st.out.control(0, num, swap[0]) }) });
+			if(st.led[num] != swap[1]) { st.led[num] = swap[1]; self.dawSysexSoon(st, (\led ++ num).asSymbol, [1, 0x53, num] ++ swap[1]) } }
 		{ m.isNil } { self.surfLed(st, num, [\static, 0], { st.led[num] = nil; self.dawSend(st, { st.out.control(0, num, 0) }) }) }
 		{ r.notNil and: { r.state == \wait or: { r.state == \armed } } } { self.surfLed(st, num, [\flash, pal], { }) }
 		{ var rgb = self.macroRgb(m, r);

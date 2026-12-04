@@ -268,6 +268,13 @@ The colour also shows where a macro is:
 The Live view follows the LC: while an LC is on the macro banks, the Mode 1 panel says "macros 1" and the Mode 2 panel
 "macros 2", and their buttons show the banks' macros in their colours, filled while they run. A click starts or stops a macro, like the button on the LC.
 
+## The Swap button
+
+The bottom-right button of every macro page is not a macro: **Swap**. It has no file in `sc/macros/`; `banks.json` holds
+the name `swap`. Hold it and turn a column's knobs 1-3 to scroll that column's stem menu; release to swap at the next
+bar (see [live mode](live-mode.md)). Macros that lost their button to it (Pump, Ping, AntiDrop, Lights) are in no bank;
+Reset moved to Break & return, Mode 2, button 15.
+
 ## Length and intensity
 
 A start can take a **length** (bars) and an **intensity** (0..1). Every time in the macro scales with the length (an

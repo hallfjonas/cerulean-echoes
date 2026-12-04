@@ -154,6 +154,8 @@
 	run };
 // a macro's configuration for the next bank press: lengthPos 0..1 picks from macroLengths (index 0 = the macro's own
 // length), intensity 0..1
+// the bank button that swaps a stem when held (lcxl3-surface.scd): its name in banks.json, no macro file
+~ce.macroSwapName = \swap;
 ~ce.macroLengths = [nil, 1, 2, 4, 8, 16, 32];
 ~ce.macroConfig = ();
 ~ce.macroConfigOf = { |self, name| self.macroConfig[name.asSymbol] ?? {
