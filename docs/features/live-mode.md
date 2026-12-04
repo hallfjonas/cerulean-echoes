@@ -92,6 +92,9 @@ Mode 1 is the foundation (beat and bass). Mode 2 is the colour (chords and melod
   the knobs 1-3 of any column 1-7: its stem menu opens (category, stem, version, as in Browse). Let go of Swap and the
   chosen stem comes in at the next bar. Let go without turning a knob, or tap Solo/Arm while holding, and nothing
   changes. Shift + button 1 still arms a swap on the Pattern page.
+- **In the Live view** the macro buttons show the same: the running macro's bar (`Drop 5/8`), its length and intensity
+  when they are not its own (`Drop 8b 70%`), and the Swap button (hover for how to use it; it works on the controller
+  only). A click on a macro button starts it with those values.
 - **Where it is.** While a macro runs, the screen counts its bars next to its name (`drop 5/8`).
 
 ### What the lights tell you

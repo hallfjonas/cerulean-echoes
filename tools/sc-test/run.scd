@@ -883,6 +883,16 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ok = ok and: { s.context == \play } and: { track.pending['1:1'].isNil } and: { ce.macroRuns.isEmpty };
 			ce.midiCC(127, 52, 1, 0); ce.midiCC(64, 29, 1, 15); ce.midiCC(127, 29, 1, 15); ~press.(ce, 65); ce.midiCC(0, 52, 1, 0);
 			ok and: { s.context == \play } and: { track.pending['1:1'].isNil } });
+		check.("macro banks: the web view's banks carry Swap, each macro's configuration, and a running macro's bar", {
+			var x = ~surf.value, ce = x[0], name = ce.macroBanks[0][3], sent = List[], bank, e, ok;
+			ce.uiOn = true; ce.uiSend = { |self ... msg| if(msg[0] == '/ce/macros') { sent.add(msg[1]) } };
+			ce.macroConfigOf(name)[\lengthPos] = 1; ce.macroConfigOf(name)[\intensity] = 0.5;
+			ce.macroUi; bank = sent.last.parseJSON["banks"][0]; e = bank[3];
+			ok = (bank[15]["swap"] == true) and: { bank[15]["label"] == "Swap" } and: { e["length"] == 32 }
+				and: { (e["intensity"] - 0.5).abs < 0.01 } and: { e["bar"] == "" } and: { bank[4]["length"] == 0 };
+			~ticks.(ce, 0, 3); ce.macroPress(name, ce.macroConfigLength(name), ce.macroConfigIntensity(name)); ~ticks.(ce, 4, 16);
+			ce.macroUi; e = sent.last.parseJSON["banks"][0][3];
+			ok and: { e["bar"] == "1/32" } and: { e["state"] == "run" } });
 		check.("macro banks: banks.json gives every genre the six banks of the three pages; an unnamed genre too", {
 			var ce = loadCe.value, banks = { |genre| ce.track = (genre: genre); ce.macroLoad; ce.macroBanks };
 			var house = banks.("house"), groove = banks.("groove-techno");

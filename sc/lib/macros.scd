@@ -377,9 +377,13 @@
 ~ce.macroUi = { |self| var hex = { |c| "#" ++ c.collect { |x| (x * 2).clip(0, 255).asInteger.asHexString(2) }.join };
 	self.uiSend('/ce/macros', self.toJSON((
 		banks: (self.macroBanks ? []).collect { |b| b.collect { |n| var m = n !? { self.macros !? { |x| x[n] } }, r;
-			m !? { r = self.macroRunning(n);
-				(id: n.asString, label: m[\name], intent: m[\intent], colour: hex.(self.macroRgb(m, r)),
-					from: hex.(self.macroIntentOf(m).from), state: r !? { |x| x.state.asString } ? "") } } },
+			if(n == self.macroSwapName) { (id: n.asString, label: "Swap", swap: true, colour: hex.(self.surfColours[\swap][1]),
+				from: hex.(self.surfColours[\swap][1]), state: "") } {
+				m !? { r = self.macroRunning(n);
+					(id: n.asString, label: m[\name], intent: m[\intent], colour: hex.(self.macroRgb(m, r)),
+						from: hex.(self.macroIntentOf(m).from), state: r !? { |x| x.state.asString } ? "",
+						bar: if(r.notNil and: { r.state == \run }) { self.macroBarText(r) } { "" },
+						length: self.macroConfigLength(n) ? 0, intensity: self.macroConfigIntensity(n)) } } } },
 		pages: self.macroPageNames ? [], glide: self.macroGlide,
 		running: self.macroRuns.collect { |r| r.name.asString }))) };
 )

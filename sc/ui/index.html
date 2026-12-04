@@ -286,8 +286,17 @@ const bankOf = page => {
 }
 const macroAt = (bank, c) => bank.macros[(c.row === 'b1' ? 0 : 8) + c.n - 1] ?? null
 // a click on a bank button starts its macro at the next bar, or stops it while it runs; an armed Set confirms
-const macroPress = entry => fetch('act', { method: 'POST', keepalive: true, body: JSON.stringify(entry.state && entry.state !== 'armed'
-  ? { kind: 'unmacro', args: [entry.id] } : { kind: 'macro', args: [JSON.stringify({ name: entry.id })] }) }).catch(() => {})
+// (with the length and intensity the macro has been configured to on the LC; Swap is for the LC's knobs)
+const macroPress = entry => entry.swap ? undefined : fetch('act', { method: 'POST', keepalive: true, body: JSON.stringify(entry.state && entry.state !== 'armed'
+  ? { kind: 'unmacro', args: [entry.id] } : { kind: 'macro', args: [JSON.stringify({ name: entry.id,
+    ...entry.length > 0 && { length: entry.length }, ...entry.intensity < 1 && { intensity: entry.intensity } })] }) }).catch(() => {})
+// what a bank button adds to its label: the running macro's bar ("5/8"), then its length and intensity when they are not its own
+const macroTag = entry => entry.swap ? '' : [entry.state === 'run' && entry.bar !== 'on' && entry.bar, entry.length > 0 && entry.length + 'b',
+  entry.intensity < 1 && Math.round(entry.intensity * 100) + '%'].filter(Boolean).join(' ')
+const macroTip = entry => entry.swap
+  ? 'Swap: on the Launch Control, hold it and turn a column\'s knobs 1-3 to pick a stem; let go to swap it in at the next bar'
+  : entry.label + ': click starts it at the next bar, again stops it' + (entry.length > 0 || entry.intensity < 1
+    ? ` (length ${entry.length > 0 ? entry.length + ' bars' : 'its own'}, intensity ${Math.round(entry.intensity * 100)}%)` : '')
 // a macro that starts, waits or is armed (from here or a controller): the player's sidebar shows its summary
 let macrosActive = new Set()
 const macroUsed = () => {
@@ -563,8 +572,8 @@ const draw = () => {
         c.el.style.setProperty('--mc', entry?.colour ?? 'var(--off)')
         c.el.classList.toggle('blink', entry?.state === 'wait' || entry?.state === 'armed')
         c.el.classList.remove('on', 'dim')
-        setText(c.el, entry?.label ?? '')
-        c.el.title = entry ? entry.label + ': click starts it at the next bar, again stops it' : ''
+        setText(c.el, entry ? [entry.label, macroTag(entry)].filter(Boolean).join(' ') : '')
+        c.el.title = entry ? macroTip(entry) : ''
         continue
       }
       c.el.style.removeProperty('--mc')
