@@ -1,0 +1,15 @@
+{
+  "name": "BasPat",
+  "intent": "pattern",
+  "function": "groove",
+  "about": "The bass changes pattern on every 8-bar phrase",
+  "length": 16,
+  "quantize": 4,
+  "steps": [
+    {
+      "at": 0,
+      "every": 8,
+      "press": "bass b1"
+    }
+  ]
+}

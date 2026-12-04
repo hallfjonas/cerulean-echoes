@@ -767,6 +767,13 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ce.lcControl(7, 100, 5); ok = ok and: { ce.val(5) == 0.5 } and: { ce.macroRunning("kick-set").target[5] == (100 / 127) };
 			ce.macroGlide = 1; ce.macroPress("kick-set"); ~ticks.(ce, 4, 40); ce.macroGlide = 4;
 			ok and: { (ce.val(5) - (100 / 127)).abs < 0.01 } and: { ce.macroRuns.isEmpty } });
+		check.("macros: a Cut runs until pressed again; then its group drops back in on the next phrase line", {
+			var x = ~surf.value, ce = x[0], ok;
+			~ticks.(ce, 0, 3); ce.macroPress("kick-cut"); ~ticks.(ce, 4, 70);
+			ok = ce.macroMixed(\mute, '1:1') and: { ce.macroRunning("kick-cut").notNil };
+			ce.macroPress("kick-cut"); ok = ok and: { ce.macroMixed(\mute, '1:1') };
+			~ticks.(ce, 71, 130);
+			ok and: { ce.macroMixed(\mute, '1:1').not } and: { ce.macroRuns.isEmpty } });
 		check.("macros: with set-point faders a Set glides in one press to where its faders were set", {
 			var x = ~surf.value, ce = x[0], ok;
 			ce.setCC(5, 0.5, { }); ~ticks.(ce, 0, 3);

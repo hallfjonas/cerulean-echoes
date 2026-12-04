@@ -90,6 +90,9 @@ const stepText = (step, labels) => {
 const startText = m => barsOf(m.quantize ?? 1) >= 4 ? 'on the next 4-bar phrase' : 'at the next bar'
 const endText = (m, labels) => {
   if (m.set) return 'the levels stay where you set them'
+  if (m.open && m.end === 'return' && m.steps.some(st => st.mute || st.unmute || st.solo || st.unsolo)) {
+    return 'press it again: what it muted comes back on the next 4-bar phrase'
+  }
   if (m.open) return 'press it again: its LFOs end'
   if (m.end === 'return') return barsOf(m.returnOver ?? 1) > 0
     ? `every control it moved goes back where it was, over ${timeText(m.returnOver ?? 1)}`

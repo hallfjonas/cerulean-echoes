@@ -12,6 +12,7 @@ test('macro manual: every macro has a summary; docs/features/macro-manual.md is 
     assert.ok(s.does.length > 0 && s.does.every(d => typeof d === 'string' && !d.includes('undefined')), s.name)
   }
   assert.match(manual['kick-set'].where, /^Ride · Mode 1 · top 1/)
+  assert.match(manual['kick-cut'].timing, /press it again: what it muted comes back/)
   assert.equal(fs.readFileSync(MANUAL_FILE, 'utf8'), manualMarkdown(lib), 'run npm run macro-manual')
 })
 

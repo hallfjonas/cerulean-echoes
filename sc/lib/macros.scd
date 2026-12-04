@@ -20,7 +20,9 @@
 // depth). The macro starts at the next bar (`quantize`: phrase); presses, mutes and Break act at the bar they name,
 // like a hand's press just before it. `end`: "stay" (default), "return" (the controls its Fades moved go back to where
 // they were over `returnOver` bars, scaled like the steps; 0 = on the bar) or "chain" with `chain` (a macro started when this one ends);
-// `open`: true runs until stopped. Pressing a running macro again stops it: its bindings end, a "return" returns.
+// `open`: true runs until stopped. Pressing a running macro again stops it: its bindings end, a "return" returns; an
+// open one's return also takes back its mutes and solos on the next phrase line (a Cut pressed again: the group
+// drops in).
 // The runner ticks with the bindings (~ce.bindTick), so macros play in time and render offline.
 (
 // colours by intent: what the move does to the energy (docs/features/macros.md, Colours). Warm = energy up (rise
@@ -225,7 +227,7 @@
 		intensity = (self.bindNum(intensity) ? 1).clip(0, 1);
 		q = ((self.bindBars(m[\quantize]) ? 1) * 16).round.asInteger.max(1);
 		run = (id: self.macroNext, name: name.asSymbol, def: m, length: len, intensity: intensity, scale: len / base,
-			startK: ((self.bindK.max(0) div: q) + 1) * q, binds: List[], returns: (), state: \wait);
+			startK: ((self.bindK.max(0) div: q) + 1) * q, binds: List[], returns: (), mixed: List[], state: \wait);
 		if(self.bindK < 0) { run.startK = 0 };
 		run.endK = if(m[\open].asString == "true") { nil } { run.startK + (len * 16).round.asInteger };
 		run.todo = List[];
@@ -266,7 +268,10 @@
 	var over = (self.bindBars(run.def[\returnOver]) ? 1) * run.scale, k = self.bindK.max(0) + 1;
 	run.returns.do { |r| var spec = (target: r[0].text, source: \ramp, mode: \write, to: r[1],
 		over: if(over > 0) { over } { 1 / 16 }, curve: if(over > 0) { \lin } { \hold });
-		self.macroBind(nil, spec, k) } };
+		self.macroBind(nil, spec, k) };
+	if(run.endK.isNil and: { run.mixed.notEmpty }) {
+		self.macroStart(run.name, nil, 1, true, (length: 1 / 16, quantize: 4,
+			steps: run.mixed.collect { |x| ().put(x[0], x[1].asString) })) } };
 
 // --- the runner ---
 // a binding of a macro (run nil: a return) starting at 16th k; not counted against the cap of hand-made bindings
@@ -310,16 +315,20 @@
 ~ce.macroMixed = { |self, kind, slot| var m = self.track[\mix], set = if(kind == \mute) { m.muted } { m.soloed };
 	set.includes(slot) != m.pend.includes(kind.asString ++ " " ++ slot) };
 ~ce.macroPressCC = { |self, cc, send| self.setCC(cc, 1, send); self.setCC(cc, 0, send) };
+// mute or solo (on) or take it back: the slots a word names that are not so yet; the run keeps the undo for its return
+~ce.macroMix = { |self, run, kind, word, on| (self.macroSlots(word) ? []).do { |s|
+	if(self.macroMixed(kind, s) != on) { if(kind == \mute) { self.mute(s) } { self.solo(s) };
+		run.mixed.add([if(on) { ("un" ++ kind).asSymbol } { kind }, s]) } } };
 // one step of a run, now (its press, mute or Break takes the next bar line)
 ~ce.macroAct = { |self, run, st, k, send|
 	var t = self.track, kind = self.macroSteps.detect { |x| st[x].notNil }, v = st[kind], words;
 	self.macroActing = true;
 	protect { switch(kind,
 		\bind, { self.macroBindStep(run, v, k + 1) },
-		\mute, { (self.macroSlots(v) ? []).do { |s| if(self.macroMixed(\mute, s).not) { self.mute(s) } } },
-		\unmute, { (self.macroSlots(v) ? []).do { |s| if(self.macroMixed(\mute, s)) { self.mute(s) } } },
-		\solo, { (self.macroSlots(v) ? []).do { |s| if(self.macroMixed(\solo, s).not) { self.solo(s) } } },
-		\unsolo, { (self.macroSlots(v) ? []).do { |s| if(self.macroMixed(\solo, s)) { self.solo(s) } } },
+		\mute, { self.macroMix(run, \mute, v, true) },
+		\unmute, { self.macroMix(run, \mute, v, false) },
+		\solo, { self.macroMix(run, \solo, v, true) },
+		\unsolo, { self.macroMix(run, \solo, v, false) },
 		\break, { t[\breakL] !? { |l| if(l.pending != (v == "on").binaryValue) { self.macroPressCC(self.stemGlobal[\break], send) } } },
 		\chapter, { self.macroPressCC(self.stemGlobal[\chapter], send) },
 		\press, { words = v.asString.toLower.split($ );

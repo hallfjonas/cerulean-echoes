@@ -1,20 +1,20 @@
 {
   "default": [
     { "name": "Ride", "banks": [
-      ["kick-set", "bass-set", "drm-set", "groove-shift", "shuffle", "spin", "pattern-cycle", "wander",
-       "kick-hit", "bass-hit", "drm-hit", "kick-cut", "bass-cut", "drm-cut", "off-grid", "swap"],
-      ["pad-set", "mel-set", "fx-set", "breathe", "call-answer", "octave", "tide", "swell",
-       "pad-hit", "mel-hit", "fx-hit", "pad-cut", "mel-cut", "fx-cut", "morph", "swap"]] },
+      ["kick-set", "bass-set", "drm-set", "kick-pat", "bass-pat", "groove-shift", "spin", "wander",
+       "kick-cut", "bass-cut", "drm-cut", "pattern-cycle", "shuffle", "off-grid", "pump", "swap"],
+      ["pad-set", "mel-set", "fx-set", "pad-pat", "mel-pat", "fx-pat", "breathe", "tide",
+       "pad-cut", "mel-cut", "fx-cut", "call-answer", "octave", "swell", "morph", "swap"]] },
     { "name": "Build & drop", "banks": [
-      ["hats-up", "bass-out", "choke", "knock", "tension-rise", "dark", "sweep", "build-up",
-       "hammer", "surge", "snare-climb", "stutter", "gap", "drop", "double-drop", "swap"],
-      ["riser", "drone", "wind", "flare", "stab", "shout", "vortex", "open",
-       "wide", "peak-hold", "climax", "rave", "all-in", "burst", "rush", "swap"]] },
+      ["bass-out", "hats-up", "choke", "knock", "tension-rise", "dark", "sweep", "build-up",
+       "hammer", "surge", "double-drop", "drop", "gap", "stutter", "snare-climb", "swap"],
+      ["riser", "drone", "wind", "vortex", "rush", "flare", "shout", "open",
+       "stab", "burst", "all-in", "wide", "peak-hold", "climax", "rave", "swap"]] },
     { "name": "Break & return", "banks": [
       ["kick-out", "hats-only", "last-kick", "hush", "cathedral", "under", "breakdown", "cool-down",
-       "entrance", "strip-down", "fade-in", "fade-out", "filter-dive", "echo-throw", "echo-out", "swap"],
-      ["bed", "fog-veil", "solo-pad", "solo-lead", "glow", "float", "pulse", "haze",
-       "layer-up", "thin-out", "dawn", "outro", "lift", "echo-spike", "reset", "swap"]] }
+       "strip-down", "fade-out", "fade-in", "entrance", "echo-out", "filter-dive", "echo-throw", "swap"],
+      ["bed", "fog-veil", "glow", "float", "thin-out", "solo-pad", "solo-lead", "outro",
+       "layer-up", "dawn", "lift", "pulse", "haze", "echo-spike", "reset", "swap"]] }
   ],
   "house": "default",
   "groove-techno": "default",

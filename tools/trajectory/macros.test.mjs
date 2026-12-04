@@ -21,6 +21,27 @@ test('macros: the library passes; three named pages of two banks hold no macro t
   for (const genre of ['groove-techno', 'techno', 'ambient', 'polka']) assert.deepEqual(banksOf(banks, genre), all)
 })
 
+test('macros: each colour is one area of its bank; a Set has its Cut below, its Pat beside the Sets in their order', () => {
+  const { macros, banks } = loadLibrary()
+  const intentOf = name => name === SWAP_BUTTON ? SWAP_BUTTON : macros.get(name).intent
+  for (const bank of banksOf(banks, 'default')) {
+    const intents = bank.map(intentOf)
+    for (const intent of new Set(intents)) {
+      const first = intents.indexOf(intent), seen = new Set([first]), todo = [first]
+      while (todo.length) {
+        const b = todo.pop(), sides = [b - 8, b + 8, b % 8 ? b - 1 : -1, b % 8 < 7 ? b + 1 : -1]
+        for (const n of sides) if (n >= 0 && n < BANK_SIZE && intents[n] === intent && !seen.has(n)) seen.add(n) && todo.push(n)
+      }
+      assert.equal(seen.size, intents.filter(x => x === intent).length, `${bank[0]}: ${intent} is split`)
+    }
+    const sets = bank.slice(0, 8).filter(name => macros.get(name)?.set)
+    assert.deepEqual(sets.map(name => bank[bank.indexOf(name) + 8]), sets.map(name => name.replace(/-set$/, '-cut')))
+    if (sets.length) assert.deepEqual(bank.slice(sets.length, 2 * sets.length).map(name => macros.get(name).steps[0].press),
+      sets.map(name => `${macros.get(name).set} b1`))
+  }
+  assert.ok([...macros.keys()].every(name => !name.endsWith('-hit')))
+})
+
 test('macros: steps by role, every, end modes; the check names what is wrong', () => {
   assert.deepEqual(checkMacro(macro([{ at: 0, bind: { target: 'drums k1', source: 'ramp', to: 0.2, over: 2 } },
     { at: 0, every: 1, leave: 'one' }, { at: 2, mute: 'kick' }, { at: 4, press: 'all b1' }, { at: 1, macro: 'drop' }]), names), [])
