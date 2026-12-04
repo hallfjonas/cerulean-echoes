@@ -15,6 +15,7 @@ isLk = { |k| k.asString.beginsWith("lk") };
 ccOf = { |k| if(isLk.(k)) { k.asString } { k.asInteger } };   // "lk31" stays a string: a Launchkey control
 ce = (here.dirname +/+ "lib/ce.scd").load;
 ce.quiet = true; ce.trimDb = 0; ce.limit = 0;
+ce.safety = num.(scen["safety"] ? 1);   // scenario "safety": 0 = without the club safety (mixer.scd), for an A/B
 // comparisons: the FM modulator starts where superdough's offline render has it; "livePhase": true = random as live
 ce.webaudioPhase = (scen["livePhase"] != true) and: { scen["livePhase"] != "true" };
 // a Sample Designer project: scenario "sound" plays its exported library sound instead of the machine
