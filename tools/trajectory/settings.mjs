@@ -8,6 +8,7 @@ export const GROUPS = [
   { id: 'visualization', title: 'Visuals', blurb: 'How the Visuals view draws the stems.' },
   { id: 'midi-panel', title: 'MIDI panel', blurb: 'What the MIDI panel shows around the controllers.' },
   { id: 'recording', title: 'Recording', blurb: 'What happens when a recording ends.' },
+  { id: 'tides', title: 'Tides', blurb: 'How the Tides page draws the water.' },
 ]
 
 export const SETTINGS = [
@@ -43,6 +44,29 @@ export const SETTINGS = [
     } },
   { id: 'widen', group: 'visualization', label: 'Pan width', kind: 'toggle', default: true, key: 'w',
     tip: 'Key W: widen the pan range the music used', apply: (value, { renderer }) => renderer.setWiden(value) },
+  { id: 'tidesLabels', group: 'tides', label: 'Labels', kind: 'toggle', default: true, key: null,
+    tip: 'The name and value of each layer at its band of water',
+    apply: (value, { tides }) => tides?.setOption('labels', value) },
+  { id: 'tidesContours', group: 'tides', label: 'Contour lines', kind: 'toggle', default: true, key: null,
+    tip: 'A line along the crest of every row of water',
+    apply: (value, { tides }) => tides?.setOption('contours', value) },
+  { id: 'tidesContourAlpha', group: 'tides', label: 'Contour alpha', kind: 'slider', min: 0, max: 1, step: 0.01,
+    default: 1, key: null, show: value => `${Math.round(value * 100)} %`, tip: 'How strongly the contour lines show',
+    apply: (value, { tides }) => tides?.setOption('contourAlpha', value) },
+  { id: 'tidesRows', group: 'tides', label: 'Resolution', kind: 'slider', min: 16, max: 192, step: 4, default: 64,
+    key: null, show: value => `${value} rows`, tip: 'How many rows of water, from the front to the horizon',
+    apply: (value, { tides }) => tides?.setOption('rows', value) },
+  { id: 'tidesSampling', group: 'tides', label: 'Sampling', kind: 'slider', min: 1, max: 16, step: 1, default: 4,
+    key: null, show: value => `every ${value} px`, tip: 'How often each row samples the waves, across the screen',
+    apply: (value, { tides }) => tides?.setOption('sampling', value) },
+  { id: 'tidesDamping', group: 'tides', label: 'Damping', kind: 'slider', min: 1, max: 30, step: 0.5, default: 7,
+    key: null, show: value => `rests in ${value} s`,
+    tip: 'How long the water takes to come to rest when nothing pushes it',
+    apply: (value, { tides }) => tides?.setOption('damping', value) },
+  { id: 'tidesViscosity', group: 'tides', label: 'Viscosity', kind: 'slider', min: 0, max: 1, step: 0.01, default: 0,
+    key: null, show: value => value < 0.01 ? 'water' : `${Math.round(value * 100)} %`,
+    tip: 'How thick the liquid is: small ripples die first and the waves round off',
+    apply: (value, { tides }) => tides?.setOption('viscosity', value) },
 ]
 
 const STORAGE_KEY = 'trajectory.settings'

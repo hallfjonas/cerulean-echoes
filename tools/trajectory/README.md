@@ -48,7 +48,7 @@ built-in browser pane), the status line says "No MIDI" and the track plays as be
 ### Layout
 
 - **No top bar**: the page is the sidebar and the view. The handle on the sidebar edge holds three equal buttons, top to bottom: **‹** (hide / show the sidebar, key **S**), the **⚙** gear (Settings) and **?** ("About this page", closed on every load); with the sidebar hidden the handle stays at the left edge.
-- **Sidebar** (left): the pages (Live, Labs, Visuals; Labs has the sub-tabs Samples, Stems, Space,
+- **Sidebar** (left): the pages (Live, Tides, Labs, Visuals; Labs has the sub-tabs Samples, Stems, Space,
   Tracks, Sets) and the sections of the page
   you are on: Live = the live track list with Play / Pause, Stop and Record (icon buttons), the status line (what plays,
   MIDI inputs, auto-perform bar) and Auto-perform (with Record audio); Labs = the project list of the sub-tab, Play /
@@ -61,6 +61,8 @@ built-in browser pane), the status line says "No MIDI" and the track plays as be
   (calm, flat, Torso-like) or **Retro** (Teenage Engineering-like), each **Auto** (as the system), **Dark** or **Light**;
   key **T** switches the style. Set in Settings only; the panel has no switch of its own.
 - **Live** (the start page): the track's LC view (`sc/ui/index.html`), shown in the page.
+- **Tides**: a full-screen dashboard of what SC plays now, as five layers of water (`tides-ui.mjs`, `tides.mjs`;
+  [docs/features/tides.md](../../docs/features/tides.md)).
 - **Visuals**: the visuals full screen behind the sidebar. Switching views keeps the sound playing; the visuals
   pause while Live or Labs shows.
 
@@ -297,7 +299,7 @@ it was retired on 2026-11-20):
 | `smoothing.mjs` | slider Raw ↔ Smooth: moving average, window grows exponentially up to 2^53 lines |
 | `server.mjs` | `/` player, static pages, `/catalogue`, `/perform/<track>/<script>`, `/take/<track>`, `/recording/<track>`, the `/sc/…`, `/lab/…` and stem swap routes |
 | `player.html` | the player page: loads a track through the engine, the sidebar, the Live / Labs panel (the track's LC view in an iframe), the visuals (`render.mjs`) and the Settings view |
-| `pages.mjs` | the pages (Live, Labs with Samples / Stems / Space / Tracks / Sets, Visuals): pickers, `data-pages` matching, URL hash; test `pages.test.mjs` |
+| `pages.mjs` | the pages (Live, Tides, Labs with Samples / Stems / Space / Tracks / Sets, Visuals): pickers, `data-pages` matching, URL hash; test `pages.test.mjs` |
 | `space-analysis.mjs` | Space Analyzer maths (DOM-free): bytes ↔ dB, coarser time cells, which stems are active where; test `space-analysis.test.mjs` |
 | `space-render.mjs` | Space Analyzer render side: one stem rendered alone (`sc-port/sc-render.sh`), measured per band and 1/32-bar cell, cached in `recordings/space/`; test `space-render.test.mjs` |
 | `space-lab.mjs`, `space-lab-ui.mjs` | the `/lab/space/…` routes (stem tracks, one stem per request, one at a time) and the Labs / Space page (sidebar rows, map) |
