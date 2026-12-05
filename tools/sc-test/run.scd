@@ -159,7 +159,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 	~dawLc = { |answer = true, ce, uid = 1|
 		var sent = List[];
 		ce = ce ?? { loadCe.value.ccBase_(0) };
-		ce.dawThrottle = 0;
+		ce.dawThrottle = 0; ce.dawSysexGap = 0;
 		ce.server = (sendMsg: { });
 		ce.midiPorts[uid] = (name: "LCXL3 % / DAW Out".format(uid), kind: \lc, driver: 'lcxl3-daw');
 		ce.dawStart(uid, "LCXL3 % / DAW Out".format(uid), (noteOn: { |o, ch, n, v| sent.add([\note, ch, n, v]) },
@@ -236,7 +236,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		ok = [s1, s2].every { |sent|
 			var leds = (), texts = sent.select { |m| m[0] == \sx and: { m[1] == 6 } and: { m[2] == 0x35 } }.collect(~sxText);
 			sent.do { |m| if(m[0] == \cc and: { m[1] == 0 }) { leds[m[2]] = m[3] } };
-			(leds[37] == 25) and: { leds[44] == 25 } and: { leds[45] == 37 } and: { leds[52] == 37 }
+			(leds[37] == 25) and: { leds[44] == 25 } and: { leds[45] == ce.surfColours[\bottom] } and: { leds[52] == 37 }
 				and: { texts == ["009-house-2", "foundation", ""] } and: { ~knobSends.(sent).size == 24 }
 				and: { ~knobSends.(sent)[0] == [\cc, 15, 13, 127] } };
 		s1.clear; ce.midiCC(127, 107, 1, 0);
@@ -607,7 +607,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			~shift.(ce, 37);                                                            // Shift + button 1 arms nothing
 			ok and: { s.context == \play } });
 		check.("menu: only stems the track's frame plays are offered", {
-			var x = ~surf.value, ce = x[0], menu = ce.menuOpen('2:1', 2);
+			var x = ~surf.value, ce = x[0], menu = ce.menuOpen('1:4', 1);
 			menu.cands.every { |e| e.ref == menu.now.ref or: { ce.stemMisfits[e.ref.asSymbol].isNil } } });
 		check.("menu: the armed column's knobs scroll Category, Stem, Version; confirm swaps at the next bar", {
 			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], s = ce.lcDaw[1].surf, was = track.slots['1:1'], ok, ref, lines;
@@ -775,9 +775,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ok = ok and: { ce.bindRunning.collect(_.id).includes(1).not } and: { s.bind.sel.isNil };
 			~press.(ce, 107); ~press.(ce, 66);
 			ok = ok and: { ce.bindRunning.collect(_.id).includes(2).not };
-			fade = ce.bindStart((target: "1:1 k1", source: "ramp", to: 1, over: 8)); ~ticks.(ce, 41, 150);
-			v = ce.val(13); ce.bindRelease(fade.id.asString); ~ticks.(ce, 151, 200);
-			ok and: { v > 0.01 } and: { v < 1 } and: { ce.val(13) == v } });
+			fade = ce.bindStart((target: "1:1 k3", source: "ramp", to: 1, over: 8)); ~ticks.(ce, 41, 150);
+			v = ce.val(29); ce.bindRelease(fade.id.asString); ~ticks.(ce, 151, 200);
+			ok and: { v > 0.01 } and: { v < 1 } and: { ce.val(29) == v } });
 		// --- macros (macros.scd, sc/macros/): a press starts a recipe at the next bar, again stops it ---
 		check.("macros: targets by role (all, a role, a group, a slot); the library and bank 1 load", {
 			var x = ~surf.value, ce = x[0];
@@ -788,7 +788,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				and: { ce.macroTargets("all k1") == ["1:1 k1", "1:4 k1"] } and: { ce.macroTargets("fog") == ["fog"] }
 				and: { ce.macroTargets("master") == ["master"] }
 				and: { x[1].global.removeAt(\master); ce.macroTargets("master") == ["1:1 level", "1:4 level"] }
-				and: { ce.macroBanks[0].size == 16 } and: { ce.macroBanks[0].every { |n| n == ce.macroSwapName or: { ce.macros[n].notNil } } }
+				and: { ce.macroBanks[0].size == 16 } and: { ce.macroBanks[0].every { |n| n.isNil or: { n == ce.macroSwapName } or: { ce.macros[n].notNil } } }
 				and: { ce.macroBanks.every { |b| b[15] == ce.macroSwapName } } });
 		check.("macros: leave skips a column whose fader is down; spread gives each target its own seed", {
 			var x = ~surf.value, ce = x[0], ok;
@@ -930,21 +930,22 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				and: { ~shift.(ce, 45); s.context == \edit } });
 		check.("macro banks: hold a bank button and turn column 8 knobs 1 / 2 to configure that macro; holding never starts it", {
 			var x = ~surf.value, ce = x[0], s = ce.lcDaw[1].surf, ok, fog = ce.baseOf(20), run;
-			var name = ce.macroBanks[0][3], other = ce.macroBanks[0][4], lines = { ce.surfBankLines(ce.lcDaw[1]) };
-			~press.(ce, 106);
+			var name = ce.macroBanks[2][1], other = ce.macroBanks[2][2], lines = { ce.surfBankLines(ce.lcDaw[1]) };
+			~press.(ce, 106); ~press.(ce, 106); ce.menuSense = 1;
 			ce.midiCC(0, 20, 1, 15); ce.midiCC(127, 20, 1, 15);
 			ok = ce.macroConfigLength(name).isNil;
-			ce.midiCC(127, 40, 1, 0);
+			fog = ce.baseOf(20);
+			ce.midiCC(127, 38, 1, 0);
 			ok = ok and: { s.holding.notNil } and: { ce.macroRuns.isEmpty };
 			ce.midiCC(0, 20, 1, 15); ce.midiCC(127, 20, 1, 15); ce.midiCC(127, 28, 1, 15); ce.midiCC(64, 28, 1, 15);
 			ok = ok and: { lines.value[2] == "32 bars 50%" } and: { ce.baseOf(20) == fog };
-			ce.midiCC(0, 40, 1, 0);
+			ce.midiCC(0, 38, 1, 0);
 			ok = ok and: { s.holding.isNil } and: { ce.macroRuns.isEmpty } and: { ce.macroConfigLength(name) == 32 }
 				and: { ce.macroConfigLength(other).isNil } and: { ce.macroConfigIntensity(other) == 1 }
 				and: { lines.value[2] == "32 bars 50%" };
-			~ticks.(ce, 0, 3); ~press.(ce, 40); run = ce.macroRunning(name);
+			~ticks.(ce, 0, 3); ~press.(ce, 38); run = ce.macroRunning(name);
 			ok = ok and: { run.notNil } and: { run.length == 32 } and: { (run.intensity - 0.504).abs < 0.01 };
-			~press.(ce, 41); ok = ok and: { ce.macroRunning(other).notNil } and: { ce.macroRunning(other).length != 32 };
+			~press.(ce, 39); ok = ok and: { ce.macroRunning(other).notNil } and: { ce.macroRunning(other).length != 32 };
 			~ticks.(ce, 4, 16); ok = ok and: { ce.macroBarText(run) == "1/32" };
 			~ticks.(ce, 17, 48); ok = ok and: { ce.macroBarText(run) == "3/32" };
 			s.shown = name;
@@ -973,7 +974,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		check.("macro banks: hold LFO (Build & drop M1, button 1): column 8's knobs set Rate / Depth / Shape, a stem's knob latches an LFO of that setting and stays put; holding starts no macro", {
 			var x = ~surf.value, ce = x[0], s = ce.lcDaw[1].surf, ok, fog = ce.baseOf(20), k1 = ce.baseOf(13), first, live;
 			var active = { ce.bindings.select { |b| b.state != \done } };
-			~press.(ce, 106); ~press.(ce, 106);
+			~press.(ce, 106); ~press.(ce, 106); ce.menuSense = 1;
 			ok = ce.surfBankName(ce.lcDaw[1], 0) == ce.macroLfoName;
 			ce.midiCC(127, 37, 1, 0);
 			ok = ok and: { s.holding[\lfo] } and: { ce.macroRuns.isEmpty } and: { ce.surfBankLines(ce.lcDaw[1])[1] == "LFO sine 4 bars 20%" };
@@ -996,14 +997,14 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ce.midiCC(120, 13, 1, 15);
 			ok and: { ce.baseOf(13) > k1 } and: { active.value.size == 1 } });
 		check.("macro banks: the web view's banks carry Swap, each macro's configuration, and a running macro's bar", {
-			var x = ~surf.value, ce = x[0], name = ce.macroBanks[0][3], sent = List[], bank, e, ok;
+			var x = ~surf.value, ce = x[0], name = ce.macroBanks[2][1], sent = List[], bank, e, ok;
 			ce.uiOn = true; ce.uiSend = { |self ... msg| if(msg[0] == '/ce/macros') { sent.add(msg[1]) } };
 			ce.macroConfigOf(name)[\lengthPos] = 1; ce.macroConfigOf(name)[\intensity] = 0.5;
-			ce.macroUi; bank = sent.last.parseJSON["banks"][0]; e = bank[3];
-			ok = (bank[15]["swap"] == true) and: { bank[15]["label"] == "Swap" } and: { e["length"] == 32 }
-				and: { (e["intensity"] - 0.5).abs < 0.01 } and: { e["bar"] == "" } and: { bank[4]["length"] == 0 };
+			ce.macroUi; bank = sent.last.parseJSON["banks"][2]; e = bank[1];
+			ok = (bank[15]["swap"].asString == "true") and: { bank[15]["label"] == "Swap" } and: { e["length"].asFloat == 32 }
+				and: { (e["intensity"].asFloat - 0.5).abs < 0.01 } and: { e["bar"].asString == "" } and: { bank[2]["length"].asFloat == 0 };
 			~ticks.(ce, 0, 3); ce.macroPress(name, ce.macroConfigLength(name), ce.macroConfigIntensity(name)); ~ticks.(ce, 4, 16);
-			ce.macroUi; e = sent.last.parseJSON["banks"][0][3];
+			ce.macroUi; e = sent.last.parseJSON["banks"][2][1];
 			ok and: { e["bar"] == "1/32" } and: { e["state"] == "run" } });
 		check.("macros: a Set macro glides over its configured length, to the faders' values scaled by its intensity", {
 			var x = ~surf.value, ce = x[0], run, cc, base, target, bind, ok;
@@ -1022,24 +1023,24 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			b = ce.ruleAdd((on: 'swap', act: { |e| log.add(\b); ce.ruleEmit('drop', 'break') }));
 			ce.bindK = 20;
 			ce.ruleEmit('drop', 'break');
-			ok = (log == [\a, \b]) and: { ce.ruleEmit('drop', 'break') == 0 } and: { log.size == 2 };
+			ok = (log.asArray == [\a, \b]) and: { ce.ruleEmit('drop', 'break') == 0 } and: { log.size == 2 };
 			ce.bindK = 36; ce.ruleEmit('drop', 'break');
-			ok = ok and: { log == [\a, \b, \a, \b] } and: { a.fired == 2 } and: { b.fired == 2 };
+			ok = ok and: { log.asArray == [\a, \b, \a, \b] } and: { a.fired == 2 } and: { b.fired == 2 };
 			ce.ruleReset; log.clear;
-			ce.ruleAdd((on: 'mute', from: "1:4", act: { |e| log.add(e.source) }));
+			ce.ruleAdd((on: 'mute', from: "1:4", act: { |e| log.add(e[\source]) }));
 			ce.ruleAdd((on: 'mute', act: { |e| log.add(\any) }));
 			ce.bindK = 52; ce.ruleEmit('mute', '1:1'); ce.ruleEmit('mute', '1:4');
-			ok = ok and: { log == [\any, "1:4"] };
+			ok = ok and: { log.asArray == [\any, "1:4"] };
 			ce.ruleReset; log.clear; ce.bindReset;
 			ce.ruleAdd((on: 'every', every: 4, act: { |e| log.add(e.bar) }));
 			~ticks.(ce, 0, 140);
-			ok = ok and: { log == [0, 4, 8] };
+			ok = ok and: { log.asArray == [0, 4, 8] };
 			ok and: { ce.ruleAdd((on: 'nope', act: { })).isString } and: { ce.ruleAdd((on: 'every', act: { })).isString }
 				and: { ce.ruleAdd((on: 'drop')).isString } and: { ce.ruleAdd((on: 'drop', act: { })).isString.not } });
 		check.("rules: events land at their bar line (macro start / end, mute, solo, swap, drop, pattern); a press taken back emits none", {
 			var x = ~surf.value, ce = x[0], track = x[1], got = List[], ok, menu, other, col = track.columns['1:4'], was = track.slots['1:1'];
 			var seen = { |on, source| got.any { |g| g == [on, source] } };
-			ce.ruleEvents.reject { |e| e == 'every' }.do { |ev| ce.ruleAdd((on: ev, act: { |e| got.add([e.on, e.source]) })) };
+			ce.ruleEvents.reject { |e| e == 'every' }.do { |ev| ce.ruleAdd((on: ev, act: { |e| got.add([e.on, e[\source]]) })) };
 			~ticks.(ce, 0, 3); ce.macroStart("filter-dive"); ~ticks.(ce, 4, 20);
 			ok = seen.('macro-start', "filter-dive") and: { seen.('macro-end', "filter-dive").not };
 			ce.macroStop("filter-dive");

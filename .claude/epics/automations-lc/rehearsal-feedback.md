@@ -1,11 +1,7 @@
 ## General feedback
-- call: works; make this more powerful: when holding call, user may define up to three call groups: a stem is added to call group i when the ith knob of that stem is touched; total duration configurable in 'fog', call-length configurable in 'thin'
-- octave: works
-- swell: didn't seem to work (I coulnd't see increase of space on hats/perc; too small change?)
-- Breath: works
-- Tide: not noticable; would be good to see these variations reflected in the UI and the launchkey knob brightnesses as well (similar swell and other things)
-- add a 'sensitivity' setting (to the settings page) that controls how much you need to turn a knob to navigate through the menu; increase sensitivity by 30% compared to current setting and use that as default
-
+- *cut, should all be in the bottom row next to each other
+- add a new macros page with brightness, space, punch, complexity, ... all of these things; hold + turn a stems knob assigns that filter/effect to that knob; the other effect survives but lives in the background of the stem; discoverability: if such a button is pressed, all knob LEDs that already implement this light up and show the resp. value; not-applicable knobs show no color; each stem can only apply it once; if a stem already implements it (but its in the background), we have to think what to do -- propose something here; list all elements on a macro page that apply to at least one stem in the set of stems of that LC mode; don't allow overriding the global knobs for now
+-
 
 # Rehearsal: automations on one LC
 

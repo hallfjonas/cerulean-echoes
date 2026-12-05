@@ -303,7 +303,7 @@
 		if(set.includes(slot)) { set.remove(slot) } { set.add(slot) };
 		landed.add([w[0].asSymbol, slot, set.includes(slot)]) };
 	m.pend = Set[];
-	landed.do { |x| self.ruleEmit(x[0], x[1], (on: x[2])) } };
+	landed.do { |x| self.ruleEmit(x[0], x[1], (now: x[2])) } };
 ~ce.mixGain = { |self, t, slot| var m = t[\mix];
 	if(m.muted.includes(slot) or: { m.soloed.notEmpty and: { m.soloed.includes(slot).not } }) { 0 } { 1 } };
 // the strip messages of a slot whose gain changed

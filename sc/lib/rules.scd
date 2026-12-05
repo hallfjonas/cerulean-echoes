@@ -4,7 +4,7 @@
 //   drop                     Break went back on the one (source: break)
 //   pattern                  a column's pattern stepped at the bar (source: the slot; `pattern`: its name)
 //   chapter                  Chapter switched at its phrase (source: the chapter's name)
-//   mute, solo               a press took effect at the bar (source: the slot; `on`: now muted / soloed)
+//   mute, solo               a press took effect at the bar (source: the slot; `now`: muted / soloed now)
 //   swap                     a stem took over a slot (source: the slot; `ref`: the stem)
 //   every                    every n bars (a rule's `every`; source: n)
 // A rule runs at most once per bar, so its own action cannot start it again and a loop (A starts B starts A) is cut
@@ -35,21 +35,21 @@
 ~ce.ruleFire = { |self, rule, event|
 	if(rule.bar >= event.bar) { false } {
 		rule.bar = event.bar; rule.fired = rule.fired + 1;
-		self.logEvent(\rule, "% on % % bar %".format(rule.id, event.on, event.source ? "", event.bar));
-		rule.act.(event);
+		self.logEvent(\rule, "% on % % bar %".format(rule.id, event.on, event[\source] ? "", event.bar));
+		rule[\act].(event);
 		true } };
 // an event landed (on: its name, source: who, extra: an Event of more fields) → how many rules ran
 ~ce.ruleEmit = { |self, on, source, extra|
 	var event = (on: on.asSymbol, source: source !? { |s| s.asString }, bar: self.ruleBar), ran = 0;
 	extra !? { |e| event.putAll(e) };
-	self.logEvent(\event, "% %".format(event.on, event.source ? ""));
+	self.logEvent(\event, "% %".format(event.on, event[\source] ? ""));
 	self.rules.copy.do { |rule|
-		if(rule.on == event.on and: { rule.from.isNil or: { rule.from == event.source } } and: { self.ruleFire(rule, event) }) {
+		if(rule.on == event.on and: { rule.from.isNil or: { rule.from == event[\source] } } and: { self.ruleFire(rule, event) }) {
 			ran = ran + 1 } };
 	ran };
 // at a bar line (bindTick): the rules that listen every n bars
 ~ce.ruleEveryBar = { |self| var bar = self.ruleBar;
 	self.rules.copy.do { |rule|
-		if(rule.on == 'every' and: { bar % rule.every.asInteger == 0 }) {
-			self.ruleFire(rule, (on: 'every', source: rule.every.asString, bar: bar)) } } };
+		if(rule.on == 'every' and: { bar % rule[\every].asInteger == 0 }) {
+			self.ruleFire(rule, (on: 'every', source: rule[\every].asString, bar: bar)) } } };
 )

@@ -172,11 +172,11 @@
 		st.soonBytes[key] = bytes;
 		if(st.soonAt.isNil) { st.soonAt = true; SystemClock.sched(self.dawThrottle, { self.dawFlush(st); nil }) } } };
 // a flush of many messages (the 16 bank buttons' colours) goes out dawSysexGap seconds apart: sent in one burst the LC
-// drops some, and a button keeps its palette colour instead of the RGB one
+// drops some, and a button keeps its palette colour instead of the RGB one. dawSysexGap 0: all at once (tests).
 ~ce.dawSysexGap = 0.006;
 ~ce.dawFlush = { |self, st| var keys = st.soon ? [], sent = st.soonBytes;
 	st.soon = nil; st.soonBytes = nil; st.soonAt = nil;
-	keys.do { |k, i| if(i == 0) { self.dawSysex(st, sent[k]) } {
+	keys.do { |k, i| if(i == 0 or: { self.dawSysexGap <= 0 }) { self.dawSysex(st, sent[k]) } {
 		SystemClock.sched(i * self.dawSysexGap, { self.dawSysex(st, sent[k]); nil }) } } };
 // the @ctl name of a knob or fader in a mode (1 | 2), from the tags the UI reads (String keys: compared as text);
 // k = the device's number 5-36
