@@ -2,12 +2,12 @@
   "name": "Shuffl",
   "intent": "pattern",
   "function": "groove",
-  "about": "The drums' second button: rolls, fills, open hats",
-  "length": 1,
+  "about": "Holds button 2 of the drum stems while it runs: each plays its add-on (roll, fill, open hats) while the pattern stays. 4 bars, or open until pressed again (column 8 knob 1).",
+  "length": 4,
   "steps": [
     {
       "at": 0,
-      "press": "drums b2"
+      "hold": "drums b2"
     }
   ]
 }

@@ -2,7 +2,7 @@
   "name": "Breath",
   "intent": "colour",
   "function": "groove",
-  "about": "Pads and texture breathe in Level over 4 bars, taking turns, until stopped",
+  "about": "Level of the pads and chords rises and falls over 4 bars, the texture the other way half a wave later: they take turns, and the harmony seems to breathe. Open.",
   "length": 4,
   "open": true,
   "steps": [

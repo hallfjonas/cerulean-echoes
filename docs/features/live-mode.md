@@ -84,20 +84,38 @@ Mode 1 is the foundation (beat and bass). Mode 2 is the colour (chords and melod
   Pattern; each page has a bank in Mode 1 and one in Mode 2. In a bank, each of the 16 buttons (column 8 too) starts a move of the whole track at the next bar: a drop, a build-up, a fade. Press it again to stop it.
   Mode 1's banks hold the moves on kick, bass and drums, Mode 2's on pads, leads and fx. A Set (page 1) arms on the
   first press: move the group's faders, then press again and the levels glide there. See [macros](macros.md) and the [macro manual](macro-manual.md).
+- **Configure a macro.** Each macro has its own length and intensity. Hold its button and turn column 8's knob 1 (length:
+  the macro's own, 1, 2, 4, 8, 16 or 32 bars) or knob 2 (intensity); the two knobs show the values (`8 bars`, `70%`). Holding never
+  starts the macro. A quick tap does, with the values it has. A macro that already runs keeps its own. Without a held
+  button the two knobs are Fog and Thin as always. The values last until the track loads.
+- **Swap a stem.** The bottom-right button of every macro page (column 8) is **Swap**, not a macro. Hold it and turn
+  the knobs 1-3 of any column 1-7: its stem menu opens (category, stem, version, as in Browse). Let go of Swap and the
+  chosen stem comes in at the next bar. Let go without turning a knob and nothing changes. The button above Swap
+  pulses red while you hold it: press it to cancel. This is the only way to swap a stem.
+- **Put an LFO on a control.** The top-left button of Build & drop and of Break & return (Mode 1) is **LFO**. Hold it and
+  set the LFO with column 8's knobs: 1 Rate, 2 Depth, 3 Shape (sine, drift, steps, duck, gate). Still holding, move
+  a part's knob 1-3 or its fader: that control gets an LFO with the setting at that moment, from the next bar (the
+  control itself does not move). Setting the knobs afterwards changes only the next LFO, never the ones already
+  running. Take one off on the binding page. See [macros](macros.md).
+- **In the Live view** the macro buttons show the same: the running macro's bar (`Drop 5/8`), its length and intensity
+  when they are not its own (`Drop 8b 70%`), and the Swap and LFO buttons (hover for how to use them; they work on the controller
+  only). A click on a macro button starts it with those values.
+- **Where it is.** While a macro runs, the screen counts its bars next to its name (`drop 5/8`).
 
 ### What the lights tell you
 
 ```
    Top button (above the fader)            Bottom button
-   colour = the kind of part               red    = muted
-   as bright as its fader                  flash  = a mute is waiting for the bar
+   white, as bright as its fader           white  = playing
+                                           red    = muted
+                                           flash  = a mute is waiting for the bar
    yellow = soloed                         pulse  = you are editing this part
    dark   = silent (muted, or others solo)
    flash  = a solo is waiting for the bar
 ```
 
-Colours of the kinds of parts: low end (kick, sub, bass) blue, drums cyan, harmony green, lead violet, texture pink.
-The small button next to Solo/Arm has no light. It opens the binding page (a prototype): a Fade or an LFO on any
+On the pattern page every button is white unless muted or soloed; colours belong to the macro pages.
+The small button next to Solo/Arm has no light. It opens the binding page: the running bindings with a release, and a Fade or an LFO on any
 control, see [bindings](bindings.md).
 
 ## More knobs per part: pages
@@ -152,7 +170,7 @@ Groups of extra knobs:
 
 A stem is one part as a file (for example "kick 909 punch"). You can swap a part for another stem while the track plays.
 
-**Shift + button 1** of a column **arms** it. The screen shows the swap menu, and the part's knobs scroll it:
+On a macro page, hold **Swap** (bottom-right) and turn the knobs of a column. The screen shows the swap menu, and the part's knobs scroll it:
 
 ```
    +------------------+
@@ -166,10 +184,10 @@ A stem is one part as a file (for example "kick 909 punch"). You can swap a part
 - You can also use **Track ◀ / ▶** (category) and **Page ▲ / ▼** (stem).
 - The menu opens on the stem that plays now ("now"). The category **back** holds the stem you had before your last swap,
   so you can undo.
-- **Button 1** of the armed column confirms. The new stem starts at the next bar. If you did not change anything, nothing
+- Letting go of **Swap** confirms. The new stem starts at the next bar. If you did not change anything, nothing
   happens.
-- **Button 2** of the armed column, or a tap on Solo/Arm, leaves without a change.
-- Only stems that fit the part while the track plays are listed.
+- The button above Swap (it pulses red) leaves without a change.
+- Only stems that fit the part while the track plays, and that the track's frame can play, are listed.
 - The track file never changes. On the Live page you can **Save as** a new track with the stems that play (and with the
   knob positions: "Save as with knobs").
 
@@ -202,9 +220,41 @@ A stem is one part as a file (for example "kick 909 punch"). You can swap a part
 - **Mod wheel** is the volume of the keys. At 0 the keys are silent: move it up first.
 - **Knobs 1 to 8** shape the keys and the one-shots.
 
+## Computer keyboard
+
+The computer keyboard is one more Launch Control. It has its own mode, macro page and Edit part, like a second LC, and
+works with the same rules. Click the Live page (or the player) first so the keys reach it.
+
+**Keyboard or Launch Control.** Only one of them drives at a time. The Live sidebar shows which one under **Control**,
+with a toggle:
+- A plugged-in Launch Control drives by default. The keys below do nothing then, and Alt + click is a plain click.
+- Pick **Keyboard** to drive from the keys while an LC is plugged in. The LC's screen then says `keyboard control`
+  and its buttons, knobs and faders do nothing.
+- **Launch Control** can only be picked while one is plugged in. Plugging an LC in makes it drive again.
+- When the last LC is unplugged, the keyboard takes over.
+- A switch hands over the macro page and the mode, so the new side goes on where the other one was. Held buttons
+  and Edit end. The LC's faders need to meet their values again (pickup).
+
+| Key | LC button | What it does |
+|---|---|---|
+| ← → | Track ◀ ▶ | Mode 1 / 2; in Edit the next part; in Swap or on the binding page as on the LC |
+| ↑ ↓ | Page ▲ ▼ | The macro pages (Ride, Build & drop, Break & return) and back to Pattern; in Edit the next page of knobs |
+| Shift (hold) | Shift | Shift for the next click |
+| `[` (hold) | Solo/Arm | Click button 1 of a part to solo it |
+| `]` (hold) | Mute/Select | Click button 2 of a part to mute it |
+| `\` | the small button | Opens and closes the binding page |
+
+- **Edit:** Alt + click on a part's button 2 starts Edit (on the LC: Shift + button 2). Then ↑ ↓ and ← → work as in Edit above.
+- **Binding page:** with the page open, moving a knob or fader on the Live page picks it as the target (the value
+  does not change), and column 8's knobs set the Fade or LFO. Column 8's buttons confirm and cancel.
+- A strip at the bottom left of the Live page shows what the keyboard holds and the screen's lines whenever it is not in Play.
+- The keys do not touch the piano keys of the Launchkey row (A W S E …): arrows, Shift, `[`, `]` and `\` are free.
+- Letting go of the window (clicking elsewhere) lets go of every held key.
+
 ## No controller? Use the Live page
 
 - Click and drag the controls on the Live page. The page shows the pages, mutes, solos, Edit and Swap of your LC.
+  The [computer keyboard](#computer-keyboard) steps the pages and holds Solo and Mute.
 - Click a part's name to open the stem drawer and swap a stem with the mouse.
 - [Auto-perform](auto-perform.md) plays a script of moves. A script can turn page knobs, mute, solo, reset a page and
   swap a stem too. A **take** records what you play, so you can play it again.
@@ -216,7 +266,7 @@ A stem is one part as a file (for example "kick 909 punch"). You can swap a part
 3. Hold **Mute/Select** and press the hats' button 2. Do it again to bring them back.
    Press **Page ▲** twice for the Build & drop page, try Drop (bottom row, button 6), then **Page ▼** twice back.
 4. **Shift + button 2** on a column. Press Page ▲ to see more knobs. Turn them. Leave with Shift + button 2.
-5. **Shift + button 1** on a column. Turn knob 2 to see other stems. Press button 1 to swap.
+5. On a macro page, hold **Swap** (bottom-right) and turn a column's knob 2 to see other stems. Let go to swap.
 
 ## Good to know
 

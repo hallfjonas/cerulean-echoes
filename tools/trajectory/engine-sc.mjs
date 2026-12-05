@@ -58,6 +58,8 @@ export const createScEngine = ({ onEvent = () => {} } = {}) => {
     setDevice: async name => { connect(); return (await post('device', { name })).device },
     // the Faders setting: the server keeps it and hands it to SC now and on every SC start
     setFaderMode: mode => post('fader-mode', { mode }).catch(() => {}),
+    // the Knob menus setting, kept the same way
+    setMenuSense: sense => post('menu-sense', { sense }).catch(() => {}),
     stop: () => {
       if (!playing) return
       playing = false

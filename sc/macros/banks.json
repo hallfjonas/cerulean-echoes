@@ -1,20 +1,57 @@
 {
   "default": [
-    { "name": "Ride", "banks": [
-      ["kick-set", "bass-set", "drm-set", "groove-shift", "shuffle", "spin", "pattern-cycle", "wander",
-       "kick-hit", "bass-hit", "drm-hit", "kick-cut", "bass-cut", "drm-cut", "off-grid", "pump"],
-      ["pad-set", "mel-set", "fx-set", "breathe", "call-answer", "octave", "tide", "swell",
-       "pad-hit", "mel-hit", "fx-hit", "pad-cut", "mel-cut", "fx-cut", "morph", "ping"]] },
-    { "name": "Build & drop", "banks": [
-      ["hats-up", "bass-out", "choke", "knock", "tension-rise", "dark", "sweep", "build-up",
-       "hammer", "surge", "snare-climb", "stutter", "gap", "drop", "double-drop", "anti-drop"],
-      ["riser", "drone", "wind", "flare", "stab", "shout", "vortex", "open",
-       "wide", "peak-hold", "climax", "rave", "all-in", "burst", "rush", "lights"]] },
-    { "name": "Break & return", "banks": [
-      ["kick-out", "hats-only", "last-kick", "hush", "cathedral", "under", "breakdown", "cool-down",
-       "entrance", "strip-down", "fade-in", "fade-out", "filter-dive", "echo-throw", "echo-out", "reset"],
-      ["bed", "fog-veil", "solo-pad", "solo-lead", "glow", "float", "pulse", "haze",
-       "layer-up", "thin-out", "dawn", "outro", "lift", "echo-spike", "", ""]] }
+    { "name": "Ride",
+      "about": "A groove section: groups come and go, the sound moves, nothing breaks the groove. LvlSet, Cut and the Pat buttons change who plays and what; the purple ones keep the sound moving.",
+      "try": [
+        { "when": "Bring stems in or out smoothly: set the faders, press LvlSet", "macros": ["level-set-1", "level-set-2"] },
+        { "when": "Drop a group on the phrase line, bring it back later", "macros": ["kick-cut", "bass-cut", "drm-cut", "pad-cut", "mel-cut", "fx-cut"] },
+        { "when": "Change the rhythm without breaking it", "macros": ["kick-pat", "bass-pat", "groove-shift", "pad-pat", "mel-pat", "fx-pat", "pattern-cycle", "reg-pat"] },
+        { "when": "A quick fill or lift into the next phrase", "macros": ["shuffle", "octave"] },
+        { "when": "Lead and texture answer each other", "macros": ["call-answer"] },
+        { "when": "A static loop starts to feel alive", "macros": ["wander", "tide", "morph", "breathe", "spin"] },
+        { "when": "The house pump", "macros": ["pump"] },
+        { "when": "A wash of space into a change", "macros": ["swell"] }
+      ],
+      "banks": [
+        ["level-set-1", null, null, "kick-pat", "bass-pat", "groove-shift", "spin", "wander",
+         "kick-cut", "bass-cut", "drm-cut", "pattern-cycle", "shuffle", "reg-pat", "pump", "swap"],
+        ["level-set-2", null, null, "pad-pat", "mel-pat", "fx-pat", "breathe", "tide",
+         "pad-cut", "mel-cut", "fx-cut", "call-answer", "octave", "swell", "morph", "swap"]
+      ] },
+    { "name": "Build & drop",
+      "about": "From the first rise to the landing and the peak. Orange is the build, red the hit on the one, pink the top held after it. A typical run: Tense or Drone 16 bars out, Build 8 bars out, Roll or Vortx for the last 4, Drop on the one, Open or Climax to hold it.",
+      "try": [
+        { "when": "16 bars out: the long, slow build", "macros": ["tension-rise", "dark", "drone", "wind"] },
+        { "when": "8 bars out: everything rises together", "macros": ["build-up", "sweep", "choke", "riser"] },
+        { "when": "The last 4 bars: the roll", "macros": ["snare-climb", "hats-up", "knock", "vortex"] },
+        { "when": "The last bar: stutter into the one", "macros": ["stutter", "rush", "gap"] },
+        { "when": "The landing on the one", "macros": ["drop", "double-drop", "hammer", "surge", "burst"] },
+        { "when": "Hold the top after the drop", "macros": ["open", "wide", "peak-hold", "climax", "rave"] },
+        { "when": "Colour on the top: accents and the hook", "macros": ["flare", "stab", "shout"] },
+        { "when": "Everything back in at once", "macros": ["all-in"] }
+      ],
+      "banks": [
+        ["lfo", "hats-up", "choke", "knock", "tension-rise", "dark", "sweep", "build-up",
+         "hammer", "surge", "double-drop", "drop", "gap", "stutter", "snare-climb", "swap"],
+        ["riser", "drone", "wind", "vortex", "rush", "flare", "shout", "open",
+         "stab", "burst", "all-in", "wide", "peak-hold", "climax", "rave", "swap"]
+      ] },
+    { "name": "Break & return",
+      "about": "Take the track apart, sit in the break, bring it back. Blue is stems leaving, cyan the energy settling with everything still there, green stems returning, purple movement inside the break, white a clean slate. The set's ends are here too: Fade-, Outro, Dawn.",
+      "try": [
+        { "when": "Strip to a skeleton", "macros": ["hats-only", "last-kick", "strip-down", "solo-pad", "solo-lead"] },
+        { "when": "Sit in the break: the energy settles, the stems stay", "macros": ["hush", "cathedral", "under", "breakdown", "bed", "fog-veil", "glow", "float", "echo-out", "thin-out", "cool-down"] },
+        { "when": "Keep a break moving", "macros": ["filter-dive", "echo-throw", "echo-spike", "haze", "pulse"] },
+        { "when": "Bring the track back", "macros": ["entrance", "layer-up", "dawn", "fade-in", "lift"] },
+        { "when": "End the set or the scene", "macros": ["fade-out", "outro", "last-kick"] },
+        { "when": "A clean slate", "macros": ["reset"] }
+      ],
+      "banks": [
+        ["lfo", "hats-only", "last-kick", "hush", "cathedral", "under", "breakdown", "cool-down",
+         "strip-down", "fade-out", "fade-in", "entrance", "echo-out", "filter-dive", "echo-throw", "swap"],
+        ["bed", "fog-veil", "glow", "float", "thin-out", "solo-pad", "solo-lead", "outro",
+         "layer-up", "dawn", "lift", "pulse", "haze", "echo-spike", "reset", "swap"]
+      ] }
   ],
   "house": "default",
   "groove-techno": "default",

@@ -2,9 +2,10 @@
   "name": "PadCut",
   "intent": "out",
   "function": "down",
-  "about": "Keys, chords and strings thrown into Space for a bar, cut on the one; the tail rings",
+  "about": "Keys, chords and strings thrown into Space for a bar, cut on the one, the tail rings; press again: back on the next phrase line",
   "length": 1,
   "end": "return",
+  "open": true,
   "returnOver": 0,
   "steps": [
     {

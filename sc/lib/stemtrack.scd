@@ -128,12 +128,14 @@
 			ce.status(slot, col[\stem][\name]);
 			ce.uiLayout;
 			ce.uiPush;
+			ce.ruleEmit('swap', slot, (ref: col[\stem][\ref]));
 			msgs.asArray
 		},
 		build: { |self, ce|
 			self.ce = ce;
-			self.chapter = ce.latch(frame[\chapterBars] ? 4, json[\chapter] ? 0, { |i| ce.status("Chapter", chapters[i]); ce.uiPush });
-			self.breakL = ce.latch(1, 0, { |i| ce.status("Break", i); ce.uiPush });
+			self.chapter = ce.latch(frame[\chapterBars] ? 4, json[\chapter] ? 0, { |i|
+				ce.status("Chapter", chapters[i]); ce.uiPush; ce.ruleEmit('chapter', chapters[i]) });
+			self.breakL = ce.latch(1, 0, { |i| ce.status("Break", i); ce.uiPush; if(i == 0) { ce.ruleEmit('drop', 'break') } });
 			if(self.lab.not) {
 				ce.cycleButton(glob.chapter, chapters.size, { |s|
 					self.chapter.pending = s; ce.status("Chapter (next)", chapters[s]) });
@@ -296,10 +298,12 @@
 ~ce.mute = { |self, slot| self.mixPress(\mute, slot) };
 ~ce.solo = { |self, slot| self.mixPress(\solo, slot) };
 ~ce.mixApply = { |self, t|
-	var m = t[\mix];
+	var m = t[\mix], landed = List[];
 	m.pend.do { |key| var w = key.split($ ), set = if(w[0] == "mute") { m.muted } { m.soloed }, slot = w[1].asSymbol;
-		if(set.includes(slot)) { set.remove(slot) } { set.add(slot) } };
-	m.pend = Set[] };
+		if(set.includes(slot)) { set.remove(slot) } { set.add(slot) };
+		landed.add([w[0].asSymbol, slot, set.includes(slot)]) };
+	m.pend = Set[];
+	landed.do { |x| self.ruleEmit(x[0], x[1], (now: x[2])) } };
 ~ce.mixGain = { |self, t, slot| var m = t[\mix];
 	if(m.muted.includes(slot) or: { m.soloed.notEmpty and: { m.soloed.includes(slot).not } }) { 0 } { 1 } };
 // the strip messages of a slot whose gain changed

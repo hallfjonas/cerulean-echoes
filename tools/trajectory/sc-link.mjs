@@ -61,6 +61,28 @@ export const firstFreePort = async (from, skip = []) => {
 }
 // SC's own sound server (not the IDE's 57110, so the player and an IDE session can run side by side)
 export const SERVER_PORT = Number(process.env.CE_SC_SERVER_PORT ?? 57140)
+// Engines a player left behind when it was killed (sclang and scsynth orphaned to launchd, ppid 1): an old sclang still
+// sends to the player's port, holds the Launch Controls and gets the loads meant for the new one, so a load hangs. From
+// `ps -axo pid=,ppid=,command=`: every orphaned sclang running an engine.scd for this OSC port, the scsynth it started,
+// and every orphaned scsynth on an engine server port (from SERVER_PORT). An IDE's or a running player's processes
+// have a living parent and are never named.
+export const staleEngines = (psText, oscPort) => {
+  const procs = psText.split('\n').map(line => line.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/)).filter(Boolean)
+    .map(([, pid, ppid, command]) => ({ pid: Number(pid), ppid: Number(ppid), command }))
+  const engines = procs.filter(p => p.ppid === 1 && /\bsclang\b/.test(p.command)
+    && new RegExp(`/sc/engine\\.scd ${oscPort}(\\s|$)`).test(p.command)).map(p => p.pid)
+  const serverPort = p => Number(p.command.match(/\s-u (\d+)/)?.[1])
+  const servers = procs.filter(p => /\bscsynth\b/.test(p.command) && (engines.includes(p.ppid)
+    || (p.ppid === 1 && serverPort(p) >= SERVER_PORT && serverPort(p) < SERVER_PORT + PORT_TRIES))).map(p => p.pid)
+  return [...engines, ...servers]
+}
+const stopStaleEngines = (oscPort, events) => {
+  let pids = []
+  try { pids = staleEngines(execFileSync('ps', ['-axo', 'pid=,ppid=,command='], { encoding: 'utf8' }), oscPort) } catch { return }
+  for (const pid of pids) try { process.kill(pid, 'SIGTERM') } catch {}
+  if (pids.length) events.log('sc', 'stale', { pids })
+  return pids.length
+}
 const BOOT_TIMEOUT = 60e3, LOAD_TIMEOUT = 60e3
 // an output change in sc/engine.scd: up to 5 s to quit, then three boots of up to 10 s (the output, the one before,
 // the system default)
@@ -105,12 +127,15 @@ export const pageCode = id => {
   return slotCode(slot) * 100 + Number(page) * 10 + Number(knob)
 }
 // the player's Faders setting (settings.mjs), as SC names it (sc/lib/controls.scd, faderModes)
-export const FADER_MODES = ['jump', 'pickup', 'set-point']
+export const FADER_MODES = ['jump', 'pickup']
+// the player's Knob menus setting (settings.mjs): how fast a knob steps through choices (sc/lib/controls.scd, menuSense)
+export const MENU_SENSES = [1, 1.3, 1.6, 2]
 // /sc/act body { kind, args } as OSC arguments: knob id value, mute slot, solo slot, reset slot page, swap slot stem,
-// bind json, release what, macro json (name, length, intensity), unmacro name
+// bind json, release what, macro json (name, length, intensity), unmacro name; the computer keyboard (sc/lib/lcxl3-keyboard.scd):
+// key name down, keybtn number value mode, keyknob number value mode, control lc|keyboard
 export const actArgs = ({ kind, args = [] }) => {
   const shapes = { knob: ['s', 'f'], mute: ['s'], solo: ['s'], reset: ['s', 'i'], swap: ['s', 's'], bind: ['s'], release: ['s'],
-    macro: ['s'], unmacro: ['s'] }
+    macro: ['s'], unmacro: ['s'], key: ['s', 'i'], keybtn: ['i', 'i', 'i'], keyknob: ['i', 'i', 'i'], control: ['s'] }
   const shape = shapes[kind]
   if (!shape || args.length !== shape.length) throw new Error(`act '${kind}': ${Object.keys(shapes).join(', ')}`)
   return [kind, ...args.map((a, i) => shape[i] === 's' ? String(a) : shape[i] === 'i' ? { i: a | 0 } : { f: clamp01(a) })]
@@ -142,6 +167,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   let lastMidi = null
   // the Faders setting a page sent last: SC gets it again whenever it (re)starts; null = SC's own default (pickup)
   let faderMode = null
+  let menuSense = null
   const clients = new Set()
   const waiters = new Set()
   // the set's history for the set view: kept for the whole server session (survives track loads and SC restarts),
@@ -201,7 +227,8 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     if (m.address === '/ce/log') { const { kind, data } = scLogEvent(m.args); events.log('sc', kind, data) }
     if (m.address === '/ce/midi' && m.args[0] !== lastMidi) { lastMidi = m.args[0]; events.log('sc', 'midi', { devices: lastMidi }) }
     switch (m.address) {
-      case '/ce/ready': setHost({ running: true, ready: true, error: null }); if (faderMode) toSc('/ce/fadermode', faderMode); break
+      case '/ce/ready': setHost({ running: true, ready: true, error: null }); if (faderMode) toSc('/ce/fadermode', faderMode)
+        if (menuSense) toSc('/ce/menusense', { f: menuSense }); break
       case '/ce/loaded': setHost({ track: m.args[0], error: null }); break
       case '/ce/stopped': setHost({ track: null }); break
       case '/ce/error': setHost({ error: m.args[0] }); break
@@ -211,6 +238,9 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       case '/ce/page': (state.pages ??= {})[m.args[0]] = m.args[1]; broadcast('page', [String(m.args[0]), m.args[1]]); break
       case '/ce/surface': state.surface = json(); broadcast('surface', state.surface); break
       case '/ce/macros': state.macros = json(); broadcast('macros', state.macros); break
+      case '/ce/control': state.control = json(); broadcast('control', state.control); break
+      case '/ce/aims': state.aims = json(); broadcast('aims', state.aims); break
+      case '/ce/mods': state.mods = json(); broadcast('mods', state.mods); break
       case '/ce/act': broadcast('act', m.args.map(a => typeof a === 'string' ? a : Number(a))); break
       case '/ce/cc': queueCc(m.args[0], m.args[1]); break
       case '/ce/state': state.state = json(); broadcast('state', state.state); break
@@ -264,9 +294,14 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       events.log('sc', 'no-sclang')
       throw new Error('SuperCollider is not installed (no sclang found)')
     }
+    if (stopStaleEngines(oscPort, events)) {
+      log('SuperCollider: stopped an engine a killed player left behind')
+      await new Promise(resolve => setTimeout(resolve, 1000))
+    }
     if (!PORTS_PINNED) serverPort = await firstFreePort(SERVER_PORT, [oscPort])
     const out = fs.openSync(logFile, 'w')
-    child = spawn(sclang, [engineFile, String(oscPort), String(serverPort), ...host.device ? [host.device] : []], { cwd: path.dirname(engineFile), stdio: ['ignore', out, out] })
+    child = spawn(sclang, [engineFile, String(oscPort), String(serverPort), ...host.device ? [host.device] : []], {
+      cwd: path.dirname(engineFile), stdio: ['ignore', out, out], env: { ...process.env, CE_PLAYER_PID: String(process.pid) } })
     fs.closeSync(out)
     setHost({ running: true, ready: false, track: null, error: null })
     log(`SuperCollider: starting (log: ${logFile})`)
@@ -383,7 +418,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     if (request.method === 'GET' && route === '/events') {
       response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' })
       response.write('retry: 1000\n\n')
-      for (const k of ['layout', 'ccs', 'state', 'beat', 'midi', 'lk', 'pages', 'surface', 'macros']) if (state[k]) send(response, k, state[k])
+      for (const k of ['layout', 'ccs', 'state', 'beat', 'midi', 'lk', 'pages', 'surface', 'macros', 'control', 'aims', 'mods']) if (state[k]) send(response, k, state[k])
       send(response, 'sc', host.ready)
       send(response, 'host', host)
       send(response, 'sethistory', setHistory)
@@ -427,6 +462,13 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
         if (!FADER_MODES.includes(mode)) return json(400, { error: `fader mode: ${FADER_MODES.join(', ')}` })
         faderMode = mode
         if (host.ready) toSc('/ce/fadermode', mode)
+        return response.writeHead(204).end()
+      }
+      if (route === '/menu-sense') {
+        const sense = Number(JSON.parse(body).sense)
+        if (!MENU_SENSES.includes(sense)) return json(400, { error: `menu sense: ${MENU_SENSES.join(', ')}` })
+        menuSense = sense
+        if (host.ready) toSc('/ce/menusense', { f: sense })
         return response.writeHead(204).end()
       }
       if (route === '/device') { dropSettle(); return json(200, { device: await setDevice(String(JSON.parse(body).name ?? '')) }) }

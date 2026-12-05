@@ -35,7 +35,11 @@ The server only answers to its own pages (Origin and Host are checked on the rou
 1. Pick a track in the sidebar: **Live** holds the live tracks.
    SuperCollider tracks (`sc/tracks/`, listed under their plain id) play through SC: the server starts `sclang sc/engine.scd` on the first SC load (a few seconds) and
    ends it with itself; the Live and Labs pages show SC's LC view (`sc/ui/index.html` at `/sc/`); the controllers go straight to
-   SC. Record, auto-perform, takes and the visuals work on SC tracks (below).
+   SC. Record, auto-perform, takes and the visuals work on SC tracks (below). Before it starts sclang it stops an engine
+   a killed player left behind (an orphaned sclang on its OSC port and its scsynth, an orphaned scsynth on an engine
+   port; event `stale`): such an engine holds the Launch Controls and takes the loads, so a load would hang. The
+   engine also ends by itself within 3 s once its player's process is gone (`CE_PLAYER_PID`, set at the start), so
+   a killed player normally leaves nothing behind; the cleanup catches an engine too stuck to notice.
 2. **Play**. SC reads the track file each time it loads it, so editing a track and pressing Play plays the edit;
    there is no copy on disk and no extra step. Picking another track while one plays stops it and loads the new one.
 3. Play the controllers. SC reads every connected controller itself; a control not moved yet reads 0 (or the start
