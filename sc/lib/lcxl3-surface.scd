@@ -340,6 +340,7 @@
 	{ s.layer > 0 and: { self.surfOn } } { self.surfBankLines(st) }
 	{ [self.track !? { |t| t.name.asString.toLower } ? "",
 		self.modeName(st.mode), s.note ?? { self.dawAwayText(self.lcDaw.findKeyForValue(st)) }] };
+	st.screen = lines;
 	if(st.state == \on) {
 		self.dawSysex(st, [4, 0x35, 0x62]);
 		lines.do { |l, i| self.dawText(st, 0x35, i, l.asString.keep(18)) };
@@ -391,7 +392,7 @@
 // the web view: each LC's context, target, armed column, held modifier and pages
 ~ce.surfUi = { |self| self.uiSend('/ce/surface', self.toJSON(self.lcDaw.values.select { |st| st.surf.notNil }
 	.collect { |st| var s = st.surf; (lc: self.dawShort(st), mode: st.mode, context: s.context, target: s.target, layer: s.layer,
-		armed: s.armed, held: s.held,
+		armed: s.armed, held: s.held, shift: s.shift, screen: st.screen !? { |l| l.collect { |x| x.asString } },
 		pages: s.pages.keys.asArray.collect { |k| [k.asString, s.pages[k]] }) })) };
 // Knob LEDs (FR20): what a knob LED's colour carries, one setting to try them on the device (rehearsal, task 011):
 //   \k1 function (the group's hue; page 1: Brightness filter, Space space, row 3 shape), brightness = value

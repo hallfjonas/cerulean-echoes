@@ -472,6 +472,17 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			var x = ~surf.value, ce = x[0];
 			~press.(ce, 104); ~press.(ce, 104); ~press.(ce, 102);
 			(ce.lcDaw[1].mode == 2) and: { ~press.(ce, 103); ce.lcDaw[1].mode == 1 } and: { ce.lcDaw[1].surf.context == \play } });
+		check.("keyboard LC: keys run the surface on a virtual LC (Track, held Solo + a button, Shift + button 2 = Edit); a real LC stays as it is", {
+			var x = ~surf.value, ce = x[0], st, ok;
+			ce.kbdKey('track-right', 1); ce.kbdKey('track-right', 0);
+			st = ce.lcDaw[ce.kbdUid];
+			ok = (st.mode == 2) and: { st.out.isNil } and: { ce.lcDaw[1].mode == 1 };
+			ce.kbdKey('track-left', 1); ce.kbdKey('track-left', 0);
+			ok = ok and: { st.mode == 1 };
+			ce.kbdKey(\solo, 1); ce.kbdButton(37, 127, 1); ce.kbdButton(37, 0, 1); ce.kbdKey(\solo, 0);
+			ok = ok and: { ce.mixState('1:1')[\pendSolo] } and: { st.surf.held.isNil };
+			ce.kbdKey(\shift, 1); ce.kbdButton(45, 127, 1); ce.kbdButton(45, 0, 1); ce.kbdKey(\shift, 0);
+			ok and: { st.surf.context == \edit } and: { st.surf.target == '1:1' } and: { ce.lcDaw[1].mode == 1 } });
 		check.("edit: the screen shows each knob's name and a value bar; the edited knobs pulse between dark and their brightness", {
 			var x = ~surf.value, ce = x[0], sent = x[2], s = ce.lcDaw[1].surf, ok, lines, led = { |k| sent.select { |m| m[0] == \sx and: { m[1] == 1 }
 				and: { m[3] == k } }.last !? { |m| m.drop(4) } };
