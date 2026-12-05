@@ -214,9 +214,31 @@ On a macro page, hold **Swap** (bottom-right) and turn the knobs of a column. Th
 - **Mod wheel** is the volume of the keys. At 0 the keys are silent: move it up first.
 - **Knobs 1 to 8** shape the keys and the one-shots.
 
+## Computer keyboard
+
+The computer keyboard is one more Launch Control. It has its own mode, macro page and Edit part, like a second LC, and
+works with the same rules. Click the Live page (or the player) first so the keys reach it.
+
+| Key | LC button | What it does |
+|---|---|---|
+| ← → | Track ◀ ▶ | Mode 1 / 2; in Edit the next part; in Swap or on the binding page as on the LC |
+| ↑ ↓ | Page ▲ ▼ | The macro pages (Ride, Build & drop, Break & return) and back to Pattern; in Edit the next page of knobs |
+| Shift (hold) | Shift | Shift for the next click |
+| `[` (hold) | Solo/Arm | Click button 1 of a part to solo it |
+| `]` (hold) | Mute/Select | Click button 2 of a part to mute it |
+| `\` | the small button | Opens and closes the binding page |
+
+- **Edit:** Alt + click on a part's button 2 starts Edit (on the LC: Shift + button 2). Then ↑ ↓ and ← → work as in Edit above.
+- **Binding page:** with the page open, moving a knob or fader on the Live page picks it as the target (the value
+  does not change), and column 8's knobs set the Fade or LFO. Column 8's buttons confirm and cancel.
+- A strip at the bottom left of the Live page shows what the keyboard holds and the screen's lines whenever it is not in Play.
+- The keys do not touch the piano keys of the Launchkey row (A W S E …): arrows, Shift, `[`, `]` and `\` are free.
+- Letting go of the window (clicking elsewhere) lets go of every held key.
+
 ## No controller? Use the Live page
 
 - Click and drag the controls on the Live page. The page shows the pages, mutes, solos, Edit and Swap of your LC.
+  The [computer keyboard](#computer-keyboard) steps the pages and holds Solo and Mute.
 - Click a part's name to open the stem drawer and swap a stem with the mouse.
 - [Auto-perform](auto-perform.md) plays a script of moves. A script can turn page knobs, mute, solo, reset a page and
   swap a stem too. A **take** records what you play, so you can play it again.

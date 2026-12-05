@@ -107,10 +107,11 @@ export const pageCode = id => {
 // the player's Faders setting (settings.mjs), as SC names it (sc/lib/controls.scd, faderModes)
 export const FADER_MODES = ['jump', 'pickup', 'set-point']
 // /sc/act body { kind, args } as OSC arguments: knob id value, mute slot, solo slot, reset slot page, swap slot stem,
-// bind json, release what, macro json (name, length, intensity), unmacro name
+// bind json, release what, macro json (name, length, intensity), unmacro name; the computer keyboard (sc/lib/lcxl3-keyboard.scd):
+// key name down, keybtn number value mode, keyknob number value mode
 export const actArgs = ({ kind, args = [] }) => {
   const shapes = { knob: ['s', 'f'], mute: ['s'], solo: ['s'], reset: ['s', 'i'], swap: ['s', 's'], bind: ['s'], release: ['s'],
-    macro: ['s'], unmacro: ['s'] }
+    macro: ['s'], unmacro: ['s'], key: ['s', 'i'], keybtn: ['i', 'i', 'i'], keyknob: ['i', 'i', 'i'] }
   const shape = shapes[kind]
   if (!shape || args.length !== shape.length) throw new Error(`act '${kind}': ${Object.keys(shapes).join(', ')}`)
   return [kind, ...args.map((a, i) => shape[i] === 's' ? String(a) : shape[i] === 'i' ? { i: a | 0 } : { f: clamp01(a) })]

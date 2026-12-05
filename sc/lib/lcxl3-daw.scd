@@ -239,6 +239,14 @@
 		self.lcModeSwitch(uid, 5 + (48 * (m - 1)));
 		self.status(st.name, "Mode % (%)".format(m, self.modeName(m))) };
 	self.dawRepaint(uid) };
+// a named button (dawButtons: Page, Track, Solo/Arm, Mute/Select, the small one) and the Shift CC; the computer keyboard
+// (lcxl3-keyboard.scd) sends them the same way
+~ce.dawButton = { |self, uid, num, val|
+	var st = self.lcDaw[uid];
+	self.uiPress(self.dawButtons[num], (val > 0).binaryValue);
+	if(self.surfButton(uid, num, val).not and: { val > 0 } and: { num == 106 or: { num == 107 } }) {
+		self.dawMode(uid, (st.mode - 1 + if(num == 106) { 1 } { -1 }) % self.dawModes + 1) } };
+~ce.dawShift = { |self, uid, down| self.uiPress('shift', down.binaryValue); self.surfShift(uid, down) };
 ~ce.addDriver((name: 'lcxl3-daw', kind: \lc,
 	portMatch: { |d, n| n.contains("LCXL3") and: { n.contains("DAW") } },
 	opened: { |d, ce, src|
@@ -263,11 +271,8 @@
 			if(num >= 13) { ce.dawLed(st, num, (ce.knobShown(num + plus) * 127).round.asInteger.clip(0, 127)) } }
 		{ chan == 0 and: { num >= 37 } and: { num <= 52 } } {
 			if(ce.surfColumnButton(uid, num, val).not) { ce.lcControl(uid, val, num + plus) } }
-		{ chan == 0 and: { ce.dawButtons[num].notNil } } {
-			ce.uiPress(ce.dawButtons[num], (val > 0).binaryValue);
-			if(ce.surfButton(uid, num, val).not and: { val > 0 } and: { num == 106 or: { num == 107 } }) {
-				ce.dawMode(uid, (st.mode - 1 + if(num == 106) { 1 } { -1 }) % ce.dawModes + 1) } }
-		{ chan == 6 and: { num == 63 } } { ce.uiPress('shift', (val > 0).binaryValue); ce.surfShift(uid, val > 0) } },
+		{ chan == 0 and: { ce.dawButtons[num].notNil } } { ce.dawButton(uid, num, val) }
+		{ chan == 6 and: { num == 63 } } { ce.dawShift(uid, val > 0) } },
 	repaint: { |d, ce, uid| ce.dawRepaint(uid) },
 	watch: { |d, ce, uid| ce.dawWatch(uid) },
 	outFader: { |d, ce, uid, c|
