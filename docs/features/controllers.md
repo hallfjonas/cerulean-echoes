@@ -49,7 +49,8 @@ you move something. Every control sends a number from 0 to 127.
   Mute/Select + button 2** mutes it, both at the next bar. **Track ◀ ▶ switch Mode 1 / 2.** Solo/Arm always shines
   blue, Mute/Select red.
 - **Macro banks.** Page ▲ / ▼ step the column buttons from Pattern to macro bank 1 and back: in a bank each of the
-  16 buttons (column 8 too) starts a macro at the next bar, again stops it ([macros.md](macros.md)).
+  16 buttons (column 8 too) starts a macro at the next bar, again stops it ([macros.md](macros.md)). The last page,
+  Knobs, puts any of a stem's controls on its main knobs: hold a control's button and turn a lit knob.
 - **Shift + button 2** selects a column for Edit (its knobs). A stem is swapped from a macro page: hold Swap (below).
 - **Edit** (the column's bottom button pulses): Page ▲ / ▼ step the column's knob page (page 1 = the stem's three
   controls, page 2-3 = knob groups: Strip = low cut / pan / echo, filter, drive, envelope, rhythm), Track ◀ ▶ move to

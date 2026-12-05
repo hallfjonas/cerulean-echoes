@@ -35,7 +35,7 @@ test('macros: a page guide names macros that sit on that page', () => {
   assert.match(checkBanks({ default: page({ about: 3 }) }, names)[0], /about is a text/)
 })
 
-test('macros: each colour is one area of its bank; a Set sits top left, the Cuts below the Set row, the Pats beside', () => {
+test('macros: each colour is one area of its bank; a Set sits top left, the Pats beside, all Cuts side by side in one bottom row', () => {
   const { macros, banks } = loadLibrary()
   const intentOf = name => !name ? 'empty' : HOLD_BUTTONS.includes(name) ? name : macros.get(name).intent
   for (const bank of banksOf(banks, 'default')) {
@@ -51,10 +51,13 @@ test('macros: each colour is one area of its bank; a Set sits top left, the Cuts
     const set = bank.findIndex(name => macros.get(name)?.set)
     if (set >= 0) {
       assert.equal(set, 0)
-      assert.ok(bank.slice(8, 11).every(name => name.endsWith('-cut')))
       assert.ok(bank.slice(3, 6).every(name => macros.get(name).steps[0].press?.endsWith(' b1')))
     }
   }
+  const cuts = banksOf(banks, 'default').map(bank => bank.flatMap((name, i) => name?.endsWith('-cut') ? [i] : []))
+    .filter(places => places.length)
+  assert.equal(cuts.length, 1, 'the Cuts are in one bank')
+  assert.ok(cuts[0][0] >= 8 && cuts[0].every((place, i) => place === cuts[0][0] + i), 'side by side in the bottom row')
   assert.ok([...macros.keys()].every(name => !name.endsWith('-hit')))
 })
 

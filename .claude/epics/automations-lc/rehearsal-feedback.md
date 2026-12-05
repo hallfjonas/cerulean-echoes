@@ -53,12 +53,20 @@ Mode 2:
 - [x] Tide: Brightness waves, stems out of phase
 - [x] PadSet / MelSet / FxSet, PadPat / MelPat / FxPat, PadCut / MelCut / FxCut as in Mode 1
 
+- drops works
+- the drop of the build doesnt quite hit the one (comes a bit delayed); should hit more; a crash could also help
+- tension could be +0.4 rather than to a fixed value
+- riser, add functionality similar to call: hold riser and touch knobs to include stems in up to three phases: long and slow (row 1); balanced (2), and short and fast (3); (1) --> over the set duration, (2) --> half the set duration, (3) quarter of the set duration; 100% intensity should move the level all the way up; use 50% intesity by default
+- same for drone
+- stutr one bar before drop is amazing. favorite so far
+- UI fog indicator on things like rush seems broken (I see disconnected white dot at the fog level, without the rest of the filled range)
+
 ## 4. Build & drop
 Each at two lengths (own, then 16 or 4 bars) and two intensities (100 %, 50 %):
-- [ ] Three drops: Drop, Drop+, and one of Hammer / Surge / Gap. Each lands on the one
-- [ ] Two build-ups: Build (8 bars) and one of Tense / Roll / Riser. The colour heats toward the drop
-- [ ] A full run: Tense or Drone 16 bars out, Build 8 out, Roll or Vortx for the last 4, Drop, Open or Climax to hold
-- [ ] Stutr, Rush, Burst in the last bar before a drop
+- [x] Three drops: Drop, Drop+, and one of Hammer / Surge / Gap. Each lands on the one
+- [x] Two build-ups: Build (8 bars) and one of Tense / Roll / Riser. The colour heats toward the drop
+- [x] A full run: Tense or Drone 16 bars out, Build 8 out, Roll or Vortx for the last 4, Drop, Open or Climax to hold
+- [x] Stutr, Rush, Burst in the last bar before a drop
 - [ ] Peak (open) holds until pressed again; Reset (Break & return, Mode 2) clears everything afterwards
 
 ## 5. Break & return

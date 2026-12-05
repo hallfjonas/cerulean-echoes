@@ -99,6 +99,16 @@ Each at two lengths (own, then 16 or 4 bars) and two intensities (100 %, 50 %):
 - [ ] A macro's LFO on the same control (Tide on Brightness) keeps running beside yours
 - [ ] Fader 8 (Master) and column 8 knobs act as the setting, not as targets
 
+## 7b. Ride bottom row and the Knobs page
+- [ ] Ride M1's bottom row: KckCut BasCut DrmCut PadCut MelCut FxCut side by side; AllPat, Shuffle, RegPat on Ride M2
+- [ ] Page ▲ after Break & return: `Knobs M1`; the buttons are the mode's controls (Brightness, Space, each stem's knob 3,
+  Low cut, Pan, Echo); Track ▶: `Knobs M2` lists Mode 2's
+- [ ] Hold Echo: each stem's knob 3 lights at its echo, every other stem knob is dark; column 8 unchanged
+- [ ] Turn a lit knob 3: Echo moves and stays there after letting go; the knob's own control (Punch …) keeps its sound
+- [ ] Hold Punch: it shows on knob 3 again (from the background); turn it: Punch back, Echo to the background
+- [ ] Hold Space and turn knob 1 or 3 of a stem: nothing happens (Space sits on knob 2)
+- [ ] Swap that stem: its knobs are its own again
+
 ## 8. Binding page (small button)
 - [ ] It lists every running binding with its source (hand, track, macro name); Page ▲ / ▼ pick one
 - [ ] The shown control pulses; Mute/Select releases the binding and the control returns to its base

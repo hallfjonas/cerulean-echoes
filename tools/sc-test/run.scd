@@ -996,6 +996,31 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ok = ok and: { s.holding.isNil } and: { ce.macroRuns.isEmpty } and: { ce.baseOf(13) == k1 };
 			ce.midiCC(120, 13, 1, 15);
 			ok and: { ce.baseOf(13) > k1 } and: { active.value.size == 1 } });
+		check.("Knobs page: a button per control of the mode's stems; held, each stem shows it on one knob and the rest go dark; a turn brings it forward, a swap puts it home", {
+			var x = ~surf.value, ce = x[0], sent = x[2], st = ce.lcDaw[1], s = st.surf, ok, punch = ce.baseOf(29);
+			var rgb = { |k| sent.select { |m| m[0] == \sx and: { m[1] == 1 } and: { m[3] == k } }.last !? { |m| m.drop(4) } };
+			4.do { ~press.(ce, 106) };
+			ok = (ce.surfPageName(st) == "Knobs M1") and: { ce.knobNames(1) == ["Brightness", "Space", "Punch", "Length", "Low cut", "Pan", "Echo"] }
+				and: { ce.surfBankName(st, 6) == "Echo" } and: { ce.surfBankName(st, 15) == ce.macroSwapName };
+			sent.clear; ce.midiCC(127, 43, 1, 0);
+			ok = ok and: { ce.surfKnobInfo(st, 29)[\id] == "1:1 p2 k3" } and: { ce.surfKnobInfo(st, 32)[\id] == "1:4 p2 k3" }
+				and: { ce.surfKnobInfo(st, 13)[\dark] == true } and: { rgb.(13) == [0, 0, 0] } and: { ce.macroRuns.isEmpty };
+			ce.midiCC(64, 29, 1, 15);
+			ok = ok and: { ce.knobPlaces('1:1')[2] == \p2k3 } and: { ce.knobPlaces('1:1')[5] == \k3 } and: { ce.pageVal["1:1 p2 k3"] > 0 }
+				and: { ce.baseOf(29) == punch } and: { ce.knobPlaces('1:4')[2] == \k3 };
+			ce.midiCC(0, 43, 1, 0);
+			ok = ok and: { s.holding.isNil } and: { ce.macroRuns.isEmpty } and: { ce.surfKnobInfo(st, 29)[\label] == "Echo" }
+				and: { ce.surfKnobInfo(st, 32).isNil } and: { ce.surfKnobTarget(st, 29) == "1:1 p2 k3" };
+			ce.midiCC(120, 29, 1, 15);
+			ok = ok and: { ce.pageVal["1:1 p2 k3"] > 0.5 } and: { ce.baseOf(29) == punch };
+			ce.midiCC(127, 39, 1, 0);
+			ok = ok and: { ce.surfKnobInfo(st, 29)[\label] == "Punch" } and: { ce.surfKnobInfo(st, 32)[\dark] == true };
+			ce.midiCC(0, 39, 1, 0);
+			ok = ok and: { ce.knobPlaces('1:1')[2] == \p2k3 };
+			ce.midiCC(127, 38, 1, 0); ce.midiCC(10, 13, 1, 15); ce.midiCC(90, 13, 1, 15); ce.midiCC(0, 38, 1, 0);
+			ok = ok and: { ce.knobPlaces('1:1')[0] == \k1 } and: { ce.knobPlaces('1:1')[1] == \k2 };
+			ce.surfSwapped('1:1');
+			ok and: { ce.knobPlaces('1:1')[2] == \k3 } and: { ce.surfKnobInfo(st, 29).isNil } });
 		check.("macro banks: the web view's banks carry Swap, each macro's configuration, and a running macro's bar", {
 			var x = ~surf.value, ce = x[0], name = ce.macroBanks[2][1], sent = List[], bank, e, ok;
 			ce.uiOn = true; ce.uiSend = { |self ... msg| if(msg[0] == '/ce/macros') { sent.add(msg[1]) } };

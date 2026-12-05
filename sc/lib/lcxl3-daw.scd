@@ -121,11 +121,11 @@
 // (the colour: ~ce.knobLook, lcxl3-surface.scd; a pulse is a palette colour on ch 3)
 // a knob under an LFO (bindings.scd) shows the swinging value, not its base: the LED follows the effective value
 ~ce.dawKnobKey = { |self, st, k|
-	(self.surfKnobInfo(st, k) !? { |i| i[\id] }) ?? { "cc" ++ (self.ccAlias[k + (48 * (st.mode - 1))] ? (k + (48 * (st.mode - 1)))) } };
+	(self.surfKnobInfo(st, k) !? { |i| i[\id] ?? { i[\cc] !? { |c| "cc" ++ c } } }) ?? { "cc" ++ (self.ccAlias[k + (48 * (st.mode - 1))] ? (k + (48 * (st.mode - 1)))) } };
 ~ce.dawLed = { |self, st, k, b|
 	var key = self.dawKnobKey(st, k).asSymbol, look, rgb;
 	if(self.bindModulated(key)) {
-		b = ((if(self.surfKnobInfo(st, k).notNil) { self.pageVal[key.asString] } { self.cc[key.asString.drop(2).asInteger] } ? 0) * 127)
+		b = ((if(key.asString.beginsWith("cc").not) { self.pageVal[key.asString] } { self.cc[key.asString.drop(2).asInteger] } ? 0) * 127)
 			.round.asInteger.clip(0, 127) };
 	look = self.knobLook(st, k, b); rgb = look[\rgb];
 	if(self.bindPageMarked(st, key)) { look = look.copy.put(\pulse, self.surfColours[\mark]) };
@@ -291,7 +291,10 @@
 			var raw = ce.lcRaw[uid] ?? { var e = (); ce.lcRaw[uid] = e; e }, plus = 48 * (st.mode - 1);
 			([c] ++ ce.ccAlias.keys.asArray.select { |k| ce.ccAlias[k] == c }).do { |num| var k = num - plus;
 				if(k >= 13 and: { k <= 36 } and: { raw[num] != b } and: { ce.surfKnobInfo(st, k).isNil }) {
-					raw[num] = b; ce.dawKnobSend(st, k, b) } } } }
+					raw[num] = b; ce.dawKnobSend(st, k, b) } };
+			// a stem's control moved to another knob (the Knobs page) or shown on a page
+			(13..36).do { |k| var num = k + plus;
+				if(raw[num] != b and: { (ce.surfKnobInfo(st, k) !? { |i| i[\cc] }) == c }) { raw[num] = b; ce.dawKnobSend(st, k, b) } } } }
 ));
 ~ceDawShutDown ?? { ~ceDawShutDown = { topEnvironment[\ce] !? { |c| c[\dawLeave] !? { c.dawLeave } } };
 	ShutDown.add(~ceDawShutDown) };

@@ -16,7 +16,7 @@ on.
 1. In Play, press **Page ▲**. The column buttons switch from Pattern to the macros: **three pages** (Ride, Build &
    drop, Break & return), each with a bank on Mode 1 and a bank on Mode 2 (**Track ◀ ▶**). The screen names the page
    and mode ("Ride M1"), and every button lights in the colour of its intent. The player's Live view shows the bank too. Page ▲ steps to the next page, **Page ▼** goes
-   back; past the last page is Pattern again.
+   back; after Break & return comes the **Knobs** page (below), then Pattern again.
 2. **Press a button.** Its macro starts at the next bar; the phrase macros wait for the next 4-bar phrase, so they end
    on a phrase line too. The button flashes while it waits; while it runs, its colour travels from start to end. The
    screen names it.
@@ -310,6 +310,24 @@ they are, only the next one differs. Moving the same control again while the set
 changed setting it replaces the LFO that control got from LFO before. Macros' LFOs on the same control are not touched.
 To take one off, use the binding page (small button; Page ▲ / ▼ pick a binding, Mute/Select releases it). These LFOs count
 as bindings made by hand: 8 at a time. A swap of a stem ends the LFOs on its column.
+
+## The Knobs page
+
+The page after Break & return (Page ▲, "Knobs M1" / "Knobs M2") puts any of a stem's controls on its main knobs. Its
+buttons are the controls the mode's stems have, each name once, main knobs first: Brightness, Space, each stem's knob 3
+(Punch, Length, Complexity …), then the Strip page's Low cut, Pan and Echo. Button 16 is Swap. Column 8's knobs (Fog,
+Thin, Tension) and the faders are not part of it.
+
+1. Hold a control's button (Echo). Every stem that has it shows it on one knob, lit at its value: the main knob it sits
+   on, or, if it is in the background, the knob of its row (Echo is the Strip page's knob 3: knob 3). All other knobs of
+   columns 1-7 go dark and do nothing; a stem without Echo stays dark.
+2. Turn a lit knob: it moves the control. One from the background stays on that knob; the control it covered (Punch)
+   takes its place in the background, at its value, and is reachable from Edit's Strip page or by holding its button
+   here. Nothing changes its value by moving. A stem has each control once.
+3. Let go: the knobs show the layout again. A tap starts nothing.
+
+A swap of the stem or a new load puts every control back where the stem has it. The layout is not part of takes or
+auto-perform scripts yet.
 
 ## Length and intensity
 

@@ -34,7 +34,7 @@ A groove section: groups come and go, the sound moves, nothing breaks the groove
 
 | Colour | Means | Macros |
 |---|---|---|
-| yellow → lime | the rhythm changes, the energy stays | [KckPat](#kick-pat), [BasPat](#bass-pat), [DrmPat](#groove-shift), [AllPat](#pattern-cycle), [Shuffl](#shuffle), [RegPat](#reg-pat), [PadPat](#pad-pat), [MelPat](#mel-pat), [FxPat](#fx-pat), [Call](#call-answer), [Octave](#octave) |
+| yellow → lime | the rhythm changes, the energy stays | [KckPat](#kick-pat), [BasPat](#bass-pat), [DrmPat](#groove-shift), [PadPat](#pad-pat), [MelPat](#mel-pat), [FxPat](#fx-pat), [AllPat](#pattern-cycle), [Shuffl](#shuffle), [RegPat](#reg-pat), [Call](#call-answer), [Octave](#octave) |
 | mint → blue | a group's levels go where you set them | [LvlSet](#level-set-1), [LvlSet](#level-set-2) |
 | blue → dark | stems leave | [KckCut](#kick-cut), [BasCut](#bass-cut), [DrmCut](#drm-cut), [PadCut](#pad-cut), [MelCut](#mel-cut), [FxCut](#fx-cut) |
 | purple | the sound moves, the energy stays | [Spin](#spin), [Wander](#wander), [Pump](#pump), [Breath](#breathe), [Tide](#tide), [Swell](#swell), [Morph](#morph) |
@@ -57,7 +57,7 @@ A groove section: groups come and go, the sound moves, nothing breaks the groove
 | | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
 | top | [LvlSet](#level-set-1) | – | – | [KckPat](#kick-pat) | [BasPat](#bass-pat) | [DrmPat](#groove-shift) | [Spin](#spin) | [Wander](#wander) |
-| bottom | [KckCut](#kick-cut) | [BasCut](#bass-cut) | [DrmCut](#drm-cut) | [AllPat](#pattern-cycle) | [Shuffl](#shuffle) | [RegPat](#reg-pat) | [Pump](#pump) | Swap |
+| bottom | [KckCut](#kick-cut) | [BasCut](#bass-cut) | [DrmCut](#drm-cut) | [PadCut](#pad-cut) | [MelCut](#mel-cut) | [FxCut](#fx-cut) | [Pump](#pump) | Swap |
 
 ### LvlSet
 <a id="level-set-1"></a>
@@ -171,45 +171,44 @@ The percussion thrown into Space for a bar, cut on the one, the tail rings; pres
   - Space of the drums (perc, hats, clap) up 0.4 over 1 bar (ease-in)
   - at 1 bar: the drums (perc, hats, clap) out
 
-### AllPat
-<a id="pattern-cycle"></a>
+### PadCut
+<a id="pad-cut"></a>
 
-Every pattern button but the chords steps on every 4 bars, on the phrase
+Keys, chords and strings thrown into Space for a bar, cut on the one, the tail rings; press again: back on the next phrase line
 
-- **Where**: Ride · Mode 1 · bottom 4 (file `sc/macros/pattern-cycle.macro`)
-- **Function**: groove and variation; **colour**: yellow → lime: the rhythm changes, the energy stays
-- **Timing**: starts on the next 4-bar phrase; 16 bars; what it changed stays
-- **Shape it**: length scales every time in it; intensity scales how far it moves (hold its button and turn column 8 knobs 1 and 2; a script or take can set them too)
+- **Where**: Ride · Mode 1 · bottom 4 (file `sc/macros/pad-cut.macro`)
+- **Function**: energy down; **colour**: blue → dark: stems leave
+- **Timing**: starts at the next bar; open; press it again: what it muted comes back on the next 4-bar phrase
+- **Shape it**: intensity scales how far it swings; a script or take can give it a length
 - **What moves**:
-  - every 4 bars: Pattern of kick, sub and bass
-  - every 4 bars: Pattern of the drums (perc, hats, clap)
-  - every 4 bars: Pattern of the leads
-  - every 4 bars: Pattern of texture and fx
+  - Space of keys, chords and pads up 0.4 over 1 bar (ease-in)
+  - at 1 bar: keys, chords and pads out
 
-### Shuffl
-<a id="shuffle"></a>
+### MelCut
+<a id="mel-cut"></a>
 
-Holds button 2 of the drum stems while it runs: each plays its add-on (roll, fill, open hats) while the pattern stays. 4 bars, or open until pressed again (column 8 knob 1).
+The leads thrown into Space for a bar, cut on the one, the tail rings; press again: back on the next phrase line
 
-- **Where**: Ride · Mode 1 · bottom 5 (file `sc/macros/shuffle.macro`)
-- **Function**: groove and variation; **colour**: yellow → lime: the rhythm changes, the energy stays
-- **Timing**: starts at the next bar; 4 bars; what it changed stays
-- **Shape it**: length scales every time in it; intensity scales how far it moves (hold its button and turn column 8 knobs 1 and 2; a script or take can set them too)
+- **Where**: Ride · Mode 1 · bottom 5 (file `sc/macros/mel-cut.macro`)
+- **Function**: energy down; **colour**: blue → dark: stems leave
+- **Timing**: starts at the next bar; open; press it again: what it muted comes back on the next 4-bar phrase
+- **Shape it**: intensity scales how far it swings; a script or take can give it a length
 - **What moves**:
-  - holds button 2 of the drums (perc, hats, clap) until the end
+  - Space of the leads up 0.4 over 1 bar (ease-in)
+  - at 1 bar: the leads out
 
-### RegPat
-<a id="reg-pat"></a>
+### FxCut
+<a id="fx-cut"></a>
 
-Drums and texture step to their next pattern together, every 4 bars on the grid (hold it, column 8 knob 2: every 1-8 bars). 16 bars or open, from the next phrase.
+The fx thrown into Space for a bar, cut on the one, the tail rings; press again: back on the next phrase line
 
-- **Where**: Ride · Mode 1 · bottom 6 (file `sc/macros/reg-pat.macro`)
-- **Function**: groove and variation; **colour**: yellow → lime: the rhythm changes, the energy stays
-- **Timing**: starts on the next 4-bar phrase; 16 bars; what it changed stays
-- **Shape it**: length scales every time in it; intensity scales how far it moves (hold its button and turn column 8 knobs 1 and 2; a script or take can set them too)
+- **Where**: Ride · Mode 1 · bottom 6 (file `sc/macros/fx-cut.macro`)
+- **Function**: energy down; **colour**: blue → dark: stems leave
+- **Timing**: starts at the next bar; open; press it again: what it muted comes back on the next 4-bar phrase
+- **Shape it**: intensity scales how far it swings; a script or take can give it a length
 - **What moves**:
-  - every 4 bars: Pattern of the drums (perc, hats, clap)
-  - every 4 bars: Pattern of texture and fx
+  - Space of texture and fx up 0.4 over 1 bar (ease-in)
+  - at 1 bar: texture and fx out
 
 ### Pump
 <a id="pump"></a>
@@ -229,7 +228,7 @@ Everything above the low end ducks on every beat and swells back, in Level (60 %
 | | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
 | top | [LvlSet](#level-set-2) | – | – | [PadPat](#pad-pat) | [MelPat](#mel-pat) | [FxPat](#fx-pat) | [Breath](#breathe) | [Tide](#tide) |
-| bottom | [PadCut](#pad-cut) | [MelCut](#mel-cut) | [FxCut](#fx-cut) | [Call](#call-answer) | [Octave](#octave) | [Swell](#swell) | [Morph](#morph) | Swap |
+| bottom | [AllPat](#pattern-cycle) | [Shuffl](#shuffle) | [RegPat](#reg-pat) | [Call](#call-answer) | [Octave](#octave) | [Swell](#swell) | [Morph](#morph) | Swap |
 
 ### LvlSet
 <a id="level-set-2"></a>
@@ -306,44 +305,45 @@ Brightness of every stem above the low end rises and falls in slow 8-bar waves (
 - **What moves**:
   - Brightness of everything but kick, sub and bass swings ±0.3 (sine) every 8 bars, each stem its own way
 
-### PadCut
-<a id="pad-cut"></a>
+### AllPat
+<a id="pattern-cycle"></a>
 
-Keys, chords and strings thrown into Space for a bar, cut on the one, the tail rings; press again: back on the next phrase line
+Every pattern button but the chords steps on every 4 bars, on the phrase
 
-- **Where**: Ride · Mode 2 · bottom 1 (file `sc/macros/pad-cut.macro`)
-- **Function**: energy down; **colour**: blue → dark: stems leave
-- **Timing**: starts at the next bar; open; press it again: what it muted comes back on the next 4-bar phrase
-- **Shape it**: intensity scales how far it swings; a script or take can give it a length
+- **Where**: Ride · Mode 2 · bottom 1 (file `sc/macros/pattern-cycle.macro`)
+- **Function**: groove and variation; **colour**: yellow → lime: the rhythm changes, the energy stays
+- **Timing**: starts on the next 4-bar phrase; 16 bars; what it changed stays
+- **Shape it**: length scales every time in it; intensity scales how far it moves (hold its button and turn column 8 knobs 1 and 2; a script or take can set them too)
 - **What moves**:
-  - Space of keys, chords and pads up 0.4 over 1 bar (ease-in)
-  - at 1 bar: keys, chords and pads out
+  - every 4 bars: Pattern of kick, sub and bass
+  - every 4 bars: Pattern of the drums (perc, hats, clap)
+  - every 4 bars: Pattern of the leads
+  - every 4 bars: Pattern of texture and fx
 
-### MelCut
-<a id="mel-cut"></a>
+### Shuffl
+<a id="shuffle"></a>
 
-The leads thrown into Space for a bar, cut on the one, the tail rings; press again: back on the next phrase line
+Holds button 2 of the drum stems while it runs: each plays its add-on (roll, fill, open hats) while the pattern stays. 4 bars, or open until pressed again (column 8 knob 1).
 
-- **Where**: Ride · Mode 2 · bottom 2 (file `sc/macros/mel-cut.macro`)
-- **Function**: energy down; **colour**: blue → dark: stems leave
-- **Timing**: starts at the next bar; open; press it again: what it muted comes back on the next 4-bar phrase
-- **Shape it**: intensity scales how far it swings; a script or take can give it a length
+- **Where**: Ride · Mode 2 · bottom 2 (file `sc/macros/shuffle.macro`)
+- **Function**: groove and variation; **colour**: yellow → lime: the rhythm changes, the energy stays
+- **Timing**: starts at the next bar; 4 bars; what it changed stays
+- **Shape it**: length scales every time in it; intensity scales how far it moves (hold its button and turn column 8 knobs 1 and 2; a script or take can set them too)
 - **What moves**:
-  - Space of the leads up 0.4 over 1 bar (ease-in)
-  - at 1 bar: the leads out
+  - holds button 2 of the drums (perc, hats, clap) until the end
 
-### FxCut
-<a id="fx-cut"></a>
+### RegPat
+<a id="reg-pat"></a>
 
-The fx thrown into Space for a bar, cut on the one, the tail rings; press again: back on the next phrase line
+Drums and texture step to their next pattern together, every 4 bars on the grid (hold it, column 8 knob 2: every 1-8 bars). 16 bars or open, from the next phrase.
 
-- **Where**: Ride · Mode 2 · bottom 3 (file `sc/macros/fx-cut.macro`)
-- **Function**: energy down; **colour**: blue → dark: stems leave
-- **Timing**: starts at the next bar; open; press it again: what it muted comes back on the next 4-bar phrase
-- **Shape it**: intensity scales how far it swings; a script or take can give it a length
+- **Where**: Ride · Mode 2 · bottom 3 (file `sc/macros/reg-pat.macro`)
+- **Function**: groove and variation; **colour**: yellow → lime: the rhythm changes, the energy stays
+- **Timing**: starts on the next 4-bar phrase; 16 bars; what it changed stays
+- **Shape it**: length scales every time in it; intensity scales how far it moves (hold its button and turn column 8 knobs 1 and 2; a script or take can set them too)
 - **What moves**:
-  - Space of texture and fx up 0.4 over 1 bar (ease-in)
-  - at 1 bar: texture and fx out
+  - every 4 bars: Pattern of the drums (perc, hats, clap)
+  - every 4 bars: Pattern of texture and fx
 
 ### Call
 <a id="call-answer"></a>

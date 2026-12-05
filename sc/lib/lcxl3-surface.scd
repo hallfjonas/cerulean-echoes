@@ -11,6 +11,11 @@
 // A held LFO button (a bank's top-left on Build & drop and Break & return, Mode 1) sets an LFO with column 8's knobs 1-3 (Rate,
 // Depth, Shape) and latches it onto a stem's knob 1-3 or Level fader when that control is moved (surfLfoInput); the
 // control itself does not move. Releasing it starts nothing.
+// The Knobs page (the last macro page): one button per control the mode's stems have (Brightness, Space, each stem's
+// knob 3, the Strip's Low cut / Pan / Echo …). Held, each stem shows that control on one knob: lit at its value on the
+// main knob it sits on, or, from the background, on the knob of its row (Echo, Strip knob 3: knob 3); every other knob
+// of columns 1-7 is dark and does nothing. Turning a lit knob moves the control; one from the background stays on that
+// knob, and the control it covered takes its place in the background (stempages.scd, knob layout). Column 8 stays.
 // A stem is swapped by holding Swap (a macro bank's button 16) and turning that column's knobs 1-3 (Browse); the button
 // over Swap cancels while it pulses red. Shift + button 2 edits a column (Edit; again: ends Edit).
 // The Solo/Arm LED always shines blue, Mute/Select red.
@@ -125,11 +130,7 @@
 			if(last.notNil and: { val != last }) { h[\turned] = true;
 				self.lfoConfigTurn(self.lfoKnobs[num], last, val); self.dawNameKnob(uid, num) };
 			true }
-		{ var slot = self.surfSlot(st, col), info = self.surfKnobInfo(st, num), text, tg, r;
-			text = case
-			{ (info !? { |x| x[\id] }).notNil } { info[\id] }
-			{ num <= 12 } { "% level".format(slot) }
-			{ "% k%".format(slot, (num - 13) div: 8 + 1) };
+		{ var slot = self.surfSlot(st, col), text = self.surfKnobTarget(st, num), tg, r;
 			if(num >= 13) { raw[num + plus] = val } { self.lfoFaderHeld(uid, num + plus, val) };
 			if(h[\applied][num] != self.lfoText) {
 				h[\applied][num] = self.lfoText;
@@ -177,7 +178,7 @@
 			if(self.menuKnob(s.menu, (num - 13) div: 8, val)) { self.surfMenuShow(uid, num) } };
 		true }
 	{ self.surfConfigKnobs[num].notNil and: { self.surfOn } and: { s.context == \play } and: { s.holding.notNil }
-		and: { s.holding[\swap].not } } {
+		and: { s.holding[\swap].not } and: { s.holding[\knob].isNil } } {
 		var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, key = num + (48 * (st.mode - 1)), last = raw[key];
 		raw[key] = val;
 		if(last.notNil and: { val != last } and: { s.holding[\name].notNil }) {
@@ -192,12 +193,23 @@
 	{ info.isNil } { false } {
 		var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, key = num + (48 * (st.mode - 1)), last = raw[key];
 		raw[key] = val;
-		if(info[\id].notNil and: { last.notNil } and: { val != last }) {
-			self.setPage(info[\id], self.knobNext(last, val, info[\v]), { |m| self.server.sendMsg(*m) }) };
+		if(info[\dark] != true and: { last.notNil } and: { val != last }) {
+			if(self.surfKnobHeld(st).notNil) { s.holding[\turned] = true;
+				if(info[\place] >= 3) { self.knobForward(info[\slot], info[\place]); self.lcDaw.keysDo { |u| self.surfShow(u) } } };
+			case
+			{ info[\id].notNil } { self.setPage(info[\id], self.knobNext(last, val, info[\v]), { |m| self.server.sendMsg(*m) }) }
+			{ info[\cc].notNil } { self.setCC(info[\cc], self.knobNext(last, val, info[\v]), { |m| self.server.sendMsg(*m) }) } };
 		true } };
+// what a knob of columns 1-7 drives, as a binding target ('1:3 k1', '1:3 p2 k3', '1:3 level')
+~ce.surfKnobTarget = { |self, st, num| var slot = self.surfSlot(st, self.dawCol(num)), info = self.surfKnobInfo(st, num);
+	case
+	{ (info !? { |x| x[\id] }).notNil } { info[\id] }
+	{ (info !? { |x| x[\cc] }).notNil } { "% k%".format(slot, info[\n]) }
+	{ num <= 12 } { "% level".format(slot) }
+	{ "% k%".format(slot, (num - 13) div: 8 + 1) } };
 
 // --- macro banks (macros.scd) ---
-~ce.surfLayer = { |self, uid, dir| var st = self.lcDaw[uid], s = self.surfOf(st), n = ((self.macroBanks ? []).size / 2).ceil.asInteger + 1;
+~ce.surfLayer = { |self, uid, dir| var st = self.lcDaw[uid], s = self.surfOf(st), n = self.surfKnobsLayer + 1;
 	var was = s.layer;
 	s.layer = (s.layer + dir) % n; s.shown = nil; s.note = nil; s.holding = nil;
 	if(was > 0 and: { s.layer == 0 }) { self.faderBackFromSet(uid) };
@@ -205,19 +217,27 @@
 	self.surfShow(uid) };
 // the bank an LC shows: a layer holds a pair of banks, Mode 1 the first, Mode 2 the second
 ~ce.surfBank = { |self, st| ((self.surfOf(st).layer - 1) * 2) + (st.mode - 1) };
+// the Knobs page: the layer after the macro banks
+~ce.surfKnobsLayer = { |self| ((self.macroBanks ? []).size / 2).ceil.asInteger + 1 };
+~ce.surfKnobsPage = { |self, st| self.surfOf(st).layer == self.surfKnobsLayer };
+~ce.surfKnobHeld = { |self, st| st.surf !? { |s| s.holding !? { |h| h[\knob] } } };
 // the page's name and the mode ("Ride M1"), or "macros 3" for banks without pages
 ~ce.surfPageName = { |self, st| var s = self.surfOf(st);
-	(self.macroPageNames ? []).at(s.layer - 1) !? { |n| "% M%".format(n, st.mode) } ?? { "macros %".format(self.surfBank(st) + 1) } };
-~ce.surfBankName = { |self, st, i| (self.macroBanks ? []).at(self.surfBank(st)) !? { |b| b[i] } };
+	if(self.surfKnobsPage(st)) { "Knobs M%".format(st.mode) } { (self.macroPageNames ? []).at(s.layer - 1) !? { |n| "% M%".format(n, st.mode) } ?? { "macros %".format(self.surfBank(st) + 1) } } };
+~ce.surfBankName = { |self, st, i| if(self.surfKnobsPage(st)) { if(i == 15) { self.macroSwapName } { self.knobNames(st.mode)[i] } } {
+	(self.macroBanks ? []).at(self.surfBank(st)) !? { |b| b[i] } } };
 // a bank button down: the macro is held, not started; a knob turn configures it (surfKnob), the release of a button
 // whose knobs stayed still is a tap
 ~ce.surfMacroHold = { |self, uid, num, i| var st = self.lcDaw[uid], s = self.surfOf(st);
 	var name = self.surfBankName(st, i), swap = name == self.macroSwapName, lfo = name == self.macroLfoName;
-	s.holding = (num: num, i: i, name: if(swap or: { lfo }) { nil } { name }, turned: false, swap: swap, lfo: lfo,
-		cancelled: false, applied: ());
+	var knob = if(self.surfKnobsPage(st) and: { swap.not }) { name };
+	s.holding = (num: num, i: i, name: if(swap or: { lfo } or: { self.surfKnobsPage(st) }) { nil } { name }, turned: false,
+		swap: swap, lfo: lfo, knob: knob, cancelled: false, applied: ());
 	s.shown = s.holding[\name] ?? { s.shown };
-	s.note = case { swap } { "turn a stem's knobs" } { lfo } { "move a control" } { self.macroIsCall(name) } { "knob 1-3: group" };
+	s.note = case { swap } { "turn a stem's knobs" } { lfo } { "move a control" } { knob.notNil } { "turn a lit knob" }
+		{ self.macroIsCall(name) } { "knob 1-3: group" };
 	case
+	{ knob.notNil } { self.surfShow(uid) }
 	{ lfo } { self.lfoKnobs.keysDo { |k| self.dawNameKnob(uid, k) } }
 	{ swap.not and: { s.shown.notNil } } { self.surfConfigKnobs.keysDo { |k| self.dawNameKnob(uid, k) } };
 	self.surfScreen(st); self.surfLeds(uid) };
@@ -226,6 +246,7 @@
 	s.swallow.remove(num);
 	if(h[\swap].not) { (if(h[\lfo] == true) { self.lfoKnobs } { self.surfConfigKnobs }).keysDo { |k| self.dawNameKnob(uid, k) } };
 	case
+	{ h[\knob].notNil } { s.note = nil; self.surfShow(uid) }
 	{ h[\lfo] == true } { s.note = nil; self.surfScreen(st); self.surfLeds(uid) }
 	{ h[\swap] } { if(s.context == \browse and: { s.armed.notNil }) { self.surfConfirm(uid) } {
 		s.note = nil; self.surfScreen(st); self.surfLeds(uid) } }
@@ -239,13 +260,16 @@
 	s.note = "cancelled"; self.surfScreen(st); self.surfLeds(uid) };
 // a tap: the macro starts at the next bar with its configuration, or stops if it runs
 ~ce.surfMacro = { |self, uid, i| var st = self.lcDaw[uid], s = self.surfOf(st), name = self.surfBankName(st, i);
-	if(name.isNil) { self.surfTell(st, "empty") } {
+	case
+	{ name.isNil } { self.surfTell(st, "empty") }
+	{ self.surfKnobsPage(st) } { self.surfTell(st, "hold, then turn a knob") } {
 		var r = self.macroPress(name, self.macroConfigLength(name), self.macroConfigIntensity(name), false, uid,
 			self.macroConfigEvery(name));
 		s.shown = name; s.note = if(r.isString) { r };
 		self.surfLeds(uid); self.surfScreen(st) } };
 ~ce.surfBankLines = { |self, st| var s = self.surfOf(st), run = self.macroRuns ? [];
 	var m = s.shown !? { |n| self.macros !? { |x| x[n] } };
+	if(self.surfKnobsPage(st)) { [self.surfPageName(st), self.surfKnobHeld(st) ? "hold a control", s.note ? ""] } {
 	[self.surfPageName(st),
 		if(s.holding.notNil and: { s.holding[\lfo] == true }) { "LFO " ++ self.lfoText } {
 			s.shown !? { |n| var r = self.macroRunning(n);
@@ -257,7 +281,7 @@
 		{ s.note.notNil } { s.note }
 		{ run.any { |r| r.state == \armed } } { "knob 3 glide %".format(self.macroGlideText(run.detect { |r| r.state == \armed })) }
 		{ run.isEmpty } { s.shown !? { |n| if(self.macroConfigDefault(n)) { "" } { self.macroConfigText(n) } } ? "" }
-		{ run.collect { |r| r.name }.join(" ") }] };
+		{ run.collect { |r| r.name }.join(" ") }] } };
 // a bank's 16 buttons: the macro's intent colour (RGB), travelling from start to end colour while it runs, flashing
 // while it waits for its bar, dark if empty (macros.scd macroRgb)
 ~ce.surfBankLeds = { |self, st, s|
@@ -274,6 +298,10 @@
 		{ name == self.macroLfoName } { var lfo = self.surfColours[\lfo];
 			self.surfLed(st, num, [\static, \rgb], { st.led[num] = nil; self.dawSend(st, { st.out.control(0, num, lfo[0]) }) });
 			if(st.led[num] != lfo[1]) { st.led[num] = lfo[1]; self.dawSysexSoon(st, (\led ++ num).asSymbol, [1, 0x53, num] ++ lfo[1]) } }
+		{ name.notNil and: { self.surfKnobsPage(st) } } { var c = self.surfColours[\plain],
+			rgb = if(self.surfKnobHeld(st) == name) { [127, 127, 127] } { c[1] };
+			self.surfLed(st, num, [\static, \rgb], { st.led[num] = nil; self.dawSend(st, { st.out.control(0, num, c[0]) }) });
+			if(st.led[num] != rgb) { st.led[num] = rgb; self.dawSysexSoon(st, (\led ++ num).asSymbol, [1, 0x53, num] ++ rgb) } }
 		{ m.isNil } { self.surfLed(st, num, [\static, 0], { st.led[num] = nil; self.dawSend(st, { st.out.control(0, num, 0) }) }) }
 		{ r.notNil and: { r.state == \wait or: { r.state == \armed } } } { self.surfLed(st, num, [\flash, pal], { }) }
 		{ var rgb = self.macroRgb(m, r);
@@ -322,8 +350,8 @@
 	"[" ++ String.newFrom(cells.collect { |i| if(i == at) { $# } { if(i < at) { $= } { $- } } }) ++ "]" };
 ~ce.surfEditLines = { |self, st| var s = self.surfOf(st), col = self.surfColumn(s.target), page = s.pages[s.target] ? 1;
 	(1..3).collect { |n| var k = 13 + ((n - 1) * 8) + self.surfCol(s.target) - 1;
-		var name = (if(page == 1) { self.ctlName(self.uiTags, st.mode, k) } {
-			self.pageKnob(col, page, n) !? { |kn| kn[\label] } ? "-" }).asString.toLower;
+		var name = ((self.surfKnobInfo(st, k) !? { |i| i[\k] !? { |kn| kn[\label] } }) ?? {
+			if(page == 1) { self.ctlName(self.uiTags, st.mode, k) } { "-" } }).asString.toLower;
 		name.keep(6).padRight(6) ++ " " ++ self.surfBar(self.surfKnobB(st, k) / 127) } };
 // The edited column's three knobs pulse between dark and their value's brightness, and the Edit screen follows the
 // knob values: one task, 12 ticks a second while some LC is in Edit (live only; ~ce.surfPulseTick is the step)
@@ -375,32 +403,43 @@
 	self.surfLeave(uid);
 	ref !? { self.menuSwap(slot, ref) } };
 // after a swap (stemtrack.scd switchSlot): the slot's pages may differ
-~ce.surfSwapped = { |self, slot| self.lcDaw.keysValuesDo { |uid, st| st.surf !? { |s| s.pages.removeAt(slot);
+~ce.surfSwapped = { |self, slot| self.knobLayout.removeAt(slot); self.lcDaw.keysValuesDo { |uid, st| st.surf !? { |s| s.pages.removeAt(slot);
 	if(st.state == \on) { self.surfShow(uid) } } } };
 
 // --- output: knob positions, screen, LEDs ---
-// (slot, page, n, id, v, k: the knob template) of a knob shown on page 2-3 on this LC, nil on page 1
+// What a knob of columns 1-7 shows on this LC, nil for a stem's own control on its own main knob (the plain CC):
+// a moved control or a page knob (stempages.scd knobControl: home, label, v, k, cc | id, page, n; and slot, place), the
+// menu (Browse), dark (dark: true, while a Knobs page button is held and the knob does not show that control), or
+// unused (k: nil, an empty page knob)
 ~ce.surfKnobInfo = { |self, st, num|
-	var s = self.surfOf(st), col = self.dawCol(num), slot = self.surfSlot(st, col), page;
+	var s = self.surfOf(st), col = self.dawCol(num), slot = self.surfSlot(st, col), page, n = (num - 13) div: 8 + 1;
+	var control = { |place| self.knobControl(slot, self.knobPlaces(slot)[place]) !? { |c| c.put(\slot, slot).put(\place, place) } };
 	case
 	{ num < 13 or: { slot.isNil } or: { self.surfOn.not } } { nil }
 	{ s.context == \browse and: { slot == s.armed } and: { s.menu.notNil } } {
 		var n = (num - 13) div: 8 + 1, lines = self.menuLines(s.menu);
 		(slot: slot, page: 1, n: n, menu: s.menu, v: self.menuKnobValue(s.menu, n - 1),
-			k: (label: ["category", "stem", "version"][n - 1]), text: lines[1]) } {
-		page = s.pages[slot] ? 1;
-		if(page <= 1) { nil } {
-			var n = (num - 13) div: 8 + 1, k = self.pageKnob(self.surfColumn(slot), page, n), id = k !? { self.pageId(slot, page, n) };
-			(slot: slot, page: page, n: n, id: id, k: k, v: if(k.notNil) { self.pageValue(slot, page, n) } { 0 }) } } };
+			k: (label: ["category", "stem", "version"][n - 1]), text: lines[1]) }
+	{ s.context == \play and: { self.surfKnobHeld(st).notNil } } {
+		var place = self.knobFind(slot, self.surfKnobHeld(st));
+		if(place.notNil and: { self.knobRow(place) == n }) { control.(place) } { (slot: slot, page: 1, n: n, dark: true, v: 0, text: "") } } {
+		var place, home;
+		page = s.pages[slot] ? 1; place = self.knobPlaceOf(page, n); home = self.knobPlaces(slot) !? { |p| p[place] };
+		case
+		{ home.isNil and: { page <= 1 } } { nil }
+		{ page <= 1 and: { home == [\k1, \k2, \k3][n - 1] } } { nil }
+		{ home.notNil } { control.(place) ?? { (slot: slot, page: page, n: n, k: nil, v: 0) } }
+		{ (slot: slot, page: page, n: n, k: nil, v: 0) } } };
 ~ce.surfShow = { |self, uid| self.lcDaw[uid] !? { |st| if(st.state == \on) {
 	self.dawKnobs(uid); self.dawNames(uid); self.surfScreen(st); self.surfLeds(uid) }; self.surfUi } };
 // a page knob moved: every LC that shows it gets its position, value text and LED
-~ce.surfPageOut = { |self, slot, page, n, v| self.lcDaw.keysValuesDo { |uid, st| if(st.state == \on) {
-	var s = self.surfOf(st), k = 13 + ((n - 1) * 8) + self.surfCol(slot) - 1, b = (v * 127).round.asInteger.clip(0, 127);
-	var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, key = k + (48 * (st.mode - 1));
-	if(self.surfSlot(st, self.surfCol(slot)) == slot and: { (s.pages[slot] ? 1) == page }) {
-		if(raw[key] != b) { raw[key] = b; self.dawSend(st, { st.out.control(15, k, b) }) };
-		self.dawLed(st, k, b); self.dawValue(uid, k) } } } };
+~ce.surfPageOut = { |self, slot, page, n, v| var id = self.pageId(slot, page, n).asString;
+	self.lcDaw.keysValuesDo { |uid, st| if(st.state == \on and: { self.surfSlot(st, self.surfCol(slot)) == slot }) {
+		var b = (v * 127).round.asInteger.clip(0, 127), raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
+		(1..3).do { |row| var k = 13 + ((row - 1) * 8) + self.surfCol(slot) - 1, key = k + (48 * (st.mode - 1));
+			if((self.surfKnobInfo(st, k) !? { |i| i[\id] }).asString == id) {
+				if(raw[key] != b) { raw[key] = b; self.dawSend(st, { st.out.control(15, k, b) }) };
+				self.dawLed(st, k, b); self.dawValue(uid, k) } } } } };
 // the stationary display: Play = track and mode (phase 1); Edit = the three knob names of the target's page; Browse = the menu.
 // Play line 3: a note (an arm moved to the other LC, an empty column) or the LCs off their page.
 ~ce.surfScreen = { |self, st|
@@ -486,9 +525,10 @@
 		case { info.notNil } { info[\k] !? { |kn| self.knobStart(self.track, info[\slot], page, info[\n]) !? { |s| s[\v] } } }
 			{ col.notNil } { self.knobStart(self.track, slot, 1, row + 1)[\v] } { 0 } };
 	var unused = info.notNil and: { info[\k].isNil };
+	var dark = self.surfKnobHeld(st).notNil and: { (self.surfKnobInfo(st, k) ? ())[\dark] == true };
 	case
-	{ unused } { (rgb: [0, 0, 0]) }
-	{ scheme == \k1 } { var hue = if(info.notNil) { self.surfColumn(info[\slot])[\pages][page - 2][\hue] } {
+	{ unused or: { dark } } { (rgb: [0, 0, 0]) }
+	{ scheme == \k1 } { var hue = if(info.notNil and: { page > 1 }) { self.surfColumn(info[\slot])[\pages][page - 2][\hue] } {
 		[\filter, \space, \shape][row] };
 		(rgb: ((self.knobHues[hue] ? self.dawKnobRgb[row]) * level.(v)).round.asInteger) }
 	{ scheme == \k2 } { var d = def.value ? 0, dist = (v - d).abs / max(d, 1 - d).max(1e-3);

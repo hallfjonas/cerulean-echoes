@@ -73,11 +73,7 @@
 			last !? { b.p[i] = self.menuNext(last, val, b.p[i]) };
 			self.bindPageShow(uid, num) } {
 			var text = if(col == 8) { if(num == 12) { "master" } { [\fog, \thin, \tension][(num - 13) div: 8].asString } } {
-				var slot = self.surfSlot(st, col), info = self.surfKnobInfo(st, num);
-				case
-				{ (info !? { |x| x[\id] }).notNil } { info[\id] }
-				{ num <= 12 } { "% level".format(slot) }
-				{ "% k%".format(slot, (num - 13) div: 8 + 1) } };
+				self.surfKnobTarget(st, num) };
 			var tg = self.bindTarget(text);
 			if(num >= 13) { raw[num + plus] = val };
 			case

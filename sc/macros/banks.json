@@ -14,9 +14,9 @@
       ],
       "banks": [
         ["level-set-1", null, null, "kick-pat", "bass-pat", "groove-shift", "spin", "wander",
-         "kick-cut", "bass-cut", "drm-cut", "pattern-cycle", "shuffle", "reg-pat", "pump", "swap"],
+         "kick-cut", "bass-cut", "drm-cut", "pad-cut", "mel-cut", "fx-cut", "pump", "swap"],
         ["level-set-2", null, null, "pad-pat", "mel-pat", "fx-pat", "breathe", "tide",
-         "pad-cut", "mel-cut", "fx-cut", "call-answer", "octave", "swell", "morph", "swap"]
+         "pattern-cycle", "shuffle", "reg-pat", "call-answer", "octave", "swell", "morph", "swap"]
       ] },
     { "name": "Build & drop",
       "about": "From the first rise to the landing and the peak. Orange is the build, red the hit on the one, pink the top held after it. A typical run: Tense or Drone 16 bars out, Build 8 bars out, Roll or Vortx for the last 4, Drop on the one, Open or Climax to hold it.",

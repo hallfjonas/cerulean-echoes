@@ -301,7 +301,8 @@ const modeLabel = page => {
 const bankOf = page => {
   const lc = (S.surface ?? []).find(l => l.layer > 0 && l.active !== false)
   const n = lc ? (lc.layer - 1) * 2 + (page === 'foundation' ? 1 : 2) : 0
-  const page2 = S.macros?.pages?.[lc ? lc.layer - 1 : -1]
+  const page2 = S.macros?.pages?.[lc ? lc.layer - 1 : -1] ??
+    (lc && n > (S.macros?.banks?.length ?? Infinity) ? 'Knobs' : undefined)
   return lc ? { n, name: page2 ? page2 + ' · ' + (page === 'foundation' ? 'M1' : 'M2') : 'macros ' + n,
     macros: S.macros?.banks?.[n - 1] ?? [] } : null
 }
