@@ -180,8 +180,8 @@ const surfaceSteps = messages => {
     else if (kind === 'bind') steps.push({ bar, bind: JSON.parse(a) })
     else if (kind === 'release') steps.push({ bar, release: a })
     else if (kind === 'macro') {
-      const { name, length, intensity } = JSON.parse(a)
-      steps.push({ bar, macro: name, length, intensity })
+      const { name, length, intensity, every } = JSON.parse(a)
+      steps.push({ bar, macro: name, length, intensity, ...every !== undefined && { every } })
     } else if (kind === 'unmacro') steps.push({ bar, stop: a })
     else if (['mute', 'solo'].includes(kind)) steps.push({ bar, [kind]: a })
   }

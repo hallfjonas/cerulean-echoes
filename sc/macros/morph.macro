@@ -2,7 +2,7 @@
   "name": "Morph",
   "intent": "colour",
   "function": "groove",
-  "about": "Each stem's third knob drifts on its own above the low end, until stopped",
+  "about": "Row 3 of every stem above the low end (each stem's own character knob) drifts slowly on its own path, up to 20 % each way: the sound changes colour without a pattern. Open.",
   "length": 8,
   "open": true,
   "steps": [

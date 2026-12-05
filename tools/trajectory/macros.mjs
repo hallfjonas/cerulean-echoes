@@ -11,13 +11,17 @@ export const INTENTS = ['rise', 'hit', 'peak', 'pattern', 'in', 'set', 'out', 'c
 // what a macro does in the music; a scene reads it (docs/features/macros.md, The file)
 export const FUNCTIONS = ['up', 'down', 'level', 'tension', 'break', 'peak', 'groove', 'reset']
 const FIELDS = ['name', 'intent', 'function', 'set', 'length', 'steps', 'end', 'returnOver', 'chain', 'open', 'quantize', 'about']
-const STEPS = ['bind', 'mute', 'unmute', 'solo', 'unsolo', 'break', 'chapter', 'press', 'enter', 'leave', 'reset',
+const STEPS = ['bind', 'mute', 'unmute', 'solo', 'unsolo', 'break', 'chapter', 'press', 'hold', 'enter', 'leave', 'reset',
   'release', 'macro']
 const ROLES = ['kick', 'sub', 'bass', 'perc', 'hats', 'clap', 'keys', 'chords', 'pad', 'lead', 'texture', 'fx']
 const GROUPS = ['low', 'drums', 'harmony', 'lead', 'texture']
 export const BANK_SIZE = 16
 // the bank button that swaps a stem (held, see sc/lib/lcxl3-surface.scd): a name in banks.json, no macro file
 export const SWAP_BUTTON = 'swap'
+// the bank button that latches an LFO onto a control when held (sc/lib/lcxl3-surface.scd): a name in banks.json, no macro file
+export const LFO_BUTTON = 'lfo'
+// the held buttons: surface actions, not recipes
+export const HOLD_BUTTONS = [SWAP_BUTTON, LFO_BUTTON]
 
 // a word that names slots (sc/lib/macros.scd macroSlots): a slot ('1:3'), 'all', a role, a role group, a stem tag
 // ('tag:riser,noise'), an energy ('energy:4+'), a mode ('mode:2'), all but some ('!low'), or the first that names any
@@ -61,9 +65,9 @@ const checkStep = (step, i, length, names) => {
     if (!['on', 'off'].includes(word)) errors.push(`${at}: break is 'on' or 'off'`)
   } else if (kind === 'chapter') {
     if (word !== 'next') errors.push(`${at}: chapter is 'next'`)
-  } else if (kind === 'press') {
+  } else if (kind === 'press' || kind === 'hold') {
     const [who, button, ...rest] = word.split(/\s+/)
-    if (rest.length || !isSlots(who) || !['b1', 'b2'].includes(button)) errors.push(`${at}: press is '<slots> b1' or '<slots> b2'`)
+    if (rest.length || !isSlots(who) || !['b1', 'b2'].includes(button)) errors.push(`${at}: ${kind} is '<slots> b1' or '<slots> b2'`)
   } else if (['enter', 'leave'].includes(kind)) {
     if (word !== 'one') errors.push(`${at}: ${kind} is 'one'`)
   } else if (kind === 'reset') {
@@ -102,16 +106,27 @@ export const checkMacro = (macro, names = new Set()) => {
   return errors
 }
 
-// a page: { name, banks: [the Mode 1 bank, the Mode 2 bank] }; a plain bank stands for itself
+// a page's guide for the manual: `about` (a text) and `try` ([{ when, macros: [names on this page] }])
+const checkPageGuide = (page, names, where) => {
+  const here = new Set(page.banks.flat().filter(name => name && names.has(name)))
+  if (page.about !== undefined && typeof page.about !== 'string') return [`${where}about is a text`]
+  if (page.try === undefined) return []
+  if (!Array.isArray(page.try)) return [`${where}try is a list of { when, macros }`]
+  return page.try.flatMap((row, r) => typeof row?.when !== 'string' || !Array.isArray(row.macros) || !row.macros.length
+    ? [`${where}try ${r + 1}: { when: text, macros: [names] }`]
+    : row.macros.filter(name => !here.has(name)).map(name => `${where}try ${r + 1}: '${name}' is not on this page`))
+}
+// a page: { name, about?, try?, banks: [the Mode 1 bank, the Mode 2 bank] }; a plain bank stands for itself
 export const flatBanks = list => list.flatMap(x => Array.isArray(x) ? [x] : x?.banks ?? [])
 const checkBankList = (list, names, where = '') => {
   if (!Array.isArray(list) || !list.length) return [`${where}a list of banks or pages`]
   const pageErrors = list.flatMap((x, p) => Array.isArray(x) ? [] : typeof x?.name !== 'string' || !x.name ||
-    !Array.isArray(x.banks) || x.banks.length !== 2 ? [`${where}page ${p + 1}: { name, banks: [Mode 1 bank, Mode 2 bank] }`] : [])
+    !Array.isArray(x.banks) || x.banks.length !== 2 ? [`${where}page ${p + 1}: { name, banks: [Mode 1 bank, Mode 2 bank] }`]
+    : checkPageGuide(x, names, `${where}page ${p + 1}: `))
   const banks = flatBanks(list)
   return pageErrors.concat(banks.flatMap((bank, b) => !Array.isArray(bank) || bank.length > BANK_SIZE
     ? [`${where}bank ${b + 1}: a list of at most ${BANK_SIZE} macro names`]
-    : bank.flatMap(name => name === null || name === '' || name === SWAP_BUTTON || names.has(name) ? [] : [`${where}bank ${b + 1}: no macro '${name}'`])))
+    : bank.flatMap(name => name === null || name === '' || HOLD_BUTTONS.includes(name) || names.has(name) ? [] : [`${where}bank ${b + 1}: no macro '${name}'`])))
 }
 // banks.json: a genre → its banks (lists of up to 16 names) or another genre's name; "default" for the genres it does
 // not name. A plain list of banks serves every genre.
@@ -143,7 +158,9 @@ export const loadLibrary = (dir = MACRO_DIR) => {
     }
   }
   const names = new Set(macros.keys())
-  if (names.has(SWAP_BUTTON)) errors.push(`${SWAP_BUTTON}.macro: '${SWAP_BUTTON}' is the Swap button's name in banks.json`)
+  for (const held of HOLD_BUTTONS) {
+    if (names.has(held)) errors.push(`${held}.macro: '${held}' is the name of a held button in banks.json`)
+  }
   for (const [name, macro] of macros) errors.push(...checkMacro(macro, names).map(e => `${name}.macro: ${e}`))
   let banks = []
   const banksFile = path.join(dir, 'banks.json')
@@ -154,14 +171,15 @@ export const loadLibrary = (dir = MACRO_DIR) => {
   return { macros, banks, errors }
 }
 
-// a script step { bar, macro, length?, intensity? } or { bar, stop }
+// a script step { bar, macro, length?, intensity?, every? } or { bar, stop }; length 'open': until stopped
 export const checkMacroStep = (step, names) => {
   const errors = []
   if (step.macro !== undefined) {
-    const extra = Object.keys(step).filter(k => !['bar', 'macro', 'length', 'intensity'].includes(k))
-    if (extra.length) errors.push(`a macro step has bar, macro (length, intensity), not ${extra.join(', ')}`)
+    const extra = Object.keys(step).filter(k => !['bar', 'macro', 'length', 'intensity', 'every'].includes(k))
+    if (extra.length) errors.push(`a macro step has bar, macro (length, intensity, every), not ${extra.join(', ')}`)
     if (!names.has(step.macro)) errors.push(`no macro '${step.macro}' in sc/macros`)
-    if (step.length !== undefined && !(barsOf(step.length) > 0)) errors.push('length must be bars > 0')
+    if (step.length !== undefined && step.length !== 'open' && !(barsOf(step.length) > 0)) errors.push("length must be bars > 0 or 'open'")
+    if (step.every !== undefined && !(barsOf(step.every) > 0)) errors.push('every must be bars > 0')
     if (step.intensity !== undefined && !(step.intensity >= 0 && step.intensity <= 1)) errors.push('intensity must be 0..1')
   } else {
     if (Object.keys(step).sort().join(',') !== 'bar,stop') errors.push('a stop step has only bar and stop')

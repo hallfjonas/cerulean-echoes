@@ -49,6 +49,7 @@
 	self.dawSend(st, { out.noteOn(15, 12, 127); out.control(6, 30, 1); out.control(6, 70, 0);
 		out.control(6, 113, self.dawTimeout) });
 	SystemClock.sched(self.dawWait, { self.dawCheck(uid); nil });
+	self.controlCheck;
 	st };
 // a load right after connect can keep the language busy past dawWait, so the timer runs before the queued report:
 // no report yet → ask the LC its mode once more (ch 8 CC 30) and wait again before falling back
@@ -133,7 +134,7 @@
 		self.surfLed(st, k, [\static], { st.led[k] = nil });
 		if(st.led[k] != rgb) { st.led[k] = rgb; self.dawSysexSoon(st, (\led ++ k).asSymbol, [1, 0x53, k] ++ rgb) } } };
 // a top button's brightness from its column's fader in the device's mode (k = the device's fader number 5-12)
-// (a stem track: the column's role hue, full yellow soloed, dark silent; not while it flashes or pulses, lcxl3-surface.scd)
+// (a stem track: white, full yellow soloed, dark silent; not while it flashes or pulses, lcxl3-surface.scd)
 ~ce.dawTopLed = { |self, st, k|
 	var base = self.surfTopRgb(st, k), level = if(base === self.surfColours[\soloed][1]) { 1 } {
 		self.dawLedFloor + ((1 - self.dawLedFloor) * self.val(k + (48 * (st.mode - 1)))) };
@@ -264,6 +265,8 @@
 		{ st.state != \on } { }
 		{ chan == 6 and: { num == 30 } } { ce.dawReport(uid, val) }
 		{ chan == 6 and: { ce.dawSettings[num].notNil } } { ce.dawSetting(uid, num, val) }
+		{ ce.controlBy(uid).not } { }
+		{ chan == 15 and: { num >= 5 } and: { num <= 36 } and: { ce.surfLfoInput(uid, num, val) } } { }
 		{ chan == 15 and: { num >= 5 } and: { num <= 36 } and: { ce.bindPageInput(uid, num, val) } } { }
 		{ chan == 15 and: { num >= 13 } and: { num <= 36 } and: { ce.surfKnob(uid, num, val) } } { ce.dawValue(uid, num);
 			ce.surfKnobInfo(st, num) !? { |p| ce.dawLed(st, num, (p[\v] * 127).round.asInteger.clip(0, 127)) } }

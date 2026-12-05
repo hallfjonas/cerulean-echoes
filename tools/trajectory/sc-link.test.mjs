@@ -9,7 +9,7 @@ import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { encode, decode } from './osc.mjs'
-import { actArgs, FADER_MODES, findSclang, loadArgs, pageCode, scLogEvent } from './sc-link.mjs'
+import { actArgs, FADER_MODES, findSclang, loadArgs, pageCode, scLogEvent, staleEngines } from './sc-link.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
@@ -42,6 +42,7 @@ test('surface: page knobs, mutes and solos with the load as numbers; acts as OSC
   assert.deepEqual(actArgs({ kind: 'key', args: ['page-up', 1] }), ['key', 'page-up', { i: 1 }])
   assert.deepEqual(actArgs({ kind: 'keybtn', args: [37, 127, 2] }), ['keybtn', { i: 37 }, { i: 127 }, { i: 2 }])
   assert.deepEqual(actArgs({ kind: 'keyknob', args: [20, 64, 1] }), ['keyknob', { i: 20 }, { i: 64 }, { i: 1 }])
+  assert.deepEqual(actArgs({ kind: 'control', args: ['keyboard'] }), ['control', 'keyboard'])
   assert.deepEqual(loadArgs('/t.track', null, { bind: ['{}'] }), ['/t.track', 'cc', 'lk', 'bind', '{}'])
   assert.throws(() => actArgs({ kind: 'nope', args: [] }), /act 'nope'/)
 })
@@ -148,11 +149,12 @@ test('fader behaviour: kept by the server, sent to SC on change and on every sta
       try { if ((await fetch(base + '/catalogue')).ok) break } catch {}
       await new Promise(resolve => setTimeout(resolve, 100))
     }
-    assert.equal((await choose('set-point')).status, 204, 'kept while SC is not running')
+    assert.equal((await choose('jump')).status, 204, 'kept while SC is not running')
     await new Promise(resolve => fakeSc.send(encode('/ce/ready', []), osc, '127.0.0.1', resolve))
-    assert.ok(await until(() => got.includes('set-point')), 'SC gets the setting when it is ready')
-    assert.equal((await choose('jump')).status, 204)
-    assert.ok(await until(() => got.at(-1) === 'jump'), 'a change reaches a running SC')
+    assert.ok(await until(() => got.includes('jump')), 'SC gets the setting when it is ready')
+    assert.equal((await choose('pickup')).status, 204)
+    assert.ok(await until(() => got.at(-1) === 'pickup'), 'a change reaches a running SC')
+    assert.equal((await choose('set-point')).status, 400, 'set-point is no setting: the macro pages have it')
     assert.equal((await choose('nope')).status, 400, 'an unknown behaviour is refused')
   } finally {
     fakeSc.close()
@@ -363,4 +365,20 @@ test('SuperCollider in the player: start, play, click, switch, stop, quit', { sk
     await new Promise(resolve => setTimeout(resolve, 1500))
   }
   assert.deepEqual(engineProcesses(), [], 'no sclang or scsynth left behind')
+})
+
+test('sc-link: an engine a killed player left behind (orphaned sclang on this OSC port, its scsynth, an orphaned engine scsynth) is named; living ones are not', () => {
+  const app = '/Applications/SuperCollider.app/Contents'
+  const ps = [
+    `  57844     1 ${app}/MacOS/sclang /repo/sc/engine.scd 57131 57141`,
+    `  57846 57844 ${app}/Resources/scsynth -u 57141 -a 1022`,
+    `  27120     1 ${app}/Resources/scsynth -u 57140 -a 1022`,
+    `  81147 81075 ${app}/MacOS/sclang /repo/sc/engine.scd 57131 57142`,
+    `  81149 81147 ${app}/Resources/scsynth -u 57142 -a 1022`,
+    `    900     1 ${app}/MacOS/sclang /other/sc/engine.scd 57132 57143`,
+    `    901     1 ${app}/Resources/scsynth -u 57110 -a 1024`,
+    `    902   500 ${app}/MacOS/sclang`].join('\n')
+  assert.deepEqual(staleEngines(ps, 57131), [57844, 57846, 27120])
+  assert.deepEqual(staleEngines(ps, 57132), [900, 27120])
+  assert.deepEqual(staleEngines('', 57131), [])
 })

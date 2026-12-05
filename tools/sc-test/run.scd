@@ -79,7 +79,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		ce.midiCC(100, 1, 3); r.add(ce.lkCC[1] == 0);                                   // the mod wheel: same
 		ce.midiCC(1, 1, 3); r.add(ce.lkCC[1] == (1 / 127));
 		r.every(_.value) });
-	check.("faders: jump sets the level on the first move; set-point only stores the fader, the level stays", {
+	check.("faders: jump sets the level on the first move; the setting is jump or pickup; every fader's position is kept", {
 		var ce = loadCe.value.ccBase_(0), r = List[];
 		ce.server = (sendMsg: { });
 		ce.midiPorts[1] = (name: "LCXL3 1", kind: \lc); ce.midiPorts[3] = (name: "Launchkey MK4 25", kind: \launchkey);
@@ -87,10 +87,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		ce.midiCC(64, 5, 1); r.add(ce.val(5) == (64 / 127));                            // no pickup: the level jumps
 		ce.setCC(5, 0.2, { }); ce.midiCC(70, 5, 1); r.add(ce.val(5) == (70 / 127));      // after a web-view move too
 		ce.midiCC(100, 1, 3); r.add(ce.lkCC[1] == 0);                                   // the mod wheel keeps pickup
-		ce.setFaderMode('set-point');
-		ce.midiCC(20, 5, 1); r.add(ce.val(5) == (70 / 127)); r.add(ce.faderSet[5] == (20 / 127));
-		ce.setFaderMode(\nope); r.add(ce.faderMode == 'set-point');                     // an unknown mode changes nothing
-		ce.setFaderMode(\pickup); r.add(ce.faderSet.isEmpty);
+		r.add(ce.faderSet[5] == (70 / 127));
+		ce.setFaderMode('set-point'); r.add(ce.faderMode == \jump);                    // set-point belongs to the macro pages
+		ce.setFaderMode(\pickup); r.add(ce.faderSet[5] == (70 / 127));
 		ce.midiCC(10, 5, 1); r.add(ce.val(5) == (70 / 127));                            // pickup again: far away, nothing
 		r.every(_.value) });
 	check.("Launchkey key pan: spread 0 keeps every key in the middle, 1 pans the keyboard window left to right", {
@@ -474,6 +473,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			(ce.lcDaw[1].mode == 2) and: { ~press.(ce, 103); ce.lcDaw[1].mode == 1 } and: { ce.lcDaw[1].surf.context == \play } });
 		check.("keyboard LC: keys run the surface on a virtual LC (Track, held Solo + a button, Shift + button 2 = Edit); a real LC stays as it is", {
 			var x = ~surf.value, ce = x[0], st, ok;
+			ce.controlSet(\keyboard);
 			ce.kbdKey('track-right', 1); ce.kbdKey('track-right', 0);
 			st = ce.lcDaw[ce.kbdUid];
 			ok = (st.mode == 2) and: { st.out.isNil } and: { ce.lcDaw[1].mode == 1 };
@@ -483,6 +483,27 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ok = ok and: { ce.mixState('1:1')[\pendSolo] } and: { st.surf.held.isNil };
 			ce.kbdKey(\shift, 1); ce.kbdButton(45, 127, 1); ce.kbdButton(45, 0, 1); ce.kbdKey(\shift, 0);
 			ok and: { st.surf.context == \edit } and: { st.surf.target == '1:1' } and: { ce.lcDaw[1].mode == 1 } });
+		check.("control: a plugged-in LC drives and the keys do nothing; Keyboard hands the macro page over and the LC is ignored; LC hands it back; the last LC unplugged leaves the keys in control", {
+			var x = ~surf.value, ce = x[0], lc = ce.lcDaw[1], kb, ok;
+			ce.kbdKey('page-up', 1); ce.kbdKey('page-up', 0);
+			ok = (ce.controlNow == \lc) and: { ce.lcDaw[ce.kbdUid].isNil } and: { lc.surf.layer == 0 };
+			~press.(ce, 106);
+			ok = ok and: { lc.surf.layer == 1 };
+			ce.controlSet(\keyboard);
+			kb = ce.lcDaw[ce.kbdUid];
+			ok = ok and: { ce.controlNow == \keyboard } and: { kb.surf.layer == 1 } and: { lc.surf.layer == 0 }
+				and: { lc.screen[1] == "keyboard control" };
+			~press.(ce, 106);
+			ok = ok and: { lc.surf.layer == 0 } and: { kb.surf.layer == 1 };
+			ce.kbdKey('page-up', 1); ce.kbdKey('page-up', 0);
+			ok = ok and: { kb.surf.layer == 2 };
+			ce.controlSet(\lc);
+			ok = ok and: { ce.controlNow == \lc } and: { lc.surf.layer == 2 } and: { kb.surf.layer == 0 }
+				and: { lc.screen[1] != "keyboard control" };
+			ce.midiGone(1);
+			ok = ok and: { ce.controlNow == \keyboard } and: { kb.surf.layer == 2 };
+			ce.controlSet(\lc);
+			ok and: { ce.controlNow == \keyboard } });
 		check.("edit: the screen shows each knob's name and a value bar; the edited knobs pulse between dark and their brightness", {
 			var x = ~surf.value, ce = x[0], sent = x[2], s = ce.lcDaw[1].surf, ok, lines, led = { |k| sent.select { |m| m[0] == \sx and: { m[1] == 1 }
 				and: { m[3] == k } }.last !? { |m| m.drop(4) } };
@@ -793,13 +814,38 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ce.macroPress("kick-cut"); ok = ok and: { ce.macroMixed(\mute, '1:1') };
 			~ticks.(ce, 71, 130);
 			ok and: { ce.macroMixed(\mute, '1:1').not } and: { ce.macroRuns.isEmpty } });
-		check.("macros: with set-point faders a Set glides in one press to where its faders were set", {
+		check.("macros: on a macro page the faders only set targets and LvlSet glides there in one press; back on the pattern page pickup", {
 			var x = ~surf.value, ce = x[0], ok;
 			ce.setCC(5, 0.5, { }); ~ticks.(ce, 0, 3);
-			ce.setFaderMode('set-point'); ce.lcControl(7, 100, 5); ok = ce.val(5) == 0.5;
-			ce.macroGlide = 1; ce.macroPress("kick-set"); ok = ok and: { ce.macroRunning("kick-set").state != \armed };
+			~press.(ce, 106); ok = ce.faderModeOf(1) == 'set-point';
+			ce.midiCC(100, 5, 1, 15); ok = ok and: { ce.val(5) == 0.5 } and: { ce.faderSet[5] == (100 / 127) };
+			ce.macroGlide = 1; ~press.(ce, 37); ok = ok and: { ce.macroRunning("level-set-1").notNil }
+				and: { ce.macroRunning("level-set-1").state != \armed };
 			~ticks.(ce, 4, 40); ce.macroGlide = 4;
-			ok and: { (ce.val(5) - (100 / 127)).abs < 0.01 } and: { ce.macroRuns.isEmpty } });
+			ok = ok and: { (ce.val(5) - (100 / 127)).abs < 0.01 } and: { ce.macroRuns.isEmpty };
+			ce.midiCC(20, 5, 1, 15); ~press.(ce, 107);
+			ok and: { ce.faderModeOf(1) == \pickup } and: { ce.caught[1][\c5] == false }
+				and: { ce.midiCC(30, 5, 1, 15); (ce.val(5) - (100 / 127)).abs < 0.01 } });
+		check.("macros: a Cut keeps its stem muted through a Set; the level still glides", {
+			var x = ~surf.value, ce = x[0], ok;
+			ce.setCC(5, 0.5, { }); ~ticks.(ce, 0, 3); ce.macroPress("kick-cut"); ~ticks.(ce, 4, 70);
+			ok = ce.macroMixed(\mute, '1:1');
+			ce.macroPress("kick-set"); ce.lcControl(7, 100, 5); ce.macroGlide = 1; ce.macroPress("kick-set");
+			~ticks.(ce, 71, 110); ce.macroGlide = 4;
+			ok and: { ce.macroMixed(\mute, '1:1') } and: { (ce.val(5) - (100 / 127)).abs < 0.01 } });
+		check.("macros: an open length repeats the every steps until pressed again; every overrides the file's; a hold lets go at the end", {
+			var x = ~surf.value, ce = x[0], ok, r, cc = ce.slotCCs('1:4')[\b2], col = x[1].columns['1:4'];
+			ok = ce.macroOpenable("reg-pat") and: { ce.macroOpenable("spin").not } and: { ce.macroOpenable("shuffle") }
+				and: { ce.macroEveryable("reg-pat") } and: { ce.macroEveryable("pump").not }
+				and: { ce.macroConfigText("reg-pat") == "own every own" } and: { ce.macroLengthsOf("reg-pat").last == \open };
+			~ticks.(ce, 0, 3); r = ce.macroStart("reg-pat", "open", nil, false, nil, 1);
+			ok = ok and: { r.endK.isNil };
+			~ticks.(ce, 4, r.startK + (16 * 20));
+			ok = ok and: { ce.macroRunning("reg-pat").notNil } and: { r.todo.every { |t| t[0] > (r.startK + (16 * 19)) } };
+			ce.macroPress("reg-pat"); ok = ok and: { ce.macroRunning("reg-pat").isNil };
+			col[\addonMode] = \hold; r = (held: List[]);
+			ce.macroHold(r, '1:4', \b2, { }); ok = ok and: { ce.val(cc) == 1 };
+			ce.macroUnhold(r, { }); ok and: { ce.val(cc) == 0 } and: { r.held.isEmpty } });
 		check.("macros: kick-out mutes the kick at the next bar and brings it back at its end; the macro ends", {
 			var x = ~surf.value, ce = x[0], r, ok;
 			~ticks.(ce, 0, 5); r = ce.macroStart("kick-out");
@@ -909,6 +955,31 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ok = ok and: { s.context == \play } and: { track.pending['1:1'].isNil } and: { ce.macroRuns.isEmpty };
 			ce.midiCC(127, 52, 1, 0); ce.midiCC(64, 29, 1, 15); ce.midiCC(127, 29, 1, 15); ~press.(ce, 44); ce.midiCC(0, 52, 1, 0);
 			ok and: { s.context == \play } and: { track.pending['1:1'].isNil } });
+		check.("macro banks: hold LFO (Build & drop M1, button 1): column 8's knobs set Rate / Depth / Shape, a stem's knob latches an LFO of that setting and stays put; holding starts no macro", {
+			var x = ~surf.value, ce = x[0], s = ce.lcDaw[1].surf, ok, fog = ce.baseOf(20), k1 = ce.baseOf(13), first, live;
+			var active = { ce.bindings.select { |b| b.state != \done } };
+			~press.(ce, 106); ~press.(ce, 106);
+			ok = ce.surfBankName(ce.lcDaw[1], 0) == ce.macroLfoName;
+			ce.midiCC(127, 37, 1, 0);
+			ok = ok and: { s.holding[\lfo] } and: { ce.macroRuns.isEmpty } and: { ce.surfBankLines(ce.lcDaw[1])[1] == "LFO sine 4 bars 20%" };
+			ce.midiCC(0, 20, 1, 15); ce.midiCC(0, 28, 1, 15); ce.midiCC(0, 36, 1, 15);
+			ce.midiCC(127, 20, 1, 15); ce.midiCC(127, 28, 1, 15); ce.midiCC(64, 36, 1, 15);
+			ok = ok and: { ce.lfoText == "steps 32 bars 50%" } and: { ce.baseOf(20) == fog } and: { ce.bindings.isEmpty };
+			ce.midiCC(5, 13, 1, 15);
+			first = active.value.first;
+			ok = ok and: { active.value.size == 1 } and: { first.target.text == "1:1 k1" } and: { first.src == \steps } and: { first.mode == \add }
+				and: { first.depth == 0.5 } and: { first.rate == 32 } and: { ce.baseOf(13) == k1 };
+			ce.midiCC(127, 36, 1, 15);
+			ce.midiCC(70, 13, 1, 15);
+			live = active.value;
+			ok = ok and: { ce.lfoShape == \gate } and: { first.src == \steps } and: { first.state == \done } and: { live.size == 1 }
+				and: { live.first.src == \gate } and: { live.first.target.text == "1:1 k1" };
+			ce.midiCC(90, 13, 1, 15);
+			ok = ok and: { active.value.size == 1 } and: { active.value.first === live.first };
+			ce.midiCC(0, 37, 1, 0);
+			ok = ok and: { s.holding.isNil } and: { ce.macroRuns.isEmpty } and: { ce.baseOf(13) == k1 };
+			ce.midiCC(120, 13, 1, 15);
+			ok and: { ce.baseOf(13) > k1 } and: { active.value.size == 1 } });
 		check.("macro banks: the web view's banks carry Swap, each macro's configuration, and a running macro's bar", {
 			var x = ~surf.value, ce = x[0], name = ce.macroBanks[0][3], sent = List[], bank, e, ok;
 			ce.uiOn = true; ce.uiSend = { |self ... msg| if(msg[0] == '/ce/macros') { sent.add(msg[1]) } };

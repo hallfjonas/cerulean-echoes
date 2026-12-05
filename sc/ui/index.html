@@ -78,7 +78,11 @@ body:not(.noframe) .pn.live{border-color:var(--frame)}
 /* fader: 28 x 150 units, track max(2px, 4 units), handle 28 x 12 */
 .fader{position:relative;width:calc(28 * var(--px));height:calc(130 * var(--px) + var(--free) - var(--low));margin-top:calc(4 * var(--px));flex:none}
 .fader .bar{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);width:max(2px, calc(4 * var(--px)));background:var(--track)}
-/* pickup: where the physical fader sits while it has not met the value yet (a short line across the slot) */
+/* pickup or a macro page's set-point: where the physical fader sits while it is away from the value (a line across the
+   slot, wider than the fader); the glide target: where a running glide takes the level (a thin line inside the slot) */
+.fader .aim{position:absolute;left:10%;width:80%;height:1px;background:var(--text);opacity:.8;
+  bottom:calc(var(--a, 0) * 100%);display:none;z-index:2;pointer-events:none}
+.fader.aimed .aim{display:block}
 .fader .ghost{position:absolute;left:-20%;width:140%;height:max(2px, calc(2 * var(--px)));background:var(--accent);
   bottom:calc(var(--g, 0) * 100%);transform:translateY(50%);display:none;z-index:3;pointer-events:none}
 .fader.ghosted .ghost{display:block}
@@ -284,7 +288,7 @@ const modeLabel = page => {
 // the macro bank of this page's mode while an LC shows a bank pair (its layer > 0: Page ▲ / ▼), else null: a layer
 // holds two banks, Mode 1 the first, Mode 2 the second
 const bankOf = page => {
-  const lc = (S.surface ?? []).find(l => l.layer > 0)
+  const lc = (S.surface ?? []).find(l => l.layer > 0 && l.active !== false)
   const n = lc ? (lc.layer - 1) * 2 + (page === 'foundation' ? 1 : 2) : 0
   const page2 = S.macros?.pages?.[lc ? lc.layer - 1 : -1]
   return lc ? { n, name: page2 ? page2 + ' · ' + (page === 'foundation' ? 'M1' : 'M2') : 'macros ' + n,
@@ -293,16 +297,22 @@ const bankOf = page => {
 const macroAt = (bank, c) => bank.macros[(c.row === 'b1' ? 0 : 8) + c.n - 1] ?? null
 // a click on a bank button starts its macro at the next bar, or stops it while it runs; an armed Set confirms
 // (with the length and intensity the macro has been configured to on the LC; Swap is for the LC's knobs)
-const macroPress = entry => entry.swap ? undefined : fetch('act', { method: 'POST', keepalive: true, body: JSON.stringify(entry.state && entry.state !== 'armed'
+const macroPress = entry => entry.swap || entry.lfo ? undefined : fetch('act', { method: 'POST', keepalive: true, body: JSON.stringify(entry.state && entry.state !== 'armed'
   ? { kind: 'unmacro', args: [entry.id] } : { kind: 'macro', args: [JSON.stringify({ name: entry.id,
-    ...entry.length > 0 && { length: entry.length }, ...entry.intensity < 1 && { intensity: entry.intensity } })] }) }).catch(() => {})
-// what a bank button adds to its label: the running macro's bar ("5/8"), then its length and intensity when they are not its own
-const macroTag = entry => entry.swap ? '' : [entry.state === 'run' && entry.bar !== 'on' && entry.bar, entry.length > 0 && entry.length + 'b',
-  entry.intensity < 1 && Math.round(entry.intensity * 100) + '%'].filter(Boolean).join(' ')
+    ...(entry.length > 0 || entry.length === 'open') && { length: entry.length }, ...entry.intensity < 1 && { intensity: entry.intensity },
+    ...entry.every > 0 && { every: entry.every } })] }) }).catch(() => {})
+// the configured length: "8b", "open", or nothing for its own
+const lengthTag = entry => entry.length === 'open' ? 'open' : entry.length > 0 ? entry.length + 'b' : ''
+// what a bank button adds to its label: the running macro's bar ("5/8"), then its length, intensity and every when they are not its own
+const macroTag = entry => entry.swap || entry.lfo ? '' : [entry.state === 'run' && entry.bar !== 'on' && entry.bar, lengthTag(entry),
+  entry.intensity < 1 && Math.round(entry.intensity * 100) + '%', entry.every > 0 && '/' + entry.every + 'b'].filter(Boolean).join(' ')
 const macroTip = entry => entry.swap
   ? 'Swap: on the Launch Control, hold it and turn a column\'s knobs 1-3 to pick a stem; let go to swap it in at the next bar'
-  : entry.label + ': click starts it at the next bar, again stops it' + (entry.length > 0 || entry.intensity < 1
-    ? ` (length ${entry.length > 0 ? entry.length + ' bars' : 'its own'}, intensity ${Math.round(entry.intensity * 100)}%)` : '')
+  : entry.lfo
+  ? 'LFO: on the Launch Control, hold it, set Rate, Depth and Shape with column 8\'s knobs 1-3, and move a stem\'s knob or fader to put an LFO on it'
+  : entry.label + ': click starts it at the next bar, again stops it' + (lengthTag(entry) || entry.intensity < 1 || entry.every > 0
+    ? ` (length ${entry.length === 'open' ? 'open: until clicked again' : entry.length > 0 ? entry.length + ' bars' : 'its own'}, `
+      + (entry.every > 0 ? `every ${entry.every} bars)` : `intensity ${Math.round(entry.intensity * 100)}%)`) : '')
 // a macro that starts, waits or is armed (from here or a controller): the player's sidebar shows its summary
 let macrosActive = new Set()
 const macroUsed = () => {
@@ -385,7 +395,9 @@ const lcKeysRelease = () => {
   if (kbdHeld.size) postActs([...kbdHeld].map(name => ({ kind: 'key', args: [name, 0] })))
   keysDown.clear(); kbdHeld.clear(); update()
 }
+const kbdControl = () => S.control?.control === 'keyboard'   // the keys drive only while the keyboard has control
 const onLcKey = (e, down) => {
+  if (!kbdControl()) return
   if (down && (['SELECT', 'INPUT', 'TEXTAREA'].includes(e.target?.tagName) || e.metaKey || e.ctrlKey || e.altKey)) return
   if (down && e.repeat) { if (LC_KEYS[e.code]) e.preventDefault(); return }
   if (lcKey(e.code, down) && !e.code.startsWith('Shift')) e.preventDefault()
@@ -393,8 +405,8 @@ const onLcKey = (e, down) => {
 document.addEventListener('keydown', e => onLcKey(e, true))
 document.addEventListener('keyup', e => onLcKey(e, false))
 addEventListener('blur', lcKeysRelease)
-const lcRoutes = (c, e) => kbdHeld.has('solo') || kbdHeld.has('mute') || (e.altKey && c.row === 'b2' && !isGlobal(c.n))
-  || (kbdBind() && isGlobal(c.n))
+const lcRoutes = (c, e) => kbdControl() && (kbdHeld.has('solo') || kbdHeld.has('mute') || (e.altKey && c.row === 'b2' && !isGlobal(c.n))
+  || (kbdBind() && isGlobal(c.n)))
 const lcPress = (c, down, edit) => {
   const shift = edit && down ? [{ kind: 'key', args: ['shift', 1] }] : []
   postActs([...shift, { kind: 'keybtn', args: [CC_ROW[c.row] + c.n, down ? 127 : 0, c.page === 'colour' ? 2 : 1] },
@@ -458,7 +470,7 @@ const lkHtml = () => {
     '<div class="gr lkknobs">' + LK_KNOBS.map(knob).join('') + '</div>' +
     '<div class="gr lkpads">' + [...PADS_TOP, ...PADS_BOTTOM].map(pad).join('') + '</div>' +
     '<div class="wheel ctl" data-lk="1" title="' + esc(wheelName + (wheelDesc ? ': ' + wheelDesc : '')) + '">' +
-    '<span class=btn>mod</span><div class=fader><div class=bar></div><div class=handle></div><div class=ghost></div></div></div>' +
+    '<span class=btn>mod</span><div class=fader><div class=bar></div><div class=handle></div><div class=aim></div><div class=ghost></div></div></div>' +
     '<div class=keys>' + keys + '</div></div></section>'
 }
 const lkAttach = root => {
@@ -524,7 +536,7 @@ const build = () => {
     div.title = c.tip = name ? name + (desc ? ': ' + desc : '') : ''
     const kind = row === 'fader' ? 'fader' : row[0] === 'k' ? 'knob' : 'btn'
     div.className = (kind === 'knob' ? 'kw r' + row[1] : kind === 'btn' ? 'btn ' + row : 'fader') + (c.on ? ' ctl' : ' off')
-    div.innerHTML = kind === 'fader' ? '<div class=bar></div><div class=handle></div><div class=ghost></div>'
+    div.innerHTML = kind === 'fader' ? '<div class=bar></div><div class=handle></div><div class=aim></div><div class=ghost></div>'
       : kind === 'knob' ? knobSvg() + '<span class=kl>' + esc(name) + '</span>' : esc(name)
     if (c.on || kind === 'btn') attach(c, kind)
     cells.push(c)
@@ -672,7 +684,8 @@ const draw = () => {
     }
     const sv = shownOf(c.cc)
     if (c.row === 'fader') { c.el.style.setProperty('--v', sv); const g = S.phys['c' + c.cc]
-      c.el.classList.toggle('ghosted', g != null); if (g != null) c.el.style.setProperty('--g', g) }
+      c.el.classList.toggle('ghosted', g != null); if (g != null) c.el.style.setProperty('--g', g)
+      const a = S.aims?.['c' + c.cc]; c.el.classList.toggle('aimed', a != null); if (a != null) c.el.style.setProperty('--a', a) }
     else {
       const pk = pageKnobOf(c)
       c.el.classList.toggle('paged', !!pk)
@@ -1100,11 +1113,14 @@ const connect = () => {
     else if (type === 'pages') { for (const [k, v] of Object.entries(data ?? {})) if (!(performance.now() - (pageMine[k] ?? -1e9) < 300)) S.pages[k] = v }
     else if (type === 'page') { const [k, v] = data; if (!(performance.now() - (pageMine[k] ?? -1e9) < 300)) S.pages[k] = v }
     else if (type === 'surface') S.surface = Array.isArray(data) ? data : []
+    else if (type === 'control') { S.control = data; if (!kbdControl()) lcKeysRelease()
+      if (parent !== window) parent.postMessage({ control: data }, location.origin) }
     else if (type === 'macros') { S.macros = data && Array.isArray(data.banks) ? data : { banks: [], running: [] }; macroUsed() }
     else if (type === 'ccs') { data.forEach((v, i) => { if (!(performance.now() - (mine[i] ?? -1e9) < 300)) S.cc[i] = v }) }
     else if (type === 'cc') {
       for (const [cc, v] of Object.entries(data)) if (!(performance.now() - (mine[cc] ?? -1e9) < 300)) { S.cc[+cc] = v; S.page = pageOfCc(+cc) }
     }
+    else if (type === 'aims') S.aims = data ?? {}
     else if (type === 'phys') { const [k, v] = data; if (v < 0) delete S.phys[k]; else S.phys[k] = v }
     else if (type === 'state') { S.state = data; dispatchEvent(new CustomEvent('ce-state', { detail: data })) }
     else if (type === 'beat') S.beat = data

@@ -2,7 +2,7 @@
   "name": "Tide",
   "intent": "colour",
   "function": "groove",
-  "about": "Brightness rises and falls slowly, each stem in its own phase, until stopped",
+  "about": "Brightness of every stem above the low end rises and falls in slow 8-bar waves (15 %), each stem a different phase: the filters open and close like waves, never all at once. Open.",
   "length": 8,
   "open": true,
   "steps": [

@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { barsOf } from './bindings.mjs'
-import { loadLibrary, pagesOf, SWAP_BUTTON } from './macros.mjs'
+import { HOLD_BUTTONS, LFO_BUTTON, loadLibrary, pagesOf, SWAP_BUTTON } from './macros.mjs'
 
 export const MANUAL_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'docs', 'features',
   'macro-manual.md')
@@ -15,7 +15,7 @@ export const INTENT_TEXT = {
   peak: ['pink → pale pink', 'the top, held'], pattern: ['yellow → lime', 'the rhythm changes, the energy stays'],
   in: ['green → mint', 'stems come in'], set: ['mint → blue', "a group's levels go where you set them"],
   out: ['blue → dark', 'stems leave'], calm: ['cyan → teal', 'the energy settles, space opens'],
-  colour: ['violet', 'the sound moves, the energy stays'], reset: ['white', 'everything back to its defaults']
+  colour: ['purple', 'the sound moves, the energy stays'], reset: ['white', 'everything back to its defaults']
 }
 const FUNCTION_TEXT = { up: 'energy up', down: 'energy down', level: 'group levels', tension: 'tension',
   break: 'break-down', peak: 'peak', groove: 'groove and variation', reset: 'reset' }
@@ -82,7 +82,8 @@ const stepText = (step, labels) => {
     chapter: () => 'next Chapter', enter: () => 'the next muted stem in', leave: () => 'the next playing stem out',
     reset: () => 'every knob to its default, mutes, solos and Break off', release: () => `bindings on ${value} end`,
     macro: () => `starts ${labels[value] ?? value}`,
-    press: () => { const [who, b] = String(value).split(/\s+/); return `${b === 'b1' ? 'Pattern' : 'button 2'} of ${whoText(who)}` }
+    press: () => { const [who, b] = String(value).split(/\s+/); return `${b === 'b1' ? 'Pattern' : 'button 2'} of ${whoText(who)}` },
+    hold: () => { const [who, b] = String(value).split(/\s+/); return `holds ${b === 'b1' ? 'Pattern' : 'button 2'} of ${whoText(who)} until the end` }
   }[kind]()
   const when = step.every ? `every ${timeText(step.every)}${step.at ? ` from ${timeText(step.at)}` : ''}` : step.at ? `at ${timeText(step.at)}` : ''
   return when ? `${when}: ${body}` : body
@@ -105,7 +106,7 @@ const endText = (m, labels) => {
 export const placesOf = banks => {
   const where = {}
   pagesOf(banks, 'default').forEach((p, i) => (p.banks ?? [p]).forEach((bank, mode) => bank.forEach((name, b) => {
-    if (name && name !== SWAP_BUTTON) where[name] = { page: i + 1, pageName: p.name ?? `page ${i + 1}`, mode: mode + 1, row: b < 8 ? 'top' : 'bottom', column: (b % 8) + 1 }
+    if (name && !HOLD_BUTTONS.includes(name)) where[name] = { page: i + 1, pageName: p.name ?? `page ${i + 1}`, mode: mode + 1, row: b < 8 ? 'top' : 'bottom', column: (b % 8) + 1 }
   })))
   return where
 }
@@ -118,7 +119,7 @@ export const summaryOf = (name, m, place, labels = {}) => {
         'press again: each moved Level glides to its fader from the next bar; a muted stem going up comes in']
     : m.steps.map(step => stepText(step, labels))
   return {
-    name, label: m.name, about: m.about ?? '',
+    name, label: m.name, intent: m.intent, about: m.about ?? '',
     where: place ? `${place.pageName} · Mode ${place.mode} · ${place.row} ${place.column}` : 'in no bank',
     function: FUNCTION_TEXT[m.function] ?? m.function, colour: `${colour}: ${meaning}`, does,
     timing: m.set ? 'arms now; the glide starts at the next bar' : `starts ${startText(m)}; ${m.open ? 'open' : timeText(m.length)}; ${endText(m, labels)}`,
@@ -139,6 +140,25 @@ export const manualOf = (lib = loadLibrary()) => {
 }
 
 const cell = s => String(s).replace(/\|/g, '\\|')
+const heldLabel = name => name === SWAP_BUTTON ? 'Swap' : name === LFO_BUTTON ? 'LFO' : null
+// a page's guide: what it is for, what each colour on it stands for, and what to try when (banks.json: about, try)
+const pageGuide = (page, manual) => {
+  const out = [], link = n => `[${manual[n].label}](#${n})`
+  const onPage = page.banks.flat().filter(n => n && manual[n])
+  out.push(`## ${page.name}\n`)
+  if (page.about) out.push(page.about, '')
+  out.push('### Colours on this page\n', '| Colour | Means | Macros |', '|---|---|---|')
+  for (const [intent, [colour, meaning]] of Object.entries(INTENT_TEXT)) {
+    const names = onPage.filter(n => manual[n].intent === intent)
+    if (names.length) out.push(`| ${colour} | ${meaning} | ${names.map(link).join(', ')} |`)
+  }
+  if (page.try?.length) {
+    out.push('', '### What to try when\n', '| When | Try |', '|---|---|')
+    for (const { when, macros } of page.try) out.push(`| ${cell(when)} | ${macros.map(link).join(', ')} |`)
+  }
+  out.push('')
+  return out
+}
 export const manualMarkdown = (lib = loadLibrary()) => {
   const manual = manualOf(lib), pages = pagesOf(lib.banks, 'default'), out = []
   out.push(`# Macro manual
@@ -159,19 +179,24 @@ hovering a macro button in the Live view (or using one) shows the same summary i
 | Glide | 0 (next bar) to 16 bars, column 8's knob 3 while a Set is armed | the Sets |
 | Stop | press it again: its LFOs end; a returning macro returns | every macro |
 
-The bottom-right button of every page is **Swap**, not a macro: hold it and turn a column's knobs 1-3 to pick a stem,
-let go to swap it in at the next bar.
+Two buttons are held, not pressed, and are no macros. The bottom-right button of every page is **Swap**: hold it and
+turn a column's knobs 1-3 to pick a stem, let go to swap it in at the next bar. **LFO** (top left of Build & drop and of
+Break & return, Mode 1): hold it, set the LFO with column 8's knobs (1 Rate, 2 Depth, 3 Shape), then move a stem's
+knob 1-3 or Level fader: that control gets an LFO of the setting at that moment, which later settings do not change.
+The LFO starts at the next bar and runs until released on the binding page (the small button opens it; Page ▲ / ▼ pick a
+running binding, Mute/Select releases it).
 
 How to read a label: \`+\` / \`-\` more or less of it, \`No…\` a part leaves for a while, \`…Pat\` a pattern change, a
 group first (Kck, Bas, Drm, Pad, Mel, Fx) that group only.
 `)
   pages.forEach((p, i) => (p.banks ?? [p]).forEach((bank, mode) => {
+    if (mode === 0 && p.banks) out.push(...pageGuide(p, manual))
     out.push(`## ${p.name ?? `Page ${i + 1}`}, Mode ${mode + 1}\n`)
     out.push('| | ' + [1, 2, 3, 4, 5, 6, 7, 8].join(' | ') + ' |\n|' + '---|'.repeat(9))
     for (const [r, from] of [['top', 0], ['bottom', 8]])
-      out.push(`| ${r} | ` + bank.slice(from, from + 8).map(n => n === SWAP_BUTTON ? 'Swap' : n ? `[${manual[n].label}](#${n})` : '–').join(' | ') + ' |')
+      out.push(`| ${r} | ` + bank.slice(from, from + 8).map(n => heldLabel(n) ?? (n ? `[${manual[n].label}](#${n})` : '–')).join(' | ') + ' |')
     out.push('')
-    for (const n of bank.filter(x => x && x !== SWAP_BUTTON)) {
+    for (const n of bank.filter(x => x && !HOLD_BUTTONS.includes(x))) {
       const s = manual[n]
       out.push(`### ${s.label}`, `<a id="${n}"></a>`, '', `${s.about}`, '',
         `- **Where**: ${s.where} (file \`sc/macros/${n}.macro\`)`, `- **Function**: ${s.function}; **colour**: ${s.colour}`,

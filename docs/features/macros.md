@@ -31,7 +31,8 @@ as before.
 
 ## The pages
 
-The screen and the Live view name the page and the mode ("Ride M1"). A page holds every move one kind of scene needs,
+The screen and the Live view name the page and the mode ("Ride M1"). For each page the [macro manual](macro-manual.md)
+adds what its colours mean and what to try when. A page holds every move one kind of scene needs,
 so a scene plays on one page: a groove that rides, a build into a drop, a break and the return. A typical set turns the
 page once per scene: Ride → Build & drop → Break & return → Build & drop → Ride.
 
@@ -45,21 +46,22 @@ genre plays them. A genre key can give a genre its own pages, or point to anothe
 
 ### Page 1: Ride
 
-A groove section: groups come and go, the sound moves, nothing breaks the groove. Columns 1-3: the three groups of the
-mode, Set on top, Cut below; columns 4-6 on top: their Pat, in the same order.
+A groove section: groups come and go, the sound moves, nothing breaks the groove. Column 1 on top: **LvlSet** (every
+stem of the mode); top 2-3 are free. Columns 1-3 below: the Cuts of the mode's three groups; columns 4-6 on top: their
+Pat, in the same order.
 
 Mode 1 (kick, bass, drums):
 
 | | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| top | KckSet | BasSet | DrmSet | KckPat | BasPat | DrmPat | Spin | Wander |
-| bottom | KckCut | BasCut | DrmCut | AllPat | Shuffl | OddPat | Pump | Swap |
+| top | LvlSet | – | – | KckPat | BasPat | DrmPat | Spin | Wander |
+| bottom | KckCut | BasCut | DrmCut | AllPat | Shuffl | RegPat | Pump | Swap |
 
 Mode 2 (pads, leads, fx):
 
 | | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| top | PadSet | MelSet | FxSet | PadPat | MelPat | FxPat | Breath | Tide |
+| top | LvlSet | – | – | PadPat | MelPat | FxPat | Breath | Tide |
 | bottom | PadCut | MelCut | FxCut | Call | Octave | Swell | Morph | Swap |
 
 ### Page 2: Build & drop
@@ -71,7 +73,7 @@ Mode 1 (kick, bass, drums):
 
 | | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| top | NoBass | HatsUp | Choke | Knock | Tense | Dark | Sweep | Build |
+| top | LFO | HatsUp | Choke | Knock | Tense | Dark | Sweep | Build |
 | bottom | Hammer | Surge | Drop+ | Drop | Gap | Stutr | Roll | Swap |
 
 Mode 2 (pads, leads, fx):
@@ -89,7 +91,7 @@ Mode 1 (kick, bass, drums):
 
 | | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| top | NoKick | HatsOn | LastK | Hush | Cathed | Under | BrkDwn | Cool |
+| top | LFO | HatsOn | LastK | Hush | Cathed | Under | BrkDwn | Cool |
 | bottom | Peel | Fade- | Fade+ | Stack | Echout | Dive | Wash | Swap |
 
 Mode 2 (pads, leads, fx):
@@ -99,24 +101,33 @@ Mode 2 (pads, leads, fx):
 | top | PadBed | Veil | Glow | Float | Radio | SoloPd | SoloLd | Outro |
 | bottom | Layer | Dawn | Lift | Gate | Haze | Echo | Reset | Swap |
 
-### The groups: Set, Pat, Cut
+### LvlSet, Pat, Cut
 
 Six groups, three per mode: **Kck** (kick and sub), **Bas** (bass), **Drm** (perc, hats, clap) on Mode 1; **Pad**
 (keys, chords, pads), **Mel** (the leads), **Fx** (texture and fx) on Mode 2.
 
-**Set** brings a group to the level you choose, in or out:
+**LvlSet** brings every stem of the mode to the level its fader shows, in or out. On a macro page the faders only set
+targets ([controllers](controllers.md), Faders):
 
-1. Press **KckSet** (or any Set). It flashes: armed.
-2. Move the group's faders where you want them. Nothing changes in the sound yet. Fader down takes a stem out, up from
-   a muted stem brings it in.
-3. Column 8's knob 3 (of either mode) now sets the **glide** instead of Tension: 0 = on the next bar, up to 16 bars.
-   The screen shows it.
-4. Press the Set again: from the next bar each Level glides to its fader. Knob 3 is Tension again.
+1. Move the faders where you want the levels. Nothing changes in the sound. Fader down takes a stem out, up from a
+   muted stem brings it in. The Live view shows each fader's position as a line across it.
+2. Hold LvlSet and turn column 8's knob 1 to pick the **glide** (own = column 8's knob 3 while armed, else 4 bars).
+3. Press LvlSet: from the next bar each Level glides to its fader. The Live view shows where the glide goes as a thin
+   line inside the fader.
 
-A fader you leave alone changes nothing; pressing Set twice without moving a fader changes nothing.
+A fader left where its level is changes nothing. A stem a running **Cut** holds out stays out: its level still glides,
+and it comes back with the Cut's second press.
 
-With the Faders setting at **set-point** ([controllers](controllers.md)) the faders always only set targets, so one
-press of a Set glides its group there: no arming, no second press.
+From the Live view (a click) or a script, LvlSet arms instead: press, set the faders, press again, as the group Sets
+do. The group Sets (KckSet, BasSet, DrmSet, PadSet, MelSet, FxSet) are still in the library for scripts and other
+pages; they work the same way on their group only.
+
+**Pat** steps the group's pattern button (button 1) on the phrase: KckPat presses kick and sub's Pattern at the start
+and again 8 bars later (16 bars, from the next phrase), so the group plays its next pattern (each stem has up to 3,
+then starts over). You hear a variation of the same groove, not a new one. AllPat does that for every stem but the
+chords every 4 bars. **RegPat** does it for drums and texture together, every 4 bars on the grid; hold it and turn
+column 8's knob 2 to pick every 1, 2, 3, 4 or 8 bars, and knob 1 to **open** to keep going until pressed again. A Pat
+macro's knob 2 is always this "every", as presses have no intensity.
 
 | Kind | Length | What it does |
 |---|---|---|
@@ -135,6 +146,7 @@ A page mixes functions by scene; scenes will read the function.
 
 | Macro | Function | Length | Intent | What it does |
 |---|---|---|---|---|
+| LvlSet | level | glide | set | Every stem of the mode glides to its fader (one in each mode's bank) |
 | KckSet | level | glide | set | Press, set kick and sub with the faders (column 8 knob 3: glide), press again: the levels glide there |
 | BasSet | level | glide | set | Press, set the bass with the faders (column 8 knob 3: glide), press again: the levels glide there |
 | DrmSet | level | glide | set | Press, set the percussion with the faders (column 8 knob 3: glide), press again: the levels glide there |
@@ -147,8 +159,8 @@ A page mixes functions by scene; scenes will read the function.
 | BasCut | down | open, on the phrase | out | The bass cuts on the next phrase line; press again: back on the next phrase line |
 | DrmCut | down | open | out | The percussion thrown into Space for a bar, cut on the one, the tail rings; press again: back on the next phrase line |
 | AllPat | groove | 16, on the phrase | pattern | Every pattern button but the chords steps on every 4 bars, on the phrase |
-| Shuffl | groove | 1 | pattern | The drums' second button: rolls, fills, open hats |
-| OddPat | groove | 12, on the phrase | pattern | Drums and texture change pattern every 3 bars, across the phrase |
+| Shuffl | groove | 4, or open | pattern | Holds the drums' second button while it runs: rolls, fills, open hats |
+| RegPat | groove | 16 or open, on the phrase | pattern | Drums and texture step to their next pattern together every 4 bars (knob 2: every 1-8 bars) |
 | Pump | groove | open | colour | Everything above the low end ducks on every beat and swells back, in level and brightness, like a sidechain, until stopped |
 | PadSet | level | glide | set | Press, set keys, chords and pads with the faders (column 8 knob 3: glide), press again: the levels glide there |
 | MelSet | level | glide | set | Press, set the leads with the faders (column 8 knob 3: glide), press again: the levels glide there |
@@ -162,7 +174,7 @@ A page mixes functions by scene; scenes will read the function.
 | MelCut | down | open | out | The leads thrown into Space for a bar, cut on the one, the tail rings; press again: back on the next phrase line |
 | FxCut | down | open | out | The fx thrown into Space for a bar, cut on the one, the tail rings; press again: back on the next phrase line |
 | Call | groove | 8, on the phrase | pattern | Lead and texture take turns every 2 bars |
-| Octave | groove | 1 | pattern | The bass and leads' second button: octave and lift |
+| Octave | groove | 1, or open | pattern | Holds the bass and leads' second button while it runs: octave and lift |
 | Swell | groove | 8 | colour | Space swells up and back down, the low end stays dry |
 | Morph | groove | open | colour | Each stem's third knob drifts on its own above the low end, until stopped |
 | Ping | groove | 16 | colour | An echo blip on the last beat of every 4 bars |
@@ -240,8 +252,10 @@ A button's colour says what its macro does to the energy, before you press it. R
 - **Green**: stems come in. **Blue**: stems go out. Green and blue are the pair: something enters, something leaves.
   **Mint** is a Set: the levels go where you put them, in or out.
 - **Cyan**: the energy settles without anything leaving for good (a breakdown, a bed, a cool-down).
-- **Violet**: colour only. The sound moves, the energy stays where it is.
+- **Purple**: colour only. The sound moves, the energy stays where it is.
 - **White**: Reset.
+- **Light pink** is the LFO button and **blue** the Swap button: held buttons, not macros. The peak macros' pink is
+  deeper and turns pale while they run.
 
 The colour also shows where a macro is:
 
@@ -257,12 +271,12 @@ The colour also shows where a macro is:
 | rise | orange → red | Tension builds toward a moment: the colour heats up as the moment nears | Build, Choke, Dark, Drone, HatsUp, Knock, Lift, Riser, Roll, Rush, Stutr, Sweep, Tense, Vortx, Wind |
 | hit | red → white | The impact on the one: a drop lands | Burst, Drop, Drop+, Gap, Hammer, NoDrop, Stab, Surge |
 | peak | hot pink → pale pink | The top of the set, held there | Climax, Flare, Lights, Open, Peak, Rave, Shout, Wide |
-| pattern | yellow → lime | The rhythm changes; the energy stays | AllPat, BasPat, Call, DrmPat, FxPat, KckPat, MelPat, Octave, OddPat, PadPat, Shuffl |
+| pattern | yellow → lime | The rhythm changes; the energy stays | AllPat, BasPat, Call, DrmPat, FxPat, KckPat, MelPat, Octave, PadPat, RegPat, Shuffl |
 | in | green → bright mint | Stems come in: the mix grows | AllIn, Dawn, Fade+, Layer, Stack |
-| set | mint → blue | A group's levels glide where you set them, in or out | BasSet, DrmSet, FxSet, KckSet, MelSet, PadSet |
+| set | mint → blue | A group's levels glide where you set them, in or out | LvlSet, BasSet, DrmSet, FxSet, KckSet, MelSet, PadSet |
 | out | blue → dark | Stems leave: the mix shrinks, the colour fades with them | BasCut, DrmCut, Fade-, FxCut, HatsOn, KckCut, LastK, MelCut, NoBass, NoKick, Outro, PadCut, Peel, SoloLd, SoloPd |
 | calm | cyan → deep teal | Energy settles and space opens, nothing leaves for good | BrkDwn, Cathed, Cool, Echout, Float, Glow, Hush, PadBed, Radio, Under, Veil |
-| colour | violet | The sound moves (filter, space, level LFOs); the energy stays | Breath, Dive, Echo, Gate, Haze, Morph, Ping, Pump, Spin, Swell, Tide, Wander, Wash |
+| colour | purple | The sound moves (filter, space, level LFOs); the energy stays | Breath, Dive, Echo, Gate, Haze, Morph, Ping, Pump, Spin, Swell, Tide, Wander, Wash |
 | reset | white | Everything back to the defaults | Reset |
 
 ## In the player
@@ -275,7 +289,27 @@ The Live view follows the LC: while an LC is on the macro banks, the Mode 1 pane
 The bottom-right button of every macro page is not a macro: **Swap**. It has no file in `sc/macros/`; `banks.json` holds
 the name `swap`. Hold it and turn a column's knobs 1-3 to scroll that column's stem menu; release to swap at the next
 bar (see [live mode](live-mode.md)); the button above Swap pulses red meanwhile and cancels the swap. Three macros lost their button to it (Ping, AntiDrop, Lights) and are in no bank, still in the library for scripts and the Tracks lab;
-Reset moved to Break & return, Mode 2, button 15.
+Reset moved to Break & return, Mode 2, button 15. NoBass and NoKick also have no button now (top left of Build & drop and
+of Break & return, Mode 1: the LFO button); they stay in the library.
+
+## The LFO button
+
+The top-left button of Build & drop and of Break & return, both Mode 1, is the second held button: **LFO**. Like Swap it
+has no file in `sc/macros/`; `banks.json` holds the name `lfo`. It puts an LFO of your own on any one control:
+
+1. Hold LFO. The screen shows the setting (`LFO sine 4 bars 20%`).
+2. Set the LFO with column 8's knobs: knob 1 **Rate** (1/4 bar, 1/2, 1, 2, 4, 8, 16, 32 bars), knob 2 **Depth** (0-50 %),
+   knob 3 **Shape** (sine, drift, steps, duck, gate). The three knobs show their values. Defaults: sine, 4 bars, 20 %.
+3. Still holding, move a stem's knob 1-3 or its Level fader (columns 1-7 of the mode you are in). The control does not
+   move; it gets an LFO with the setting it has at that moment, from the next bar, and swings around where the knob
+   sits. The screen names it (`sine on 1:3 space`).
+4. Let go. Nothing starts or stops by the release.
+
+An LFO keeps the setting it was made with: turn Rate, Depth or Shape afterwards and the LFOs already on controls stay as
+they are, only the next one differs. Moving the same control again while the setting is unchanged does nothing; with a
+changed setting it replaces the LFO that control got from LFO before. Macros' LFOs on the same control are not touched.
+To take one off, use the binding page (small button; Page ▲ / ▼ pick a binding, Mute/Select releases it). These LFOs count
+as bindings made by hand: 8 at a time. A swap of a stem ends the LFOs on its column.
 
 ## Length and intensity
 
@@ -285,6 +319,14 @@ to its target, an LFO swings that much of its depth. From the LC a macro starts 
 intensity until you hold its button and turn column 8's knob 1 (length) or knob 2 (intensity); each macro keeps its
 own values for the next tap (see [live mode](live-mode.md)). A Set macro uses the length as its glide in bars (else
 column 8's knob 3 sets it) and the intensity as how far the levels go toward where the faders are.
+
+A macro that repeats a step (`every`) or holds a button (`hold`) also offers **open** as its last length: it runs
+until pressed again. A macro of presses only with an `every` (the Pats, RegPat) uses knob 2 for **every** (own, 1, 2,
+3, 4, 8 bars) instead of the intensity.
+
+**Which macros use the intensity:** every macro with a binding (Fades, LFOs): the colour ones (Spin, Wander, Pump,
+Tide, Swell, Morph, Breath …), the builds, drops and breaks. Pure press, mute or hold macros (the Pats, Cuts, Shuffl,
+Octave, Call) ignore it. To hear it, try **Pump** at 100 % and at 30 %: the duck goes from deep to barely there.
 
 ## Targets by role and vibe
 
@@ -322,7 +364,7 @@ row first, two banks to a page. The engine reads them again on every load, so an
 | `name` | what the screen shows (1-6 characters) |
 | `function` | `up`, `down`, `level`, `tension`, `break`, `peak`, `groove`, `reset`: what it does in the music (scenes read it) |
 | `intent` | `rise`, `hit`, `peak`, `pattern`, `in`, `set`, `out`, `calm`, `colour`, `reset`: what it does to the energy (the colour, below) |
-| `set` | a Set macro: the group's slots (`drums`, `kick+sub`); it arms and confirms (above) and has no steps |
+| `set` | a Set macro: the group's slots (`drums`, `kick+sub`, `mode:1`); it arms and confirms (above) and has no steps |
 | `length` | bars, at intensity 1; the steps' `at` count in this length |
 | `steps` | the steps, below |
 | `end` | `stay` (default), `return` (Fades go back where they started, over `returnOver` bars; 0 = on the bar) or `chain` (then `chain`: a macro started when this one ends) |
@@ -340,6 +382,7 @@ of:
 | `break` | `on` / `off` |
 | `chapter` | `next` |
 | `press` | `<slots> b1` or `<slots> b2`: the pattern button or button 2 of those stems |
+| `hold` | `<slots> b1` or `<slots> b2`: held from the step until the macro ends (a toggle add-on: on, then off) |
 | `enter`, `leave` | `one`: the next muted stem comes in, or the next playing one goes out |
 | `reset` | `all` |
 | `release` | a target or `all`: bindings that are not the macro's own end |
@@ -357,7 +400,7 @@ Check the library with `npm run check-macros` (in `tools/`).
 ## In a script or a take
 
 - **Auto-perform**: `{ "bar": 8, "macro": "drop", "length": 2, "intensity": 0.5 }` starts a macro at the next bar
-  (length and intensity optional); `{ "bar": 16, "stop": "wander" }` stops one (`"all"`: every one). See
+  (length and intensity optional; `"length": "open"` runs it until stopped, `"every": 2` sets a Pat's every); `{ "bar": 16, "stop": "wander" }` stops one (`"all"`: every one). See
   [auto-perform](auto-perform.md). A script started from a later bar drops the macros before it.
 - **Takes** keep every macro started or stopped on the LC as these steps; the macro's own mutes and Fades are not
   recorded, so a replay plays the macro again.

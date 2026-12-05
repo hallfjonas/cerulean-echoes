@@ -1,29 +1,43 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { actOf } from './autoperform.mjs'
-import { BANK_SIZE, SWAP_BUTTON, banksOf, pagesOf, checkBanks, checkMacro, checkMacroStep, loadLibrary } from './macros.mjs'
+import { BANK_SIZE, HOLD_BUTTONS, LFO_BUTTON, SWAP_BUTTON, banksOf, pagesOf, checkBanks, checkMacro, checkMacroStep, loadLibrary } from './macros.mjs'
 
 const names = new Set(['drop', 'reset'])
 const macro = steps => ({ name: 'Test', intent: 'hit', function: 'peak', length: 4, steps })
 
-test('macros: the library passes; three named pages of two banks hold no macro twice, each ends on Swap, the group Sets on page 1', () => {
+test('macros: the library passes; three named pages of two banks hold no macro twice, each ends on Swap, a LvlSet per mode on page 1', () => {
   const { macros, banks, errors } = loadLibrary()
   assert.deepEqual(errors, [])
   assert.deepEqual(pagesOf(banks, 'house').map(p => p.name), ['Ride', 'Build & drop', 'Break & return'])
   const all = banksOf(banks, 'house')
   assert.equal(all.length, 6)
-  assert.ok(all.every(bank => bank.length === BANK_SIZE && bank.every(name => !name || name === SWAP_BUTTON || macros.has(name))))
+  assert.ok(all.every(bank => bank.length === BANK_SIZE && bank.every(name => !name || HOLD_BUTTONS.includes(name) || macros.has(name))))
   assert.ok(all.every(bank => bank[BANK_SIZE - 1] === SWAP_BUTTON))
-  const banked = all.flat().filter(name => name && name !== SWAP_BUTTON)
+  const banked = all.flat().filter(name => name && !HOLD_BUTTONS.includes(name))
   assert.equal(new Set(banked).size, banked.length)
-  const sets = [...all[0].slice(0, 3), ...all[1].slice(0, 3)].map(n => macros.get(n).set)
-  assert.deepEqual(sets, ['kick+sub', 'bass', 'drums', 'harmony', 'lead', 'texture'])
+  assert.deepEqual([all[0][0], all[1][0]].map(n => macros.get(n).set), ['mode:1', 'mode:2'])
   for (const genre of ['groove-techno', 'techno', 'ambient', 'polka']) assert.deepEqual(banksOf(banks, genre), all)
 })
 
-test('macros: each colour is one area of its bank; a Set has its Cut below, its Pat beside the Sets in their order', () => {
+test('macros: the LFO button sits top left of Build & drop and Break & return in Mode 1, and nowhere else', () => {
+  const { banks } = loadLibrary()
+  const all = banksOf(banks, 'house')
+  assert.deepEqual(all.map(bank => bank.indexOf(LFO_BUTTON)), [-1, -1, 0, -1, 0, -1])
+})
+
+test('macros: a page guide names macros that sit on that page', () => {
+  const names = new Set(['drop', 'build-up'])
+  const page = (extra) => [{ name: 'P', banks: [['drop', null], ['build-up']], ...extra }]
+  assert.deepEqual(checkBanks({ default: page({ about: 'text', try: [{ when: 'now', macros: ['drop'] }] }) }, names), [])
+  assert.match(checkBanks({ default: page({ try: [{ when: 'now', macros: ['reset'] }] }) }, names)[0], /'reset' is not on this page/)
+  assert.match(checkBanks({ default: page({ try: [{ when: 'now', macros: [] }] }) }, names)[0], /try 1/)
+  assert.match(checkBanks({ default: page({ about: 3 }) }, names)[0], /about is a text/)
+})
+
+test('macros: each colour is one area of its bank; a Set sits top left, the Cuts below the Set row, the Pats beside', () => {
   const { macros, banks } = loadLibrary()
-  const intentOf = name => name === SWAP_BUTTON ? SWAP_BUTTON : macros.get(name).intent
+  const intentOf = name => !name ? 'empty' : HOLD_BUTTONS.includes(name) ? name : macros.get(name).intent
   for (const bank of banksOf(banks, 'default')) {
     const intents = bank.map(intentOf)
     for (const intent of new Set(intents)) {
@@ -34,10 +48,12 @@ test('macros: each colour is one area of its bank; a Set has its Cut below, its 
       }
       assert.equal(seen.size, intents.filter(x => x === intent).length, `${bank[0]}: ${intent} is split`)
     }
-    const sets = bank.slice(0, 8).filter(name => macros.get(name)?.set)
-    assert.deepEqual(sets.map(name => bank[bank.indexOf(name) + 8]), sets.map(name => name.replace(/-set$/, '-cut')))
-    if (sets.length) assert.deepEqual(bank.slice(sets.length, 2 * sets.length).map(name => macros.get(name).steps[0].press),
-      sets.map(name => `${macros.get(name).set} b1`))
+    const set = bank.findIndex(name => macros.get(name)?.set)
+    if (set >= 0) {
+      assert.equal(set, 0)
+      assert.ok(bank.slice(8, 11).every(name => name.endsWith('-cut')))
+      assert.ok(bank.slice(3, 6).every(name => macros.get(name).steps[0].press?.endsWith(' b1')))
+    }
   }
   assert.ok([...macros.keys()].every(name => !name.endsWith('-hit')))
 })

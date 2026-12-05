@@ -92,8 +92,13 @@ Mode 1 is the foundation (beat and bass). Mode 2 is the colour (chords and melod
   the knobs 1-3 of any column 1-7: its stem menu opens (category, stem, version, as in Browse). Let go of Swap and the
   chosen stem comes in at the next bar. Let go without turning a knob and nothing changes. The button above Swap
   pulses red while you hold it: press it to cancel. This is the only way to swap a stem.
+- **Put an LFO on a control.** The top-left button of Build & drop and of Break & return (Mode 1) is **LFO**. Hold it and
+  set the LFO with column 8's knobs: 1 Rate, 2 Depth, 3 Shape (sine, drift, steps, duck, gate). Still holding, move
+  a part's knob 1-3 or its fader: that control gets an LFO with the setting at that moment, from the next bar (the
+  control itself does not move). Setting the knobs afterwards changes only the next LFO, never the ones already
+  running. Take one off on the binding page. See [macros](macros.md).
 - **In the Live view** the macro buttons show the same: the running macro's bar (`Drop 5/8`), its length and intensity
-  when they are not its own (`Drop 8b 70%`), and the Swap button (hover for how to use it; it works on the controller
+  when they are not its own (`Drop 8b 70%`), and the Swap and LFO buttons (hover for how to use them; they work on the controller
   only). A click on a macro button starts it with those values.
 - **Where it is.** While a macro runs, the screen counts its bars next to its name (`drop 5/8`).
 
@@ -101,14 +106,15 @@ Mode 1 is the foundation (beat and bass). Mode 2 is the colour (chords and melod
 
 ```
    Top button (above the fader)            Bottom button
-   colour = the kind of part               red    = muted
-   as bright as its fader                  flash  = a mute is waiting for the bar
+   white, as bright as its fader           white  = playing
+                                           red    = muted
+                                           flash  = a mute is waiting for the bar
    yellow = soloed                         pulse  = you are editing this part
    dark   = silent (muted, or others solo)
    flash  = a solo is waiting for the bar
 ```
 
-Colours of the kinds of parts: low end (kick, sub, bass) blue, drums cyan, harmony green, lead violet, texture pink.
+On the pattern page every button is white unless muted or soloed; colours belong to the macro pages.
 The small button next to Solo/Arm has no light. It opens the binding page: the running bindings with a release, and a Fade or an LFO on any
 control, see [bindings](bindings.md).
 
@@ -218,6 +224,16 @@ On a macro page, hold **Swap** (bottom-right) and turn the knobs of a column. Th
 
 The computer keyboard is one more Launch Control. It has its own mode, macro page and Edit part, like a second LC, and
 works with the same rules. Click the Live page (or the player) first so the keys reach it.
+
+**Keyboard or Launch Control.** Only one of them drives at a time. The Live sidebar shows which one under **Control**,
+with a toggle:
+- A plugged-in Launch Control drives by default. The keys below do nothing then, and Alt + click is a plain click.
+- Pick **Keyboard** to drive from the keys while an LC is plugged in. The LC's screen then says `keyboard control`
+  and its buttons, knobs and faders do nothing.
+- **Launch Control** can only be picked while one is plugged in. Plugging an LC in makes it drive again.
+- When the last LC is unplugged, the keyboard takes over.
+- A switch hands over the macro page and the mode, so the new side goes on where the other one was. Held buttons
+  and Edit end. The LC's faders need to meet their values again (pickup).
 
 | Key | LC button | What it does |
 |---|---|---|

@@ -39,6 +39,7 @@ from the LC.
 | [002](002.md) | Binding page: running bindings and release, pulses | open | - |
 | [003](003.md) | Docs and rehearsal on one LC | open | 001, 002, 004 |
 | [004](004.md) | Quick swap: hold the Swap button, turn the stem knobs | in progress | - (edit after 001) |
+| [005](005.md) | LFO button: hold it, set the LFO, move a control | in progress | - |
 
 ## Dependencies
 - Bindings and macros (built, #168, #184-#189); phase 2 surface model.

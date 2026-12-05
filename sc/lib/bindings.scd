@@ -234,5 +234,13 @@
 	self.lcDaw.keysValuesDo { |uid, st| if(st.state == \on) {
 		self.dawKnobs(uid); self.surfLeds(uid);
 		if(st.surf.notNil and: { st.surf.context == \bind }) { self.surfScreen(st) } } };
+	self.bindAims;
 	self.uiPush };
+// the Live view's glide marks: where each ramp on a fader is taking its level (/ce/aims: phys key → 0..1), sent on change
+~ce.bindAims = { |self| var aims = (), json;
+	self.bindings.do { |b| var key = b.target.key.asString, to = b[\to] ?? { if(b[\toSpec].isNumber) { b[\toSpec] } }, c;
+		if(b.src == \ramp and: { b.mode == \write } and: { b.state != \done } and: { to.notNil } and: { key.beginsWith("cc") }
+			and: { c = key.drop(2).asInteger; self.isFaderCC(c) }) { aims[("c" ++ c).asSymbol] = to.clip(0, 1) } };
+	json = self.toJSON(aims);
+	if(json != self.aimsSent) { self.aimsSent = json; self.uiSend('/ce/aims', json) } };
 )

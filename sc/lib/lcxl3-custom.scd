@@ -13,8 +13,9 @@
 			and: { m.name.containsi("DAW").not } and: { m.name.containsi("DIN").not } } };
 		ce.lcOuts[src.uid] = to !? { { var o = MIDIOut.newByName(to.device, to.name); o.latency = 0; o }.try { nil } } },
 	inCC: { |d, ce, uid, val, num, chan|
-		chan !? { ce.lcChan[num] = chan };
-		ce.lcControl(uid, val, num) },
+		if(ce.controlBy(uid)) {
+			chan !? { ce.lcChan[num] = chan };
+			ce.lcControl(uid, val, num) } },
 	// the knob and its aliases (column 8 in Mode 2) to the shared value, on the learned channel (unknown: all 16)
 	outKnob: { |d, ce, uid, c, v|
 		var out = ce.lcOuts[uid], b = (v * 127).round.asInteger.clip(0, 127);

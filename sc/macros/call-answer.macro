@@ -2,7 +2,7 @@
   "name": "Call",
   "intent": "pattern",
   "function": "groove",
-  "about": "Lead and texture take turns every 2 bars",
+  "about": "Lead and texture take turns, 2 bars each: one drops out while the other plays, then they swap (call and answer). 8 bars from the next phrase; both are back at the end.",
   "length": 8,
   "quantize": 4,
   "steps": [

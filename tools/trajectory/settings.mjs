@@ -41,9 +41,10 @@ export const SETTINGS = [
       try { localStorage.setItem('ce.setView', value) } catch {}
       document.getElementById('scPanel')?.contentWindow?.postMessage({ setView: value }, location.origin)
     } },
-  // the fader behaviour of the Launch Controls (sc/lib/controls.scd, faderModes), sent to SuperCollider
-  { id: 'faderMode', group: 'controllers', label: 'Faders', kind: 'choice', options: ['jump', 'pickup', 'set-point'], default: 'pickup',
-    key: null, tip: 'jump: a move sets the level · pickup: the fader acts once it meets the level · set-point: the fader only sets where a Set macro glides',
+  // the fader behaviour of the Launch Controls on the pattern page (sc/lib/controls.scd, faderModes), sent to SuperCollider;
+  // on a macro page the faders always only set targets (set-point)
+  { id: 'faderMode', group: 'controllers', label: 'Faders', kind: 'choice', options: ['jump', 'pickup'], default: 'pickup',
+    key: null, tip: 'On the pattern page: jump: a move sets the level · pickup: the fader acts once it meets the level. On a macro page a fader only sets where LvlSet glides',
     apply: (value, { engine }) => engine?.setFaderMode(value) },
   { id: 'widen', group: 'visualization', label: 'Pan width', kind: 'toggle', default: true, key: 'w',
     tip: 'Key W: widen the pan range the music used', apply: (value, { renderer }) => renderer.setWiden(value) },

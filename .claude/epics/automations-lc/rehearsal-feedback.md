@@ -1,0 +1,125 @@
+## General feedback
+- call: works; make this more powerful: when holding call, user may define up to three call groups: a stem is added to call group i when the ith knob of that stem is touched; total duration configurable in 'fog', call-length configurable in 'thin'
+- octave needs to be held
+- swell: didn't seem to work (I coulnd't see increase of space on hats/perc; too small change?)
+- Breath: noth noticable
+- Tide: not noticable
+- add a 'sensitivity' setting (to the settings page) that controls how much you need to turn a knob to navigate through the menu; increase sensitivity by 30% compared to current setting and use that as default
+
+
+# Rehearsal: automations on one LC
+
+Device rehearsal for epic `automations-lc` (task 003). Tick a box when it works as written; write what is wrong next
+to the line, it feeds the feedback round. Every macro and page is described in the
+[macro manual](../../../docs/features/macro-manual.md): read a page's guide there before you play it.
+
+## 0. Setup
+- [x] One LC XL 3 connected, Launchkey optional. Player started from `Cerulean Echoes.app` of this checkout
+      (`curl -s localhost:8766/identity` names this branch)
+- [x] A stem track loaded: 017-lsd-fx-2 (richest) or 018-acid-tech-house (masterless). Play, faders up, a groove running
+- [x] Record on (key R) so the rehearsal can be listened to again; Save take on record stop on
+
+## 1. Pages and lights
+- [x] Page ▲ goes Ride → Build & drop → Break & return → Pattern; Page ▼ goes back
+- [x] The screen names page and mode (`Ride M1`); Track ◀ ▶ switches the bank
+- [x] Every button lights in its intent colour (orange build, red hit, pink peak, yellow pattern, green in, blue out,
+      cyan calm, purple colour, white reset); Swap is its own blue, LFO light pink (not the deep pink of the peak macros)
+- [x] A pressed macro flashes while it waits for its bar, then its colour travels start → end; an open macro breathes
+- [x] The Live view shows the same bank and colours
+
+## 2. Start, stop, configure
+- [x] Tap a macro: it starts at the next bar (or phrase for the phrase macros). The start follows the release: tap
+      latency feels fine
+- [x] Tap it again: stops; a returning macro puts its controls back
+- [x] The screen counts a running macro (`drop 5/8`); open macros show `on`
+- [x] Hold a macro button, turn column 8 knob 1: length cycles own, 1, 2, 4, 8, 16, 32 bars; knob 2: intensity. The knobs
+      show the values. Holding never starts the macro; a tap does with those values
+- [x] The macro keeps its own length and intensity for the next tap; another macro is unaffected
+- [x] Without a held button the two knobs are Fog and Thin as always
+
+## 3. Ride page (does the description match what you hear?)
+Mode 1:
+- [x] Spin: Space circles round the drums, each stem its own phase; second tap stops it
+- [x] Wander: Brightness and Space drift, stems apart
+- [x] Pump: everything above the low end ducks on every beat; kick, sub, bass solid
+- [x] Shuffl: drum button 2 add-ons (roll, fill, open hats) fire once; pattern stays
+- [x] OddPat: drums and texture change pattern every 3 bars, off the 4-bar grid
+- [x] KckPat / BasPat / DrmPat / AllPat: patterns step on the phrase
+- [x] KckSet / BasSet / DrmSet: press, move faders, press again: levels glide; column 8 knob 3 sets the glide while armed
+- [x] KckCut / BasCut / DrmCut: cut on the phrase line or thrown into Space; second press brings them back
+
+Mode 2:
+- [x] Call: lead and texture take turns every 2 bars, both back at the end
+- [x] Octave: bass and lead button 2 (octave, lift)
+- [x] Swell: Space up and back down, low end dry
+- [x] Breath: pads and texture rise and fall in turns
+- [x] Morph: row 3 drifts on every stem above the low end
+- [x] Tide: Brightness waves, stems out of phase
+- [x] PadSet / MelSet / FxSet, PadPat / MelPat / FxPat, PadCut / MelCut / FxCut as in Mode 1
+
+## 4. Build & drop
+Each at two lengths (own, then 16 or 4 bars) and two intensities (100 %, 50 %):
+- [ ] Three drops: Drop, Drop+, and one of Hammer / Surge / Gap. Each lands on the one
+- [ ] Two build-ups: Build (8 bars) and one of Tense / Roll / Riser. The colour heats toward the drop
+- [ ] A full run: Tense or Drone 16 bars out, Build 8 out, Roll or Vortx for the last 4, Drop, Open or Climax to hold
+- [ ] Stutr, Rush, Burst in the last bar before a drop
+- [ ] Peak (open) holds until pressed again; Reset (Break & return, Mode 2) clears everything afterwards
+
+## 5. Break & return
+- [ ] Strip down: HatsOn, LastK, Peel, SoloPd, SoloLd
+- [ ] Sit in a break: Hush, Cathed, Under, BrkDwn, Veil, Glow, Float
+- [ ] Movement inside a break: Dive, Wash, Echo, Haze, Gate
+- [ ] Back: Stack, Layer, Dawn, Fade+, Lift
+- [ ] Ends: Fade-, Outro
+- [ ] Reset: knobs to defaults, mutes and Break off, bindings released
+
+## 6. Swap (bottom-right button)
+- [ ] Hold Swap, turn a column's knobs 1-3: the screen shows Category, Stem, Version; the other columns keep sounding
+- [ ] Release: the stem swaps at the next bar. Release without turning: nothing changes
+- [ ] The button above Swap pulses red and cancels; the category "back" returns the stem before the last swap
+- [ ] With two LCs: each has its own hold; a swap armed on the other LC moves as in Browse
+- [ ] Bindings on the swapped column end
+
+## 7. LFO button (Build & drop M1 and Break & return M1, top left)
+- [ ] Hold LFO: the screen shows `LFO sine 4 bars 20%`; column 8 knobs 1-3 show Rate, Depth, Shape
+- [ ] Turn them: Rate 1/4 bar to 32 bars, Depth 0-50 %, Shape in five zones; the screen follows
+- [ ] Still holding, move a stem's knob 1: the knob does not move, an LFO starts at the next bar, the screen names it
+- [ ] Same for knob 2, knob 3 and the Level fader. After letting go the fader needs to meet its value again (pickup)
+- [ ] Change the setting, then move another control: it gets the new setting; the first LFO is unchanged
+- [ ] Move the first control again with the setting changed: its LFO is replaced, not doubled
+- [ ] Release the button: nothing starts or stops
+- [ ] The 9th LFO at once is refused with a message (cap of 8)
+- [ ] A macro's LFO on the same control (Tide on Brightness) keeps running beside yours
+- [ ] Fader 8 (Master) and column 8 knobs act as the setting, not as targets
+
+## 8. Binding page (small button)
+- [ ] It lists every running binding with its source (hand, track, macro name); Page ▲ / ▼ pick one
+- [ ] The shown control pulses; Mute/Select releases the binding and the control returns to its base
+- [ ] A sine on a column's Level, seen and released from the LC
+- [ ] Your LFOs from section 7 are listed and can be released
+
+## 9. Auto-perform and takes
+- [ ] An auto-perform script with macro steps plays them at the right bars (`node trajectory/check-perform.mjs` first)
+- [ ] A take recorded on the LC replays with its macros, Swap and LFOs; `node trajectory/check-replay.mjs <track>`
+
+## 10. Player
+- [ ] Hovering a macro button in the Live view shows its summary in the sidebar; Swap and LFO show their tooltip
+- [ ] A click on a macro button starts it with its configured length and intensity
+
+## 11. Keyboard or Launch Control (Live sidebar, Control)
+- [ ] With the LC plugged in, Control shows Launch Control; arrows and `[` `]` `\` do nothing; the LC drives
+- [ ] Pick Keyboard: the LC screen says `keyboard control`, its buttons and knobs do nothing; ↑ ↓ continue from the
+      LC's macro page and mode
+- [ ] Pick Launch Control: the LC continues from where the keys were; the colours match the Live view
+- [ ] Unplug the LC: Control switches to Keyboard by itself, Launch Control greys out; plug it back in: the LC drives
+- [ ] With two LCs: unplugging one keeps LC control, unplugging both hands over to the keys
+
+## 12. After the session
+- [ ] `npm test`, `npm run verify-sc`, `npm run path-lint` (in `tools/`); report the test duration
+- [ ] The SC tests written for this epic (configure, binding page, Swap, LFO) have run in CI
+- [ ] Fill in the feedback list below, then the next round
+
+## Feedback list (second round)
+| Where | What felt wrong or missing | Idea |
+|---|---|---|
+| | | |

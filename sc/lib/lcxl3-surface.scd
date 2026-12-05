@@ -8,6 +8,9 @@
 // held Mute/Select + button 2 mutes it, at the next bar (stemtrack.scd); other buttons do nothing while one is held.
 // On a macro page, a bank button held and column 8's knob 1 / 2 turned set that macro's length and intensity; holding
 // never starts it, a tap does (surfMacroHold, macros.scd).
+// A held LFO button (a bank's top-left on Build & drop and Break & return, Mode 1) sets an LFO with column 8's knobs 1-3 (Rate,
+// Depth, Shape) and latches it onto a stem's knob 1-3 or Level fader when that control is moved (surfLfoInput); the
+// control itself does not move. Releasing it starts nothing.
 // A stem is swapped by holding Swap (a macro bank's button 16) and turning that column's knobs 1-3 (Browse); the button
 // over Swap cancels while it pulses red. Shift + button 2 edits a column (Edit; again: ends Edit).
 // The Solo/Arm LED always shines blue, Mute/Select red.
@@ -27,11 +30,9 @@
 // report no touch): docs/reference/lcxl3-daw-mode.md.
 (
 ~ce.surfChan = (static: 0, flash: 1, pulse: 2);
-// palette colours (ch 1-3 CC) and RGB (sysex) of the surface; a role group's hue on its column's top button
-~ce.surfColours = (swap: [37, [0, 110, 127]], mark: 13, select: 3, mute: 5, arm: 45, solo: 13, confirm: 21, cancel: 5, bottom: 37,
-	muted: [5, [127, 0, 0]], soloed: [13, [127, 110, 0]],
-	roles: (low: [45, [0, 40, 127]], drums: [37, [0, 110, 127]], harmony: [21, [0, 127, 16]], lead: [49, [90, 0, 127]],
-		texture: [53, [127, 0, 80]], other: [3, [100, 100, 100]]));
+// palette colours (ch 1-3 CC) and RGB (sysex) of the surface; on the pattern page every column button is white (plain)
+~ce.surfColours = (swap: [37, [0, 110, 127]], lfo: [56, [127, 45, 95]], mark: 13, select: 3, mute: 5, arm: 45, solo: 13, confirm: 21, cancel: 5, bottom: 3,
+	muted: [5, [127, 0, 0]], soloed: [13, [127, 110, 0]], plain: [3, [110, 110, 110]]);
 ~ce.roleGroup = (kick: \low, sub: \low, bass: \low, perc: \drums, hats: \drums, clap: \drums, keys: \harmony,
 	chords: \harmony, pad: \harmony, lead: \lead, texture: \texture, fx: \texture);
 
@@ -108,6 +109,45 @@
 	{ s.held.notNil } { s.swallow.add(num);
 		if(s.held == \solo and: { b1 }) { self.solo(slot) } { if(s.held == \mute and: { b1.not }) { self.mute(slot) } }; true }
 	{ false } };
+// While LFO is held (surfMacroHold): column 8's knobs set the LFO's Rate, Depth and Shape; a stem's knob 1-3 or fader is not
+// moved but gets an LFO of the configuration at that moment (again on the same control only after the configuration
+// changed); the column 8 fader (Master) works as always. A fader's pickup waits for the fader to meet its value again.
+// true = taken
+~ce.surfLfoInput = { |self, uid, num, val|
+	var st = self.lcDaw[uid], s = st !? { st.surf }, h = s !? { s.holding };
+	if(h.isNil or: { h[\lfo] != true } or: { self.surfOn.not } or: { s.context != \play } or: { num < 5 } or: { num > 36 }) { false } {
+		var col = self.dawCol(num), plus = 48 * (st.mode - 1), raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
+		var last = raw[num + plus];
+		case
+		{ col == 8 and: { num < 13 } } { false }
+		{ col == 8 } {
+			raw[num + plus] = val;
+			if(last.notNil and: { val != last }) { h[\turned] = true;
+				self.lfoConfigTurn(self.lfoKnobs[num], last, val); self.dawNameKnob(uid, num) };
+			true }
+		{ var slot = self.surfSlot(st, col), info = self.surfKnobInfo(st, num), text, tg, r;
+			text = case
+			{ (info !? { |x| x[\id] }).notNil } { info[\id] }
+			{ num <= 12 } { "% level".format(slot) }
+			{ "% k%".format(slot, (num - 13) div: 8 + 1) };
+			if(num >= 13) { raw[num + plus] = val } { self.lfoFaderHeld(uid, num + plus, val) };
+			if(h[\applied][num] != self.lfoText) {
+				h[\applied][num] = self.lfoText;
+				tg = self.bindTarget(text);
+				if(tg.isNil) { self.surfTell(st, "% is empty".format(slot)) } {
+					r = self.lfoApply(tg);
+					s.note = if(r.isString) { r } { "% on %".format(self.lfoShape, tg.name) };
+					self.surfScreen(st) } };
+			true } } };
+// a fader moved while LFO is held: it keeps its value, so the device's fader is away from it until it meets it again
+~ce.lfoFaderHeld = { |self, uid, num, val|
+	var c = self.ccAlias[num] ? num, key = ("c" ++ c).asSymbol;
+	self.lcModeSwitch(uid, num);
+	self.faderSet[c] = val / 127;
+	if(self.faderModeOf(uid) == \pickup) {
+		(self.pickRaw[uid] ?? { var e = (); self.pickRaw[uid] = e; e })[key] = val / 127;
+		(self.caught[uid] ?? { var e = (); self.caught[uid] = e; e })[key] = false };
+	self.uiSend('/ce/phys', key, val / 127) };
 // a knob (device number 13-36) of a column on page 2 or 3 moves that page's knob (value scaling as knobTurn); an
 // unused knob of a page does nothing
 ~ce.surfConfigKnobs = (20: \length, 28: \intensity);
@@ -143,7 +183,9 @@
 
 // --- macro banks (macros.scd) ---
 ~ce.surfLayer = { |self, uid, dir| var st = self.lcDaw[uid], s = self.surfOf(st), n = ((self.macroBanks ? []).size / 2).ceil.asInteger + 1;
+	var was = s.layer;
 	s.layer = (s.layer + dir) % n; s.shown = nil; s.note = nil; s.holding = nil;
+	if(was > 0 and: { s.layer == 0 }) { self.faderBackFromSet(uid) };
 	self.status(st.name, if(s.layer == 0) { "pattern" } { self.surfPageName(st) });
 	self.surfShow(uid) };
 // the bank an LC shows: a layer holds a pair of banks, Mode 1 the first, Mode 2 the second
@@ -155,16 +197,21 @@
 // a bank button down: the macro is held, not started; a knob turn configures it (surfKnob), the release of a button
 // whose knobs stayed still is a tap
 ~ce.surfMacroHold = { |self, uid, num, i| var st = self.lcDaw[uid], s = self.surfOf(st);
-	var name = self.surfBankName(st, i), swap = name == self.macroSwapName;
-	s.holding = (num: num, i: i, name: if(swap) { nil } { name }, turned: false, swap: swap, cancelled: false);
-	s.shown = s.holding[\name] ?? { s.shown }; s.note = if(swap) { "turn a stem's knobs" };
-	if(swap.not and: { s.shown.notNil }) { self.surfConfigKnobs.keysDo { |k| self.dawNameKnob(uid, k) } };
+	var name = self.surfBankName(st, i), swap = name == self.macroSwapName, lfo = name == self.macroLfoName;
+	s.holding = (num: num, i: i, name: if(swap or: { lfo }) { nil } { name }, turned: false, swap: swap, lfo: lfo,
+		cancelled: false, applied: ());
+	s.shown = s.holding[\name] ?? { s.shown };
+	s.note = case { swap } { "turn a stem's knobs" } { lfo } { "move a control" };
+	case
+	{ lfo } { self.lfoKnobs.keysDo { |k| self.dawNameKnob(uid, k) } }
+	{ swap.not and: { s.shown.notNil } } { self.surfConfigKnobs.keysDo { |k| self.dawNameKnob(uid, k) } };
 	self.surfScreen(st); self.surfLeds(uid) };
 ~ce.surfMacroRelease = { |self, uid, num| var st = self.lcDaw[uid], s = self.surfOf(st), h = s.holding;
 	s.holding = nil;
 	s.swallow.remove(num);
-	if(h[\swap].not) { self.surfConfigKnobs.keysDo { |k| self.dawNameKnob(uid, k) } };
+	if(h[\swap].not) { (if(h[\lfo] == true) { self.lfoKnobs } { self.surfConfigKnobs }).keysDo { |k| self.dawNameKnob(uid, k) } };
 	case
+	{ h[\lfo] == true } { s.note = nil; self.surfScreen(st); self.surfLeds(uid) }
 	{ h[\swap] } { if(s.context == \browse and: { s.armed.notNil }) { self.surfConfirm(uid) } {
 		s.note = nil; self.surfScreen(st); self.surfLeds(uid) } }
 	{ h[\turned] } { self.surfScreen(st) }
@@ -178,16 +225,19 @@
 // a tap: the macro starts at the next bar with its configuration, or stops if it runs
 ~ce.surfMacro = { |self, uid, i| var st = self.lcDaw[uid], s = self.surfOf(st), name = self.surfBankName(st, i);
 	if(name.isNil) { self.surfTell(st, "empty") } {
-		var r = self.macroPress(name, self.macroConfigLength(name), self.macroConfigIntensity(name));
+		var r = self.macroPress(name, self.macroConfigLength(name), self.macroConfigIntensity(name), false, uid,
+			self.macroConfigEvery(name));
 		s.shown = name; s.note = if(r.isString) { r };
 		self.surfLeds(uid); self.surfScreen(st) } };
 ~ce.surfBankLines = { |self, st| var s = self.surfOf(st), run = self.macroRuns ? [];
 	var m = s.shown !? { |n| self.macros !? { |x| x[n] } };
 	[self.surfPageName(st),
-		s.shown !? { |n| var r = self.macroRunning(n);
-			"% %".format(m !? { |x| x[\name] } ? n, case { r.isNil } { "" } { r.state == \wait } { "next" }
-				{ r.state == \armed } { "set faders" } { self.macroBarText(r) }) } ? "press to start",
-		case { s.holding.notNil and: { s.shown.notNil } } { self.macroConfigText(s.shown) }
+		if(s.holding.notNil and: { s.holding[\lfo] == true }) { "LFO " ++ self.lfoText } {
+			s.shown !? { |n| var r = self.macroRunning(n);
+				"% %".format(m !? { |x| x[\name] } ? n, case { r.isNil } { "" } { r.state == \wait } { "next" }
+					{ r.state == \armed } { "set faders" } { self.macroBarText(r) }) } ? "press to start" },
+		case { s.holding.notNil and: { s.holding[\lfo] == true } } { s.note ? "" }
+		{ s.holding.notNil and: { s.shown.notNil } } { self.macroConfigText(s.shown) }
 		{ s.note.notNil } { s.note }
 		{ run.any { |r| r.state == \armed } } { "knob 3 glide %".format(self.macroGlideText(run.detect { |r| r.state == \armed })) }
 		{ run.isEmpty } { s.shown !? { |n| if(self.macroConfigDefault(n)) { "" } { self.macroConfigText(n) } } ? "" }
@@ -205,6 +255,9 @@
 		{ name == self.macroSwapName } { var swap = self.surfColours[\swap];
 			self.surfLed(st, num, [\static, \rgb], { st.led[num] = nil; self.dawSend(st, { st.out.control(0, num, swap[0]) }) });
 			if(st.led[num] != swap[1]) { st.led[num] = swap[1]; self.dawSysexSoon(st, (\led ++ num).asSymbol, [1, 0x53, num] ++ swap[1]) } }
+		{ name == self.macroLfoName } { var lfo = self.surfColours[\lfo];
+			self.surfLed(st, num, [\static, \rgb], { st.led[num] = nil; self.dawSend(st, { st.out.control(0, num, lfo[0]) }) });
+			if(st.led[num] != lfo[1]) { st.led[num] = lfo[1]; self.dawSysexSoon(st, (\led ++ num).asSymbol, [1, 0x53, num] ++ lfo[1]) } }
 		{ m.isNil } { self.surfLed(st, num, [\static, 0], { st.led[num] = nil; self.dawSend(st, { st.out.control(0, num, 0) }) }) }
 		{ r.notNil and: { r.state == \wait or: { r.state == \armed } } } { self.surfLed(st, num, [\flash, pal], { }) }
 		{ var rgb = self.macroRgb(m, r);
@@ -237,14 +290,15 @@
 	s.notNil and: { self.surfOn } and: { (s.context == \bind) or: { self.surfConfigKnobHeld(st, k) } or: {
 		(s.context == \edit) and: { k >= 13 } and: { self.dawCol(k) == self.surfCol(s.target) } } } };
 // column 8's knob 1 / 2 while a macro's button is held: they show that macro's length / intensity
-~ce.surfConfigKnobHeld = { |self, st, k| var s = st.surf;
-	s.notNil and: { s.context == \play } and: { s.holding.notNil } and: { s[\holding][\swap].not } and: { s.holding[\name].notNil }
-		and: { self.surfConfigKnobs[k].notNil } };
-~ce.surfConfigTexts = { |self, st, k| var name = st.surf.holding[\name], m = self.macros !? { |x| x[name] };
-	[self.surfConfigKnobs[k].asString,
-		if(self.surfConfigKnobs[k] == \length) { self.macroConfigLength(name) !? { |l| "% bars".format(l) } ? "own" } {
-			(self.macroConfigIntensity(name) * 100).round.asInteger.asString ++ "%" },
-		(m !? { |x| x[\name] } ? name).asString] };
+~ce.surfConfigKnobHeld = { |self, st, k| var s = st.surf, h = s !? { s.holding };
+	s.notNil and: { s.context == \play } and: { h.notNil } and: { if(h[\lfo] == true) { self.lfoKnobs[k].notNil } {
+		h[\swap].not and: { h[\name].notNil } and: { self.surfConfigKnobs[k].notNil } } } };
+// the three lines of a held configuration knob: its name, its value, the macro (or LFO) it configures
+~ce.surfConfigTexts = { |self, st, k| var name = st.surf.holding[\name], m = name !? { self.macros !? { |x| x[name] } };
+	if(st.surf.holding[\lfo] == true) { [self.lfoKnobs[k].asString, self.lfoKnobText(self.lfoKnobs[k]), "LFO"] } {
+	[if(self.surfConfigKnobs[k] == \intensity and: { self.macroEveryable(name) }) { "every" } { self.surfConfigKnobs[k].asString },
+		if(self.surfConfigKnobs[k] == \length) { self.macroLengthText(name) } { self.macroKnob2Text(name) },
+		(m !? { |x| x[\name] } ? name).asString] } };
 ~ce.surfKnobB = { |self, st, k| var info = self.surfKnobInfo(st, k);
 	if(info.notNil) { (info[\v] * 127).round.asInteger.clip(0, 127) } { (self.val(k + (48 * (st.mode - 1))) * 127).round.asInteger.clip(0, 127) } };
 ~ce.surfBar = { |self, v, cells = 9| var at = (v.clip(0, 1) * (cells - 1)).round.asInteger;
@@ -334,6 +388,8 @@
 // Play line 3: a note (an arm moved to the other LC, an empty column) or the LCs off their page.
 ~ce.surfScreen = { |self, st|
 	var s = self.surfOf(st), lines = case
+	{ st.out.notNil and: { self.controlNow == \keyboard } } {
+		[self.track !? { |t| t.name.asString.toLower } ? "", "keyboard control", "pick LC in Live"] }
 	{ s.context == \bind } { self.bindPageLines(st) }
 	{ s.context == \browse and: { s.menu.notNil } } { self.menuLines(s.menu) }
 	{ s.context == \edit } { self.surfEditLines(st) }
@@ -345,9 +401,9 @@
 		self.dawSysex(st, [4, 0x35, 0x62]);
 		lines.do { |l, i| self.dawText(st, 0x35, i, l.asString.keep(18)) };
 		self.dawSysex(st, [4, 0x35, 0x7F]) } };
-// Mute/Select is always red and Solo/Arm always blue; the top buttons: role hue as bright as the fader, yellow while
-// soloed, dark while silent, flashing while a solo waits for the bar; the bottom buttons: red while muted, flashing while a mute waits, pulsing
-// on the edited column
+// Mute/Select is always red and Solo/Arm always blue; the top buttons: white as bright as the fader, yellow while
+// soloed, dark while silent, flashing while a solo waits for the bar; the bottom buttons: white, red while muted, flashing
+// while a mute waits, pulsing on the edited column
 ~ce.surfLeds = { |self, uid| self.lcDaw[uid] !? { |st| if(st.state == \on) {
 	var s = self.surfOf(st), c = self.surfColours, on = self.surfOn;
 	self.dawSend(st, {
@@ -355,14 +411,14 @@
 		[102, 103].do { |b| st.out.control(0, b, if(on) { self.dawPageColour } { 0 }) } });
 	if(on and: { [\play, \browse].includes(s.context) } and: { s.layer > 0 }) { self.surfBankLeds(st, s) } {
 		(1..7).do { |col| var slot = self.surfSlot(st, col), top = 36 + col, bottom = 44 + col;
-			var mix = if(on) { self.mixState(slot) }, role = self.surfRole(slot);
+			var mix = if(on) { self.mixState(slot) }, plain = c[\plain][0];
 			var topMode = case
-			{ mix.notNil and: { mix[\pendSolo] } } { [\flash, if(mix[\soloed]) { c[\roles][role][0] } { c[\soloed][0] }] }
+			{ mix.notNil and: { mix[\pendSolo] } } { [\flash, if(mix[\soloed]) { plain } { c[\soloed][0] }] }
 			{ slot.notNil and: { var key = ("cc" ++ self.slotCCs(slot)[\fader]).asSymbol;
-				self.bindModulated(key) or: { self.bindPageMarked(st, key) } } } { [\pulse, c[\roles][role][0]] }
+				self.bindModulated(key) or: { self.bindPageMarked(st, key) } } } { [\pulse, plain] }
 			{ [\static] };
 			var bottomMode = case
-			{ on and: { s.context == \edit } and: { slot == s.target } } { [\pulse, c[\roles][role][0]] }
+			{ on and: { s.context == \edit } and: { slot == s.target } } { [\pulse, plain] }
 			{ mix.notNil and: { mix[\pendMute] } } { [\flash, if(mix[\muted]) { c[\bottom] } { c[\muted][0] }] }
 			{ [\static, if(mix.notNil and: { mix[\muted] }) { c[\muted][0] } { c[\bottom] }] };
 			self.surfLed(st, top, topMode, { st.led !? { |l| l[top] = nil }; self.dawTopLed(st, col + 4) });
@@ -380,18 +436,18 @@
 		if(st.ledMode[i] != want) { st.ledMode[i] = want; static.value } } {
 		if(st.ledMode[i] != mode) { st.ledMode[i] = mode;
 			self.dawSend(st, { st.out.control(self.surfChan[mode[0]], i, mode[1]) }) } } };
-~ce.surfRole = { |self, slot| (slot !? { self.surfColumn(slot) } !? { |col| self.roleGroup[col[\stem][\meta][\role].asSymbol] }) ? \other };
 // the static RGB of a top button (k = the device's fader number 5-12): yellow while soloed, dark while silent (muted,
-// or another column soloed), else its role's hue
+// or another column soloed), else white
 ~ce.surfTopRgb = { |self, st, k| var slot = self.surfSlot(st, k - 4), mix;
 	if(self.surfOn.not or: { slot.isNil } or: { self.surfColumn(slot).isNil }) { self.dawTopRgb } {
 		mix = self.mixState(slot);
 		case { mix[\soloed] } { self.surfColours[\soloed][1] } { mix[\silent] } { [0, 0, 0] }
-			{ self.surfColours[\roles][self.surfRole(slot)][1] } } };
+			{ self.surfColours[\plain][1] } } };
 ~ce.surfMix = { |self| self.lcDaw.keysDo { |uid| self.surfLeds(uid) } };
 // the web view: each LC's context, target, armed column, held modifier and pages
 ~ce.surfUi = { |self| self.uiSend('/ce/surface', self.toJSON(self.lcDaw.values.select { |st| st.surf.notNil }
-	.collect { |st| var s = st.surf; (lc: self.dawShort(st), mode: st.mode, context: s.context, target: s.target, layer: s.layer,
+	.collect { |st| var s = st.surf; (lc: self.dawShort(st), active: self.controlBy(self.lcDaw.findKeyForValue(st)),
+		mode: st.mode, context: s.context, target: s.target, layer: s.layer,
 		armed: s.armed, held: s.held, shift: s.shift, screen: st.screen !? { |l| l.collect { |x| x.asString } },
 		pages: s.pages.keys.asArray.collect { |k| [k.asString, s.pages[k]] }) })) };
 // Knob LEDs (FR20): what a knob LED's colour carries, one setting to try them on the device (rehearsal, task 011):

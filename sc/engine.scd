@@ -13,7 +13,8 @@
 //                /ce/swap <slot> <stem ref>   that stem takes over the slot at the next bar (~ce.swapSlot)
 //                /ce/act <kind> <args>        a page knob, mute, solo, reset or swap as the LC surface does it (ui.scd)
 //                /ce/stop                     stop what plays (the server keeps running)
-//                /ce/quit                     stop and end sclang (the server quits with it)
+//                /ce/quit                     stop and end sclang (the server quits with it); SC also ends by itself
+//                                             once the player's process (CE_PLAYER_PID) is gone
 //                /ce/devices                  ask for the audio outputs (answer: /ce/devices)
 //                /ce/device <name>            play through that output ("" = the system default): restarts the sound server on
 //                                             the device (the player only asks while no track plays)
@@ -39,6 +40,7 @@
 var here = thisProcess.nowExecutingPath.dirname, port = (thisProcess.argv[0] ? "57131").asInteger;
 var serverPort = (thisProcess.argv[1] ? "57140").asInteger;
 var faderMode = \pickup, mute = "CE_SC_MUTE".getenv == "1", toPlayer = NetAddr("127.0.0.1", port), stopTrack, loadTrack, setInit, current, currentSlots, recorder, recStart, recStop, addRecorder, outputs, bootOn, switchDevice;
+var quitEngine, playerPid = "CE_PLAYER_PID".getenv, playerGone = false;
 // its own sound server on its own port: never the IDE's default server (localhost:57110), so the engine and a
 // SuperCollider IDE session (live.scd) can run side by side without taking over each other's server
 s = Server(\ceEngine, NetAddr("127.0.0.1", serverPort));
@@ -154,6 +156,7 @@ loadTrack = { |path, slots, init|
 	// MIDI: keep the ports already connected (connecting twice would double every message)
 	old !? { ce.midiPorts = old.midiPorts; ce.lcRaw = old.lcRaw; ce.lcOuts = old.lcOuts; ce.lcChan = old.lcChan;
 		ce.lcDaw = old.lcDaw; ce.surfLoad;
+		ce.control = old[\control] ? \keyboard; ce.controlPick = old[\controlPick]; ce.controlLcs = old[\controlLcs] ? 0;
 		old.midiWatch !? (_.stop) };
 	{ ce.connectMidi } .try { |e| "MIDI not available (%): the track plays, no controller".format(e.errorString).warn };
 	// a new clock per load: bar 0 = now, as the player expects (scripts and takes count bars from the load)
@@ -243,7 +246,22 @@ OSCdef(\ce_host_devices, {
 OSCdef(\ce_host_device, { |msg|
 	{ { switchDevice.(msg[1].asString) }.try { |e| e.reportError; toPlayer.sendMsg('/ce/deviceError', msg[1].asString, e.errorString) } }.fork(SystemClock)
 }, '/ce/device').permanent_(true);
-OSCdef(\ce_host_quit, { fork { ~ce !? { |c| c.dawLeave }; stopTrack.value; s.sync; s.quit; 0.exit } }, '/ce/quit').permanent_(true);
+quitEngine = { fork { ~ce !? { |c| c.dawLeave }; stopTrack.value; s.sync; s.quit; 0.exit } };
+OSCdef(\ce_host_quit, { quitEngine.value }, '/ce/quit').permanent_(true);
+
+// A player that dies without /ce/quit (killed, crashed) would leave sclang and its server behind, holding the Launch
+// Control's MIDI and the ports: the next player's engine can hang connecting to that MIDI. Every 3 s SC checks that
+// the player's process (CE_PLAYER_PID, set by sc-link.mjs) still exists; once it is gone, SC ends as on /ce/quit.
+~cePlayerWatch.stop;
+~cePlayerWatch = playerPid !? { |pid| Routine {
+	loop {
+		3.wait;
+		"kill -0 %".format(pid).unixCmd({ |code|
+			if(code != 0 and: { playerGone.not }) {
+				playerGone = true;
+				"the player (pid %) is gone: SC ends".format(pid).postln;
+				quitEngine.value } }, false) }
+}.play(SystemClock) };
 
 // After the laptop slept, the language catches up on everything it missed and floods the server ("scheduler queue
 // is full"): no more sound, keys and pads stay dark. A watchdog notices the jump in time (> 4 s between its 1 s

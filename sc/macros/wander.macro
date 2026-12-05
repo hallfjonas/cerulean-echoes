@@ -2,7 +2,7 @@
   "name": "Wander",
   "intent": "colour",
   "function": "groove",
-  "about": "Brightness and Space drift gently around where they are, each stem its own way, until stopped",
+  "about": "Brightness (2-bar waves) and Space (4-bar waves) of every stem drift up to 30 % and 25 % around where you left them, each stem on its own random path: a static loop starts to breathe. Intensity scales the drift. Open.",
   "length": 8,
   "open": true,
   "steps": [
@@ -11,7 +11,7 @@
       "bind": {
         "target": "all k1",
         "source": "drift",
-        "depth": 0.12,
+        "depth": 0.3,
         "rate": 2,
         "seed": 1,
         "spread": 1
@@ -22,7 +22,7 @@
       "bind": {
         "target": "all k2",
         "source": "drift",
-        "depth": 0.1,
+        "depth": 0.25,
         "rate": 4,
         "seed": 2,
         "spread": 1

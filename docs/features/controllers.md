@@ -61,9 +61,9 @@ you move something. Every control sends a number from 0 to 127.
   Letting go of Swap confirms (swap at the next bar; on the playing stem nothing changes); the button above Swap pulses
   red and cancels. The category "back" holds the stem before the last swap. Only stems that fit the slot while the
   track plays and that the track's frame can play are offered.
-- **Colours.** Top button: the column's role hue (low blue, drums cyan, harmony green, lead violet, texture pink) as bright
+- **Colours.** On the pattern page every column button is white. Top button: white as bright
   as its fader, yellow while soloed, dark while silent (muted, or another column soloed), flashing while a solo waits for
-  the bar. Bottom button: red while muted, flashing while a mute waits. The small button (CC 104) has no LED; it opens the [binding page](bindings.md).
+  the bar. Bottom button: white, red while muted, flashing while a mute waits. The small button (CC 104) has no LED; it opens the [binding page](bindings.md).
 - Knob LEDs: one colour per row, brightness = value. Other schemes are in `~ce.knobColours`.
 - Facts about the device: [lcxl3-daw-mode.md](../reference/lcxl3-daw-mode.md).
 
@@ -82,14 +82,16 @@ you move something. Every control sends a number from 0 to 127.
 
 - **Last moved wins.** If two controllers move the same control, the one you touched last sets the value. Button
   presses count from all of them. Agree who plays which page.
-- **Faders** have no motor, so after a mode switch, a macro or a binding a fader can sit away from its level. Settings
-  → Controllers → **Faders** picks what a move does then (every LC fader, Master too; the Launchkey mod wheel always
-  has pickup):
-  - **pickup** (default): the fader does nothing until it meets the level, then takes over.
-  - **jump**: the level jumps to the fader on the first move.
-  - **set-point**: a move changes nothing in the sound, it only sets where the level should go. Macros, bindings and
-    scenes move the levels: a **Set** macro (KckSet …) glides its group to the faders in one press (over 4 bars).
-    The Live view shows where each fader sits.
+- **Faders** have no motor, so after a mode switch, a macro or a binding a fader can sit away from its level. What a
+  move does depends on the LC's page (every LC fader, Master too; the Launchkey mod wheel always has pickup):
+  - **Pattern page**: Settings → Controllers → **Faders** picks it.
+    - **pickup** (default): the fader does nothing until it meets the level, then takes over.
+    - **jump**: the level jumps to the fader on the first move.
+  - **Macro pages** (Ride, Build & drop, Break & return): always **set-point**. A move changes nothing in the sound,
+    it only sets where the level should go; **LvlSet** glides every stem of the mode there in one press. Back on the
+    pattern page with pickup, a fader you moved there waits to meet its level again.
+  - The Live view shows three marks on a fader: the level (the filled bar), where a running glide takes it (a thin
+    line inside) and where the physical fader sits when it is away from the level (a line across).
 - Controls not moved yet read their default (0 unless the stem or track says otherwise), and every stem must already sound good there.
 - The keys have no note-off: each note rings for a fixed length that a knob sets, whatever time you hold the key.
 - After renaming a device in macOS or plugging in a new one, restart Chrome fully, or the browser still sees the old
