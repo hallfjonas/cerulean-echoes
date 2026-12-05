@@ -15,6 +15,7 @@
 //                /ce/stop                     stop what plays (the server keeps running)
 //                /ce/quit                     stop and end sclang (the server quits with it); SC also ends by itself
 //                                             once the player's process (CE_PLAYER_PID) is gone
+//                /ce/menusense <x>            the Knob menus setting: knobs step through choices x times as fast
 //                /ce/devices                  ask for the audio outputs (answer: /ce/devices)
 //                /ce/device <name>            play through that output ("" = the system default): restarts the sound server on
 //                                             the device (the player only asks while no track plays)
@@ -40,7 +41,7 @@
 var here = thisProcess.nowExecutingPath.dirname, port = (thisProcess.argv[0] ? "57131").asInteger;
 var serverPort = (thisProcess.argv[1] ? "57140").asInteger;
 var faderMode = \pickup, mute = "CE_SC_MUTE".getenv == "1", toPlayer = NetAddr("127.0.0.1", port), stopTrack, loadTrack, setInit, current, currentSlots, recorder, recStart, recStop, addRecorder, outputs, bootOn, switchDevice;
-var quitEngine, playerPid = "CE_PLAYER_PID".getenv, playerGone = false;
+var quitEngine, playerPid = "CE_PLAYER_PID".getenv, playerGone = false, menuSense = 1.3;
 // its own sound server on its own port: never the IDE's default server (localhost:57110), so the engine and a
 // SuperCollider IDE session (live.scd) can run side by side without taking over each other's server
 s = Server(\ceEngine, NetAddr("127.0.0.1", serverPort));
@@ -142,6 +143,7 @@ loadTrack = { |path, slots, init|
 	ce.trackFile = path;
 	ce.uiAddr = toPlayer;
 	ce.setFaderMode(faderMode);
+	ce.menuSense = menuSense;
 	// tests and agents' trial runs (CE_SC_MUTE=1): the master goes to a bus no speaker hears, so nothing plays beside
 	// the user's own set (the groups sit at the tail of the root group, after Server.volume: muting that would not reach them)
 	if(mute) { ce.mainOut = s.options.numAudioBusChannels - 2 };   // the last two buses: the allocators never get there
@@ -185,6 +187,8 @@ OSCdef(\ce_host_load, { |msg|
 }, '/ce/load').permanent_(true);
 // the player's Faders setting (controls.scd, faderModes): kept here, so every load's fresh core starts with it
 OSCdef(\ce_host_fadermode, { |msg| faderMode = msg[1].asSymbol; ~ce !? { |c| c.setFaderMode(faderMode) } }, '/ce/fadermode').permanent_(true);
+// the player's Knob menus setting (controls.scd, menuSense), kept the same way
+OSCdef(\ce_host_menusense, { |msg| menuSense = msg[1].asFloat.clip(0.5, 3); ~ce !? { |c| c.menuSense = menuSense } }, '/ce/menusense').permanent_(true);
 OSCdef(\ce_host_record, { |msg|
 	if(msg[1].asString == "start") { recStart.(msg[2].asString) } { recStop.value }
 }, '/ce/record').permanent_(true);

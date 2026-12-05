@@ -89,10 +89,11 @@
 	changed };
 ~ce.menuStep = { |self, menu, row, dir| var n = self.menuSizes(menu)[row];
 	if(n > 0) { self.menuSet(menu, row, (menu.sel[row] + dir) % n) } { false } };
-// a knob (0-127) of row `row` picks the item of its zone; the knob position that shows the current item
+// a knob (0-127) of row `row` picks the item of its zone (zones menuSense times narrower than the knob's range / n: the
+// last item from 1 / menuSense of the way on); the knob position that shows the current item
 ~ce.menuKnob = { |self, menu, row, b| var n = self.menuSizes(menu)[row];
-	if(n > 0) { self.menuSet(menu, row, (b / 128 * n).floor.asInteger) } { false } };
-~ce.menuKnobValue = { |self, menu, row| var n = self.menuSizes(menu)[row].max(1); (menu.sel[row] + 0.5) / n };
+	if(n > 0) { self.menuSet(menu, row, (b / 128 * n * self.menuSense).floor.asInteger.clip(0, n - 1)) } { false } };
+~ce.menuKnobValue = { |self, menu, row| var n = self.menuSizes(menu)[row].max(1); ((menu.sel[row] + 0.5) / n / self.menuSense).clip(0, 1) };
 // can a stem take over the slot now? (cached per menu)
 ~ce.menuFits = { |self, menu, ref| menu.ok[ref.asSymbol] ?? {
 	var ok = ({ self.swapProblem(menu.slot, ref).isNil }.try { false }) == true; menu.ok[ref.asSymbol] = ok; ok } };

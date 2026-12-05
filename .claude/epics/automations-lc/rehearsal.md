@@ -49,11 +49,15 @@ Mode 1:
 
 Mode 2:
 - [ ] Call: lead and texture take turns every 2 bars, both back at the end
+- [ ] Call groups: hold Call, touch knob 1 of two stems and knob 2 of another: the screen lists `1 … 2 …`; tap: group 1
+      plays, group 2 is out, then they swap; stems in no group play on
+- [ ] Call, still holding: Fog sets the length (try open), Thin the turn (`turn 1`); tap again: everyone back next bar
 - [ ] Octave: bass and lead button 2 (octave, lift)
-- [ ] Swell: Space up and back down, low end dry
+- [ ] Swell: Space up and back down, low end dry; hats and perc audibly wetter at the top (now up to +55 %)
 - [ ] Breath: pads and texture rise and fall in turns
 - [ ] Morph: row 3 drifts on every stem above the low end
-- [ ] Tide: Brightness waves, stems out of phase
+- [ ] Tide: Brightness waves, stems out of phase (now ±30 %); the knob LEDs on the LC and dots on the Live view's knobs
+      move with it, the arcs stay at your values (same for Swell, Pump, Spin, Wander, your LFOs)
 - [ ] LvlSet (Mode 2 stems), PadPat / MelPat / FxPat, PadCut / MelCut / FxCut as in Mode 1
 
 Faders:
@@ -110,6 +114,8 @@ Each at two lengths (own, then 16 or 4 bars) and two intensities (100 %, 50 %):
 - [ ] A click on a macro button starts it with its configured length and intensity
 
 ## 11. Keyboard or Launch Control (Live sidebar, Control)
+- [ ] Settings → Controllers → Knob menus: at 130 % (default) Swap's menu and a held macro's knobs step faster than at
+      100 %; 200 % faster still
 - [ ] With the LC plugged in, Control shows Launch Control; arrows and `[` `]` `\` do nothing; the LC drives
 - [ ] Pick Keyboard: the LC screen says `keyboard control`, its buttons and knobs do nothing; ↑ ↓ continue from the
       LC's macro page and mode

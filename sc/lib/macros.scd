@@ -13,9 +13,13 @@
 // without sounding, and column 8's knob 3 (either mode) sets the glide (0 = on the next bar, up to 16 bars) instead of
 // Tension; the second press confirms: from the next bar every Level the faders moved glides to its fader, a muted
 // stem going up comes in. A fader left where it was changes nothing.
+// A Call macro (`call`: groups, up to three words that name slots, and turn, bars) lets its groups take turns: the group
+// whose turn it is plays, the stems of the other groups are muted, stems in no group play on; at the end every stem it
+// muted comes back. Held on the LC, a stem's knob 1, 2 or 3 touched puts that stem into group 1, 2 or 3 (macroCallTouch).
 // Each macro has its own configuration on the LC: hold its bank button and turn column 8's knob 1 (length: the macro's
 // own, 1, 2, 4, 8, 16 or 32 bars; a macro that repeats or holds also `open`: until pressed again) or knob 2 (intensity;
-// a macro of presses only, with an `every`: how often, own, 1, 2, 3, 4 or 8 bars). Holding never starts the macro; a tap does, with the
+// a macro of presses only, with an `every`: how often, own, 1, 2, 3, 4 or 8 bars; a Call macro: a turn's bars). Holding
+// never starts the macro; a tap does, with the
 // configuration it has. A running macro keeps the values it started with; the configuration lasts until the track loads.
 // A start takes `length` (bars) and `intensity` (0..1): times scale with length / the file's length (an LFO's rate
 // does not), intensity scales how far a binding moves (a write ramp's distance from where the control is, an LFO's
@@ -52,7 +56,7 @@
 	{ var p = ((k - run.startK) / (run.endK - run.startK).max(1)).clip(0, 1);
 		(c.from + ((c.to - c.from) * p)).round.asInteger } };
 ~ce.macroSteps = [\bind, \mute, \unmute, \solo, \unsolo, \break, \chapter, \press, \hold, \enter, \leave, \reset, \release, \macro];
-~ce.macroFields = [\name, \intent, \function, \set, \length, \steps, \end, \returnOver, \chain, \open, \quantize, \about];
+~ce.macroFields = [\name, \intent, \function, \set, \call, \length, \steps, \end, \returnOver, \chain, \open, \quantize, \about];
 ~ce.macroLeaveOrder = [\fx, \texture, \lead, \keys, \chords, \pad, \perc, \clap, \hats, \bass, \sub, \kick];
 ~ce.bindCapAll = 64;
 // the LFO button's setting (positions 0..1 of Rate, Depth, Shape; see macroLfoName below): 4 bars, 20 %, sine
@@ -174,12 +178,14 @@
 ~ce.macroEverys = [nil, 1, 2, 3, 4, 8];
 ~ce.macroConfig = ();
 ~ce.macroDef = { |self, name| self.macros !? { |x| x[name.asSymbol] } };
-// a macro that repeats (`every`) or holds a button, and is not open anyway: its lengths end with \open
-~ce.macroOpenable = { |self, name| self.macroDef(name) !? { |m| m[\open].asString != "true" and: {
-	(m[\steps] ? []).any { |st| st[\every].notNil or: { st[\hold].notNil } } } } ? false };
-// a macro of presses only, with an `every`: knob 2 sets how often instead of the intensity (which it does not use)
+// a macro that repeats (`every`, a Call's turns) or holds a button, and is not open anyway: its lengths end with \open
+~ce.macroOpenable = { |self, name| self.macroDef(name) !? { |m| m[\open].asString != "true" and: { m[\call].notNil or: {
+	(m[\steps] ? []).any { |st| st[\every].notNil or: { st[\hold].notNil } } } } } ? false };
+// a macro of presses only, with an `every`, or a Call: knob 2 sets how often (a Call: its turn) instead of the intensity
+// (which it does not use)
 ~ce.macroEveryable = { |self, name| self.macroDef(name) !? { |m| var steps = m[\steps] ? [];
-	steps.any { |st| st[\every].notNil } and: { steps.every { |st| st[\bind].isNil } } } ? false };
+	m[\call].notNil or: { steps.any { |st| st[\every].notNil } and: { steps.every { |st| st[\bind].isNil } } } } ? false };
+~ce.macroIsCall = { |self, name| (self.macroDef(name) !? { |m| m[\call] }).notNil };
 ~ce.macroLengthsOf = { |self, name| if(self.macroOpenable(name)) { self.macroLengths ++ [\open] } { self.macroLengths } };
 ~ce.macroConfigOf = { |self, name| self.macroConfig[name.asSymbol] ?? {
 	var c = (lengthPos: 0, intensity: 1, everyPos: 0); self.macroConfig[name.asSymbol] = c; c } };
@@ -193,16 +199,16 @@
 ~ce.macroLengthText = { |self, name| var length = self.macroConfigLength(name);
 	case { length.isNil } { "own" } { length == \open } { "open" } { "% bars".format(length) } };
 // knob 2's value: "every 4" (own: the file's) or the intensity
-~ce.macroKnob2Text = { |self, name| if(self.macroEveryable(name)) {
-	self.macroConfigEvery(name) !? { |e| "every %".format(e) } ? "every own" } {
+~ce.macroKnob2Text = { |self, name| var word = if(self.macroIsCall(name)) { "turn" } { "every" };
+	if(self.macroEveryable(name)) { self.macroConfigEvery(name) !? { |e| "% %".format(word, e) } ? "% own".format(word) } {
 	"%%".format((self.macroConfigIntensity(name) * 100).round.asInteger, "%") } };
 ~ce.macroConfigText = { |self, name| "% %".format(self.macroLengthText(name), self.macroKnob2Text(name)) };
 // a knob of the configuration (which: \length or \intensity) moved from raw value last to val
 ~ce.macroConfigTurn = { |self, name, which, last, val| var c = self.macroConfigOf(name);
 	case
-	{ which == \length } { c[\lengthPos] = self.knobNext(last, val, c[\lengthPos]) }
-	{ self.macroEveryable(name) } { c[\everyPos] = self.knobNext(last, val, c[\everyPos]) }
-	{ c[\intensity] = self.knobNext(last, val, c[\intensity]) };
+	{ which == \length } { c[\lengthPos] = self.menuNext(last, val, c[\lengthPos]) }
+	{ self.macroEveryable(name) } { c[\everyPos] = self.menuNext(last, val, c[\everyPos]) }
+	{ c[\intensity] = self.menuNext(last, val, c[\intensity]) };
 	self.status("Macro", "% %".format(name, self.macroConfigText(name))); self.macroChangedSoon };
 // The LFO button (lcxl3-surface.scd; its name in banks.json, no macro file): held, column 8's knobs set the LFO's Rate
 // (knob 1: 1/4 bar to 32 bars), Depth (knob 2: up to 50 %) and Shape (knob 3), and a stem's knob 1-3 or Level fader moved
@@ -225,7 +231,7 @@
 	{ self.lfoShape.asString }) };
 // a knob of the configuration moved from raw value last to val
 ~ce.lfoConfigTurn = { |self, which, last, val|
-	self.lfoConfig[which] = self.knobNext(last, val, self.lfoConfig[which]);
+	self.lfoConfig[which] = self.menuNext(last, val, self.lfoConfig[which]);
 	self.status("LFO", self.lfoText); self.macroChangedSoon };
 // an LFO with the current configuration latched onto a control (a target as bindTarget reads it) at the next bar, in place
 // of an LFO of the same kind that a hand latched there before. → the binding, or a String: why not
@@ -277,7 +283,7 @@
 		var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, last = raw[num];
 		raw[num] = val;
 		if(last.notNil and: { val != last }) {
-			self.macroGlide = (self.knobNext(last, val, self.macroGlide / 16) * 16).round.asInteger.clip(0, 16);
+			self.macroGlide = (self.menuNext(last, val, self.macroGlide / 16) * 16).round.asInteger.clip(0, 16);
 			self.status("Macro", "glide %".format(self.macroGlideText)); self.macroChangedSoon };
 		true }
 	{ false } };
@@ -286,8 +292,9 @@
 ~ce.knobShown = { |self, c| var t = self.ccAlias[c] ? c;
 	if(t == self.tensionCC and: { self.macroRuns.any { |r| r.state == \armed } }) { self.macroGlide / 16 } { self.baseOf(c) } };
 // length \open (or "open"): runs until pressed again, its steps at their own bars, its `every` steps repeating; every:
-// bars between the repeats of every `every` step instead of the file's (not scaled by the length)
-~ce.macroStart = { |self, name, length, intensity, quiet = false, recipe, every|
+// bars between the repeats of every `every` step instead of the file's (not scaled by the length), a Call's turn;
+// groups: a Call's groups (lists of slots) instead of the ones set on the LC or the file's
+~ce.macroStart = { |self, name, length, intensity, quiet = false, recipe, every, groups|
 	var m = recipe ?? { self.macros !? { |x| x[name.asSymbol] } }, run, len, q, base, open;
 	if(m.isNil) { "macro refused: no macro '%'".format(name).warn; "no macro '%'".format(name) } {
 		open = length.asString == "open";
@@ -308,11 +315,13 @@
 			reps = case { ev.isNil or: { ev <= 0 } } { ev = nil; 1 } { run.endK.isNil } { 1 } { ((len - at) / ev).ceil.asInteger.max(1) };
 			reps.do { |i| var bar = at + (i * (ev ? 0));
 				run.todo.add([run.startK + (bar * 16).round.asInteger - 1, st, bar, if(run.endK.isNil) { ev }]) } };
+		m[\call] !? { self.macroCallPlan(run, m[\call], every, len, groups) };
 		self.macroNext = self.macroNext + 1;
 		self.macroRuns.add(run);
 		self.logEvent(\macro, "start % % len % int % bar %".format(run.id, name, len, intensity, run.startK div: 16));
 		if(quiet.not) { self.uiSend('/ce/act', 'macro', self.toJSON((name: name.asString, length: if(open) { "open" } { len },
-			intensity: intensity) ++ if(every.notNil) { (every: every) } { () })) };
+			intensity: intensity) ++ if(every.notNil) { (every: every) } { () }
+			++ if(run[\callSet] == true) { (groups: run.callGroups) } { () })) };
 		self.status("Macro", "% (bar %)".format(name, run.startK div: 16));
 		// the steps at the start bar act now when the start is the next bar (a press now takes the next bar line); a
 		// start a phrase away leaves them to the ticks, which press just before the start's bar line
@@ -330,6 +339,7 @@
 	self.macroRuns.remove(run);
 	run.binds.do { |b| if(b.state != \done and: { natural.not or: { b.mode == \add } }) { b.state = \done } };
 	self.macroUnhold(run, send);
+	self.macroCallEnd(run);
 	if(run.def[\end] == "return") { self.macroReturn(run) };
 	self.logEvent(\macro, "end % %".format(run.id, if(natural) { "done" } { "stopped" }));
 	self.status("Macro", "% %".format(run.name, if(natural) { "done" } { "stopped" }));
@@ -445,6 +455,43 @@
 		(1..self.pageCount(cols[s])).do { |p| self.resetPage(s, p, send) } };
 	t[\breakL] !? { |l| if(l.pending == 1) { self.macroPressCC(self.stemGlobal[\break], send) } };
 	[\fog, \thin, \tension].do { |g| (t[\global] ? ())[g] !? { |c| self.setCC(c, (t[\ccStart] ? ())[c] ? 0, send) } } };
+// --- Call ---
+// a Call's groups: those given (a script, a take), else those set on the LC, else the file's; empty groups dropped.
+// → [groups, set on the LC or given]
+~ce.macroCallGroups = { |self, name, call, given|
+	var set = given ?? { self.macroConfigOf(name)[\groups] }, slots;
+	slots = (set ? []).asArray.collect { |g| (g ? []).asArray.collect(_.asSymbol) }.reject(_.isEmpty);
+	if(slots.notEmpty) { [slots, true] } { [(call[\groups] ? []).collect { |w| self.macroSlots(w) ? [] }.reject(_.isEmpty), false] } };
+// the turns as the run's steps: at each turn the group's stems in, the other groups' out (open: repeating); one group
+// alone takes turns with silence; the end brings every stem of the groups back
+~ce.macroCallPlan = { |self, run, call, every, len, given|
+	var g = self.macroCallGroups(run.name, call, given), groups = g[0], turn = every ?? { self.bindBars(call[\turn]) } ? 2;
+	var n = groups.size.max(2), all = groups.flatten, word = { |slots| slots.collect(_.asString).join("+") };
+	var turnSteps = { |i| var mine = groups[i] ? [], others = all.reject { |s| mine.includes(s) };
+		[(unmute: word.(mine)), (mute: word.(others))].reject { |st| st.values.first.isEmpty } };
+	run.callGroups = groups; run.callSet = g[1]; run.callSlots = all;
+	if(run.endK.isNil) { n.do { |i| turnSteps.(i).do { |st|
+		run.todo.add([run.startK + (i * turn * 16).round.asInteger - 1, st, i * turn, n * turn]) } } } {
+		(len / turn).ceil.asInteger.do { |j| turnSteps.(j % n).do { |st|
+			run.todo.add([run.startK + (j * turn * 16).round.asInteger - 1, st, j * turn, nil]) } };
+		if(all.notEmpty) { run.todo.add([run.endK - 1, (unmute: word.(all)), len, nil]) } } };
+// a Call stopped (or ended): every stem it muted comes back on the next bar, unless a Cut holds it
+~ce.macroCallEnd = { |self, run| run[\callSlots] !? { |all| all.do { |s|
+	if(self.macroMixed(\mute, s) and: { run.mixed.includesEqual([\unmute, s]) } and: { self.macroCutting(s).not }) { self.mute(s) } } } };
+// a stem's knob row (0-2) touched while its Call is held: the stem joins that group (and leaves any other); fresh (the
+// hold's first touch) starts new groups. Returns the groups' text
+~ce.macroCallTouch = { |self, name, slot, row, fresh|
+	var c = self.macroConfigOf(name), groups;
+	if(fresh or: { c[\groups].isNil }) { c[\groups] = [List[], List[], List[]] };
+	groups = c[\groups];
+	groups.do { |g| g.remove(slot) };
+	groups[row].add(slot);
+	self.macroChangedSoon;
+	self.macroCallText(name) };
+// "1 lead 2 pad,fx": each set group's stems by role (else slot)
+~ce.macroCallText = { |self, name| var cols = self.track !? { |t| t[\columns] } ? ();
+	(self.macroConfigOf(name)[\groups] ? []).collect { |g, i| if(g.notEmpty) {
+		"% %".format(i + 1, g.collect { |s| cols[s] !? { |c| c[\stem][\meta][\role] } ? s }.join(",")) } }.reject(_.isNil).join(" ") };
 // the steps of a run due by 16th k
 ~ce.macroDue = { |self, run, k, send|
 	run.todo.copy.do { |x| if(x[0] <= k) { run.todo.remove(x);

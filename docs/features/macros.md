@@ -169,13 +169,13 @@ A page mixes functions by scene; scenes will read the function.
 | MelPat | groove | 16, on the phrase | pattern | The leads change pattern on every 8-bar phrase |
 | FxPat | groove | 16, on the phrase | pattern | The fx change pattern on every 8-bar phrase |
 | Breath | groove | open | colour | Pads and texture breathe in Level over 4 bars, taking turns, until stopped |
-| Tide | groove | open | colour | Brightness rises and falls slowly, each stem in its own phase, until stopped |
+| Tide | groove | open | colour | Brightness rises and falls slowly (±30 %), each stem in its own phase, until stopped |
 | PadCut | down | open | out | Keys, chords and strings thrown into Space for a bar, cut on the one, the tail rings; press again: back on the next phrase line |
 | MelCut | down | open | out | The leads thrown into Space for a bar, cut on the one, the tail rings; press again: back on the next phrase line |
 | FxCut | down | open | out | The fx thrown into Space for a bar, cut on the one, the tail rings; press again: back on the next phrase line |
-| Call | groove | 8, on the phrase | pattern | Lead and texture take turns every 2 bars |
+| Call | groove | 8, on the phrase | pattern | Groups take turns, 2 bars each (lead and texture unless you set the groups: [Call](#call)) |
 | Octave | groove | 1, or open | pattern | Holds the bass and leads' second button while it runs: octave and lift |
-| Swell | groove | 8 | colour | Space swells up and back down, the low end stays dry |
+| Swell | groove | 8 | colour | Space swells up (up to +55 %) and back down, the low end stays dry |
 | Morph | groove | open | colour | Each stem's third knob drifts on its own above the low end, until stopped |
 | Ping | groove | 16 | colour | An echo blip on the last beat of every 4 bars |
 | HatsUp | tension | 4 | rise | The hats step to their next pattern and brighten over 4 bars |
@@ -322,7 +322,28 @@ column 8's knob 3 sets it) and the intensity as how far the levels go toward whe
 
 A macro that repeats a step (`every`) or holds a button (`hold`) also offers **open** as its last length: it runs
 until pressed again. A macro of presses only with an `every` (the Pats, RegPat) uses knob 2 for **every** (own, 1, 2,
-3, 4, 8 bars) instead of the intensity.
+3, 4, 8 bars) instead of the intensity; Call uses it for its **turn** (same choices).
+
+How far a knob turns per choice (these knobs, Swap's menu, the binding page, the Set glide) is the player's setting
+Settings → Controllers → **Knob menus**: 100 % spreads the choices over the knob's whole range, the default 130 % needs
+30 % less turning, 160 % and 200 % less still.
+
+### Call
+
+Call lets groups of stems take turns: the group whose turn it is plays, the stems of the other groups drop out; stems in
+no group play on. Without groups of your own it is lead against texture.
+
+1. Hold Call. The screen says `knob 1-3: group`.
+2. Touch a stem's knob 1, 2 or 3 (any column 1-7): the stem joins group 1, 2 or 3; the knob does not move its sound.
+   The screen lists the groups (`1 lead 2 pad,fx`). The first touch of a hold starts new groups; a hold without a touch
+   keeps the ones you had.
+3. Still holding, column 8's knob 1 (Fog) sets how long Call runs (own 8 bars, 1-32 bars, or open: until pressed
+   again) and knob 2 (Thin) how long a turn is (own 2 bars, or 1, 2, 3, 4, 8 bars).
+4. Let go, tap Call: it starts on the next phrase, group 1 first. Tap again to stop; every stem it muted comes back
+   on the next bar (unless a Cut holds it).
+
+One group alone takes turns with silence. The groups last until the track loads; a script or take can name them
+(`"groups": [["1:6"], ["1:7", "2:5"]]`).
 
 **Which macros use the intensity:** every macro with a binding (Fades, LFOs): the colour ones (Spin, Wander, Pump,
 Tide, Swell, Morph, Breath …), the builds, drops and breaks. Pure press, mute or hold macros (the Pats, Cuts, Shuffl,
@@ -400,7 +421,8 @@ Check the library with `npm run check-macros` (in `tools/`).
 ## In a script or a take
 
 - **Auto-perform**: `{ "bar": 8, "macro": "drop", "length": 2, "intensity": 0.5 }` starts a macro at the next bar
-  (length and intensity optional; `"length": "open"` runs it until stopped, `"every": 2` sets a Pat's every); `{ "bar": 16, "stop": "wander" }` stops one (`"all"`: every one). See
+  (length and intensity optional; `"length": "open"` runs it until stopped, `"every": 2` sets a Pat's every or Call's
+  turn, `"groups"` Call's groups); `{ "bar": 16, "stop": "wander" }` stops one (`"all"`: every one). See
   [auto-perform](auto-perform.md). A script started from a later bar drops the macros before it.
 - **Takes** keep every macro started or stopped on the LC as these steps; the macro's own mutes and Fades are not
   recorded, so a replay plays the macro again.

@@ -91,6 +91,7 @@ const stepText = (step, labels) => {
 const startText = m => barsOf(m.quantize ?? 1) >= 4 ? 'on the next 4-bar phrase' : 'at the next bar'
 const endText = (m, labels) => {
   if (m.set) return 'the levels stay where you set them'
+  if (m.call) return 'every stem it muted comes back'
   if (m.open && m.end === 'return' && m.steps.some(st => st.mute || st.unmute || st.solo || st.unsolo)) {
     return 'press it again: what it muted comes back on the next 4-bar phrase'
   }
@@ -117,7 +118,12 @@ export const summaryOf = (name, m, place, labels = {}) => {
   const does = m.set
     ? [`press: armed (it flashes)`, `move the faders of ${whoText(m.set)}: the sound waits`,
         'press again: each moved Level glides to its fader from the next bar; a muted stem going up comes in']
-    : m.steps.map(step => stepText(step, labels))
+    : m.call
+      ? [`groups take turns, ${timeText(m.call.turn)} each: ${m.call.groups.map((g, i) => `${i + 1} ${whoText(g)}`).join(', ')}`,
+          'the group whose turn it is plays, the other groups are out; stems in no group play on',
+          "hold it and touch a stem's knob 1, 2 or 3: that stem joins group 1, 2 or 3 (the first touch starts new groups)",
+          ...m.steps.map(step => stepText(step, labels))]
+      : m.steps.map(step => stepText(step, labels))
   return {
     name, label: m.name, intent: m.intent, about: m.about ?? '',
     where: place ? `${place.pageName} · Mode ${place.mode} · ${place.row} ${place.column}` : 'in no bank',
@@ -126,7 +132,9 @@ export const summaryOf = (name, m, place, labels = {}) => {
     starts: m.set ? 'arms at once; the glide begins at the next bar' : startText(m),
     lasts: m.set ? 'the glide: 0–16 bars (column 8 knob 3 while armed)' : m.open ? 'until pressed again' : timeText(m.length),
     ends: endText(m, labels),
-    shape: m.set ? 'glide: knob 3 while armed' : m.open
+    shape: m.set ? 'glide: knob 3 while armed' : m.call
+      ? 'hold its button: column 8 knob 1 (Fog) sets how long it runs (open: until pressed again), knob 2 (Thin) how long a turn is'
+      : m.open
       ? 'intensity scales how far it swings; a script or take can give it a length'
       : 'length scales every time in it; intensity scales how far it moves (hold its button and turn column 8 knobs 1 and 2; a script or take can set them too)'
   }

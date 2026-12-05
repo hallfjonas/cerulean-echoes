@@ -75,6 +75,8 @@ body:not(.noframe) .pn.live{border-color:var(--frame)}
 .kb-ptr{stroke-width:2.5;stroke-linecap:round}.kb-disc{stroke-width:1}
 .r1 .kb-disc{fill:#378ADD;stroke:#378ADD}.r2 .kb-disc{fill:#1D9E75;stroke:#1D9E75}.r3 .kb-disc{fill:#F1EFE8;stroke:#888780}
 .r1 .kb-ptr,.r2 .kb-ptr{stroke:#F1EFE8}.r3 .kb-ptr{stroke:#2C2C2A}
+/* an LFO or swell on the knob: a dot where it has the value now (the arc or pointer stays at the base) */
+.kb-mod{fill:var(--accent);stroke:var(--bg, #000);stroke-width:.6}
 /* fader: 28 x 150 units, track max(2px, 4 units), handle 28 x 12 */
 .fader{position:relative;width:calc(28 * var(--px));height:calc(130 * var(--px) + var(--free) - var(--low));margin-top:calc(4 * var(--px));flex:none}
 .fader .bar{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);width:max(2px, calc(4 * var(--px)));background:var(--track)}
@@ -86,6 +88,10 @@ body:not(.noframe) .pn.live{border-color:var(--frame)}
 .fader .ghost{position:absolute;left:-20%;width:140%;height:max(2px, calc(2 * var(--px)));background:var(--accent);
   bottom:calc(var(--g, 0) * 100%);transform:translateY(50%);display:none;z-index:3;pointer-events:none}
 .fader.ghosted .ghost{display:block}
+/* an LFO or swell on the level: a dot where it has the level now (the handle stays at the base) */
+.fader .mod{position:absolute;left:50%;width:calc(8 * var(--px));aspect-ratio:1;border-radius:50%;background:var(--accent);
+  bottom:calc(var(--m, 0) * (100% - 12 * var(--px)) + 6 * var(--px));transform:translate(-50%, 50%);display:none;z-index:2;pointer-events:none}
+.fader.modded .mod{display:block}
 .fader .handle{position:absolute;left:0;width:100%;height:calc(12 * var(--px));border-radius:1px;background:var(--handle);
   bottom:calc(var(--v, 0) * (100% - 12 * var(--px)))}
 /* minimal: the fader is a slim slot that fills from the bottom (a sliver at 0); same box as Retro, so a theme
@@ -250,15 +256,20 @@ const polar = (c, r, deg) => { const a = deg * Math.PI / 180; return [c + r * Ma
 const arc = (a0, a1) => { const [x0, y0] = polar(12, 9, a0), [x1, y1] = polar(12, 9, a1)
   return 'M' + x0.toFixed(2) + ' ' + y0.toFixed(2) + 'A9 9 0 ' + (a1 - a0 > 180 ? 1 : 0) + ' 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2) }
 const knobSvg = () => retro()
-  ? '<svg class=knob viewBox="0 0 26 26" aria-hidden="true"><circle class=kb-disc cx=13 cy=13 r=12 /><line class=kb-ptr x1=13 y1=13 x2=13 y2=13 /></svg>'
-  : '<svg class=knob viewBox="0 0 24 24" aria-hidden="true"><path class=kb-track d="' + arc(135, 405) + '"/><path class=kb-val d=""/></svg>'
-const setKnob = (el, v) => {
+  ? '<svg class=knob viewBox="0 0 26 26" aria-hidden="true"><circle class=kb-disc cx=13 cy=13 r=12 /><line class=kb-ptr x1=13 y1=13 x2=13 y2=13 /><circle class=kb-mod r=0 /></svg>'
+  : '<svg class=knob viewBox="0 0 24 24" aria-hidden="true"><path class=kb-track d="' + arc(135, 405) + '"/><path class=kb-val d=""/><circle class=kb-mod r=0 /></svg>'
+// v: the knob's value (its base); m: what an LFO or swell makes of it now (undefined: none runs on it)
+const setKnob = (el, v, m) => {
   v = Math.min(1, Math.max(0, +v || 0))
-  if (el._v === v) return
-  el._v = v
-  const a = 135 + 270 * v, val = el.querySelector('.kb-val'), ptr = el.querySelector('.kb-ptr')
+  if (el._v === v && el._m === m) return
+  el._v = v; el._m = m
+  const a = 135 + 270 * v, val = el.querySelector('.kb-val'), ptr = el.querySelector('.kb-ptr'), dot = el.querySelector('.kb-mod')
   if (val) val.setAttribute('d', v > 0.001 ? arc(135, a) : '')
   if (ptr) { const [x1, y1] = polar(13, 4, a), [x2, y2] = polar(13, 10, a); ptr.setAttribute('x1', x1); ptr.setAttribute('y1', y1); ptr.setAttribute('x2', x2); ptr.setAttribute('y2', y2) }
+  if (dot) {
+    const [x, y] = ptr ? polar(13, 8, 135 + 270 * (m ?? 0)) : polar(12, 9, 135 + 270 * (m ?? 0))
+    dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.setAttribute('r', m === undefined ? 0 : 2.6)
+  }
 }
 
 const ROWS = ['k1', 'k2', 'k3', 'fader', 'b1', 'b2']
@@ -536,7 +547,7 @@ const build = () => {
     div.title = c.tip = name ? name + (desc ? ': ' + desc : '') : ''
     const kind = row === 'fader' ? 'fader' : row[0] === 'k' ? 'knob' : 'btn'
     div.className = (kind === 'knob' ? 'kw r' + row[1] : kind === 'btn' ? 'btn ' + row : 'fader') + (c.on ? ' ctl' : ' off')
-    div.innerHTML = kind === 'fader' ? '<div class=bar></div><div class=handle></div><div class=aim></div><div class=ghost></div>'
+    div.innerHTML = kind === 'fader' ? '<div class=bar></div><div class=handle></div><div class=aim></div><div class=ghost></div><div class=mod></div>'
       : kind === 'knob' ? knobSvg() + '<span class=kl>' + esc(name) + '</span>' : esc(name)
     if (c.on || kind === 'btn') attach(c, kind)
     cells.push(c)
@@ -685,14 +696,15 @@ const draw = () => {
     const sv = shownOf(c.cc)
     if (c.row === 'fader') { c.el.style.setProperty('--v', sv); const g = S.phys['c' + c.cc]
       c.el.classList.toggle('ghosted', g != null); if (g != null) c.el.style.setProperty('--g', g)
-      const a = S.aims?.['c' + c.cc]; c.el.classList.toggle('aimed', a != null); if (a != null) c.el.style.setProperty('--a', a) }
+      const a = S.aims?.['c' + c.cc]; c.el.classList.toggle('aimed', a != null); if (a != null) c.el.style.setProperty('--a', a)
+      const m = S.mods?.[c.cc]; c.el.classList.toggle('modded', m != null); if (m != null) c.el.style.setProperty('--m', m) }
     else {
       const pk = pageKnobOf(c)
       c.el.classList.toggle('paged', !!pk)
       c.el.classList.toggle('unused', !!pk && !pk.name)
       if (pk) { setKnob(c.el, S.pages[pk.id] ?? 0); setText(c.el.querySelector('.kl'), pk.name || '–')
         c.el.title = pk.name ? pk.name + (pk.desc ? ': ' + pk.desc : '') + ' (page ' + pk.page + ')' : '' }
-      else { setKnob(c.el, sv); setText(c.el.querySelector('.kl'), name ?? c.name) }
+      else { setKnob(c.el, sv, S.mods?.[c.cc]); setText(c.el.querySelector('.kl'), name ?? c.name) }
     }
   }
   // stem tracks: each column's page, the LCs' edited and armed columns, mutes and solos (colours as on the LC)
@@ -1121,6 +1133,7 @@ const connect = () => {
       for (const [cc, v] of Object.entries(data)) if (!(performance.now() - (mine[cc] ?? -1e9) < 300)) { S.cc[+cc] = v; S.page = pageOfCc(+cc) }
     }
     else if (type === 'aims') S.aims = data ?? {}
+    else if (type === 'mods') S.mods = data ?? {}
     else if (type === 'phys') { const [k, v] = data; if (v < 0) delete S.phys[k]; else S.phys[k] = v }
     else if (type === 'state') { S.state = data; dispatchEvent(new CustomEvent('ce-state', { detail: data })) }
     else if (type === 'beat') S.beat = data

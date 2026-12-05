@@ -128,6 +128,8 @@ export const pageCode = id => {
 }
 // the player's Faders setting (settings.mjs), as SC names it (sc/lib/controls.scd, faderModes)
 export const FADER_MODES = ['jump', 'pickup']
+// the player's Knob menus setting (settings.mjs): how fast a knob steps through choices (sc/lib/controls.scd, menuSense)
+export const MENU_SENSES = [1, 1.3, 1.6, 2]
 // /sc/act body { kind, args } as OSC arguments: knob id value, mute slot, solo slot, reset slot page, swap slot stem,
 // bind json, release what, macro json (name, length, intensity), unmacro name; the computer keyboard (sc/lib/lcxl3-keyboard.scd):
 // key name down, keybtn number value mode, keyknob number value mode, control lc|keyboard
@@ -165,6 +167,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   let lastMidi = null
   // the Faders setting a page sent last: SC gets it again whenever it (re)starts; null = SC's own default (pickup)
   let faderMode = null
+  let menuSense = null
   const clients = new Set()
   const waiters = new Set()
   // the set's history for the set view: kept for the whole server session (survives track loads and SC restarts),
@@ -224,7 +227,8 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     if (m.address === '/ce/log') { const { kind, data } = scLogEvent(m.args); events.log('sc', kind, data) }
     if (m.address === '/ce/midi' && m.args[0] !== lastMidi) { lastMidi = m.args[0]; events.log('sc', 'midi', { devices: lastMidi }) }
     switch (m.address) {
-      case '/ce/ready': setHost({ running: true, ready: true, error: null }); if (faderMode) toSc('/ce/fadermode', faderMode); break
+      case '/ce/ready': setHost({ running: true, ready: true, error: null }); if (faderMode) toSc('/ce/fadermode', faderMode)
+        if (menuSense) toSc('/ce/menusense', { f: menuSense }); break
       case '/ce/loaded': setHost({ track: m.args[0], error: null }); break
       case '/ce/stopped': setHost({ track: null }); break
       case '/ce/error': setHost({ error: m.args[0] }); break
@@ -236,6 +240,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       case '/ce/macros': state.macros = json(); broadcast('macros', state.macros); break
       case '/ce/control': state.control = json(); broadcast('control', state.control); break
       case '/ce/aims': state.aims = json(); broadcast('aims', state.aims); break
+      case '/ce/mods': state.mods = json(); broadcast('mods', state.mods); break
       case '/ce/act': broadcast('act', m.args.map(a => typeof a === 'string' ? a : Number(a))); break
       case '/ce/cc': queueCc(m.args[0], m.args[1]); break
       case '/ce/state': state.state = json(); broadcast('state', state.state); break
@@ -413,7 +418,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     if (request.method === 'GET' && route === '/events') {
       response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' })
       response.write('retry: 1000\n\n')
-      for (const k of ['layout', 'ccs', 'state', 'beat', 'midi', 'lk', 'pages', 'surface', 'macros', 'control', 'aims']) if (state[k]) send(response, k, state[k])
+      for (const k of ['layout', 'ccs', 'state', 'beat', 'midi', 'lk', 'pages', 'surface', 'macros', 'control', 'aims', 'mods']) if (state[k]) send(response, k, state[k])
       send(response, 'sc', host.ready)
       send(response, 'host', host)
       send(response, 'sethistory', setHistory)
@@ -457,6 +462,13 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
         if (!FADER_MODES.includes(mode)) return json(400, { error: `fader mode: ${FADER_MODES.join(', ')}` })
         faderMode = mode
         if (host.ready) toSc('/ce/fadermode', mode)
+        return response.writeHead(204).end()
+      }
+      if (route === '/menu-sense') {
+        const sense = Number(JSON.parse(body).sense)
+        if (!MENU_SENSES.includes(sense)) return json(400, { error: `menu sense: ${MENU_SENSES.join(', ')}` })
+        menuSense = sense
+        if (host.ready) toSc('/ce/menusense', { f: sense })
         return response.writeHead(204).end()
       }
       if (route === '/device') { dropSettle(); return json(200, { device: await setDevice(String(JSON.parse(body).name ?? '')) }) }

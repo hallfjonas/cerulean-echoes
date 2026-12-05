@@ -92,6 +92,11 @@ you move something. Every control sends a number from 0 to 127.
     pattern page with pickup, a fader you moved there waits to meet its level again.
   - The Live view shows three marks on a fader: the level (the filled bar), where a running glide takes it (a thin
     line inside) and where the physical fader sits when it is away from the level (a line across).
+- **LFOs and swells** (a macro's, or your own from the LFO button) leave the value you set alone and swing around it.
+  The knob's LED follows the swing on the LC; in the Live view a dot on the knob's arc or on the fader shows where it
+  is now, the arc or handle stays at your value.
+- **Knob menus**: how far a knob turns per choice in the menus (a held macro's or LFO's knobs, Swap, the binding page):
+  Settings → Controllers → **Knob menus**, 130 % by default (100 %: the choices spread over the knob's whole range).
 - Controls not moved yet read their default (0 unless the stem or track says otherwise), and every stem must already sound good there.
 - The keys have no note-off: each note rings for a fixed length that a knob sets, whatever time you hold the key.
 - After renaming a device in macOS or plugging in a new one, restart Chrome fully, or the browser still sees the old

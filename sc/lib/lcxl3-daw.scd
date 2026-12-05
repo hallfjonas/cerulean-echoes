@@ -267,6 +267,7 @@
 		{ chan == 6 and: { ce.dawSettings[num].notNil } } { ce.dawSetting(uid, num, val) }
 		{ ce.controlBy(uid).not } { }
 		{ chan == 15 and: { num >= 5 } and: { num <= 36 } and: { ce.surfLfoInput(uid, num, val) } } { }
+		{ chan == 15 and: { num >= 13 } and: { num <= 36 } and: { ce.surfCallInput(uid, num, val) } } { }
 		{ chan == 15 and: { num >= 5 } and: { num <= 36 } and: { ce.bindPageInput(uid, num, val) } } { }
 		{ chan == 15 and: { num >= 13 } and: { num <= 36 } and: { ce.surfKnob(uid, num, val) } } { ce.dawValue(uid, num);
 			ce.surfKnobInfo(st, num) !? { |p| ce.dawLed(st, num, (p[\v] * 127).round.asInteger.clip(0, 127)) } }

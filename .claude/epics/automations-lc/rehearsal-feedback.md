@@ -1,9 +1,9 @@
 ## General feedback
 - call: works; make this more powerful: when holding call, user may define up to three call groups: a stem is added to call group i when the ith knob of that stem is touched; total duration configurable in 'fog', call-length configurable in 'thin'
-- octave needs to be held
+- octave: works
 - swell: didn't seem to work (I coulnd't see increase of space on hats/perc; too small change?)
-- Breath: noth noticable
-- Tide: not noticable
+- Breath: works
+- Tide: not noticable; would be good to see these variations reflected in the UI and the launchkey knob brightnesses as well (similar swell and other things)
 - add a 'sensitivity' setting (to the settings page) that controls how much you need to turn a knob to navigate through the menu; increase sensitivity by 30% compared to current setting and use that as default
 
 

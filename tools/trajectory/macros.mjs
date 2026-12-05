@@ -10,7 +10,10 @@ export const MACRO_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)),
 export const INTENTS = ['rise', 'hit', 'peak', 'pattern', 'in', 'set', 'out', 'calm', 'colour', 'reset']
 // what a macro does in the music; a scene reads it (docs/features/macros.md, The file)
 export const FUNCTIONS = ['up', 'down', 'level', 'tension', 'break', 'peak', 'groove', 'reset']
-const FIELDS = ['name', 'intent', 'function', 'set', 'length', 'steps', 'end', 'returnOver', 'chain', 'open', 'quantize', 'about']
+const FIELDS = ['name', 'intent', 'function', 'set', 'call', 'length', 'steps', 'end', 'returnOver', 'chain', 'open', 'quantize',
+  'about']
+// a Call macro's groups (sc/lib/macros.scd macroCallPlan): up to three, each a word that names slots
+export const CALL_GROUPS = 3
 const STEPS = ['bind', 'mute', 'unmute', 'solo', 'unsolo', 'break', 'chapter', 'press', 'hold', 'enter', 'leave', 'reset',
   'release', 'macro']
 const ROLES = ['kick', 'sub', 'bass', 'perc', 'hats', 'clap', 'keys', 'chords', 'pad', 'lead', 'texture', 'fx']
@@ -101,6 +104,18 @@ export const checkMacro = (macro, names = new Set()) => {
     if (!Array.isArray(macro.steps) || macro.steps.length) errors.push('a Set macro has no steps (steps: [])')
     return errors
   }
+  if (macro.call !== undefined) {
+    const { groups, turn, ...rest } = macro.call ?? {}
+    if (Object.keys(rest).length) errors.push('call has groups and turn')
+    if (!Array.isArray(groups) || !groups.length || groups.length > CALL_GROUPS ||
+      !groups.every(word => typeof word === 'string' && isSlots(word.toLowerCase()))) {
+      errors.push(`call.groups: 1-${CALL_GROUPS} words that name slots ('lead', 'texture', 'sub+bass')`)
+    }
+    if (!(barsOf(turn) > 0)) errors.push('call.turn must be bars > 0')
+    if (!Array.isArray(macro.steps)) errors.push('steps is a list (a Call macro may have none)')
+    else macro.steps.forEach((step, i) => errors.push(...checkStep(step, i, length, names)))
+    return errors
+  }
   if (!Array.isArray(macro.steps) || !macro.steps.length) return [...errors, 'steps is a list of at least one step']
   macro.steps.forEach((step, i) => errors.push(...checkStep(step, i, length, names)))
   return errors
@@ -171,12 +186,17 @@ export const loadLibrary = (dir = MACRO_DIR) => {
   return { macros, banks, errors }
 }
 
-// a script step { bar, macro, length?, intensity?, every? } or { bar, stop }; length 'open': until stopped
+// a script step { bar, macro, length?, intensity?, every?, groups? } or { bar, stop }; length 'open': until stopped;
+// groups: a Call macro's groups (lists of slots, '1:3')
 export const checkMacroStep = (step, names) => {
   const errors = []
   if (step.macro !== undefined) {
-    const extra = Object.keys(step).filter(k => !['bar', 'macro', 'length', 'intensity', 'every'].includes(k))
-    if (extra.length) errors.push(`a macro step has bar, macro (length, intensity, every), not ${extra.join(', ')}`)
+    const extra = Object.keys(step).filter(k => !['bar', 'macro', 'length', 'intensity', 'every', 'groups'].includes(k))
+    if (extra.length) errors.push(`a macro step has bar, macro (length, intensity, every, groups), not ${extra.join(', ')}`)
+    if (step.groups !== undefined && !(Array.isArray(step.groups) && step.groups.length <= CALL_GROUPS &&
+      step.groups.every(g => Array.isArray(g) && g.every(slot => /^[12]:[1-7]$/.test(slot))))) {
+      errors.push(`groups: up to ${CALL_GROUPS} lists of slots ('1:3')`)
+    }
     if (!names.has(step.macro)) errors.push(`no macro '${step.macro}' in sc/macros`)
     if (step.length !== undefined && step.length !== 'open' && !(barsOf(step.length) > 0)) errors.push("length must be bars > 0 or 'open'")
     if (step.every !== undefined && !(barsOf(step.every) > 0)) errors.push('every must be bars > 0')

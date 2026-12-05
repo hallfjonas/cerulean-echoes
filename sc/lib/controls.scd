@@ -203,6 +203,10 @@
 ~ce.knobNext = { |self, last, val, cur|
 	(if(val > last) { cur + ((val - last) * max((1 - cur) / (127 - last), 1 / 127)) } {
 		cur - ((last - val) * max(cur / last, 1 / 127)) }).clip(0, 1) };
+// A knob that steps through choices (a held button's configuration, the binding page, the Set glide, Swap's menu) moves
+// menuSense times as far as knobNext: the player's setting Knob menus (settings.mjs), 1.3 unless set
+~ce.menuSense = 1.3;
+~ce.menuNext = { |self, last, val, cur| (cur + ((self.knobNext(last, val, cur) - cur) * self.menuSense)).clip(0, 1) };
 // A knob, fader or button of a Launch Control as the engine numbers it (Mode 2: + 48): knob value scaling, the fader
 // behaviour, the Mode 1 / 2 fader handover, presses
 ~ce.lcControl = { |self, uid, val, num|

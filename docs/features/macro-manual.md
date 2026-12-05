@@ -297,14 +297,14 @@ Level of the pads and chords rises and falls over 4 bars, the texture the other 
 ### Tide
 <a id="tide"></a>
 
-Brightness of every stem above the low end rises and falls in slow 8-bar waves (15 %), each stem a different phase: the filters open and close like waves, never all at once. Open.
+Brightness of every stem above the low end rises and falls in slow 8-bar waves (30 %), each stem a different phase: the filters open and close like waves, never all at once. Open.
 
 - **Where**: Ride · Mode 2 · top 8 (file `sc/macros/tide.macro`)
 - **Function**: groove and variation; **colour**: purple: the sound moves, the energy stays
 - **Timing**: starts at the next bar; open; press it again: its LFOs end
 - **Shape it**: intensity scales how far it swings; a script or take can give it a length
 - **What moves**:
-  - Brightness of everything but kick, sub and bass swings ±0.15 (sine) every 8 bars, each stem its own way
+  - Brightness of everything but kick, sub and bass swings ±0.3 (sine) every 8 bars, each stem its own way
 
 ### PadCut
 <a id="pad-cut"></a>
@@ -348,21 +348,16 @@ The fx thrown into Space for a bar, cut on the one, the tail rings; press again:
 ### Call
 <a id="call-answer"></a>
 
-Lead and texture take turns, 2 bars each: one drops out while the other plays, then they swap (call and answer). 8 bars from the next phrase; both are back at the end.
+Groups take turns, 2 bars each: the group whose turn it is plays, the other groups drop out (call and answer). Lead and texture unless you set the groups: hold Call and touch a stem's knob 1, 2 or 3 to put it into group 1, 2 or 3. 8 bars from the next phrase; everyone is back at the end.
 
 - **Where**: Ride · Mode 2 · bottom 4 (file `sc/macros/call-answer.macro`)
 - **Function**: groove and variation; **colour**: yellow → lime: the rhythm changes, the energy stays
-- **Timing**: starts on the next 4-bar phrase; 8 bars; what it changed stays
-- **Shape it**: length scales every time in it; intensity scales how far it moves (hold its button and turn column 8 knobs 1 and 2; a script or take can set them too)
+- **Timing**: starts on the next 4-bar phrase; 8 bars; every stem it muted comes back
+- **Shape it**: hold its button: column 8 knob 1 (Fog) sets how long it runs (open: until pressed again), knob 2 (Thin) how long a turn is
 - **What moves**:
-  - texture and fx out
-  - at 2 bars: texture and fx in
-  - at 2 bars: the leads out
-  - at 4 bars: texture and fx out
-  - at 4 bars: the leads in
-  - at 6 bars: texture and fx in
-  - at 6 bars: the leads out
-  - at 8 bars: the leads in
+  - groups take turns, 2 bars each: 1 the leads, 2 texture and fx
+  - the group whose turn it is plays, the other groups are out; stems in no group play on
+  - hold it and touch a stem's knob 1, 2 or 3: that stem joins group 1, 2 or 3 (the first touch starts new groups)
 
 ### Octave
 <a id="octave"></a>
@@ -380,21 +375,21 @@ Holds button 2 of the bass and the leads while it runs: the octave jump or lift 
 ### Swell
 <a id="swell"></a>
 
-Space of drums, harmony, leads and texture swells up over 4 bars and falls back over 4: one slow wash of reverb, the low end stays dry. A swell into a change.
+Space of drums, harmony, leads and texture swells up over 4 bars and falls back over 4: one slow wash of reverb (up to 55 % more Space), the low end stays dry. A swell into a change.
 
 - **Where**: Ride · Mode 2 · bottom 6 (file `sc/macros/swell.macro`)
 - **Function**: groove and variation; **colour**: purple: the sound moves, the energy stays
 - **Timing**: starts at the next bar; 8 bars; what it changed stays
 - **Shape it**: length scales every time in it; intensity scales how far it moves (hold its button and turn column 8 knobs 1 and 2; a script or take can set them too)
 - **What moves**:
-  - Space of the drums (perc, hats, clap) swells by 0.3 over 4 bars (ease-in)
-  - Space of keys, chords and pads swells by 0.3 over 4 bars (ease-in)
-  - Space of the leads swells by 0.3 over 4 bars (ease-in)
-  - Space of texture and fx swells by 0.3 over 4 bars (ease-in)
-  - at 4 bars: Space of the drums (perc, hats, clap) swells by -0.3 over 4 bars (ease-out)
-  - at 4 bars: Space of keys, chords and pads swells by -0.3 over 4 bars (ease-out)
-  - at 4 bars: Space of the leads swells by -0.3 over 4 bars (ease-out)
-  - at 4 bars: Space of texture and fx swells by -0.3 over 4 bars (ease-out)
+  - Space of the drums (perc, hats, clap) swells by 0.55 over 4 bars (ease-in)
+  - Space of keys, chords and pads swells by 0.55 over 4 bars (ease-in)
+  - Space of the leads swells by 0.55 over 4 bars (ease-in)
+  - Space of texture and fx swells by 0.55 over 4 bars (ease-in)
+  - at 4 bars: Space of the drums (perc, hats, clap) swells by -0.55 over 4 bars (ease-out)
+  - at 4 bars: Space of keys, chords and pads swells by -0.55 over 4 bars (ease-out)
+  - at 4 bars: Space of the leads swells by -0.55 over 4 bars (ease-out)
+  - at 4 bars: Space of texture and fx swells by -0.55 over 4 bars (ease-out)
 
 ### Morph
 <a id="morph"></a>

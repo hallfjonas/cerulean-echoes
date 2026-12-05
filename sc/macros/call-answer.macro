@@ -2,41 +2,12 @@
   "name": "Call",
   "intent": "pattern",
   "function": "groove",
-  "about": "Lead and texture take turns, 2 bars each: one drops out while the other plays, then they swap (call and answer). 8 bars from the next phrase; both are back at the end.",
+  "about": "Groups take turns, 2 bars each: the group whose turn it is plays, the other groups drop out (call and answer). Lead and texture unless you set the groups: hold Call and touch a stem's knob 1, 2 or 3 to put it into group 1, 2 or 3. 8 bars from the next phrase; everyone is back at the end.",
   "length": 8,
   "quantize": 4,
-  "steps": [
-    {
-      "at": 0,
-      "mute": "texture"
-    },
-    {
-      "at": 2,
-      "unmute": "texture"
-    },
-    {
-      "at": 2,
-      "mute": "lead"
-    },
-    {
-      "at": 4,
-      "mute": "texture"
-    },
-    {
-      "at": 4,
-      "unmute": "lead"
-    },
-    {
-      "at": 6,
-      "unmute": "texture"
-    },
-    {
-      "at": 6,
-      "mute": "lead"
-    },
-    {
-      "at": 8,
-      "unmute": "lead"
-    }
-  ]
+  "call": {
+    "groups": ["lead", "texture"],
+    "turn": 2
+  },
+  "steps": []
 }

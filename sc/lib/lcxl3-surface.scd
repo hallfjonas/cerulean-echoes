@@ -139,6 +139,21 @@
 					s.note = if(r.isString) { r } { "% on %".format(self.lfoShape, tg.name) };
 					self.surfScreen(st) } };
 			true } } };
+// While a Call macro is held (macros.scd, Call): a stem's knob 1-3 does not move but puts the stem into group 1-3; the
+// hold's first touch starts new groups. true = taken
+~ce.surfCallInput = { |self, uid, num, val|
+	var st = self.lcDaw[uid], s = st !? { st.surf }, h = s !? { s.holding };
+	if(h.isNil or: { h[\name].isNil } or: { self.surfOn.not } or: { s.context != \play } or: { num < 13 } or: { num > 36 }
+		or: { self.dawCol(num) > 7 } or: { self.macroIsCall(h[\name]).not }) { false } {
+		var slot = self.surfSlot(st, self.dawCol(num)), raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
+		raw[num + (48 * (st.mode - 1))] = val;
+		if(self.surfColumn(slot).isNil) { self.surfTell(st, "% is empty".format(slot)) } {
+			s.note = self.macroCallText(h[\name]);
+			if(h[\grouped] != true or: { h[\last] != [slot, (num - 13) div: 8] }) {
+				s.note = self.macroCallTouch(h[\name], slot, (num - 13) div: 8, h[\grouped] != true);
+				h[\grouped] = true; h[\turned] = true; h[\last] = [slot, (num - 13) div: 8] };
+			self.surfScreen(st) };
+		true } };
 // a fader moved while LFO is held: it keeps its value, so the device's fader is away from it until it meets it again
 ~ce.lfoFaderHeld = { |self, uid, num, val|
 	var c = self.ccAlias[num] ? num, key = ("c" ++ c).asSymbol;
@@ -201,7 +216,7 @@
 	s.holding = (num: num, i: i, name: if(swap or: { lfo }) { nil } { name }, turned: false, swap: swap, lfo: lfo,
 		cancelled: false, applied: ());
 	s.shown = s.holding[\name] ?? { s.shown };
-	s.note = case { swap } { "turn a stem's knobs" } { lfo } { "move a control" };
+	s.note = case { swap } { "turn a stem's knobs" } { lfo } { "move a control" } { self.macroIsCall(name) } { "knob 1-3: group" };
 	case
 	{ lfo } { self.lfoKnobs.keysDo { |k| self.dawNameKnob(uid, k) } }
 	{ swap.not and: { s.shown.notNil } } { self.surfConfigKnobs.keysDo { |k| self.dawNameKnob(uid, k) } };
@@ -237,6 +252,7 @@
 				"% %".format(m !? { |x| x[\name] } ? n, case { r.isNil } { "" } { r.state == \wait } { "next" }
 					{ r.state == \armed } { "set faders" } { self.macroBarText(r) }) } ? "press to start" },
 		case { s.holding.notNil and: { s.holding[\lfo] == true } } { s.note ? "" }
+		{ s.holding.notNil and: { s.holding[\grouped] == true } } { s.note ? "" }
 		{ s.holding.notNil and: { s.shown.notNil } } { self.macroConfigText(s.shown) }
 		{ s.note.notNil } { s.note }
 		{ run.any { |r| r.state == \armed } } { "knob 3 glide %".format(self.macroGlideText(run.detect { |r| r.state == \armed })) }
@@ -296,7 +312,8 @@
 // the three lines of a held configuration knob: its name, its value, the macro (or LFO) it configures
 ~ce.surfConfigTexts = { |self, st, k| var name = st.surf.holding[\name], m = name !? { self.macros !? { |x| x[name] } };
 	if(st.surf.holding[\lfo] == true) { [self.lfoKnobs[k].asString, self.lfoKnobText(self.lfoKnobs[k]), "LFO"] } {
-	[if(self.surfConfigKnobs[k] == \intensity and: { self.macroEveryable(name) }) { "every" } { self.surfConfigKnobs[k].asString },
+	[case { self.surfConfigKnobs[k] != \intensity } { self.surfConfigKnobs[k].asString } { self.macroIsCall(name) } { "turn" }
+		{ self.macroEveryable(name) } { "every" } { "intensity" },
 		if(self.surfConfigKnobs[k] == \length) { self.macroLengthText(name) } { self.macroKnob2Text(name) },
 		(m !? { |x| x[\name] } ? name).asString] } };
 ~ce.surfKnobB = { |self, st, k| var info = self.surfKnobInfo(st, k);

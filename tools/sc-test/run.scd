@@ -846,6 +846,21 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			col[\addonMode] = \hold; r = (held: List[]);
 			ce.macroHold(r, '1:4', \b2, { }); ok = ok and: { ce.val(cc) == 1 };
 			ce.macroUnhold(r, { }); ok and: { ce.val(cc) == 0 } and: { r.held.isEmpty } });
+		check.("macros: Call's groups set by touching knobs take turns; knob 2 sets the turn; a stop brings every stem back", {
+			var x = ~surf.value, ce = x[0], ok, r;
+			ok = ce.macroIsCall("call-answer") and: { ce.macroEveryable("call-answer") } and: { ce.macroOpenable("call-answer") }
+				and: { ce.macroConfigText("call-answer") == "own turn own" };
+			ce.macroCallTouch("call-answer", '1:4', 2, true); ce.macroCallTouch("call-answer", '1:1', 0, false);
+			ce.macroCallTouch("call-answer", '1:4', 1, false);
+			ok = ok and: { ce.macroConfigOf("call-answer")[\groups].asArray.collect(_.asArray) == [['1:1'], ['1:4'], []] };
+			~ticks.(ce, 0, 3); r = ce.macroStart("call-answer", 4, nil, false, nil, 1);
+			ok = ok and: { r.callSet } and: { r.callGroups == [['1:1'], ['1:4']] };
+			~ticks.(ce, 4, r.startK + 8);
+			ok = ok and: { ce.macroMixed(\mute, '1:4') } and: { ce.macroMixed(\mute, '1:1').not };
+			~ticks.(ce, r.startK + 9, r.startK + 24);
+			ok = ok and: { ce.macroMixed(\mute, '1:1') } and: { ce.macroMixed(\mute, '1:4').not };
+			ce.macroPress("call-answer");
+			ok and: { ce.macroMixed(\mute, '1:1').not } and: { ce.macroMixed(\mute, '1:4').not } and: { ce.macroRuns.isEmpty } });
 		check.("macros: kick-out mutes the kick at the next bar and brings it back at its end; the macro ends", {
 			var x = ~surf.value, ce = x[0], r, ok;
 			~ticks.(ce, 0, 5); r = ce.macroStart("kick-out");

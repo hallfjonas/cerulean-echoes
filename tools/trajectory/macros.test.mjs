@@ -78,6 +78,11 @@ test('macros: steps by role, every, end modes; the check names what is wrong', (
   assert.deepEqual(checkMacro({ name: 'DrmSet', intent: 'set', function: 'level', set: 'drums', length: 1, steps: [] }, names), [])
   assert.match(checkMacro({ name: 'DrmSet', intent: 'set', function: 'level', set: 'drums', length: 1,
     steps: [{ mute: 'kick' }] }, names).join(), /no steps/)
+  const call = { name: 'Call', intent: 'pattern', function: 'groove', length: 8, steps: [] }
+  assert.deepEqual(checkMacro({ ...call, call: { groups: ['lead', 'texture', 'sub+bass'], turn: 2 } }, names), [])
+  assert.match(checkMacro({ ...call, call: { groups: ['lead', 'a', 'b', 'c'], turn: 2 } }, names).join(), /call.groups/)
+  assert.match(checkMacro({ ...call, call: { groups: ['nobody'], turn: 2 } }, names).join(), /call.groups/)
+  assert.match(checkMacro({ ...call, call: { groups: ['lead'], turn: 0 } }, names).join(), /call.turn/)
   assert.deepEqual(checkBanks({ house: [{ name: 'Ride', banks: [['drop'], ['reset']] }] }, names), [])
   assert.match(checkBanks({ house: [{ name: 'Ride', banks: [['drop']] }] }, names).join(), /page 1/)
   assert.match(checkMacro(macro([{ bind: { target: 'all k1', source: 'sine', depth: 0.2, rate: 2, spread: 2 } }]), names).join(), /spread/)
@@ -94,6 +99,9 @@ test('macros: script steps start and stop a macro; they go to SC as macro / unma
   assert.deepEqual(checkMacroStep({ bar: 8, stop: 'all' }, names), [])
   assert.match(checkMacroStep({ bar: 4, macro: 'nope' }, names).join(), /no macro 'nope'/)
   assert.match(checkMacroStep({ bar: 4, macro: 'drop', intensity: 2 }, names).join(), /intensity/)
+  assert.deepEqual(checkMacroStep({ bar: 4, macro: 'drop', every: 4, groups: [['1:6'], ['1:7', '2:5']] }, names), [])
+  assert.match(checkMacroStep({ bar: 4, macro: 'drop', groups: [['lead']] }, names).join(), /groups/)
+  assert.deepEqual(actOf({ bar: 4, macro: 'drop', groups: [['1:6']] }).args, ['{"name":"drop","groups":[["1:6"]]}'])
   assert.deepEqual(actOf({ bar: 4, macro: 'drop', length: 2 }), { kind: 'macro', args: ['{"name":"drop","length":2}'] })
   assert.deepEqual(actOf({ bar: 8, stop: 'drop' }), { kind: 'unmacro', args: ['drop'] })
 })

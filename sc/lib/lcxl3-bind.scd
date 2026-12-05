@@ -70,7 +70,7 @@
 		if(col == 8 and: { num >= 13 } and: { b.target.notNil }) {
 			var i = self.bindKnobs.indexOf(num), last = raw[num + plus];
 			raw[num + plus] = val;
-			last !? { b.p[i] = self.knobNext(last, val, b.p[i]) };
+			last !? { b.p[i] = self.menuNext(last, val, b.p[i]) };
 			self.bindPageShow(uid, num) } {
 			var text = if(col == 8) { if(num == 12) { "master" } { [\fog, \thin, \tension][(num - 13) div: 8].asString } } {
 				var slot = self.surfSlot(st, col), info = self.surfKnobInfo(st, num);
