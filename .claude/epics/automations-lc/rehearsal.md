@@ -70,6 +70,11 @@ Each at two lengths (own, then 16 or 4 bars) and two intensities (100 %, 50 %):
 - [ ] Two build-ups: Build (8 bars) and one of Tense / Roll / Riser. The colour heats toward the drop
 - [ ] A full run: Tense or Drone 16 bars out, Build 8 out, Roll or Vortx for the last 4, Drop, Open or Climax to hold
 - [ ] Stutr, Rush, Burst in the last bar before a drop
+- [ ] Build: everything snaps back exactly on the one with a crash; Tension rises by 0.4 from where it was
+- [ ] Riser: hold it, touch knob 1 of one stem, knob 3 of another: `long … short …`; tap it. The long stem rises
+  from the start, the short one only in the last 2 bars; both land on the one. Without picks: the texture rises
+- [ ] Drone the same way, at 50 % and at 100 % (the picked stems' Level all the way up)
+- [ ] An LFO or swell on Fog (Rush, Stutr …): the Live view's Fog arc swings with it, in the accent colour
 - [ ] Peak (open) holds until pressed again; Reset (Break & return, Mode 2) clears everything afterwards
 
 ## 5. Break & return

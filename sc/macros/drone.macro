@@ -2,7 +2,9 @@
   "name": "Drone",
   "intent": "rise",
   "function": "tension",
-  "about": "The held, warm stems swell in Level and Space over 16 bars, and stay",
+  "phases": true,
+  "intensity": 0.5,
+  "about": "The held, warm stems swell in Level and Space and stay; hold it and touch knobs to pick stems and phases",
   "length": 16,
   "steps": [
     {
@@ -10,7 +12,7 @@
       "bind": {
         "target": "tag:strings,warm,airy,bowed,held|harmony level",
         "source": "ramp",
-        "to": "+0.2",
+        "to": 1,
         "over": 16,
         "curve": "ease-in"
       }
@@ -20,7 +22,7 @@
       "bind": {
         "target": "tag:strings,warm,airy,bowed,held|harmony k2",
         "source": "ramp",
-        "to": "+0.3",
+        "to": "+0.6",
         "over": 16,
         "curve": "ease-in"
       }

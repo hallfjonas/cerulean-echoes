@@ -515,7 +515,7 @@ A high-pass sweeps the low end away over 8 bars; it snaps back on the one
 ### Build
 <a id="build-up"></a>
 
-Thin, Tension and every Brightness rise; all snap back on the one
+Thin, Tension and every Brightness rise; all snap back on the one with a crash
 
 - **Where**: Build & drop · Mode 1 · top 8 (file `sc/macros/build-up.macro`)
 - **Function**: tension; **colour**: orange → red: tension builds toward a moment
@@ -523,8 +523,9 @@ Thin, Tension and every Brightness rise; all snap back on the one
 - **Shape it**: length scales every time in it; intensity scales how far it moves (hold its button and turn column 8 knobs 1 and 2; a script or take can set them too)
 - **What moves**:
   - Thin to 0.6 over 8 bars (ease-in)
-  - Tension to 0.8 over 8 bars (ease-in)
+  - Tension up 0.4 over 8 bars (ease-in)
   - Brightness of every stem up 0.3 over 8 bars (ease-in)
+  - at 8 bars: plays tr909/cr-00.wav on the master, on the bar itself
 
 ### Hammer
 <a id="hammer"></a>
@@ -631,29 +632,28 @@ Tension to the top in 4 bars, the roll climbs; snaps back on the one
 ### Riser
 <a id="riser"></a>
 
-The texture rises: Level, Brightness and Space climb, cut on the one
+The texture rises: Level, Brightness and Space climb, cut on the one; hold it and touch knobs to pick stems and phases
 
 - **Where**: Build & drop · Mode 2 · top 1 (file `sc/macros/riser.macro`)
 - **Function**: tension; **colour**: orange → red: tension builds toward a moment
 - **Timing**: starts at the next bar; 8 bars; every control it moved snaps back where it was, on the one
-- **Shape it**: length scales every time in it; intensity scales how far it moves (hold its button and turn column 8 knobs 1 and 2; a script or take can set them too)
+- **Shape it**: length scales every time in it; intensity scales how far it moves, by default 50% (hold its button and turn column 8 knobs 1 and 2; a script or take can set them too)
 - **What moves**:
-  - Level of texture and fx up 0.3 over 8 bars (ease-in)
-  - Brightness of texture and fx up 0.5 over 8 bars (ease-in)
-  - Space of texture and fx up 0.3 over 8 bars (ease-in)
+  - hold it and touch a stem's knob 1, 2 or 3: that stem rises in phase 1 (long: the whole length), 2 (half) or 3 (a quarter); every phase ends on the last bar (the first touch starts new picks)
+  - no stem picked: Level of texture and fx to 1 over 8 bars (ease-in); Brightness of texture and fx up 1 over 8 bars (ease-in); Space of texture and fx up 0.6 over 8 bars (ease-in)
 
 ### Drone
 <a id="drone"></a>
 
-The held, warm stems swell in Level and Space over 16 bars, and stay
+The held, warm stems swell in Level and Space and stay; hold it and touch knobs to pick stems and phases
 
 - **Where**: Build & drop · Mode 2 · top 2 (file `sc/macros/drone.macro`)
 - **Function**: tension; **colour**: orange → red: tension builds toward a moment
 - **Timing**: starts at the next bar; 16 bars; what it changed stays
-- **Shape it**: length scales every time in it; intensity scales how far it moves (hold its button and turn column 8 knobs 1 and 2; a script or take can set them too)
+- **Shape it**: length scales every time in it; intensity scales how far it moves, by default 50% (hold its button and turn column 8 knobs 1 and 2; a script or take can set them too)
 - **What moves**:
-  - Level of the stems tagged strings / warm / airy / bowed / held (else keys, chords and pads) up 0.2 over 16 bars (ease-in)
-  - Space of the stems tagged strings / warm / airy / bowed / held (else keys, chords and pads) up 0.3 over 16 bars (ease-in)
+  - hold it and touch a stem's knob 1, 2 or 3: that stem rises in phase 1 (long: the whole length), 2 (half) or 3 (a quarter); every phase ends on the last bar (the first touch starts new picks)
+  - no stem picked: Level of the stems tagged strings / warm / airy / bowed / held (else keys, chords and pads) to 1 over 16 bars (ease-in); Space of the stems tagged strings / warm / airy / bowed / held (else keys, chords and pads) up 0.6 over 16 bars (ease-in)
 
 ### Wind
 <a id="wind"></a>

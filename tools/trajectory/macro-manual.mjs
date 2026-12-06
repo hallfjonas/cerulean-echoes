@@ -82,6 +82,7 @@ const stepText = (step, labels) => {
     chapter: () => 'next Chapter', enter: () => 'the next muted stem in', leave: () => 'the next playing stem out',
     reset: () => 'every knob to its default, mutes, solos and Break off', release: () => `bindings on ${value} end`,
     macro: () => `starts ${labels[value] ?? value}`,
+    hit: () => `plays ${value.sample} on the master, on the bar itself`,
     press: () => { const [who, b] = String(value).split(/\s+/); return `${b === 'b1' ? 'Pattern' : 'button 2'} of ${whoText(who)}` },
     hold: () => { const [who, b] = String(value).split(/\s+/); return `holds ${b === 'b1' ? 'Pattern' : 'button 2'} of ${whoText(who)} until the end` }
   }[kind]()
@@ -123,7 +124,12 @@ export const summaryOf = (name, m, place, labels = {}) => {
           'the group whose turn it is plays, the other groups are out; stems in no group play on',
           "hold it and touch a stem's knob 1, 2 or 3: that stem joins group 1, 2 or 3 (the first touch starts new groups)",
           ...m.steps.map(step => stepText(step, labels))]
-      : m.steps.map(step => stepText(step, labels))
+      : m.phases
+        ? ["hold it and touch a stem's knob 1, 2 or 3: that stem rises in phase 1 (long: the whole length), 2 (half) or " +
+            '3 (a quarter); every phase ends on the last bar (the first touch starts new picks)',
+          'no stem picked: ' + m.steps.map(step => stepText(step, labels)).join('; ')]
+        : m.steps.map(step => stepText(step, labels))
+  const intensity = m.intensity !== undefined && m.intensity !== 1 ? `, by default ${Math.round(m.intensity * 100)}%` : ''
   return {
     name, label: m.name, intent: m.intent, about: m.about ?? '',
     where: place ? `${place.pageName} · Mode ${place.mode} · ${place.row} ${place.column}` : 'in no bank',
@@ -136,7 +142,7 @@ export const summaryOf = (name, m, place, labels = {}) => {
       ? 'hold its button: column 8 knob 1 (Fog) sets how long it runs (open: until pressed again), knob 2 (Thin) how long a turn is'
       : m.open
       ? 'intensity scales how far it swings; a script or take can give it a length'
-      : 'length scales every time in it; intensity scales how far it moves (hold its button and turn column 8 knobs 1 and 2; a script or take can set them too)'
+      : `length scales every time in it; intensity scales how far it moves${intensity} (hold its button and turn column 8 knobs 1 and 2; a script or take can set them too)`
   }
 }
 

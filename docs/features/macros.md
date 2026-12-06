@@ -185,7 +185,7 @@ A page mixes functions by scene; scenes will read the function.
 | Tense | tension | 16 | rise | Tension climbs slowly and stays |
 | Dark | tension | 16 | rise | Fog creeps in over 16 bars and stays: the mix sinks into the dark |
 | Sweep | tension | 8, on the phrase | rise | A high-pass sweeps the low end away over 8 bars; it snaps back on the one |
-| Build | tension | 8, on the phrase | rise | Thin, Tension and every Brightness rise; all snap back on the one |
+| Build | tension | 8, on the phrase | rise | Thin, Tension and every Brightness rise; all snap back on the one with a crash |
 | Hammer | peak | 4 | hit | Kick and clap hit harder, Tension steps up for 4 bars; back on the one |
 | Surge | up | 2, on the phrase | hit | The low end lands on the phrase, the drivers brighten and Tension steps up, and stay |
 | Roll | tension | 4 | rise | Tension to the top in 4 bars, the roll climbs; snaps back on the one |
@@ -194,8 +194,8 @@ A page mixes functions by scene; scenes will read the function.
 | Drop | peak | 2 | hit | Break: the beat goes out for a bar and lands back on the one |
 | Drop+ | peak | 2 | hit | Drop, and new patterns land with the beat on the one |
 | NoDrop | peak | 4 | hit | No drop: the low end and harmony stay out, the drums land alone; all in by bar 4 |
-| Riser | tension | 8 | rise | The texture rises: Level, Brightness and Space climb, cut on the one |
-| Drone | tension | 16 | rise | The held, warm stems swell in Level and Space over 16 bars, and stay |
+| Riser | tension | 8 | rise | The texture (or the stems you pick: [phases](#riser-and-drone-phases)) rises: Level, Brightness and Space climb, cut on the one |
+| Drone | tension | 16 | rise | The held, warm stems (or the stems you pick: [phases](#riser-and-drone-phases)) swell in Level and Space, and stay |
 | Wind | tension | 16 | rise | Noise, whooshes and risers come in and grow over 16 bars, and stay |
 | Flare | peak | 8 | peak | The accents, zaps and bells flare up on every second bar |
 | Stab | peak | 8 | hit | The stabs and brass flash brighter on every second bar |
@@ -333,8 +333,8 @@ auto-perform scripts yet.
 
 A start can take a **length** (bars) and an **intensity** (0..1). Every time in the macro scales with the length (an
 LFO's speed does not). Intensity scales how far it moves: a Fade goes that part of the way from where the control is
-to its target, an LFO swings that much of its depth. From the LC a macro starts at its own length and full
-intensity until you hold its button and turn column 8's knob 1 (length) or knob 2 (intensity); each macro keeps its
+to its target, an LFO swings that much of its depth. From the LC a macro starts at its own length and its default
+intensity (full, or the file's `intensity`: Riser and Drone 50 %) until you hold its button and turn column 8's knob 1 (length) or knob 2 (intensity); each macro keeps its
 own values for the next tap (see [live mode](live-mode.md)). A Set macro uses the length as its glide in bars (else
 column 8's knob 3 sets it) and the intensity as how far the levels go toward where the faders are.
 
@@ -362,6 +362,23 @@ no group play on. Without groups of your own it is lead against texture.
 
 One group alone takes turns with silence. The groups last until the track loads; a script or take can name them
 (`"groups": [["1:6"], ["1:7", "2:5"]]`).
+
+### Riser and Drone: phases
+
+Riser and Drone rise on the stems you pick, each in one of three phases. Every phase ends on the macro's last bar (the
+one), so a short phase starts late and rises fast.
+
+1. Hold Riser (or Drone). The screen says `knob 1-3: phase`.
+2. Touch a stem's knob 1, 2 or 3: the stem rises in phase 1 (**long**: the whole length), 2 (**balanced**: half of it)
+   or 3 (**short**: the last quarter). The screen lists the picks (`long pad mid lead short fx`). The first touch of a
+   hold starts new picks; a hold without a touch keeps the ones you had.
+3. Still holding, column 8's knob 1 sets the length, knob 2 the intensity (default 50 %; 100 % takes each picked
+   stem's Level all the way up).
+4. Let go, tap it: it starts on the next bar.
+
+Riser raises Level, Brightness and Space and snaps back on the one; Drone raises Level and Space and stays. Without picks
+they rise on their own stems (Riser the texture, Drone the held, warm ones) over the whole length. The picks last until
+the track loads; a script or take can name them (`"groups": [["1:5"], [], ["1:7"]]`: long, balanced, short).
 
 **Which macros use the intensity:** every macro with a binding (Fades, LFOs): the colour ones (Spin, Wander, Pump,
 Tide, Swell, Morph, Breath …), the builds, drops and breaks. Pure press, mute or hold macros (the Pats, Cuts, Shuffl,
@@ -404,6 +421,8 @@ row first, two banks to a page. The engine reads them again on every load, so an
 | `function` | `up`, `down`, `level`, `tension`, `break`, `peak`, `groove`, `reset`: what it does in the music (scenes read it) |
 | `intent` | `rise`, `hit`, `peak`, `pattern`, `in`, `set`, `out`, `calm`, `colour`, `reset`: what it does to the energy (the colour, below) |
 | `set` | a Set macro: the group's slots (`drums`, `kick+sub`, `mode:1`); it arms and confirms (above) and has no steps |
+| `phases` | `true`: its bind steps play on the stems picked on the LC, in phases ([Riser and Drone](#riser-and-drone-phases)); the target's last word (`level`, `k1` …) picks the control |
+| `intensity` | the default intensity, 0..1 (default 1) |
 | `length` | bars, at intensity 1; the steps' `at` count in this length |
 | `steps` | the steps, below |
 | `end` | `stay` (default), `return` (Fades go back where they started, over `returnOver` bars; 0 = on the bar) or `chain` (then `chain`: a macro started when this one ends) |
@@ -426,8 +445,10 @@ of:
 | `reset` | `all` |
 | `release` | a target or `all`: bindings that are not the macro's own end |
 | `macro` | another macro's name: it starts |
+| `hit` | `{ "sample": "tr909/cr-00.wav", "gain": 0.5, "room": 0.3 }`: a one-shot (a file under `sc/samples/`) straight to the master, × the Master fader; `room` is its share in the reverb |
 
-Presses, mutes and Break act at the bar a step names, like a hand's press just before that bar line.
+Presses, mutes and Break act at the bar a step names, like a hand's press just before that bar line; a `hit` sounds on
+the bar itself.
 
 ```json
 { "name": "NoKick", "intent": "out", "function": "break", "length": 4,
@@ -440,7 +461,7 @@ Check the library with `npm run check-macros` (in `tools/`).
 
 - **Auto-perform**: `{ "bar": 8, "macro": "drop", "length": 2, "intensity": 0.5 }` starts a macro at the next bar
   (length and intensity optional; `"length": "open"` runs it until stopped, `"every": 2` sets a Pat's every or Call's
-  turn, `"groups"` Call's groups); `{ "bar": 16, "stop": "wander" }` stops one (`"all"`: every one). See
+  turn, `"groups"` Call's groups or Riser's and Drone's phases); `{ "bar": 16, "stop": "wander" }` stops one (`"all"`: every one). See
   [auto-perform](auto-perform.md). A script started from a later bar drops the macros before it.
 - **Takes** keep every macro started or stopped on the LC as these steps; the macro's own mutes and Fades are not
   recorded, so a replay plays the macro again.

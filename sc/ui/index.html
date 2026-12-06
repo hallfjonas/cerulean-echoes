@@ -75,8 +75,8 @@ body:not(.noframe) .pn.live{border-color:var(--frame)}
 .kb-ptr{stroke-width:2.5;stroke-linecap:round}.kb-disc{stroke-width:1}
 .r1 .kb-disc{fill:#378ADD;stroke:#378ADD}.r2 .kb-disc{fill:#1D9E75;stroke:#1D9E75}.r3 .kb-disc{fill:#F1EFE8;stroke:#888780}
 .r1 .kb-ptr,.r2 .kb-ptr{stroke:#F1EFE8}.r3 .kb-ptr{stroke:#2C2C2A}
-/* an LFO or swell on the knob: a dot where it has the value now (the arc or pointer stays at the base) */
-.kb-mod{fill:var(--accent);stroke:var(--bg, #000);stroke-width:.6}
+/* an LFO or swell on the knob: the arc or pointer shows the value it has now, in the accent colour */
+.knob.modded .kb-val,.knob.modded .kb-ptr{stroke:var(--accent)}
 /* fader: 28 x 150 units, track max(2px, 4 units), handle 28 x 12 */
 .fader{position:relative;width:calc(28 * var(--px));height:calc(130 * var(--px) + var(--free) - var(--low));margin-top:calc(4 * var(--px));flex:none}
 .fader .bar{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);width:max(2px, calc(4 * var(--px)));background:var(--track)}
@@ -256,20 +256,18 @@ const polar = (c, r, deg) => { const a = deg * Math.PI / 180; return [c + r * Ma
 const arc = (a0, a1) => { const [x0, y0] = polar(12, 9, a0), [x1, y1] = polar(12, 9, a1)
   return 'M' + x0.toFixed(2) + ' ' + y0.toFixed(2) + 'A9 9 0 ' + (a1 - a0 > 180 ? 1 : 0) + ' 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2) }
 const knobSvg = () => retro()
-  ? '<svg class=knob viewBox="0 0 26 26" aria-hidden="true"><circle class=kb-disc cx=13 cy=13 r=12 /><line class=kb-ptr x1=13 y1=13 x2=13 y2=13 /><circle class=kb-mod r=0 /></svg>'
-  : '<svg class=knob viewBox="0 0 24 24" aria-hidden="true"><path class=kb-track d="' + arc(135, 405) + '"/><path class=kb-val d=""/><circle class=kb-mod r=0 /></svg>'
-// v: the knob's value (its base); m: what an LFO or swell makes of it now (undefined: none runs on it)
+  ? '<svg class=knob viewBox="0 0 26 26" aria-hidden="true"><circle class=kb-disc cx=13 cy=13 r=12 /><line class=kb-ptr x1=13 y1=13 x2=13 y2=13 /></svg>'
+  : '<svg class=knob viewBox="0 0 24 24" aria-hidden="true"><path class=kb-track d="' + arc(135, 405) + '"/><path class=kb-val d=""/></svg>'
+// v: the knob's value (its base); m: what an LFO or swell makes of it now (undefined: none runs on it), shown instead
 const setKnob = (el, v, m) => {
   v = Math.min(1, Math.max(0, +v || 0))
   if (el._v === v && el._m === m) return
   el._v = v; el._m = m
-  const a = 135 + 270 * v, val = el.querySelector('.kb-val'), ptr = el.querySelector('.kb-ptr'), dot = el.querySelector('.kb-mod')
-  if (val) val.setAttribute('d', v > 0.001 ? arc(135, a) : '')
+  const now = m === undefined ? v : Math.min(1, Math.max(0, +m || 0))
+  const a = 135 + 270 * now, val = el.querySelector('.kb-val'), ptr = el.querySelector('.kb-ptr')
+  el.querySelector('.knob')?.classList.toggle('modded', m !== undefined)
+  if (val) val.setAttribute('d', now > 0.001 ? arc(135, a) : '')
   if (ptr) { const [x1, y1] = polar(13, 4, a), [x2, y2] = polar(13, 10, a); ptr.setAttribute('x1', x1); ptr.setAttribute('y1', y1); ptr.setAttribute('x2', x2); ptr.setAttribute('y2', y2) }
-  if (dot) {
-    const [x, y] = ptr ? polar(13, 8, 135 + 270 * (m ?? 0)) : polar(12, 9, 135 + 270 * (m ?? 0))
-    dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.setAttribute('r', m === undefined ? 0 : 2.6)
-  }
 }
 
 const ROWS = ['k1', 'k2', 'k3', 'fader', 'b1', 'b2']

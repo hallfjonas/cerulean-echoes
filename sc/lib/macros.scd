@@ -8,6 +8,8 @@
 //   reset    "all": every column's knobs to their defaults, mutes and solos cleared, Break off, bindings released
 //   release  a target or "all"; macro: another macro's name (starts it)
 //   hold     "<slot or role> b2": holds the button (a toggle: switched on) from the step until the macro ends
+//   hit      a one-shot on the master: (sample: a file under sc/samples, gain, room: its share into the first orbit's
+//            reverb), at its bar itself (on the one, with that 16th's notes), × the Master fader
 //   every    (on any step) repeat every N bars until the macro ends
 // A Set macro (`set`: slots, e.g. "drums") arms on its first press: the group's faders then set where its Levels go
 // without sounding, and column 8's knob 3 (either mode) sets the glide (0 = on the next bar, up to 16 bars) instead of
@@ -16,6 +18,10 @@
 // A Call macro (`call`: groups, up to three words that name slots, and turn, bars) lets its groups take turns: the group
 // whose turn it is plays, the stems of the other groups are muted, stems in no group play on; at the end every stem it
 // muted comes back. Held on the LC, a stem's knob 1, 2 or 3 touched puts that stem into group 1, 2 or 3 (macroCallTouch).
+// A macro with `phases` (Riser, Drone) plays its bind steps on stems picked on the LC instead of its own targets: held,
+// a stem's knob 1, 2 or 3 touched puts the stem into phase 1 (long: the whole length), 2 (balanced: half) or 3 (short: a
+// quarter); every phase ends on the macro's last bar, so a short one starts late and rises fast. No stem picked: the
+// file's steps as they are. `intensity` in the file: the default intensity (else 1).
 // Each macro has its own configuration on the LC: hold its bank button and turn column 8's knob 1 (length: the macro's
 // own, 1, 2, 4, 8, 16 or 32 bars; a macro that repeats or holds also `open`: until pressed again) or knob 2 (intensity;
 // a macro of presses only, with an `every`: how often, own, 1, 2, 3, 4 or 8 bars; a Call macro: a turn's bars). Holding
@@ -55,8 +61,10 @@
 	{ run.endK.isNil } { (c.from * (0.3 + (0.35 * (1 + cos(2pi * (k - run.startK) / 16))))).round.asInteger }
 	{ var p = ((k - run.startK) / (run.endK - run.startK).max(1)).clip(0, 1);
 		(c.from + ((c.to - c.from) * p)).round.asInteger } };
-~ce.macroSteps = [\bind, \mute, \unmute, \solo, \unsolo, \break, \chapter, \press, \hold, \enter, \leave, \reset, \release, \macro];
-~ce.macroFields = [\name, \intent, \function, \set, \call, \length, \steps, \end, \returnOver, \chain, \open, \quantize, \about];
+~ce.macroSteps = [\bind, \mute, \unmute, \solo, \unsolo, \break, \chapter, \press, \hold, \enter, \leave, \reset, \release, \macro,
+	\hit];
+~ce.macroFields = [\name, \intent, \function, \set, \call, \phases, \intensity, \length, \steps, \end, \returnOver, \chain,
+	\open, \quantize, \about];
 ~ce.macroLeaveOrder = [\fx, \texture, \lead, \keys, \chords, \pad, \perc, \clap, \hats, \bass, \sub, \kick];
 ~ce.bindCapAll = 64;
 // the LFO button's setting (positions 0..1 of Rate, Depth, Shape; see macroLfoName below): 4 bars, 20 %, sine
@@ -186,16 +194,20 @@
 ~ce.macroEveryable = { |self, name| self.macroDef(name) !? { |m| var steps = m[\steps] ? [];
 	m[\call].notNil or: { steps.any { |st| st[\every].notNil } and: { steps.every { |st| st[\bind].isNil } } } } ? false };
 ~ce.macroIsCall = { |self, name| (self.macroDef(name) !? { |m| m[\call] }).notNil };
+~ce.macroIsPhased = { |self, name| (self.macroDef(name) !? { |m| m[\phases] }).asString == "true" };
+// a macro whose stems are picked by touching knobs while it is held: a Call's groups, a phased macro's phases
+~ce.macroGroupable = { |self, name| self.macroIsCall(name) or: { self.macroIsPhased(name) } };
+~ce.macroIntensityOf = { |self, name| (self.macroDef(name) !? { |m| self.bindNum(m[\intensity]) } ? 1).clip(0, 1) };
 ~ce.macroLengthsOf = { |self, name| if(self.macroOpenable(name)) { self.macroLengths ++ [\open] } { self.macroLengths } };
 ~ce.macroConfigOf = { |self, name| self.macroConfig[name.asSymbol] ?? {
-	var c = (lengthPos: 0, intensity: 1, everyPos: 0); self.macroConfig[name.asSymbol] = c; c } };
+	var c = (lengthPos: 0, intensity: self.macroIntensityOf(name), everyPos: 0); self.macroConfig[name.asSymbol] = c; c } };
 ~ce.macroConfigIndex = { |self, name| (self.macroConfigOf(name)[\lengthPos] * (self.macroLengthsOf(name).size - 1)).round.asInteger };
 ~ce.macroConfigLength = { |self, name| self.macroLengthsOf(name)[self.macroConfigIndex(name)] };
 ~ce.macroConfigIntensity = { |self, name| self.macroConfigOf(name)[\intensity] };
 ~ce.macroConfigEvery = { |self, name| if(self.macroEveryable(name)) {
 	self.macroEverys[(self.macroConfigOf(name)[\everyPos] * (self.macroEverys.size - 1)).round.asInteger] } };
 ~ce.macroConfigDefault = { |self, name| self.macroConfigIndex(name) == 0 and: {
-	if(self.macroEveryable(name)) { self.macroConfigEvery(name).isNil } { self.macroConfigIntensity(name) >= 1 } } };
+	if(self.macroEveryable(name)) { self.macroConfigEvery(name).isNil } { self.macroConfigIntensity(name) == self.macroIntensityOf(name) } } };
 ~ce.macroLengthText = { |self, name| var length = self.macroConfigLength(name);
 	case { length.isNil } { "own" } { length == \open } { "open" } { "% bars".format(length) } };
 // knob 2's value: "every 4" (own: the file's) or the intensity
@@ -293,16 +305,16 @@
 	if(t == self.tensionCC and: { self.macroRuns.any { |r| r.state == \armed } }) { self.macroGlide / 16 } { self.baseOf(c) } };
 // length \open (or "open"): runs until pressed again, its steps at their own bars, its `every` steps repeating; every:
 // bars between the repeats of every `every` step instead of the file's (not scaled by the length), a Call's turn;
-// groups: a Call's groups (lists of slots) instead of the ones set on the LC or the file's
+// groups: a Call's groups or a phased macro's phases (lists of slots) instead of the ones set on the LC or the file's
 ~ce.macroStart = { |self, name, length, intensity, quiet = false, recipe, every, groups|
-	var m = recipe ?? { self.macros !? { |x| x[name.asSymbol] } }, run, len, q, base, open;
+	var m = recipe ?? { self.macros !? { |x| x[name.asSymbol] } }, run, len, q, base, open, steps;
 	if(m.isNil) { "macro refused: no macro '%'".format(name).warn; "no macro '%'".format(name) } {
 		open = length.asString == "open";
 		if(open) { length = nil };
 		every = self.bindBars(every);
 		base = self.bindBars(m[\length]);
 		len = (self.bindBars(length) ? base).max(1 / 16);
-		intensity = (self.bindNum(intensity) ? 1).clip(0, 1);
+		intensity = (self.bindNum(intensity) ? self.bindNum(m[\intensity]) ? 1).clip(0, 1);
 		q = ((self.bindBars(m[\quantize]) ? 1) * 16).round.asInteger.max(1);
 		run = (id: self.macroNext, name: name.asSymbol, def: m, length: len, intensity: intensity, scale: len / base,
 			startK: ((self.bindK.max(0) div: q) + 1) * q, binds: List[], returns: (), mixed: List[], state: \wait);
@@ -310,11 +322,14 @@
 		run.endK = if(open or: { m[\open].asString == "true" }) { nil } { run.startK + (len * 16).round.asInteger };
 		run.held = List[];
 		run.todo = List[];
-		m[\steps].do { |st| var at = (self.bindBars(st[\at]) ? 0) * run.scale, ev = self.bindBars(st[\every]), reps;
+		steps = if(m[\phases].asString == "true") { self.macroPhaseSteps(run, m, groups) } { m[\steps] };
+		// a step acts a 16th before its bar (like a hand's press just before the line); a hit sounds on the bar itself
+		steps.do { |st| var at = (self.bindBars(st[\at]) ? 0) * run.scale, ev = self.bindBars(st[\every]), reps;
 			if(ev.notNil) { ev = every ?? { ev * run.scale } };
 			reps = case { ev.isNil or: { ev <= 0 } } { ev = nil; 1 } { run.endK.isNil } { 1 } { ((len - at) / ev).ceil.asInteger.max(1) };
 			reps.do { |i| var bar = at + (i * (ev ? 0));
-				run.todo.add([run.startK + (bar * 16).round.asInteger - 1, st, bar, if(run.endK.isNil) { ev }]) } };
+				run.todo.add([run.startK + (bar * 16).round.asInteger - if(st[\hit].isNil) { 1 } { 0 }, st, bar,
+					if(run.endK.isNil) { ev }]) } };
 		m[\call] !? { self.macroCallPlan(run, m[\call], every, len, groups) };
 		self.macroNext = self.macroNext + 1;
 		self.macroRuns.add(run);
@@ -340,19 +355,21 @@
 	run.binds.do { |b| if(b.state != \done and: { natural.not or: { b.mode == \add } }) { b.state = \done } };
 	self.macroUnhold(run, send);
 	self.macroCallEnd(run);
-	if(run.def[\end] == "return") { self.macroReturn(run) };
+	if(run.def[\end] == "return") { self.macroReturn(run, send) };
 	self.logEvent(\macro, "end % %".format(run.id, if(natural) { "done" } { "stopped" }));
 	self.status("Macro", "% %".format(run.name, if(natural) { "done" } { "stopped" }));
 	if(natural and: { run.def[\end] == "chain" } and: { run.def[\chain].notNil }) {
 		self.macroStart(run.def[\chain], nil, run.intensity, true) };
 	self.macroChanged;
 	self.ruleEmit('macro-end', run.name, (natural: natural)) };
-// "return": every control a Fade of the run moved goes back to where it was at the run's start
-~ce.macroReturn = { |self, run|
+// "return": every control a Fade of the run moved goes back to where it was at the run's start; returnOver 0: at once,
+// in the 16th the run ends (a natural end: on the one, with that 16th's notes), the run's own Fades on it ended
+~ce.macroReturn = { |self, run, send|
 	var over = (self.bindBars(run.def[\returnOver]) ? 1) * run.scale, k = self.bindK.max(0) + 1;
-	run.returns.do { |r| var spec = (target: r[0].text, source: \ramp, mode: \write, to: r[1],
-		over: if(over > 0) { over } { 1 / 16 }, curve: if(over > 0) { \lin } { \hold });
-		self.macroBind(nil, spec, k) };
+	run.returns.do { |r| if(over > 0) {
+		self.macroBind(nil, (target: r[0].text, source: \ramp, mode: \write, to: r[1], over: over, curve: \lin), k) } {
+		run.binds.do { |b| if(b.target.key == r[0].key and: { b.mode == \write }) { b.state = \done } };
+		self.bindWrite((id: "return", target: r[0]), r[1], send ? { |m| self.server.sendMsg(*m) }) } };
 	if(run.endK.isNil and: { run.mixed.notEmpty }) {
 		self.macroStart(run.name, nil, 1, true, (length: 1 / 16, quantize: 4,
 			steps: run.mixed.collect { |x| ().put(x[0], x[1].asString) })) } };
@@ -435,7 +452,8 @@
 		\leave, { self.macroEnterLeave(false) },
 		\reset, { self.macroResetAll(run, send) },
 		\release, { self.bindings.do { |b| if(b.macro !== run and: { v == "all" or: { b.target.text == v } }) { b.state = \done } } },
-		\macro, { self.macroStart(v, nil, run.intensity, true) }) } { self.macroActing = false };
+		\macro, { self.macroStart(v, nil, run.intensity, true) },
+		\hit, { self.macroHit(v, send) }) } { self.macroActing = false };
 	self.logEvent(\macro, "% % %".format(run.name, kind, v)) };
 // the next stem in (the last to leave) or out (texture first, kick last); a column whose fader is down is silent either
 // way, so it is skipped
@@ -455,6 +473,36 @@
 		(1..self.pageCount(cols[s])).do { |p| self.resetPage(s, p, send) } };
 	t[\breakL] !? { |l| if(l.pending == 1) { self.macroPressCC(self.stemGlobal[\break], send) } };
 	[\fog, \thin, \tension].do { |g| (t[\global] ? ())[g] !? { |c| self.setCC(c, (t[\ccStart] ? ())[c] ? 0, send) } } };
+// a hit step's one-shot, sent with this 16th's notes
+~ce.macroHit = { |self, v, send|
+	var rel = v[\sample].asString, buf = self.sampleBuffers[rel], orbits = self.orbitBus ? ();
+	var room = orbits.keys.asArray.sort { |a, b| a.asString < b.asString }.first !? { |n| orbits[n] };
+	var master = (self.track[\global] ? ())[\master] !? { |c| self.val(c) } ? 1;
+	if(buf.isNil) { self.logEvent(\macro, "hit skips %: not loaded".format(rel)) } {
+		send.([\s_new, \ce_hit, -1, 1, self.groups.src, \buf, buf, \out, self.masterIn,
+			\amp, (self.bindNum(v[\gain]) ? 0.5) * master, \room, room ? self.masterIn,
+			\roomAmp, if(room.isNil) { 0 } { self.bindNum(v[\room]) ? 0 }]) } };
+// the files of every hit step in the library (loaded with the track's samples)
+~ce.macroHitFiles = { |self| var files = Set[];
+	(self.macros ? ()).do { |m| (m[\steps] ? []).do { |st| st[\hit] !? { |h| h[\sample] !? { |f| files.add(f.asString) } } } };
+	files.asArray.sort };
+// --- phases (Riser, Drone) ---
+// the steps of a phased macro: with stems picked (given: a script's or take's, else the LC's), each bind step once per
+// picked stem on that stem's control (the target's last word: k1, k2, k3, level), starting so that its phase (1: the
+// whole length, 2: half, 3: a quarter) ends on the last bar; the other steps as they are. No stem picked: the file's steps
+~ce.macroPhaseParts = [1, 0.5, 0.25];
+~ce.macroPhaseSteps = { |self, run, m, given|
+	var set = given ?? { self.macroConfigOf(run.name)[\groups] }, base = self.bindBars(m[\length]), steps = List[];
+	var phases = (set ? []).asArray.collect { |g| (g ? []).asArray.collect(_.asSymbol) };
+	if(phases.every(_.isEmpty)) { m[\steps] } {
+		run.callGroups = phases; run.callSet = true;
+		m[\steps].do { |st| if(st[\bind].isNil) { steps.add(st) } {
+			phases.do { |slots, i| var part = base * (self.macroPhaseParts[i] ? 1);
+				slots.do { |slot| var b = (), row = st[\bind][\target].asString.stripWhiteSpace.split($ ).last;
+					st[\bind].keysValuesDo { |k, v| b[k.asSymbol] = v };
+					b[\target] = "% %".format(slot, row); b[\over] = part;
+					steps.add((at: base - part, bind: b)) } } } };
+		steps.asArray } };
 // --- Call ---
 // a Call's groups: those given (a script, a take), else those set on the LC, else the file's; empty groups dropped.
 // → [groups, set on the LC or given]
@@ -488,10 +536,10 @@
 	groups[row].add(slot);
 	self.macroChangedSoon;
 	self.macroCallText(name) };
-// "1 lead 2 pad,fx": each set group's stems by role (else slot)
-~ce.macroCallText = { |self, name| var cols = self.track !? { |t| t[\columns] } ? ();
+// "1 lead 2 pad,fx": each set group's stems by role (else slot); a phased macro's: "long lead mid pad,fx"
+~ce.macroCallText = { |self, name| var cols = self.track !? { |t| t[\columns] } ? (), phased = self.macroIsPhased(name);
 	(self.macroConfigOf(name)[\groups] ? []).collect { |g, i| if(g.notEmpty) {
-		"% %".format(i + 1, g.collect { |s| cols[s] !? { |c| c[\stem][\meta][\role] } ? s }.join(",")) } }.reject(_.isNil).join(" ") };
+		"% %".format(if(phased) { ["long", "mid", "short"][i] } { i + 1 }, g.collect { |s| cols[s] !? { |c| c[\stem][\meta][\role] } ? s }.join(",")) } }.reject(_.isNil).join(" ") };
 // the steps of a run due by 16th k
 ~ce.macroDue = { |self, run, k, send|
 	run.todo.copy.do { |x| if(x[0] <= k) { run.todo.remove(x);

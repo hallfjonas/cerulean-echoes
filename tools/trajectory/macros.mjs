@@ -6,16 +6,18 @@ import { fileURLToPath } from 'node:url'
 import { barsOf, checkBinding } from './bindings.mjs'
 
 export const MACRO_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'sc', 'macros')
+// a hit step's sample: a file under sc/samples
+const SAMPLE_DIR = path.join(MACRO_DIR, '..', 'samples')
 // what a macro does to the energy: its colour on the LC and in the view (sc/lib/macros.scd macroIntents)
 export const INTENTS = ['rise', 'hit', 'peak', 'pattern', 'in', 'set', 'out', 'calm', 'colour', 'reset']
 // what a macro does in the music; a scene reads it (docs/features/macros.md, The file)
 export const FUNCTIONS = ['up', 'down', 'level', 'tension', 'break', 'peak', 'groove', 'reset']
-const FIELDS = ['name', 'intent', 'function', 'set', 'call', 'length', 'steps', 'end', 'returnOver', 'chain', 'open', 'quantize',
-  'about']
+const FIELDS = ['name', 'intent', 'function', 'set', 'call', 'phases', 'intensity', 'length', 'steps', 'end', 'returnOver', 'chain',
+  'open', 'quantize', 'about']
 // a Call macro's groups (sc/lib/macros.scd macroCallPlan): up to three, each a word that names slots
 export const CALL_GROUPS = 3
 const STEPS = ['bind', 'mute', 'unmute', 'solo', 'unsolo', 'break', 'chapter', 'press', 'hold', 'enter', 'leave', 'reset',
-  'release', 'macro']
+  'release', 'macro', 'hit']
 const ROLES = ['kick', 'sub', 'bass', 'perc', 'hats', 'clap', 'keys', 'chords', 'pad', 'lead', 'texture', 'fx']
 const GROUPS = ['low', 'drums', 'harmony', 'lead', 'texture']
 export const BANK_SIZE = 16
@@ -78,6 +80,12 @@ const checkStep = (step, i, length, names) => {
   } else if (kind === 'release') {
     if (word !== 'all' && checkBinding({ target: bySlot(word), source: 'sine', depth: 0.1, rate: 1 }).length)
       errors.push(`${at}: release is 'all' or a target`)
+  } else if (kind === 'hit') {
+    const { sample, gain, room, ...rest } = value ?? {}
+    if (Object.keys(rest).length || typeof sample !== 'string') errors.push(`${at}: hit is { sample, gain, room }`)
+    else if (!fs.existsSync(path.join(SAMPLE_DIR, sample))) errors.push(`${at}: no sample sc/samples/${sample}`)
+    if (gain !== undefined && !(typeof gain === 'number' && gain >= 0 && gain <= 2)) errors.push(`${at}: gain is 0..2`)
+    if (room !== undefined && !(typeof room === 'number' && room >= 0 && room <= 1)) errors.push(`${at}: room is 0..1`)
   } else if (kind === 'macro' && !names.has(word)) errors.push(`${at}: no macro '${value}'`)
   return errors
 }
@@ -99,6 +107,14 @@ export const checkMacro = (macro, names = new Set()) => {
   if (macro.returnOver !== undefined && !(barsOf(macro.returnOver) >= 0)) errors.push('returnOver must be bars ≥ 0')
   if (macro.open !== undefined && typeof macro.open !== 'boolean') errors.push('open is true or false')
   if (macro.quantize !== undefined && !(barsOf(macro.quantize) > 0)) errors.push('quantize must be bars > 0')
+  if (macro.intensity !== undefined && !(typeof macro.intensity === 'number' && macro.intensity >= 0 && macro.intensity <= 1)) {
+    errors.push('intensity is 0..1 (the default intensity)')
+  }
+  if (macro.phases !== undefined) {
+    if (macro.phases !== true) errors.push('phases is true')
+    if (macro.call !== undefined || macro.set !== undefined) errors.push('phases is not for a Set or Call macro')
+    if (!(macro.steps ?? []).some(st => st?.bind)) errors.push('phases needs a bind step (its rows play on the picked stems)')
+  }
   if (macro.set !== undefined) {
     if (!isSlots(String(macro.set).toLowerCase())) errors.push("set names the group's slots ('drums', 'sub+bass')")
     if (!Array.isArray(macro.steps) || macro.steps.length) errors.push('a Set macro has no steps (steps: [])')

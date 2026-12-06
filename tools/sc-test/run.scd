@@ -890,6 +890,30 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			~ticks.(ce, 0, 3); r = ce.macroStart("filter-dive", 1, 0.5);
 			~ticks.(ce, 4, 31);
 			(r.endK == 32) and: { (ce.val(13) - 0.3).abs < 0.02 } });
+		check.("macros: Build snaps back in the 16th it ends (the one), not after it, with its crash; Tension rises by 0.4", {
+			var x = ~surf.value, ce = x[0], r, ok, tcc = x[1][\global][\tension], tension, hits;
+			var hitsIn = { |from, to| (from..to).collect { |k| ce.bindTick(k) }.flatten.collect { |e| e[\msg] }
+				.select { |m| m[1] == \ce_hit } };
+			ce.setCC(13, 0.4, { }); tension = ce.val(tcc);
+			~ticks.(ce, 0, 3); r = ce.macroStart("build-up");
+			ok = (ce.val(13) <= 0.4) and: { hitsIn.(4, r.endK - 1).isEmpty } and: { ce.val(13) > 0.6 }
+				and: { (ce.val(tcc) - (tension + 0.4).min(1)).abs < 0.05 };
+			hits = hitsIn.(r.endK, r.endK);
+			ok and: { (ce.val(13) - 0.4).abs < 0.01 } and: { (ce.val(tcc) - tension).abs < 0.01 }
+				and: { hits.size == 1 } and: { hits[0][hits[0].indexOf(\buf) + 1].notNil } });
+		check.("macros: Riser's phases: a stem picked long rises over the whole length, one picked short only in the last quarter; both land on the one", {
+			var x = ~surf.value, ce = x[0], r, ok;
+			ok = ce.macroGroupable("riser") and: { ce.macroIsCall("riser").not } and: { ce.macroConfigIntensity("riser") == 0.5 };
+			ce.setCC(5, 0.5, { }); ce.setCC(8, 0.5, { });
+			ce.macroCallTouch("riser", '1:1', 0, true); ce.macroCallTouch("riser", '1:4', 2, false);
+			~ticks.(ce, 0, 3); r = ce.macroStart("riser");
+			ok = ok and: { r.intensity == 0.5 } and: { r.callSet } and: { r.callGroups.collect(_.asArray) == [['1:1'], [], ['1:4']] };
+			~ticks.(ce, 4, r.startK + 64);
+			ok = ok and: { ce.val(5) > 0.505 } and: { ce.val(8) == 0.5 };
+			~ticks.(ce, r.startK + 65, r.endK - 1);
+			ok = ok and: { (ce.val(5) - 0.75).abs < 0.03 } and: { (ce.val(8) - 0.75).abs < 0.03 };
+			~ticks.(ce, r.endK, r.endK);
+			ok and: { ce.val(5) == 0.5 } and: { ce.val(8) == 0.5 } });
 		check.("macros: an open macro runs until pressed again; then its LFOs end and the base is back", {
 			var x = ~surf.value, ce = x[0], ok;
 			ce.setCC(13, 0.5, { });

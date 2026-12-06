@@ -140,12 +140,12 @@
 					s.note = if(r.isString) { r } { "% on %".format(self.lfoShape, tg.name) };
 					self.surfScreen(st) } };
 			true } } };
-// While a Call macro is held (macros.scd, Call): a stem's knob 1-3 does not move but puts the stem into group 1-3; the
-// hold's first touch starts new groups. true = taken
+// While a Call or phased macro is held (macros.scd, Call, phases): a stem's knob 1-3 does not move but puts the stem
+// into group (phase) 1-3; the hold's first touch starts new groups. true = taken
 ~ce.surfCallInput = { |self, uid, num, val|
 	var st = self.lcDaw[uid], s = st !? { st.surf }, h = s !? { s.holding };
 	if(h.isNil or: { h[\name].isNil } or: { self.surfOn.not } or: { s.context != \play } or: { num < 13 } or: { num > 36 }
-		or: { self.dawCol(num) > 7 } or: { self.macroIsCall(h[\name]).not }) { false } {
+		or: { self.dawCol(num) > 7 } or: { self.macroGroupable(h[\name]).not }) { false } {
 		var slot = self.surfSlot(st, self.dawCol(num)), raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
 		raw[num + (48 * (st.mode - 1))] = val;
 		if(self.surfColumn(slot).isNil) { self.surfTell(st, "% is empty".format(slot)) } {
@@ -235,7 +235,7 @@
 		swap: swap, lfo: lfo, knob: knob, cancelled: false, applied: ());
 	s.shown = s.holding[\name] ?? { s.shown };
 	s.note = case { swap } { "turn a stem's knobs" } { lfo } { "move a control" } { knob.notNil } { "turn a lit knob" }
-		{ self.macroIsCall(name) } { "knob 1-3: group" };
+		{ self.macroIsCall(name) } { "knob 1-3: group" } { self.macroIsPhased(name) } { "knob 1-3: phase" };
 	case
 	{ knob.notNil } { self.surfShow(uid) }
 	{ lfo } { self.lfoKnobs.keysDo { |k| self.dawNameKnob(uid, k) } }
