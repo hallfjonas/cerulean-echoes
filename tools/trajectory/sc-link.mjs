@@ -23,7 +23,12 @@
 //   POST /sc/act      { kind, args } or a list: a page knob, mute, solo, reset or swap as the LC surface does it
 //                     (knob ['1:3 p2 k1', v], mute ['1:3'], solo ['1:3'], reset ['1:3', page], swap ['1:3', stem]) (own pages only)
 //   POST /sc/hello    SC sends its full state again (own pages only)
-//   POST /sc/stop     stop what plays (SC keeps running)                                      (own pages only)
+//   POST /sc/stop     stop what plays; the next load starts the track as its file has it (SC keeps running) (own pages only)
+//   POST /sc/pause    the patterns stop where they are, the controls stay live; host.paused is true, host.snapshot says SC
+//                     reported the state, host.snapshotSame that it is the one the track loaded with
+//   POST /sc/resume   go on from there at the next beat
+//   POST /sc/export   { id, name, overwrite? } the state SC reported while paused (host.snapshot) as a new
+//                     stem track (track-export.mjs) → { name, replaced }; an existing name needs overwrite: true
 //   GET  /sc/devices  the audio outputs → { current, outputs } ('' = the system default; SC is started first if needed)
 //   POST /sc/device   { name } play through that output ('' = the system default): SC restarts its sound server on it;
 //                     409 while a track plays (stop it first) → { device } (own pages only); host.device tells every
@@ -40,6 +45,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { encode, decode } from './osc.mjs'
+import { exportTrack } from './track-export.mjs'
 
 // SC's own events (/ce/log kind text k) as an event of the log: { text, k }
 export const scLogEvent = ([kind, text, k]) => ({ kind: String(kind), data: { text: String(text), k } })
@@ -163,8 +169,10 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   let sc = { address: '127.0.0.1', port: 57120 }   // learnt from SC's first message
   let child = null, bound = false, bindError = null
   const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null, pages: null, surface: null, macros: null }
-  const host = { running: false, ready: false, track: null, error: null, device: process.env.CE_SC_OUT_DEVICE ?? '', switching: false }
+  const host = { running: false, ready: false, track: null, paused: false, snapshot: false, snapshotSame: false, error: null, device: process.env.CE_SC_OUT_DEVICE ?? '', switching: false }
   let lastMidi = null
+  // the state SC reported on the last pause or stop, with the catalogue id that was loaded then (for the export)
+  let snapshot = null, loadedId = null
   // the Faders setting a page sent last: SC gets it again whenever it (re)starts; null = SC's own default (pickup)
   let faderMode = null
   let menuSense = null
@@ -229,8 +237,11 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     switch (m.address) {
       case '/ce/ready': setHost({ running: true, ready: true, error: null }); if (faderMode) toSc('/ce/fadermode', faderMode)
         if (menuSense) toSc('/ce/menusense', { f: menuSense }); break
-      case '/ce/loaded': setHost({ track: m.args[0], error: null }); break
-      case '/ce/stopped': setHost({ track: null }); break
+      case '/ce/loaded': snapshot = null; setHost({ track: m.args[0], paused: false, snapshot: false, snapshotSame: false, error: null }); break
+      case '/ce/paused': setHost({ paused: true }); break
+      case '/ce/resumed': setHost({ paused: false }); break
+      case '/ce/snapshot': snapshot = { id: loadedId, same: m.args[1] === 1, ...json() }; setHost({ snapshot: true, snapshotSame: m.args[1] === 1 }); break
+      case '/ce/stopped': snapshot = null; setHost({ track: null, paused: false, snapshot: false, snapshotSame: false }); break
       case '/ce/error': setHost({ error: m.args[0] }); break
       case '/ce/layout': state.layout = json(); broadcast('layout', state.layout); break
       case '/ce/ccs': state.ccs = json(); broadcast('ccs', state.ccs); break
@@ -327,6 +338,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     if (!file) throw new Error(`no SuperCollider track '${id}'`)
     await start()
     const loaded = waitFor(m => m.address === '/ce/loaded' || m.address === '/ce/error', LOAD_TIMEOUT, 'answer to the load')
+    loadedId = id
     toSc('/ce/load', ...loadArgs(file, slots, init))
     const answer = await loaded
     if (answer.address === '/ce/error') throw new Error('SuperCollider: ' + answer.args[0])
@@ -343,6 +355,14 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     return answer.address === '/ce/swapped' ? { live: true } : { live: false, reason: answer.args[1] }
   }
   const stop = () => { if (host.ready) toSc('/ce/stop') }
+  const pause = () => { if (host.ready && host.track && !host.paused) toSc('/ce/pause') }
+  const resume = () => { if (host.ready && host.paused) toSc('/ce/resume') }
+  const exportState = ({ id, name, overwrite }) => {
+    if (snapshot?.same === true) throw Object.assign(new Error('Nothing to save: the state is the loaded track'), { status: 409 })
+    if (!snapshot || (id && snapshot.id !== id)) throw Object.assign(new Error('Nothing to export: pause the track first'), { status: 409 })
+    const sourceFile = resolveTrack(snapshot.id)
+    return exportTrack({ repo, sourceFile, snapshot, name, overwrite: overwrite === true })
+  }
 
   const devices = async () => {
     await start()
@@ -473,6 +493,9 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       }
       if (route === '/device') { dropSettle(); return json(200, { device: await setDevice(String(JSON.parse(body).name ?? '')) }) }
       if (route === '/stop') { stop(); return json(200, { stopped: true }) }
+      if (route === '/pause') { pause(); return json(200, { paused: true }) }
+      if (route === '/resume') { resume(); return json(200, { paused: false }) }
+      if (route === '/export') { const result = exportState(JSON.parse(body)); events.log('sc', 'export', result); return json(200, result) }
       return response.writeHead(404).end('not found')
     } catch (error) {
       return json(error.status ?? 500, { error: error.message })
@@ -482,6 +505,6 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   // keep the event streams open through proxies and sleep
   setInterval(() => { for (const res of clients) res.write(': ping\n\n') }, 15000).unref()
 
-  return { handle, load, swap, stop, quit, close, record, host, state, setHistory, get logFile() { return logFile },
+  return { handle, load, swap, stop, pause, resume, exportState, quit, close, record, host, state, setHistory, get logFile() { return logFile },
     get ports() { return { osc: oscPort, server: serverPort } } }
 }

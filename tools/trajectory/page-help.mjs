@@ -9,7 +9,7 @@ const LIVE = [
     + 'latest edit), plus every connected MIDI controller. A control not moved yet reads 0.' },
   { heading: 'Output', text: 'Sound, the Live panel and visuals. With "Save take on record stop" ticked (Settings), a '
     + 'recording\'s end writes what the controllers did since the last load to tools/trajectory/perform/<track>/takes/, uncommitted. Record writes the sound to recordings/<track>/.' },
-  { heading: 'How to use', text: ['Pick a track in the sidebar and press Play (the same button pauses and resumes).', 'Play the controllers, or start '
+  { heading: 'How to use', text: ['Pick a track in the sidebar and press Play (the same button pauses and resumes; Pause keeps the faders, knobs, stems and macros as they are, and the controls keep working; Stop puts the track back as its file has it). While paused, Save as track (sidebar) writes that state as a new track; it is grey while nothing differs from the loaded track.', 'Play the controllers, or start '
     + 'Auto-perform (P) to try the track without hardware.', 'Live, Labs and Visuals switch the page; the sound '
     + 'keeps playing.', 'S hides the sidebar, F is fullscreen.', 'The gear opens Settings: Theme (T switches '
     + 'Minimal / Retro; the look of this page and the panel, dark, light or as the system), Visuals, MIDI panel and '

@@ -157,6 +157,7 @@
 	track.defaults = json[\defaults];
 	track.genre = json[\genre];
 	track.bindings = json[\bindings];
+	track.start = json[\start];
 	slots !? { self.jsonEvent(slots.parseJSON).keysValuesDo { |slot, ref| track.slots[slot] = ref } };
 	self.stemSlots.do { |slot| track.slots[slot] !? { |ref|
 		track.columns[slot] = self.stemColumn(self.loadStem(ref), slot, track) } };
@@ -340,7 +341,8 @@
 	known.addAll(fresh);
 	load = load ? { |m, done| fork { self.sendInit(m); done.value } };
 	// a second swap before the bar line replaces the first one
-	load.(msgs, { track[\pending][slot] !? { |was| self.dropHooks(was) }; track[\pending][slot] = col });
+	load.(msgs, { track[\pending][slot] !? { |was| self.dropHooks(was) }; track[\pending][slot] = col;
+		col[\ccs].values.do { |c| self.pressCount.removeAt(c) } });
 	col
 };
 

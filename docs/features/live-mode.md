@@ -63,7 +63,7 @@ Mode 1 is the foundation (beat and bass). Mode 2 is the colour (chords and melod
 
 ## Start, stop, record
 
-- **Play** starts or stops the track. It is green while the track plays.
+- **Play** starts or resumes the track, or stops it while it plays. It is green while the track plays.
 - **Record** saves what you play as a sound file (it pulses red while it records). Recordings go to `recordings/`.
 - Everything starts quiet. Raise the master fader in column 8 first.
 

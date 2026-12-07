@@ -126,6 +126,56 @@ test('set samples: passed on as they come, a new page gets the history; failed c
   }
 })
 
+// pause and the state to keep, without SuperCollider: what SC reports (/ce/snapshot, /ce/paused, /ce/resumed, a load)
+// reaches the pages as the host's paused and snapshot flags; an export without a state, or for another track, is refused
+test('pause: the host says paused and that a state can be exported; a load takes both away', { timeout: 30e3 }, async () => {
+  const port = 8793, osc = 57173
+  const server = spawn(process.execPath, [path.join(here, 'server.mjs'), String(port)],
+    { env: { ...process.env, CE_SC_PORT: String(osc), CE_SC_SERVER_PORT: '57174', SCLANG: 'none' }, stdio: 'ignore' })
+  const base = `http://localhost:${port}`
+  const abort = new AbortController()
+  const hosts = []
+  const udp = (await import('dgram')).default.createSocket('udp4')
+  const tell = (address, ...args) => new Promise(resolve => udp.send(encode(address, args), osc, '127.0.0.1', resolve))
+  const until = async test => {
+    for (const end = Date.now() + 5000; Date.now() < end; await new Promise(resolve => setTimeout(resolve, 50))) if (test()) return true
+    return false
+  }
+  const post = (route, body) => fetch(base + route, { method: 'POST', headers: { Origin: base }, body: JSON.stringify(body) })
+  try {
+    for (let i = 0; i < 50; i++) {
+      try { if ((await fetch(base + '/catalogue')).ok) break } catch {}
+      await new Promise(resolve => setTimeout(resolve, 100))
+    }
+    fetch(base + '/sc/events', { signal: abort.signal }).then(async response => {
+      const decoder = new TextDecoder()
+      for await (const chunk of response.body) for (const line of decoder.decode(chunk, { stream: true }).split('\n'))
+        if (line.startsWith('data: ')) { const event = JSON.parse(line.slice(6)); if (event.type === 'host') hosts.push(event.data) }
+    }).catch(() => {})
+    const last = () => hosts.at(-1) ?? {}
+    const state = JSON.stringify({ slots: { '1:1': 'a/b.stem' }, start: { cc: { 5: 0.5 } } })
+    await tell('/ce/snapshot', state, { i: 1 })
+    await tell('/ce/paused')
+    assert.ok(await until(() => last().paused && last().snapshot && last().snapshotSame), 'paused, state = the loaded track')
+    assert.equal((await post('/sc/export', { name: '009-house-9' })).status, 409, 'nothing to save while it matches')
+    await tell('/ce/snapshot', state, { i: 0 })
+    assert.ok(await until(() => last().snapshot && last().snapshotSame === false), 'a change while paused is reported')
+    await tell('/ce/resumed')
+    assert.ok(await until(() => last().paused === false && last().snapshot), 'resumed: the state stays until the next load')
+    const refused = await post('/sc/export', { id: '009-house-2', name: '009-house-9' })
+    assert.equal(refused.status, 409, 'the state belongs to no loaded track here')
+    await tell('/ce/loaded', '009-house-2')
+    assert.ok(await until(() => last().snapshot === false && last().paused === false), 'a load takes the state away')
+    assert.equal((await post('/sc/export', { id: '009-house-2', name: '009-house-9' })).status, 409, 'nothing to export')
+  } finally {
+    udp.close()
+    abort.abort()
+    const exited = new Promise(resolve => server.once('exit', resolve))
+    server.kill('SIGINT')
+    await exited
+  }
+})
+
 // the Faders setting without SuperCollider: a page's choice is kept by the server and reaches SC now (if it runs) and
 // again whenever SC reports ready (a restart); an unknown behaviour is refused; Settings offers the same names
 test('fader behaviour and knob menus: kept by the server, sent to SC on change and on every start', { timeout: 30e3 }, async () => {

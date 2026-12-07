@@ -22,7 +22,7 @@
 	if(force or: { v != was }) { (self.ccHooks[c] ? []).do { |f| f.(v, send) } };
 	if(self.isKnobCC(c)) { self.knobOut(c, base) };
 	if(self.isFaderCC(c) and: { v != was }) { self.releasePickup(("c" ++ c).asSymbol); self.faderOut(c) };
-	if(v > 0.5 and: { was <= 0.5 }) { (self.pressFns[c] ? []).do(_.value); self.uiPush };
+	if(v > 0.5 and: { was <= 0.5 }) { self.pressCount[c] = (self.pressCount[c] ? 0) + 1; (self.pressFns[c] ? []).do(_.value); self.uiPush };
 };
 // fn(value, send) on every message of a CC (send: as in setCC, for state buses)
 ~ce.ccHooks = ();

@@ -32,6 +32,10 @@
   #transportSection { border-top: 0; padding: 0 }
   #sidebar .row .transport { flex: 1 1 0; width: auto }
   #sidebar .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px }
+  #exportState { margin-top: 8px; font-size: 12px }
+  #exportState .row { margin-top: 4px }
+  #exportState [hidden] { display: none }
+  #exportState input { flex: 1 1 0; min-width: 0 }
   #sidebar output { display: block; margin-top: 6px; font-size: 12px; color: var(--dim) }
   #status { display: block; margin-top: 8px; font-size: 12px; color: var(--dim); overflow-wrap: anywhere }
   #track { width: 100% }
@@ -211,6 +215,13 @@
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg>
       </button>
     </div>
+    <div id="exportState" data-pages="live" hidden>
+      <div class="row"><input id="exportName" type="text" spellcheck="false" aria-label="Name of the new track">
+        <button id="exportSave" type="button" title="Save the state of faders, knobs, stems and patterns as a new track">Save as track</button></div>
+      <div class="row" id="exportConfirm" hidden><span id="exportAsk"></span>
+        <button id="exportOverwrite" type="button">Overwrite</button><button id="exportCancel" type="button">Cancel</button></div>
+      <output id="exportResult"></output>
+    </div>
     <span id="recInfo" hidden><span id="recTime">0:00</span><span id="recMeter"><span></span></span></span>
     <div data-pages="live">
       <output id="recFile"></output>
@@ -304,6 +315,7 @@ import { mountStemLab } from './stem-lab-ui.mjs'
 import { mountSpaceLab } from './space-lab-ui.mjs'
 import { mountTracksLab } from './perform-lab-ui.mjs'
 import { toast } from './toast.mjs'
+import { nextTrackName, exportOutcome } from './export-state.mjs'
 import { PAGES, parseHash, hashFor, pageKey, placeholderFor, shownOn, entriesFor, showsShape } from './pages.mjs'
 watchPageErrors()
 
@@ -504,6 +516,7 @@ const play = async (script, { track = $('track').value, press = [] } = {}) => {
   if (engine.host().switching) return false
   stopPerformer()
   scStarted = true
+  savedId = null
   label = engine.host().ready ? 'loading track …' : 'starting SuperCollider …'
   try {
     if (!script) scAuto.clear()
@@ -523,7 +536,9 @@ const play = async (script, { track = $('track').value, press = [] } = {}) => {
   attachPanel()
   return true
 }
+let savedId = null
 const stopTransport = () => {
+  if (transport !== 'stopped') savedId = playingId
   stopPerformer()
   engine.stop()
   setPlaying(null)
@@ -531,8 +546,25 @@ const stopTransport = () => {
   transport = 'stopped'
   label = 'stopped'
 }
+const pauseTransport = () => {
+  if (transport !== 'playing') return
+  savedId = playingId
+  engine.pause()
+  transport = 'paused'
+  label = 'paused: ' + playingId + ' (SuperCollider)'
+  reconcileRecording()
+}
+const resumeTransport = () => {
+  if (transport !== 'paused') return
+  engine.resume()
+  transport = 'playing'
+  label = 'playing: ' + playingId + ' (SuperCollider)'
+  reconcileRecording()
+}
 const togglePlay = () => {
   if (transport === 'stopped') play().then(reconcileRecording)
+  else if (transport === 'playing') pauseTransport()
+  else resumeTransport()
 }
 $('play').onclick = togglePlay
 $('stop').onclick = stopTransport
@@ -597,14 +629,51 @@ const showTransport = () => {
   const button = $('play')
   if (button.dataset.transport !== transport) {
     button.dataset.transport = transport
-    const text = state === 'pause' ? 'Pause' : 'Play'
+    const text = state === 'pause' ? 'Pause' : transport === 'paused' ? 'Resume' : 'Play'
     button.title = text
     button.setAttribute('aria-label', text)
     button.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">${ICONS[state]}</svg>`
   }
-  button.disabled = state === 'pause' || Boolean(engine.host().switching)
+  button.disabled = Boolean(engine.host().switching)
   button.title = engine.host().switching ? 'The sound output is changing …' : button.getAttribute('aria-label')
 }
+const exportBox = {
+  shown: false, name: '', ask: false,
+  show() {
+    const entry = entryOf(savedId)
+    const wanted = Boolean(savedId && entry?.stems && transport !== 'playing')
+    if (wanted !== this.shown) {
+      this.shown = wanted
+      $('exportState').hidden = !wanted
+      if (wanted) {
+        this.ask = false
+        $('exportName').value = nextTrackName(savedId, catalogue.map(item => item.id))
+        $('exportConfirm').hidden = true
+        $('exportResult').textContent = ''
+      }
+    }
+    if (!wanted) return
+    const host = engine.host()
+    const changed = transport === 'paused' && host.snapshot && !host.snapshotSame
+    $('exportSave').disabled = !changed
+    $('exportSave').title = changed ? 'Save the state of faders, knobs, stems and patterns as a new track'
+      : 'Nothing to save: the state is the loaded track'
+  },
+  async send(overwrite) {
+    const name = $('exportName').value.trim()
+    const response = await fetch('sc/export', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: savedId, name, overwrite }) })
+    const outcome = exportOutcome(response.status, await response.json().catch(() => ({})), name)
+    this.ask = Boolean(outcome.needsOverwrite)
+    $('exportConfirm').hidden = !this.ask
+    $('exportAsk').textContent = this.ask ? `${name} exists.` : ''
+    $('exportResult').textContent = outcome.saved ?? outcome.error ?? ''
+    if (outcome.saved) loadCatalogue()
+  },
+}
+$('exportSave').onclick = () => exportBox.send(false)
+$('exportOverwrite').onclick = () => exportBox.send(true)
+$('exportCancel').onclick = () => { exportBox.ask = false; $('exportConfirm').hidden = true }
 const RECORD_TITLES = {
   off: 'Record: off. Switch on to record whenever a track plays (key R)',
   armed: 'Record: on, waiting for Play. Switch off (key R)',
@@ -784,7 +853,7 @@ addEventListener('message', event => {
   if (event.data?.control) { scControl = event.data.control; showControl() }
   // Play and Record on a Launch Control (DAW mode): Play starts or stops, Record arms like key R
   const [press, down] = Array.isArray(event.data?.press) ? event.data.press : []
-  if (down === 1 && press === 'play') transport === 'stopped' ? togglePlay() : stopTransport()
+  if (down === 1 && press === 'play') transport === 'playing' ? stopTransport() : togglePlay()
   if (down === 1 && press === 'record') toggleRecord()
   const view = event.data?.setView
   if (typeof view === 'string' && view !== settings.get('setView')) settings.set('setView', view)
@@ -793,6 +862,7 @@ const showStatus = () => {
   if (settings.get('lcFrame') !== sentLcFrame) sendLcFrame()
   if (onSc() !== shownOnSc) { shownOnSc = onSc(); showDevices(); showControl() }
   showTransport()
+  exportBox.show()
   showRecording()
   const midiText = midi.available() ? 'MIDI: ' + midi.count() + ' inputs' : 'No MIDI'
   $('status').textContent = [label, midiText, autoLabel, scVisuals].filter(Boolean).join(' · ')

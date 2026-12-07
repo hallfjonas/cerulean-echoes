@@ -180,7 +180,10 @@
 	OSCdef(\ce_ui_lkcc, { |msg| self.setLkCC(msg[1].asInteger, msg[2].asFloat.clip(0, 1), { |m| self.server.sendMsg(*m) }) }, '/ce/lkcc').permanent_(true);
 	OSCdef(\ce_ui_lknote, { |msg| self.lkPlay(msg[1].asInteger, msg[2].asInteger.clip(1, 127) / 127, msg[3].asInteger) }, '/ce/lknote').permanent_(true);
 	self.uiHello;
-	// bar and beat, sent when they sound (the patterns run s.latency ahead)
+	self.uiBeatStart;
+};
+// bar and beat, sent when they sound (the patterns run s.latency ahead); a pause stops only this, the controls stay live
+~ce.uiBeatStart = { |self|
 	self.uiBeat !? (_.stop);
 	self.uiBeat = Routine { loop {
 		var beat = thisThread.beats.round.asInteger, bar = (beat / 4).floor, chord = self.track[\uiChordAt] !? { |f| f.(self.track, bar) } ? "";
