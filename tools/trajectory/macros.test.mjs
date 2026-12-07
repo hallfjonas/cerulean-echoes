@@ -6,7 +6,7 @@ import { BANK_SIZE, HOLD_BUTTONS, LFO_BUTTON, SWAP_BUTTON, banksOf, pagesOf, che
 const names = new Set(['drop', 'reset'])
 const macro = steps => ({ name: 'Test', intent: 'hit', function: 'peak', length: 4, steps })
 
-test('macros: the library passes; three named pages of two banks hold no macro twice, each ends on Swap, a LvlSet per mode on page 1', () => {
+test('macros: the library passes; three named pages of two banks hold no macro twice but Reset over Swap on each, a LvlSet per mode on page 1', () => {
   const { macros, banks, errors } = loadLibrary()
   assert.deepEqual(errors, [])
   assert.deepEqual(pagesOf(banks, 'house').map(p => p.name), ['Ride', 'Build & drop', 'Break & return'])
@@ -14,7 +14,8 @@ test('macros: the library passes; three named pages of two banks hold no macro t
   assert.equal(all.length, 6)
   assert.ok(all.every(bank => bank.length === BANK_SIZE && bank.every(name => !name || HOLD_BUTTONS.includes(name) || macros.has(name))))
   assert.ok(all.every(bank => bank[BANK_SIZE - 1] === SWAP_BUTTON))
-  const banked = all.flat().filter(name => name && !HOLD_BUTTONS.includes(name))
+  assert.ok(all.every(bank => bank[BANK_SIZE / 2 - 1] === 'reset'))
+  const banked = all.flat().filter(name => name && !HOLD_BUTTONS.includes(name) && name !== 'reset')
   assert.equal(new Set(banked).size, banked.length)
   assert.deepEqual([all[0][0], all[1][0]].map(n => macros.get(n).set), ['mode:1', 'mode:2'])
   for (const genre of ['groove-techno', 'techno', 'ambient', 'polka']) assert.deepEqual(banksOf(banks, genre), all)
@@ -86,6 +87,9 @@ test('macros: steps by role, every, end modes; the check names what is wrong', (
   assert.match(checkMacro({ ...call, call: { groups: ['lead', 'a', 'b', 'c'], turn: 2 } }, names).join(), /call.groups/)
   assert.match(checkMacro({ ...call, call: { groups: ['nobody'], turn: 2 } }, names).join(), /call.groups/)
   assert.match(checkMacro({ ...call, call: { groups: ['lead'], turn: 0 } }, names).join(), /call.turn/)
+  assert.deepEqual(checkMacro({ ...macro([{ at: 0, every: 1, leave: 'one' }]), pick: 'order' }, names), [])
+  assert.match(checkMacro({ ...macro([{ mute: 'kick' }]), pick: 'some' }, names).join(), /pick is order or together/)
+  assert.match(checkMacro({ ...call, call: { groups: ['lead'], turn: 2 }, pick: 'together' }, names).join(), /pick is not for/)
   assert.deepEqual(checkBanks({ house: [{ name: 'Ride', banks: [['drop'], ['reset']] }] }, names), [])
   assert.match(checkBanks({ house: [{ name: 'Ride', banks: [['drop']] }] }, names).join(), /page 1/)
   assert.match(checkMacro(macro([{ bind: { target: 'all k1', source: 'sine', depth: 0.2, rate: 2, spread: 2 } }]), names).join(), /spread/)
@@ -107,4 +111,8 @@ test('macros: script steps start and stop a macro; they go to SC as macro / unma
   assert.deepEqual(actOf({ bar: 4, macro: 'drop', groups: [['1:6']] }).args, ['{"name":"drop","groups":[["1:6"]]}'])
   assert.deepEqual(actOf({ bar: 4, macro: 'drop', length: 2 }), { kind: 'macro', args: ['{"name":"drop","length":2}'] })
   assert.deepEqual(actOf({ bar: 8, stop: 'drop' }), { kind: 'unmacro', args: ['drop'] })
+  assert.deepEqual(checkMacroStep({ bar: 4, macro: 'drop', cue: 2, fade: true, groups: [['1:3', '1:1']] }, names), [])
+  assert.match(checkMacroStep({ bar: 4, macro: 'drop', cue: 0 }, names).join(), /cue/)
+  assert.match(checkMacroStep({ bar: 4, macro: 'drop', fade: 'yes' }, names).join(), /fade/)
+  assert.deepEqual(actOf({ bar: 4, macro: 'drop', cue: 2, fade: true }).args, ['{"name":"drop","cue":2,"fade":true}'])
 })

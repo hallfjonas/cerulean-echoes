@@ -12,8 +12,10 @@ const SAMPLE_DIR = path.join(MACRO_DIR, '..', 'samples')
 export const INTENTS = ['rise', 'hit', 'peak', 'pattern', 'in', 'set', 'out', 'calm', 'colour', 'reset']
 // what a macro does in the music; a scene reads it (docs/features/macros.md, The file)
 export const FUNCTIONS = ['up', 'down', 'level', 'tension', 'break', 'peak', 'groove', 'reset']
-const FIELDS = ['name', 'intent', 'function', 'set', 'call', 'phases', 'intensity', 'length', 'steps', 'end', 'returnOver', 'chain',
-  'open', 'quantize', 'about']
+const FIELDS = ['name', 'intent', 'function', 'set', 'call', 'phases', 'pick', 'intensity', 'length', 'steps', 'end', 'returnOver',
+  'chain', 'open', 'quantize', 'about']
+// a macro whose stems are picked on the LC (sc/lib/macros.scd macroPickSteps): one after another, or all together
+export const PICKS = ['order', 'together']
 // a Call macro's groups (sc/lib/macros.scd macroCallPlan): up to three, each a word that names slots
 export const CALL_GROUPS = 3
 const STEPS = ['bind', 'mute', 'unmute', 'solo', 'unsolo', 'break', 'chapter', 'press', 'hold', 'enter', 'leave', 'reset',
@@ -115,6 +117,12 @@ export const checkMacro = (macro, names = new Set()) => {
     if (macro.call !== undefined || macro.set !== undefined) errors.push('phases is not for a Set or Call macro')
     if (!(macro.steps ?? []).some(st => st?.bind)) errors.push('phases needs a bind step (its rows play on the picked stems)')
   }
+  if (macro.pick !== undefined) {
+    if (!PICKS.includes(macro.pick)) errors.push(`pick is ${PICKS.join(' or ')}`)
+    if (macro.call !== undefined || macro.set !== undefined || macro.phases !== undefined) {
+      errors.push('pick is not for a Set, Call or phased macro')
+    }
+  }
   if (macro.set !== undefined) {
     if (!isSlots(String(macro.set).toLowerCase())) errors.push("set names the group's slots ('drums', 'sub+bass')")
     if (!Array.isArray(macro.steps) || macro.steps.length) errors.push('a Set macro has no steps (steps: [])')
@@ -202,13 +210,14 @@ export const loadLibrary = (dir = MACRO_DIR) => {
   return { macros, banks, errors }
 }
 
-// a script step { bar, macro, length?, intensity?, every?, groups? } or { bar, stop }; length 'open': until stopped;
-// groups: a Call macro's groups (lists of slots, '1:3')
+// a script step { bar, macro, length?, intensity?, every?, groups?, cue?, fade? } or { bar, stop }; length 'open': until
+// stopped; groups: a Call macro's groups, a phased macro's phases or a pick (lists of slots, '1:3'); cue: bars, the start's
+// quantize; fade: true, Peel's stems fade out one after another
 export const checkMacroStep = (step, names) => {
   const errors = []
   if (step.macro !== undefined) {
-    const extra = Object.keys(step).filter(k => !['bar', 'macro', 'length', 'intensity', 'every', 'groups'].includes(k))
-    if (extra.length) errors.push(`a macro step has bar, macro (length, intensity, every, groups), not ${extra.join(', ')}`)
+    const extra = Object.keys(step).filter(k => !['bar', 'macro', 'length', 'intensity', 'every', 'groups', 'cue', 'fade'].includes(k))
+    if (extra.length) errors.push(`a macro step has bar, macro (length, intensity, every, groups, cue, fade), not ${extra.join(', ')}`)
     if (step.groups !== undefined && !(Array.isArray(step.groups) && step.groups.length <= CALL_GROUPS &&
       step.groups.every(g => Array.isArray(g) && g.every(slot => /^[12]:[1-7]$/.test(slot))))) {
       errors.push(`groups: up to ${CALL_GROUPS} lists of slots ('1:3')`)
@@ -216,6 +225,8 @@ export const checkMacroStep = (step, names) => {
     if (!names.has(step.macro)) errors.push(`no macro '${step.macro}' in sc/macros`)
     if (step.length !== undefined && step.length !== 'open' && !(barsOf(step.length) > 0)) errors.push("length must be bars > 0 or 'open'")
     if (step.every !== undefined && !(barsOf(step.every) > 0)) errors.push('every must be bars > 0')
+    if (step.cue !== undefined && !(barsOf(step.cue) > 0)) errors.push('cue must be bars > 0')
+    if (step.fade !== undefined && typeof step.fade !== 'boolean') errors.push('fade is true or false')
     if (step.intensity !== undefined && !(step.intensity >= 0 && step.intensity <= 1)) errors.push('intensity must be 0..1')
   } else {
     if (Object.keys(step).sort().join(',') !== 'bar,stop') errors.push('a stop step has only bar and stop')

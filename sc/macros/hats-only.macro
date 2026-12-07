@@ -2,16 +2,14 @@
   "name": "HatsOn",
   "intent": "out",
   "function": "break",
-  "about": "Only the hats play for 4 bars",
+  "about": "Only the hats play until pressed again; a configured length ends it",
   "length": 4,
+  "open": true,
+  "end": "return",
   "steps": [
     {
       "at": 0,
       "solo": "hats"
-    },
-    {
-      "at": 4,
-      "unsolo": "hats"
     }
   ]
 }

@@ -94,7 +94,7 @@ const endText = (m, labels) => {
   if (m.set) return 'the levels stay where you set them'
   if (m.call) return 'every stem it muted comes back'
   if (m.open && m.end === 'return' && m.steps.some(st => st.mute || st.unmute || st.solo || st.unsolo)) {
-    return 'press it again: what it muted comes back on the next 4-bar phrase'
+    return `press it again: what it muted or soloed comes back ${startText(m)}`
   }
   if (m.open) return 'press it again: its LFOs end'
   if (m.end === 'return') return barsOf(m.returnOver ?? 1) > 0
@@ -104,14 +104,26 @@ const endText = (m, labels) => {
   return 'what it changed stays'
 }
 
-// where each macro sits: name → { page, pageName, mode, row, column }
+// where each macro sits: name → { page, pageName, mode, row, column, everywhere }; a macro on several banks (Reset)
+// keeps its first place and everywhere: true
 export const placesOf = banks => {
   const where = {}
   pagesOf(banks, 'default').forEach((p, i) => (p.banks ?? [p]).forEach((bank, mode) => bank.forEach((name, b) => {
-    if (name && !HOLD_BUTTONS.includes(name)) where[name] = { page: i + 1, pageName: p.name ?? `page ${i + 1}`, mode: mode + 1, row: b < 8 ? 'top' : 'bottom', column: (b % 8) + 1 }
+    if (!name || HOLD_BUTTONS.includes(name)) return
+    if (where[name]) where[name].everywhere = true
+    else where[name] = { page: i + 1, pageName: p.name ?? `page ${i + 1}`, mode: mode + 1, row: b < 8 ? 'top' : 'bottom', column: (b % 8) + 1 }
   })))
   return where
 }
+// knob 2's job while the button is held (sc/lib/macros.scd macroKnob2Name): a solo-only macro's cue, Peel's drop or fade
+const soloOnly = m => m.steps.length > 0 && m.steps.every(st => (st.solo ?? st.unsolo) !== undefined && st.every === undefined)
+const pickText = m => m.pick === 'order'
+  ? "hold it and touch stems' knobs: those stems leave in the order touched (the first touch starts a new pick); " +
+    'knob 2 picks drop (each cut in turn) or fade (each fades out once the one before has gone); no stem picked: ' +
+    m.steps.map(step => stepText(step, {})).join('; ')
+  : "hold it and touch stems' knobs: it acts on those stems together instead (the first touch starts a new pick)" +
+    (m.steps.some(st => String(st.bind?.target).toLowerCase() === 'master')
+      ? '; a fade on the master fades their Levels instead (out: then muted, the Level back; in: muted ones come in from 0)' : '')
 
 // the sidebar's summary of one macro: { label, about, where, does: [lines], timing, shape, colour }
 export const summaryOf = (name, m, place, labels = {}) => {
@@ -128,11 +140,14 @@ export const summaryOf = (name, m, place, labels = {}) => {
         ? ["hold it and touch a stem's knob 1, 2 or 3: that stem rises in phase 1 (long: the whole length), 2 (half) or " +
             '3 (a quarter); every phase ends on the last bar (the first touch starts new picks)',
           'no stem picked: ' + m.steps.map(step => stepText(step, labels)).join('; ')]
-        : m.steps.map(step => stepText(step, labels))
+        : m.pick
+          ? [pickText(m), ...m.pick === 'together' ? m.steps.map(step => stepText(step, labels)) : []]
+          : m.steps.map(step => stepText(step, labels))
   const intensity = m.intensity !== undefined && m.intensity !== 1 ? `, by default ${Math.round(m.intensity * 100)}%` : ''
   return {
     name, label: m.name, intent: m.intent, about: m.about ?? '',
-    where: place ? `${place.pageName} · Mode ${place.mode} · ${place.row} ${place.column}` : 'in no bank',
+    where: !place ? 'in no bank' : place.everywhere ? `every page · Mode 1 and 2 · ${place.row} ${place.column}`
+      : `${place.pageName} · Mode ${place.mode} · ${place.row} ${place.column}`,
     function: FUNCTION_TEXT[m.function] ?? m.function, colour: `${colour}: ${meaning}`, does,
     timing: m.set ? 'arms now; the glide starts at the next bar' : `starts ${startText(m)}; ${m.open ? 'open' : timeText(m.length)}; ${endText(m, labels)}`,
     starts: m.set ? 'arms at once; the glide begins at the next bar' : startText(m),
@@ -140,8 +155,12 @@ export const summaryOf = (name, m, place, labels = {}) => {
     ends: endText(m, labels),
     shape: m.set ? 'glide: knob 3 while armed' : m.call
       ? 'hold its button: column 8 knob 1 (Fog) sets how long it runs (open: until pressed again), knob 2 (Thin) how long a turn is'
+      : soloOnly(m)
+      ? `hold its button: column 8 knob 1 sets ${m.open ? 'a length (own: until pressed again)' : 'the length'}, knob 2 the cue (when it starts: own, 1, 2, 4 or 8 bars)`
+      : m.pick === 'order'
+      ? 'hold its button: column 8 knob 1 sets the length, knob 2 drop or fade'
       : m.open
-      ? 'intensity scales how far it swings; a script or take can give it a length'
+      ? 'intensity scales how far it swings; hold its button and turn column 8 knob 1 for a length (own: until pressed again)'
       : `length scales every time in it; intensity scales how far it moves${intensity} (hold its button and turn column 8 knobs 1 and 2; a script or take can set them too)`
   }
 }
@@ -158,7 +177,7 @@ const heldLabel = name => name === SWAP_BUTTON ? 'Swap' : name === LFO_BUTTON ? 
 // a page's guide: what it is for, what each colour on it stands for, and what to try when (banks.json: about, try)
 const pageGuide = (page, manual) => {
   const out = [], link = n => `[${manual[n].label}](#${n})`
-  const onPage = page.banks.flat().filter(n => n && manual[n])
+  const onPage = [...new Set(page.banks.flat().filter(n => n && manual[n]))]
   out.push(`## ${page.name}\n`)
   if (page.about) out.push(page.about, '')
   out.push('### Colours on this page\n', '| Colour | Means | Macros |', '|---|---|---|')

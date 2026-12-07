@@ -833,6 +833,43 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ce.macroPress("kick-set"); ce.lcControl(7, 100, 5); ce.macroGlide = 1; ce.macroPress("kick-set");
 			~ticks.(ce, 71, 110); ce.macroGlide = 4;
 			ok and: { ce.macroMixed(\mute, '1:1') } and: { (ce.val(5) - (100 / 127)).abs < 0.01 } });
+		check.("macros: a stop takes a macro's solos back; a length ends an open one with them; Stack brings in a stem a solo silenced", {
+			var x = ~surf.value, ce = x[0], ok, r, solo = (length: 4, open: true, end: "return", steps: [(at: 0, solo: "1:1")]);
+			~ticks.(ce, 0, 3); ce.macroStart("t-solo", nil, nil, true, (length: 8, steps: [(at: 0, solo: "1:1")]));
+			~ticks.(ce, 4, 20); ok = ce.macroMixed(\solo, '1:1');
+			ce.macroStop("t-solo"); ok = ok and: { ce.macroMixed(\solo, '1:1').not };
+			r = ce.macroStart("t-open", nil, nil, true, solo); ok = ok and: { r.endK.isNil }; ce.macroStop("t-open");
+			~ticks.(ce, 21, 30); r = ce.macroStart("t-open", 2, nil, true, solo);
+			~ticks.(ce, 31, r.endK - 2); ok = ok and: { ce.macroMixed(\solo, '1:1') };
+			~ticks.(ce, r.endK - 1, r.endK); ok = ok and: { ce.macroMixed(\solo, '1:1').not } and: { ce.macroRuns.isEmpty };
+			ce.solo('1:1'); ce.macroEnterLeave(true);
+			ok and: { ce.macroMixed(\solo, '1:4') } });
+		check.("macros: HatsOn's knob 2 is its cue; Peel drops or fades the touched stems in order; Hush and Fade- act on the touched stems", {
+			var x = ~surf.value, ce = x[0], ok, r, levels = { ce.setCC(5, 0.5, { }); ce.setCC(8, 0.6, { }) };
+			ok = ce.macroCueable("hats-only") and: { ce.macroCueable("hush").not } and: { ce.macroFadeable("strip-down") }
+				and: { ce.macroKnob2Text("hats-only") == "cue own" } and: { ce.macroLengthText("hats-only") == "open" };
+			ce.macroConfigOf("hats-only")[\cuePos] = 1;
+			ok = ok and: { ce.macroConfigCue("hats-only") == 8 } and: { ce.macroConfigOpts("hats-only")[\cue] == 8 };
+			~ticks.(ce, 0, 3); r = ce.macroStart("hats-only", nil, nil, true, nil, nil, nil, (cue: 8));
+			ok = ok and: { r.startK == 128 }; ce.macroStop("hats-only");
+			levels.value;
+			ce.macroCallTouch("strip-down", '1:4', 0, true); ce.macroCallTouch("strip-down", '1:1', 0, false);
+			r = ce.macroStart("strip-down", 4, nil, true);
+			ok = ok and: { r.callGroups == [['1:4', '1:1']] };
+			~ticks.(ce, 4, 20); ok = ok and: { ce.macroMixed(\mute, '1:4') } and: { ce.macroMixed(\mute, '1:1').not };
+			~ticks.(ce, 21, 60); ok = ok and: { ce.macroMixed(\mute, '1:1') };
+			ce.macroResetAll(nil, { }); levels.value; ~ticks.(ce, 61, 63);
+			r = ce.macroStart("strip-down", 4, nil, true, nil, nil, nil, (fade: true));
+			~ticks.(ce, 64, r.startK + 24); ok = ok and: { ce.val(8) < 0.6 } and: { ce.macroMixed(\mute, '1:4').not };
+			~ticks.(ce, r.startK + 25, r.endK + 2);
+			ok = ok and: { ce.macroMixed(\mute, '1:4') } and: { ce.macroMixed(\mute, '1:1') } and: { (ce.val(8) - 0.6).abs < 0.01 };
+			ce.macroResetAll(nil, { }); levels.value; ce.macroCallTouch("hush", '1:4', 0, true); ~ticks.(ce, 200, 203);
+			r = ce.macroStart("hush", nil, nil, true); ~ticks.(ce, 204, r.startK + 20);
+			ok = ok and: { ce.val(8) < 0.5 } and: { ce.val(5) == 0.5 };
+			ce.macroStop("hush"); ce.macroCallTouch("fade-out", '1:4', 0, true); ~ticks.(ce, r.startK + 21, 400);
+			ce.setCC(8, 0.6, { }); r = ce.macroStart("fade-out", 2, nil, true); ~ticks.(ce, 401, r.endK + 2);
+			ok and: { ce.macroMixed(\mute, '1:4') } and: { ce.macroMixed(\mute, '1:1').not } and: { (ce.val(8) - 0.6).abs < 0.01 }
+				and: { ce.val(5) == 0.5 } });
 		check.("macros: an open length repeats the every steps until pressed again; every overrides the file's; a hold lets go at the end", {
 			var x = ~surf.value, ce = x[0], ok, r, cc = ce.slotCCs('1:4')[\b2], col = x[1].columns['1:4'];
 			ok = ce.macroOpenable("reg-pat") and: { ce.macroOpenable("spin").not } and: { ce.macroOpenable("shuffle") }

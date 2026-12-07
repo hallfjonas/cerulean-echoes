@@ -12,7 +12,12 @@ test('macro manual: every macro has a summary; docs/features/macro-manual.md is 
     assert.ok(s.does.length > 0 && s.does.every(d => typeof d === 'string' && !d.includes('undefined')), s.name)
   }
   assert.match(manual['level-set-1'].where, /^Ride · Mode 1 · top 1/)
-  assert.match(manual['kick-cut'].timing, /press it again: what it muted comes back/)
+  assert.match(manual['kick-cut'].timing, /press it again: what it muted or soloed comes back on the next 4-bar phrase/)
+  assert.match(manual['hats-only'].timing, /comes back at the next bar/)
+  assert.match(manual['hats-only'].shape, /knob 2 the cue/)
+  assert.equal(manual.reset.where, 'every page · Mode 1 and 2 · top 8')
+  assert.match(manual['strip-down'].does[0], /leave in the order touched/)
+  assert.match(manual['fade-out'].does[0], /fades their Levels instead/)
   assert.equal(fs.readFileSync(MANUAL_FILE, 'utf8'), manualMarkdown(lib), 'run npm run macro-manual')
 })
 

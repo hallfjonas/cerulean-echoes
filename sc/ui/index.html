@@ -310,12 +310,15 @@ const macroAt = (bank, c) => bank.macros[(c.row === 'b1' ? 0 : 8) + c.n - 1] ?? 
 const macroPress = entry => entry.swap || entry.lfo ? undefined : fetch('act', { method: 'POST', keepalive: true, body: JSON.stringify(entry.state && entry.state !== 'armed'
   ? { kind: 'unmacro', args: [entry.id] } : { kind: 'macro', args: [JSON.stringify({ name: entry.id,
     ...(entry.length > 0 || entry.length === 'open') && { length: entry.length }, ...entry.intensity < 1 && { intensity: entry.intensity },
-    ...entry.every > 0 && { every: entry.every } })] }) }).catch(() => {})
+    ...entry.every > 0 && { every: entry.every }, ...entry.cue > 0 && { cue: entry.cue }, ...entry.fade && { fade: true } })] }) })
+  .catch(() => {})
 // the configured length: "8b", "open", or nothing for its own
 const lengthTag = entry => entry.length === 'open' ? 'open' : entry.length > 0 ? entry.length + 'b' : ''
-// what a bank button adds to its label: the running macro's bar ("5/8"), then its length, intensity and every when they are not its own
+// what a bank button adds to its label: the running macro's bar ("5/8"), then its length, intensity, every, cue and fade when
+// they are not its own
 const macroTag = entry => entry.swap || entry.lfo ? '' : [entry.state === 'run' && entry.bar !== 'on' && entry.bar, lengthTag(entry),
-  entry.intensity < 1 && Math.round(entry.intensity * 100) + '%', entry.every > 0 && '/' + entry.every + 'b'].filter(Boolean).join(' ')
+  entry.intensity < 1 && Math.round(entry.intensity * 100) + '%', entry.every > 0 && '/' + entry.every + 'b',
+  entry.cue > 0 && 'cue ' + entry.cue + 'b', entry.fade && 'fade'].filter(Boolean).join(' ')
 const macroTip = entry => entry.swap
   ? 'Swap: on the Launch Control, hold it and turn a column\'s knobs 1-3 to pick a stem; let go to swap it in at the next bar'
   : entry.lfo

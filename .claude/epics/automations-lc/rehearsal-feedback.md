@@ -53,36 +53,28 @@ Mode 2:
 - [x] Tide: Brightness waves, stems out of phase
 - [x] PadSet / MelSet / FxSet, PadPat / MelPat / FxPat, PadCut / MelCut / FxCut as in Mode 1
 
-- drops works
-- the drop of the build doesnt quite hit the one (comes a bit delayed); should hit more; a crash could also help
-- tension could be +0.4 rather than to a fixed value
-- riser, add functionality similar to call: hold riser and touch knobs to include stems in up to three phases: long and slow (row 1); balanced (2), and short and fast (3); (1) --> over the set duration, (2) --> half the set duration, (3) quarter of the set duration; 100% intensity should move the level all the way up; use 50% intesity by default
-- same for drone
-- stutr one bar before drop is amazing. favorite so far
-- UI fog indicator on things like rush seems broken (I see disconnected white dot at the fog level, without the rest of the filled range)
-
 ## 4. Build & drop
 Each at two lengths (own, then 16 or 4 bars) and two intensities (100 %, 50 %):
 - [x] Three drops: Drop, Drop+, and one of Hammer / Surge / Gap. Each lands on the one
 - [x] Two build-ups: Build (8 bars) and one of Tense / Roll / Riser. The colour heats toward the drop
 - [x] A full run: Tense or Drone 16 bars out, Build 8 out, Roll or Vortx for the last 4, Drop, Open or Climax to hold
 - [x] Stutr, Rush, Burst in the last bar before a drop
-- [ ] Peak (open) holds until pressed again; Reset (Break & return, Mode 2) clears everything afterwards
+- [x] Peak (open) holds until pressed again; Reset (Break & return, Mode 2) clears everything afterwards
 
 ## 5. Break & return
-- [ ] Strip down: HatsOn, LastK, Peel, SoloPd, SoloLd
-- [ ] Sit in a break: Hush, Cathed, Under, BrkDwn, Veil, Glow, Float
-- [ ] Movement inside a break: Dive, Wash, Echo, Haze, Gate
-- [ ] Back: Stack, Layer, Dawn, Fade+, Lift
-- [ ] Ends: Fade-, Outro
-- [ ] Reset: knobs to defaults, mutes and Break off, bindings released
+- [x] Strip down: HatsOn, LastK, Peel, SoloPd, SoloLd
+- [x] Sit in a break: Hush, Cathed, Under, BrkDwn, Veil, Glow, Float
+- [x] Movement inside a break: Dive, Wash, Echo, Haze, Gate
+- [x] Back: Stack, Layer, Dawn, Fade+, Lift
+- [x] Ends: Fade-, Outro
+- [x] Reset: knobs to defaults, mutes and Break off, bindings released
 
 ## 6. Swap (bottom-right button)
-- [ ] Hold Swap, turn a column's knobs 1-3: the screen shows Category, Stem, Version; the other columns keep sounding
-- [ ] Release: the stem swaps at the next bar. Release without turning: nothing changes
-- [ ] The button above Swap pulses red and cancels; the category "back" returns the stem before the last swap
-- [ ] With two LCs: each has its own hold; a swap armed on the other LC moves as in Browse
-- [ ] Bindings on the swapped column end
+- [x] Hold Swap, turn a column's knobs 1-3: the screen shows Category, Stem, Version; the other columns keep sounding
+- [x] Release: the stem swaps at the next bar. Release without turning: nothing changes
+- [x] The button above Swap pulses red and cancels; the category "back" returns the stem before the last swap
+- [?] With two LCs: each has its own hold; a swap armed on the other LC moves as in Browse
+- [?] Bindings on the swapped column end
 
 ## 7. LFO button (Build & drop M1 and Break & return M1, top left)
 - [ ] Hold LFO: the screen shows `LFO sine 4 bars 20%`; column 8 knobs 1-3 show Rate, Depth, Shape
@@ -127,3 +119,21 @@ Each at two lengths (own, then 16 or 4 bars) and two intensities (100 %, 50 %):
 | Where | What felt wrong or missing | Idea |
 |---|---|---|
 | | | |
+
+## Feedback list (third round, Break & return and the peak macros)
+| Where | What felt wrong or missing | Done |
+|---|---|---|
+| Peak / Rave | very similar | Rave out of the banks; Peak stays |
+| Open | not clear what it does | it opens Fog and Thin, which start at 0: out of the banks |
+| Reset | powerful, belongs everywhere | button 8 (above Swap) on every page and mode |
+| HatsOn | does not turn off | a stop now takes back every macro's mutes and solos; HatsOn is open by default, a length ends it |
+| LastK | everything but the kick off, Stack could not bring it back | Stack brings in stems a solo silenced; LastK sits with Outro as a set ending |
+| SoloPd / SoloLd | cue time instead of intensity | knob 2 is the cue: own, 1, 2, 4, 8 bars (HatsOn too) |
+| Peel | pick the stems and their order; fade or drop | hold, touch the stems' knobs in order; knob 2: drop / fade (fade: each after the one before) |
+| Hush, Fade+, Fade- | target specific stems | hold, touch the stems' knobs: they act on those together; Fade- mutes them with their Level back |
+| Cathed, Under, Glow, Radio | boring, or one control does it | out of the banks |
+| Wash, Haze | 100 % should take Space all the way up | 100 % takes Space to the top (Haze climbs, then jumps) |
+| Echo | default too short | 2 bars, the tail fades over 1 |
+| Layer vs Stack | both needed? | the same move at another pace: Layer out of the banks |
+| Outro vs Fade- | both needed? | Fade- now fades picked stems; Outro is the end of the set |
+| BrkDwn, Veil, Float, Gate | fun / OK / super nice / sometimes nice | kept |

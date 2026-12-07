@@ -147,12 +147,13 @@
 	if(h.isNil or: { h[\name].isNil } or: { self.surfOn.not } or: { s.context != \play } or: { num < 13 } or: { num > 36 }
 		or: { self.dawCol(num) > 7 } or: { self.macroGroupable(h[\name]).not }) { false } {
 		var slot = self.surfSlot(st, self.dawCol(num)), raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
+		var row = if(self.macroPickOf(h[\name]).notNil) { 0 } { (num - 13) div: 8 };
 		raw[num + (48 * (st.mode - 1))] = val;
 		if(self.surfColumn(slot).isNil) { self.surfTell(st, "% is empty".format(slot)) } {
 			s.note = self.macroCallText(h[\name]);
-			if(h[\grouped] != true or: { h[\last] != [slot, (num - 13) div: 8] }) {
-				s.note = self.macroCallTouch(h[\name], slot, (num - 13) div: 8, h[\grouped] != true);
-				h[\grouped] = true; h[\turned] = true; h[\last] = [slot, (num - 13) div: 8] };
+			if(h[\grouped] != true or: { h[\last] != [slot, row] }) {
+				s.note = self.macroCallTouch(h[\name], slot, row, h[\grouped] != true);
+				h[\grouped] = true; h[\turned] = true; h[\last] = [slot, row] };
 			self.surfScreen(st) };
 		true } };
 // a fader moved while LFO is held: it keeps its value, so the device's fader is away from it until it meets it again
@@ -235,7 +236,8 @@
 		swap: swap, lfo: lfo, knob: knob, cancelled: false, applied: ());
 	s.shown = s.holding[\name] ?? { s.shown };
 	s.note = case { swap } { "turn a stem's knobs" } { lfo } { "move a control" } { knob.notNil } { "turn a lit knob" }
-		{ self.macroIsCall(name) } { "knob 1-3: group" } { self.macroIsPhased(name) } { "knob 1-3: phase" };
+		{ self.macroIsCall(name) } { "knob 1-3: group" } { self.macroIsPhased(name) } { "knob 1-3: phase" }
+		{ self.macroPickOf(name).notNil } { "touch stems to pick" };
 	case
 	{ knob.notNil } { self.surfShow(uid) }
 	{ lfo } { self.lfoKnobs.keysDo { |k| self.dawNameKnob(uid, k) } }
@@ -264,7 +266,7 @@
 	{ name.isNil } { self.surfTell(st, "empty") }
 	{ self.surfKnobsPage(st) } { self.surfTell(st, "hold, then turn a knob") } {
 		var r = self.macroPress(name, self.macroConfigLength(name), self.macroConfigIntensity(name), false, uid,
-			self.macroConfigEvery(name));
+			self.macroConfigEvery(name), self.macroConfigOpts(name));
 		s.shown = name; s.note = if(r.isString) { r };
 		self.surfLeds(uid); self.surfScreen(st) } };
 ~ce.surfBankLines = { |self, st| var s = self.surfOf(st), run = self.macroRuns ? [];
@@ -340,8 +342,7 @@
 // the three lines of a held configuration knob: its name, its value, the macro (or LFO) it configures
 ~ce.surfConfigTexts = { |self, st, k| var name = st.surf.holding[\name], m = name !? { self.macros !? { |x| x[name] } };
 	if(st.surf.holding[\lfo] == true) { [self.lfoKnobs[k].asString, self.lfoKnobText(self.lfoKnobs[k]), "LFO"] } {
-	[case { self.surfConfigKnobs[k] != \intensity } { self.surfConfigKnobs[k].asString } { self.macroIsCall(name) } { "turn" }
-		{ self.macroEveryable(name) } { "every" } { "intensity" },
+	[if(self.surfConfigKnobs[k] != \intensity) { self.surfConfigKnobs[k].asString } { self.macroKnob2Name(name) },
 		if(self.surfConfigKnobs[k] == \length) { self.macroLengthText(name) } { self.macroKnob2Text(name) },
 		(m !? { |x| x[\name] } ? name).asString] } };
 ~ce.surfKnobB = { |self, st, k| var info = self.surfKnobInfo(st, k);
