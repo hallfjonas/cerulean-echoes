@@ -303,13 +303,13 @@ The Live view follows the LC: while an LC is on the macro banks, the Mode 1 pane
 The bottom-right button of every macro page is not a macro: **Swap**. It has no file in `sc/macros/`; `banks.json` holds
 the name `swap`. Hold it and turn a column's knobs 1-3 to scroll that column's stem menu; release to swap at the next
 bar (see [live mode](live-mode.md)); the button above Swap pulses red meanwhile and cancels the swap. Three macros lost their button to it (Ping, AntiDrop, Lights) and are in no bank, still in the library for scripts and the Tracks lab;
-Reset moved to Break & return, Mode 2, button 15. NoBass and NoKick also have no button now (top left of Build & drop and
-of Break & return, Mode 1: the LFO button); they stay in the library.
+Reset moved to Break & return, Mode 2, button 15. NoBass and NoKick also have no button now; they stay in the library. The
+top-left buttons of Build & drop and Break & return, Mode 1, are empty: LFO moved to the FX & LFO page.
 
 ## The LFO button
 
-The top-left button of Build & drop and of Break & return, both Mode 1, is the second held button: **LFO**. Like Swap it
-has no file in `sc/macros/`; `banks.json` holds the name `lfo`. It puts an LFO of your own on any one control:
+The top-left button of the FX & LFO page (both modes) is the second held button: **LFO**. Like Swap it has no file in
+`sc/macros/`. It puts an LFO of your own on any one control:
 
 1. Hold LFO. The screen shows the setting (`LFO sine 4 bars 20%`).
 2. Set the LFO with column 8's knobs: knob 1 **Rate** (1/4 bar, 1/2, 1, 2, 4, 8, 16, 32 bars), knob 2 **Depth** (0-50 %),
@@ -325,11 +325,12 @@ changed setting it replaces the LFO that control got from LFO before. Macros' LF
 To take one off, use the binding page (small button; Page ▲ / ▼ pick a binding, Mute/Select releases it). These LFOs count
 as bindings made by hand: 8 at a time. A swap of a stem ends the LFOs on its column.
 
-## The Knobs page
+## The FX & LFO page
 
-The page after Break & return (Page ▲, "Knobs M1" / "Knobs M2") puts any of a stem's controls on its main knobs. Its
-buttons are the controls the mode's stems have, each name once, main knobs first: Brightness, Space, each stem's knob 3
-(Punch, Length, Complexity …), then the Strip page's Low cut, Pan and Echo. Button 16 is Swap. Column 8's knobs (Fog,
+The page after Break & return (Page ▲, "FX & LFO M1" / "FX & LFO M2") puts any of a stem's controls on its main knobs and
+an LFO on any control. Button 1 is LFO (above). Buttons 2-15 are the controls the mode's stems have, each name once,
+main knobs first: Brightness, Space, each stem's knob 3 (Punch, Length, Complexity …), then the Strip page's Low cut,
+Pan and Echo. Button 16 is Swap. The Live view shows the same names on its buttons. Column 8's knobs (Fog,
 Thin, Tension) and the faders are not part of it.
 
 1. Hold a control's button (Echo). Every stem that has it shows it on one knob, lit at its value: the main knob it sits

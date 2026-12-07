@@ -21,10 +21,9 @@ test('macros: the library passes; three named pages of two banks hold no macro t
   for (const genre of ['groove-techno', 'techno', 'ambient', 'polka']) assert.deepEqual(banksOf(banks, genre), all)
 })
 
-test('macros: the LFO button sits top left of Build & drop and Break & return in Mode 1, and nowhere else', () => {
+test('macros: the LFO button is on no macro bank (it sits on the FX & LFO page)', () => {
   const { banks } = loadLibrary()
-  const all = banksOf(banks, 'house')
-  assert.deepEqual(all.map(bank => bank.indexOf(LFO_BUTTON)), [-1, -1, 0, -1, 0, -1])
+  assert.ok(banksOf(banks, 'house').every(bank => !bank.includes(LFO_BUTTON)))
 })
 
 test('macros: a page guide names macros that sit on that page', () => {

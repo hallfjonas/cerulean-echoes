@@ -31,7 +31,7 @@
         { "when": "Everything back in at once", "macros": ["all-in"] }
       ],
       "banks": [
-        ["lfo", "hats-up", "choke", "knock", "tension-rise", "dark", "build-up", "reset",
+        [null, "hats-up", "choke", "knock", "tension-rise", "dark", "build-up", "reset",
          "hammer", "surge", "double-drop", "drop", "gap", "stutter", "snare-climb", "swap"],
         ["riser", "drone", "wind", "vortex", "rush", "sweep", "flare", "reset",
          "stab", "burst", "all-in", "shout", "wide", "peak-hold", "climax", "swap"]
@@ -47,7 +47,7 @@
         { "when": "A clean slate", "macros": ["reset"] }
       ],
       "banks": [
-        ["lfo", "hats-only", "solo-pad", "solo-lead", "hush", "breakdown", "cool-down", "reset",
+        [null, "hats-only", "solo-pad", "solo-lead", "hush", "breakdown", "cool-down", "reset",
          "strip-down", "fade-out", "fade-in", "entrance", "echo-out", "filter-dive", "echo-throw", "swap"],
         ["bed", "fog-veil", "float", null, null, "last-kick", "outro", "reset",
          "pulse", "haze", "echo-spike", null, null, "dawn", "lift", "swap"]

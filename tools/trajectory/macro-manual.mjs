@@ -213,8 +213,8 @@ hovering a macro button in the Live view (or using one) shows the same summary i
 | Stop | press it again: its LFOs end; a returning macro returns | every macro |
 
 Two buttons are held, not pressed, and are no macros. The bottom-right button of every page is **Swap**: hold it and
-turn a column's knobs 1-3 to pick a stem, let go to swap it in at the next bar. **LFO** (top left of Build & drop and of
-Break & return, Mode 1): hold it, set the LFO with column 8's knobs (1 Rate, 2 Depth, 3 Shape), then move a stem's
+turn a column's knobs 1-3 to pick a stem, let go to swap it in at the next bar. **LFO** (top left of the FX & LFO page, the
+page after Break & return, both modes): hold it, set the LFO with column 8's knobs (1 Rate, 2 Depth, 3 Shape), then move a stem's
 knob 1-3 or Level fader: that control gets an LFO of the setting at that moment, which later settings do not change.
 The LFO starts at the next bar and runs until released on the binding page (the small button opens it; Page ▲ / ▼ pick a
 running binding, Mute/Select releases it).

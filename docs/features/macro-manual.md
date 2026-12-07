@@ -17,8 +17,8 @@ hovering a macro button in the Live view (or using one) shows the same summary i
 | Stop | press it again: its LFOs end; a returning macro returns | every macro |
 
 Two buttons are held, not pressed, and are no macros. The bottom-right button of every page is **Swap**: hold it and
-turn a column's knobs 1-3 to pick a stem, let go to swap it in at the next bar. **LFO** (top left of Build & drop and of
-Break & return, Mode 1): hold it, set the LFO with column 8's knobs (1 Rate, 2 Depth, 3 Shape), then move a stem's
+turn a column's knobs 1-3 to pick a stem, let go to swap it in at the next bar. **LFO** (top left of the FX & LFO page, the
+page after Break & return, both modes): hold it, set the LFO with column 8's knobs (1 Rate, 2 Depth, 3 Shape), then move a stem's
 knob 1-3 or Level fader: that control gets an LFO of the setting at that moment, which later settings do not change.
 The LFO starts at the next bar and runs until released on the binding page (the small button opens it; Page ▲ / ▼ pick a
 running binding, Mute/Select releases it).
@@ -459,7 +459,7 @@ From the first rise to the landing and the peak. Orange is the build, red the hi
 
 | | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| top | LFO | [HatsUp](#hats-up) | [Choke](#choke) | [Knock](#knock) | [Tense](#tension-rise) | [Dark](#dark) | [Build](#build-up) | [Reset](#reset) |
+| top | – | [HatsUp](#hats-up) | [Choke](#choke) | [Knock](#knock) | [Tense](#tension-rise) | [Dark](#dark) | [Build](#build-up) | [Reset](#reset) |
 | bottom | [Hammer](#hammer) | [Surge](#surge) | [Drop+](#double-drop) | [Drop](#drop) | [Gap](#gap) | [Stutr](#stutter) | [Roll](#snare-climb) | Swap |
 
 ### HatsUp
@@ -891,7 +891,7 @@ Take the track apart, sit in the break, bring it back. Blue is stems leaving, cy
 
 | | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| top | LFO | [HatsOn](#hats-only) | [SoloPd](#solo-pad) | [SoloLd](#solo-lead) | [Hush](#hush) | [BrkDwn](#breakdown) | [Cool](#cool-down) | [Reset](#reset) |
+| top | – | [HatsOn](#hats-only) | [SoloPd](#solo-pad) | [SoloLd](#solo-lead) | [Hush](#hush) | [BrkDwn](#breakdown) | [Cool](#cool-down) | [Reset](#reset) |
 | bottom | [Peel](#strip-down) | [Fade-](#fade-out) | [Fade+](#fade-in) | [Stack](#entrance) | [Echout](#echo-out) | [Dive](#filter-dive) | [Wash](#echo-throw) | Swap |
 
 ### HatsOn

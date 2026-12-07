@@ -68,7 +68,7 @@
 		self.pageVal[self.pageId(slot, page, n)] = v;
 		k[\strip] !? { |s| state.(col.stateName(self.stripState[s]), v) } } } } };
 
-// The knob layout of a column (the LC's Knobs page, lcxl3-surface.scd): which of its controls sits where. Place 0-2 is
+// The knob layout of a column (the LC's FX & LFO page, lcxl3-surface.scd): which of its controls sits where. Place 0-2 is
 // main knob 1-3 (page 1), place 3 × (page - 1) + n - 1 is knob n of page 2-3: the background. A control is named by its
 // home place: \k1 \k2 \k3 (the stem's own controls, values on the column's CCs) or \p2k1 … (page knobs, values in
 // pageVal). Moving a control moves no value. A load or a swap puts every control of the column home.
@@ -92,7 +92,7 @@
 // the place of the column's control called `label` (its first, if two share the name), or nil
 ~ce.knobFind = { |self, slot, label| self.knobPlaces(slot) !? { |places|
 	places.detectIndex { |home| (self.knobControl(slot, home) !? { |c| c[\label] }) == label } } };
-// the controls a mode's columns have (Mode 1: 1:1-1:7), main knobs first, each name once; the Knobs page's buttons
+// the controls a mode's columns have (Mode 1: 1:1-1:7), main knobs first, each name once; the FX & LFO page's buttons
 ~ce.knobNames = { |self, mode| var names = List[], cols = (1..7).collect { |c| "%:%".format(mode, c).asSymbol }
 	.select { |slot| self.knobPlaces(slot).notNil };
 	(0..cols.collect { |slot| self.knobPlaces(slot).size }.maxItem ? -1).do { |place| cols.do { |slot|

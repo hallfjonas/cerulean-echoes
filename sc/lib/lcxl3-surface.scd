@@ -8,14 +8,15 @@
 // held Mute/Select + button 2 mutes it, at the next bar (stemtrack.scd); other buttons do nothing while one is held.
 // On a macro page, a bank button held and column 8's knob 1 / 2 turned set that macro's length and intensity; holding
 // never starts it, a tap does (surfMacroHold, macros.scd).
-// A held LFO button (a bank's top-left on Build & drop and Break & return, Mode 1) sets an LFO with column 8's knobs 1-3 (Rate,
-// Depth, Shape) and latches it onto a stem's knob 1-3 or Level fader when that control is moved (surfLfoInput); the
-// control itself does not move. Releasing it starts nothing.
-// The Knobs page (the last macro page): one button per control the mode's stems have (Brightness, Space, each stem's
-// knob 3, the Strip's Low cut / Pan / Echo …). Held, each stem shows that control on one knob: lit at its value on the
-// main knob it sits on, or, from the background, on the knob of its row (Echo, Strip knob 3: knob 3); every other knob
-// of columns 1-7 is dark and does nothing. Turning a lit knob moves the control; one from the background stays on that
-// knob, and the control it covered takes its place in the background (stempages.scd, knob layout). Column 8 stays.
+// A held LFO button (top left of the FX & LFO page, both modes) sets an LFO with column 8's knobs 1-3 (Rate, Depth,
+// Shape) and latches it onto a stem's knob 1-3 or Level fader when that control is moved (surfLfoInput); the control
+// itself does not move. Releasing it starts nothing.
+// The FX & LFO page (the last macro page): LFO, then one button per control the mode's stems have (Brightness, Space,
+// each stem's knob 3, the Strip's Low cut / Pan / Echo …), Swap. Held, each stem shows that control on one knob: lit at
+// its value on the main knob it sits on, or, from the background, on the knob of its row (Echo, Strip knob 3: knob 3);
+// every other knob of columns 1-7 is dark and does nothing. Turning a lit knob moves the control; one from the
+// background stays on that knob, and the control it covered takes its place in the background (stempages.scd, knob
+// layout). Column 8 stays.
 // A stem is swapped by holding Swap (a macro bank's button 16) and turning that column's knobs 1-3 (Browse); the button
 // over Swap cancels while it pulses red. Shift + button 2 edits a column (Edit; again: ends Edit).
 // The Solo/Arm LED always shines blue, Mute/Select red.
@@ -218,20 +219,24 @@
 	self.surfShow(uid) };
 // the bank an LC shows: a layer holds a pair of banks, Mode 1 the first, Mode 2 the second
 ~ce.surfBank = { |self, st| ((self.surfOf(st).layer - 1) * 2) + (st.mode - 1) };
-// the Knobs page: the layer after the macro banks
+// the FX & LFO page: the layer after the macro banks
 ~ce.surfKnobsLayer = { |self| ((self.macroBanks ? []).size / 2).ceil.asInteger + 1 };
 ~ce.surfKnobsPage = { |self, st| self.surfOf(st).layer == self.surfKnobsLayer };
 ~ce.surfKnobHeld = { |self, st| st.surf !? { |s| s.holding !? { |h| h[\knob] } } };
 // the page's name and the mode ("Ride M1"), or "macros 3" for banks without pages
 ~ce.surfPageName = { |self, st| var s = self.surfOf(st);
-	if(self.surfKnobsPage(st)) { "Knobs M%".format(st.mode) } { (self.macroPageNames ? []).at(s.layer - 1) !? { |n| "% M%".format(n, st.mode) } ?? { "macros %".format(self.surfBank(st) + 1) } } };
-~ce.surfBankName = { |self, st, i| if(self.surfKnobsPage(st)) { if(i == 15) { self.macroSwapName } { self.knobNames(st.mode)[i] } } {
+	if(self.surfKnobsPage(st)) { "% M%".format(self.surfKnobsName, st.mode) } { (self.macroPageNames ? []).at(s.layer - 1) !? { |n| "% M%".format(n, st.mode) } ?? { "macros %".format(self.surfBank(st) + 1) } } };
+~ce.surfKnobsName = "FX & LFO";
+// the FX & LFO page's 16 buttons in a mode: LFO, the controls of the mode's stems (at most 14), Swap
+~ce.surfKnobsBank = { |self, mode| var names = ({ self.knobNames(mode) }.try { [] } ? []).keep(14);
+	[self.macroLfoName] ++ names ++ (nil ! (14 - names.size)) ++ [self.macroSwapName] };
+~ce.surfBankName = { |self, st, i| if(self.surfKnobsPage(st)) { self.surfKnobsBank(st.mode)[i] } {
 	(self.macroBanks ? []).at(self.surfBank(st)) !? { |b| b[i] } } };
 // a bank button down: the macro is held, not started; a knob turn configures it (surfKnob), the release of a button
 // whose knobs stayed still is a tap
 ~ce.surfMacroHold = { |self, uid, num, i| var st = self.lcDaw[uid], s = self.surfOf(st);
 	var name = self.surfBankName(st, i), swap = name == self.macroSwapName, lfo = name == self.macroLfoName;
-	var knob = if(self.surfKnobsPage(st) and: { swap.not }) { name };
+	var knob = if(self.surfKnobsPage(st) and: { swap.not } and: { lfo.not }) { name };
 	s.holding = (num: num, i: i, name: if(swap or: { lfo } or: { self.surfKnobsPage(st) }) { nil } { name }, turned: false,
 		swap: swap, lfo: lfo, knob: knob, cancelled: false, applied: ());
 	s.shown = s.holding[\name] ?? { s.shown };
@@ -271,7 +276,8 @@
 		self.surfLeds(uid); self.surfScreen(st) } };
 ~ce.surfBankLines = { |self, st| var s = self.surfOf(st), run = self.macroRuns ? [];
 	var m = s.shown !? { |n| self.macros !? { |x| x[n] } };
-	if(self.surfKnobsPage(st)) { [self.surfPageName(st), self.surfKnobHeld(st) ? "hold a control", s.note ? ""] } {
+	if(self.surfKnobsPage(st) and: { (s.holding !? { |h| h[\lfo] }) != true }) {
+		[self.surfPageName(st), self.surfKnobHeld(st) ? "hold a control", s.note ? ""] } {
 	[self.surfPageName(st),
 		if(s.holding.notNil and: { s.holding[\lfo] == true }) { "LFO " ++ self.lfoText } {
 			s.shown !? { |n| var r = self.macroRunning(n);
@@ -405,12 +411,13 @@
 	ref !? { self.menuSwap(slot, ref) } };
 // after a swap (stemtrack.scd switchSlot): the slot's pages may differ
 ~ce.surfSwapped = { |self, slot| self.knobLayout.removeAt(slot); self.lcDaw.keysValuesDo { |uid, st| st.surf !? { |s| s.pages.removeAt(slot);
-	if(st.state == \on) { self.surfShow(uid) } } } };
+	if(st.state == \on) { self.surfShow(uid) } } };
+	self.macroChangedSoon };
 
 // --- output: knob positions, screen, LEDs ---
 // What a knob of columns 1-7 shows on this LC, nil for a stem's own control on its own main knob (the plain CC):
 // a moved control or a page knob (stempages.scd knobControl: home, label, v, k, cc | id, page, n; and slot, place), the
-// menu (Browse), dark (dark: true, while a Knobs page button is held and the knob does not show that control), or
+// menu (Browse), dark (dark: true, while an FX & LFO page button is held and the knob does not show that control), or
 // unused (k: nil, an empty page knob)
 ~ce.surfKnobInfo = { |self, st, num|
 	var s = self.surfOf(st), col = self.dawCol(num), slot = self.surfSlot(st, col), page, n = (num - 13) div: 8 + 1;

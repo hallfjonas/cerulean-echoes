@@ -1032,10 +1032,10 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ok = ok and: { s.context == \play } and: { track.pending['1:1'].isNil } and: { ce.macroRuns.isEmpty };
 			ce.midiCC(127, 52, 1, 0); ce.midiCC(64, 29, 1, 15); ce.midiCC(127, 29, 1, 15); ~press.(ce, 44); ce.midiCC(0, 52, 1, 0);
 			ok and: { s.context == \play } and: { track.pending['1:1'].isNil } });
-		check.("macro banks: hold LFO (Build & drop M1, button 1): column 8's knobs set Rate / Depth / Shape, a stem's knob latches an LFO of that setting and stays put; holding starts no macro", {
+		check.("macro banks: hold LFO (FX & LFO M1, button 1): column 8's knobs set Rate / Depth / Shape, a stem's knob latches an LFO of that setting and stays put; holding starts no macro", {
 			var x = ~surf.value, ce = x[0], s = ce.lcDaw[1].surf, ok, fog = ce.baseOf(20), k1 = ce.baseOf(13), first, live;
 			var active = { ce.bindings.select { |b| b.state != \done } };
-			~press.(ce, 106); ~press.(ce, 106); ce.menuSense = 1;
+			4.do { ~press.(ce, 106) }; ce.menuSense = 1;
 			ok = ce.surfBankName(ce.lcDaw[1], 0) == ce.macroLfoName;
 			ce.midiCC(127, 37, 1, 0);
 			ok = ok and: { s.holding[\lfo] } and: { ce.macroRuns.isEmpty } and: { ce.surfBankLines(ce.lcDaw[1])[1] == "LFO sine 4 bars 20%" };
@@ -1057,37 +1057,40 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ok = ok and: { s.holding.isNil } and: { ce.macroRuns.isEmpty } and: { ce.baseOf(13) == k1 };
 			ce.midiCC(120, 13, 1, 15);
 			ok and: { ce.baseOf(13) > k1 } and: { active.value.size == 1 } });
-		check.("Knobs page: a button per control of the mode's stems; held, each stem shows it on one knob and the rest go dark; a turn brings it forward, a swap puts it home", {
+		check.("FX & LFO page: LFO, then a button per control of the mode's stems; held, each stem shows it on one knob and the rest go dark; a turn brings it forward, a swap puts it home", {
 			var x = ~surf.value, ce = x[0], sent = x[2], st = ce.lcDaw[1], s = st.surf, ok, punch = ce.baseOf(29);
 			var rgb = { |k| sent.select { |m| m[0] == \sx and: { m[1] == 1 } and: { m[3] == k } }.last !? { |m| m.drop(4) } };
 			4.do { ~press.(ce, 106) };
-			ok = (ce.surfPageName(st) == "Knobs M1") and: { ce.knobNames(1) == ["Brightness", "Space", "Punch", "Length", "Low cut", "Pan", "Echo"] }
-				and: { ce.surfBankName(st, 6) == "Echo" } and: { ce.surfBankName(st, 15) == ce.macroSwapName };
-			sent.clear; ce.midiCC(127, 43, 1, 0);
+			ok = (ce.surfPageName(st) == "FX & LFO M1") and: { ce.surfBankName(st, 0) == ce.macroLfoName } and: { ce.knobNames(1) == ["Brightness", "Space", "Punch", "Length", "Low cut", "Pan", "Echo"] }
+				and: { ce.surfBankName(st, 7) == "Echo" } and: { ce.surfBankName(st, 15) == ce.macroSwapName };
+			sent.clear; ce.midiCC(127, 44, 1, 0);
 			ok = ok and: { ce.surfKnobInfo(st, 29)[\id] == "1:1 p2 k3" } and: { ce.surfKnobInfo(st, 32)[\id] == "1:4 p2 k3" }
 				and: { ce.surfKnobInfo(st, 13)[\dark] == true } and: { rgb.(13) == [0, 0, 0] } and: { ce.macroRuns.isEmpty };
 			ce.midiCC(64, 29, 1, 15);
 			ok = ok and: { ce.knobPlaces('1:1')[2] == \p2k3 } and: { ce.knobPlaces('1:1')[5] == \k3 } and: { ce.pageVal["1:1 p2 k3"] > 0 }
 				and: { ce.baseOf(29) == punch } and: { ce.knobPlaces('1:4')[2] == \k3 };
-			ce.midiCC(0, 43, 1, 0);
+			ce.midiCC(0, 44, 1, 0);
 			ok = ok and: { s.holding.isNil } and: { ce.macroRuns.isEmpty } and: { ce.surfKnobInfo(st, 29)[\label] == "Echo" }
 				and: { ce.surfKnobInfo(st, 32).isNil } and: { ce.surfKnobTarget(st, 29) == "1:1 p2 k3" };
 			ce.midiCC(120, 29, 1, 15);
 			ok = ok and: { ce.pageVal["1:1 p2 k3"] > 0.5 } and: { ce.baseOf(29) == punch };
-			ce.midiCC(127, 39, 1, 0);
+			ce.midiCC(127, 40, 1, 0);
 			ok = ok and: { ce.surfKnobInfo(st, 29)[\label] == "Punch" } and: { ce.surfKnobInfo(st, 32)[\dark] == true };
-			ce.midiCC(0, 39, 1, 0);
+			ce.midiCC(0, 40, 1, 0);
 			ok = ok and: { ce.knobPlaces('1:1')[2] == \p2k3 };
-			ce.midiCC(127, 38, 1, 0); ce.midiCC(10, 13, 1, 15); ce.midiCC(90, 13, 1, 15); ce.midiCC(0, 38, 1, 0);
+			ce.midiCC(127, 39, 1, 0); ce.midiCC(10, 13, 1, 15); ce.midiCC(90, 13, 1, 15); ce.midiCC(0, 39, 1, 0);
 			ok = ok and: { ce.knobPlaces('1:1')[0] == \k1 } and: { ce.knobPlaces('1:1')[1] == \k2 };
 			ce.surfSwapped('1:1');
 			ok and: { ce.knobPlaces('1:1')[2] == \k3 } and: { ce.surfKnobInfo(st, 29).isNil } });
-		check.("macro banks: the web view's banks carry Swap, each macro's configuration, and a running macro's bar", {
+		check.("macro banks: the web view's banks carry Swap, each macro's configuration, a running macro's bar, and the FX & LFO page", {
 			var x = ~surf.value, ce = x[0], name = ce.macroBanks[2][1], sent = List[], bank, e, ok;
 			ce.uiOn = true; ce.uiSend = { |self ... msg| if(msg[0] == '/ce/macros') { sent.add(msg[1]) } };
 			ce.macroConfigOf(name)[\lengthPos] = 1; ce.macroConfigOf(name)[\intensity] = 0.5;
 			ce.macroUi; bank = sent.last.parseJSON["banks"][2]; e = bank[1];
 			ok = (bank[15]["swap"].asString == "true") and: { bank[15]["label"] == "Swap" } and: { e["length"].asFloat == 32 }
+				and: { sent.last.parseJSON["banks"][6][0]["lfo"].asString == "true" }
+				and: { sent.last.parseJSON["banks"][6][1]["knob"].asString == "true" }
+				and: { sent.last.parseJSON["pages"][3] == "FX & LFO" }
 				and: { (e["intensity"].asFloat - 0.5).abs < 0.01 } and: { e["bar"].asString == "" } and: { bank[2]["length"].asFloat == 0 };
 			~ticks.(ce, 0, 3); ce.macroPress(name, ce.macroConfigLength(name), ce.macroConfigIntensity(name)); ~ticks.(ce, 4, 16);
 			ce.macroUi; e = sent.last.parseJSON["banks"][2][1];

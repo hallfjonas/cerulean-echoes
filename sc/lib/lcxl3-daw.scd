@@ -292,7 +292,7 @@
 			([c] ++ ce.ccAlias.keys.asArray.select { |k| ce.ccAlias[k] == c }).do { |num| var k = num - plus;
 				if(k >= 13 and: { k <= 36 } and: { raw[num] != b } and: { ce.surfKnobInfo(st, k).isNil }) {
 					raw[num] = b; ce.dawKnobSend(st, k, b) } };
-			// a stem's control moved to another knob (the Knobs page) or shown on a page
+			// a stem's control moved to another knob (the FX & LFO page) or shown on a page
 			(13..36).do { |k| var num = k + plus;
 				if(raw[num] != b and: { (ce.surfKnobInfo(st, k) !? { |i| i[\cc] }) == c }) { raw[num] = b; ce.dawKnobSend(st, k, b) } } } }
 ));

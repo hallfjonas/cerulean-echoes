@@ -92,7 +92,7 @@ Mode 1 is the foundation (beat and bass). Mode 2 is the colour (chords and melod
   the knobs 1-3 of any column 1-7: its stem menu opens (category, stem, version, as in Browse). Let go of Swap and the
   chosen stem comes in at the next bar. Let go without turning a knob and nothing changes. The button above Swap
   pulses red while you hold it: press it to cancel. This is the only way to swap a stem.
-- **Put an LFO on a control.** The top-left button of Build & drop and of Break & return (Mode 1) is **LFO**. Hold it and
+- **Put an LFO on a control.** The top-left button of the FX & LFO page (the page after Break & return, both modes) is **LFO**. Hold it and
   set the LFO with column 8's knobs: 1 Rate, 2 Depth, 3 Shape (sine, drift, steps, duck, gate). Still holding, move
   a part's knob 1-3 or its fader: that control gets an LFO with the setting at that moment, from the next bar (the
   control itself does not move). Setting the knobs afterwards changes only the next LFO, never the ones already

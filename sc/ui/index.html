@@ -299,15 +299,14 @@ const modeLabel = page => {
 const bankOf = page => {
   const lc = (S.surface ?? []).find(l => l.layer > 0 && l.active !== false)
   const n = lc ? (lc.layer - 1) * 2 + (page === 'foundation' ? 1 : 2) : 0
-  const page2 = S.macros?.pages?.[lc ? lc.layer - 1 : -1] ??
-    (lc && n > (S.macros?.banks?.length ?? Infinity) ? 'Knobs' : undefined)
+  const page2 = S.macros?.pages?.[lc ? lc.layer - 1 : -1]
   return lc ? { n, name: page2 ? page2 + ' · ' + (page === 'foundation' ? 'M1' : 'M2') : 'macros ' + n,
     macros: S.macros?.banks?.[n - 1] ?? [] } : null
 }
 const macroAt = (bank, c) => bank.macros[(c.row === 'b1' ? 0 : 8) + c.n - 1] ?? null
 // a click on a bank button starts its macro at the next bar, or stops it while it runs; an armed Set confirms
 // (with the length and intensity the macro has been configured to on the LC; Swap is for the LC's knobs)
-const macroPress = entry => entry.swap || entry.lfo ? undefined : fetch('act', { method: 'POST', keepalive: true, body: JSON.stringify(entry.state && entry.state !== 'armed'
+const macroPress = entry => entry.swap || entry.lfo || entry.knob ? undefined : fetch('act', { method: 'POST', keepalive: true, body: JSON.stringify(entry.state && entry.state !== 'armed'
   ? { kind: 'unmacro', args: [entry.id] } : { kind: 'macro', args: [JSON.stringify({ name: entry.id,
     ...(entry.length > 0 || entry.length === 'open') && { length: entry.length }, ...entry.intensity < 1 && { intensity: entry.intensity },
     ...entry.every > 0 && { every: entry.every }, ...entry.cue > 0 && { cue: entry.cue }, ...entry.fade && { fade: true } })] }) })
@@ -316,13 +315,15 @@ const macroPress = entry => entry.swap || entry.lfo ? undefined : fetch('act', {
 const lengthTag = entry => entry.length === 'open' ? 'open' : entry.length > 0 ? entry.length + 'b' : ''
 // what a bank button adds to its label: the running macro's bar ("5/8"), then its length, intensity, every, cue and fade when
 // they are not its own
-const macroTag = entry => entry.swap || entry.lfo ? '' : [entry.state === 'run' && entry.bar !== 'on' && entry.bar, lengthTag(entry),
+const macroTag = entry => entry.swap || entry.lfo || entry.knob ? '' : [entry.state === 'run' && entry.bar !== 'on' && entry.bar, lengthTag(entry),
   entry.intensity < 1 && Math.round(entry.intensity * 100) + '%', entry.every > 0 && '/' + entry.every + 'b',
   entry.cue > 0 && 'cue ' + entry.cue + 'b', entry.fade && 'fade'].filter(Boolean).join(' ')
 const macroTip = entry => entry.swap
   ? 'Swap: on the Launch Control, hold it and turn a column\'s knobs 1-3 to pick a stem; let go to swap it in at the next bar'
   : entry.lfo
   ? 'LFO: on the Launch Control, hold it, set Rate, Depth and Shape with column 8\'s knobs 1-3, and move a stem\'s knob or fader to put an LFO on it'
+  : entry.knob
+  ? entry.label + ': on the Launch Control, hold it and turn a lit knob: that stem\'s ' + entry.label + ' stays on that knob'
   : entry.label + ': click starts it at the next bar, again stops it' + (lengthTag(entry) || entry.intensity < 1 || entry.every > 0
     ? ` (length ${entry.length === 'open' ? 'open: until clicked again' : entry.length > 0 ? entry.length + ' bars' : 'its own'}, `
       + (entry.every > 0 ? `every ${entry.every} bars)` : `intensity ${Math.round(entry.intensity * 100)}%)`) : '')

@@ -683,12 +683,16 @@
 // the web view: the banks (each button's macro, label, intent and colour now) and the running macros
 ~ce.macroUi = { |self| var hex = { |c| "#" ++ c.collect { |x| (x * 2).clip(0, 255).asInteger.asHexString(2) }.join };
 	self.uiSend('/ce/macros', self.toJSON((
-		banks: (self.macroBanks ? []).collect { |b| b.collect { |n| var m = n !? { self.macros !? { |x| x[n] } }, r;
+		banks: ((self.macroBanks ? []).copy.extend((self.surfKnobsLayer - 1) * 2, nil ! 16)
+			++ [1, 2].collect { |mode| self.surfKnobsBank(mode) }).collect { |b| b.collect { |n|
+			var m = n !? { self.macros !? { |x| x[n] } }, r;
 			case
 			{ n == self.macroSwapName } { (id: n.asString, label: "Swap", swap: true, colour: hex.(self.surfColours[\swap][1]),
 				from: hex.(self.surfColours[\swap][1]), state: "") }
 			{ n == self.macroLfoName } { var c = self.surfColours[\lfo][1];
 				(id: n.asString, label: "LFO", lfo: true, colour: hex.(c), from: hex.(c), state: "") }
+			{ n.isString } { var c = self.surfColours[\plain][1];
+				(id: n, label: n, knob: true, colour: hex.(c), from: hex.(c), state: "") }
 			{
 				m !? { r = self.macroRunning(n);
 					(id: n.asString, label: m[\name], intent: m[\intent], colour: hex.(self.macroRgb(m, r)),
@@ -697,6 +701,7 @@
 						length: self.macroConfigLength(n) ? 0, intensity: self.macroConfigIntensity(n),
 						every: self.macroConfigEvery(n) ? 0, cue: self.macroConfigCue(n) ? 0,
 						fade: self.macroConfigFade(n)) } } } },
-		pages: self.macroPageNames ? [], glide: self.macroGlide,
+		pages: (self.macroPageNames ? []).copy.extend(self.surfKnobsLayer - 1, nil) ++ [self.surfKnobsName],
+		glide: self.macroGlide,
 		running: self.macroRuns.collect { |r| r.name.asString }))) };
 )
