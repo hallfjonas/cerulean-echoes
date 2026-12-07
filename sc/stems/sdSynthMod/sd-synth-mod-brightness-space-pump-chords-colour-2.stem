@@ -4,6 +4,8 @@
   "parent": null,
   "about": "One pad, held or pumped; sets the progression.",
   "meta": {
+    "displayName": "Pump pad",
+    "displayVersion": "held",
     "role": "chords",
     "genres": [
       "groove-techno"

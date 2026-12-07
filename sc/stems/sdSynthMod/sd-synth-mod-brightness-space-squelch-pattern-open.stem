@@ -4,6 +4,8 @@
   "parent": null,
   "about": "303-style acid line in 16ths, accents open the filter.",
   "meta": {
+    "displayName": "Acid 303",
+    "displayVersion": "squeal",
     "role": "lead",
     "genres": [
       "house"

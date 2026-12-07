@@ -4,6 +4,8 @@
   "parent": null,
   "about": "JX strings in four voices, bowed pulses or swells.",
   "meta": {
+    "displayName": "JX strings",
+    "displayVersion": "bowed",
     "role": "pad",
     "genres": [
       "groove-techno"

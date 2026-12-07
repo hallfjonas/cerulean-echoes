@@ -4,6 +4,8 @@
   "parent": "sdNoise/sd-noise-brightness-space-complexity-pattern-riser.stem",
   "about": "Soft risers and tails at the phrase changes.",
   "meta": {
+    "displayName": "Risers",
+    "displayVersion": "soft",
     "role": "fx",
     "genres": [
       "house"

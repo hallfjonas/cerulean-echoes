@@ -1,8 +1,8 @@
 // The stem menu (Browse, lcxl3-surface.scd): an armed column's replacements in three rows on the LC's screen,
-// Category (the role), Stem, Version; the armed column's knobs 1-3 scroll them (each knob's travel is split into one
-// zone per item, and the knob is sent to its item's zone), Track ◀ ▶ step the category, Page ▲ ▼ the stem. The menu
-// opens on the playing stem, so a confirm without a turn changes nothing; the category "back" (first, after a swap)
-// holds the stem that played before the slot's last swap (undo).
+// Category (the role), Stem (meta.displayName), Version (meta.displayVersion); the armed column's knobs 1-3 scroll
+// them (each knob's travel is split into one zone per item, and the knob is sent to its item's zone), Track ◀ ▶ step
+// the category, Page ▲ ▼ the stem. The menu opens on the playing stem, so a confirm without a turn changes nothing; the
+// category "back" (first, after a swap) holds the stem that played before the slot's last swap (undo).
 // Offered: library stems of the mode's kind (Mode 1: kick, perc, hats, clap, sub, bass; Mode 2: the rest), in the
 // slot's harmony (the same `meta.harmony` as the playing stem, or none); the categories and stems closest to the
 // playing stem first (role, energy, tags, genres, sample). Only stems that can take over the slot while the track
@@ -14,14 +14,13 @@
 ~ce.menuRest = 0.4;
 ~ce.stemLibrary = { |self| topEnvironment[\ceStemLibrary] ?? {
 	var lib = (self.root +/+ "stems" +/+ "*" +/+ "*.stem").pathMatch.collect { |path|
-		var stem = { self.readJSON(path) }.try { nil }, ref = path.drop(self.root.size + 7), name, m;
-		stem !? { name = stem[\name].asString; m = name.findRegexp("^(.*)-([0-9]+)$");
-			(ref: ref, name: name, about: stem[\about].asString, sample: stem[\sample][\name].asString,
-				base: if(m.notEmpty) { m[1][1] } { name }, version: if(m.notEmpty) { m[2][1].asInteger } { 1 },
+		var stem = { self.readJSON(path) }.try { nil }, ref = path.drop(self.root.size + 7);
+		stem !? { (ref: ref, name: stem[\name].asString, about: stem[\about].asString,
+				sample: stem[\sample][\name].asString, shown: stem[\meta][\displayName].asString,
+				version: stem[\meta][\displayVersion].asString,
 				role: stem[\meta][\role].asSymbol, energy: self.numOf(stem[\meta][\energy]).asInteger,
 				tags: (stem[\meta][\tags] ? []).collect(_.asString), genres: (stem[\meta][\genres] ? []).collect(_.asString),
-				harmony: (stem[\meta][\harmony] ? "none").asString, label: stem[\meta][\label] !? (_.asString),
-				k3: stem[\controls][\k3][\label].asString.toLower) } }
+				harmony: (stem[\meta][\harmony] ? "none").asString) } }
 		.reject(_.isNil);
 	topEnvironment[\ceStemLibrary] = lib; lib } };
 // the stems that fail in this track's frame (it has no function they call, they would be silent): the known failures
@@ -35,15 +34,14 @@
 ~ce.menuScore = { |self, a, b|
 	(if(a.role == b.role) { 100 } { 0 }) - (10 * (a.energy - b.energy).abs) + (5 * a.tags.count { |t| b.tags.includes(t) })
 		+ (3 * a.genres.count { |g| b.genres.includes(g) }) + (if(a.sample == b.sample) { 2 } { 0 }) };
-// a stem as the screen names it: its label or sample and its knob 3 (sdSynthMod punch)
-~ce.menuStemName = { |self, e| "% %".format(e[\label] ?? { e[\sample] }, e[\k3] ? "") };
 // the menu of a slot: categories (roles, "back" first after a swap) and the playing stem's place in them
 ~ce.menuOpen = { |self, slot, m|
 	var t = self.track, col = t[\columns][slot], lib = self.stemLibrary, now, cands, roles, undo, menu, best, misfits;
 	now = lib.detect { |e| e.ref == col[\stem][\ref] } ?? { (ref: col[\stem][\ref], name: col[\stem][\name].asString,
 		role: col[\stem][\meta][\role].asSymbol, energy: self.numOf(col[\stem][\meta][\energy] ? 3).asInteger, tags: [],
-		genres: [], sample: col[\stem][\sample][\name].asString, base: col[\stem][\name].asString, version: 1,
-		harmony: (col[\stem][\meta][\harmony] ? "none").asString, k3: "") };
+		genres: [], sample: col[\stem][\sample][\name].asString,
+		shown: (col[\stem][\meta][\displayName] ? col[\stem][\name]).asString,
+		version: (col[\stem][\meta][\displayVersion] ? "draft").asString, harmony: (col[\stem][\meta][\harmony] ? "none").asString) };
 	cands = lib.select { |e| (self.menuKind(e.role) == slot.asString[0].digit)
 		and: { (e.harmony == now.harmony) or: { e.harmony == "none" } } };
 	if(cands.any { |e| e.ref == now.ref }.not) { cands = cands.add(now) };
@@ -54,20 +52,20 @@
 	roles = cands.collect(_.role).asSet.asArray.sort { |a, b| var sa = best.(a), sb = best.(b);
 		if(sa == sb) { a < b } { sa > sb } };
 	undo = t[\undo][slot] !? { |ref| lib.detect { |e| e.ref == ref } ?? { (ref: ref, name: ref.basename, sample: ref.basename,
-		base: ref.basename, version: 1, role: \back, k3: "") } };
+		shown: ref.basename, version: "", role: \back) } };
 	menu = (slot: slot, now: now, cands: cands, cats: (if(undo.notNil) { [\back] } { [] }) ++ roles, undo: undo,
 		sel: [0, 0, 0], ok: (), groups: ());
 	self.menuGo(menu, now);
 	menu };
-// the stems (groups of versions) of the current category, closest first; "back": the undo stem
+// the stems (meta.displayName: the versions of one stem) of the current category, closest first; "back": the undo stem
 ~ce.menuStems = { |self, menu|
 	var cat = menu.cats[menu.sel[0]];
 	menu.groups[cat] ?? { var list, keys = List[], groups;
 		if(cat == \back) { groups = [[menu.undo]] } {
 			list = menu.cands.select { |e| e.role == cat }.collect { |e| (e: e, score: self.menuScore(e, menu.now)) }
 				.sort { |a, b| if(a.score == b.score) { a.e.ref < b.e.ref } { a.score > b.score } }.collect(_.e);
-			list.do { |e| if(keys.includes(e.base).not) { keys.add(e.base) } };
-			groups = keys.collect { |k| list.select { |e| e.base == k }.sort { |a, b| a.version < b.version } } };
+			list.do { |e| if(keys.includesEqual(e.shown).not) { keys.add(e.shown) } };
+			groups = keys.collect { |k| list.select { |e| e.shown == k }.sort { |a, b| a.name < b.name } } };
 		menu.groups[cat] = groups; groups } };
 ~ce.menuVersions = { |self, menu| self.menuStems(menu)[menu.sel[1]] ? [] };
 ~ce.menuCurrent = { |self, menu| self.menuVersions(menu)[menu.sel[2]] };
@@ -103,9 +101,8 @@
 ~ce.menuLines = { |self, menu|
 	var e = self.menuCurrent(menu), cat = menu.cats[menu.sel[0]], sizes = self.menuSizes(menu);
 	var pos = { |row| if(sizes[row] > 1) { " %/%".format(menu.sel[row] + 1, sizes[row]) } { "" } };
-	[cat.asString ++ pos.(0), (if(e.isNil) { "-" } { self.menuStemName(e) }).keep(18 - pos.(1).size) ++ pos.(1),
-		case { e.isNil } { "" } { e.ref == menu.now.ref } { "v% now".format(e.version) }
-						{ "v% e%".format(e.version, e.energy) ++ pos.(2) }] };
+	[cat.asString ++ pos.(0), (if(e.isNil) { "-" } { e.shown }).keep(18 - pos.(1).size) ++ pos.(1),
+		case { e.isNil } { "" } { e.ref == menu.now.ref } { e.version ++ " now" } { e.version ++ pos.(2) }] };
 // resting on a version loads its sounds (live only), so the swap lands on the bar
 ~ce.menuRested = { |self, menu|
 	var ref = self.menuChoice(menu), at = Main.elapsedTime;

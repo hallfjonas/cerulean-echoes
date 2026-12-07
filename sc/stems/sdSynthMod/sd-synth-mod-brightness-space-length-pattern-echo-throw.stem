@@ -4,8 +4,9 @@
   "parent": null,
   "about": "Soft synth keys: off-beat chords, also on the Launchkey.",
   "meta": {
+    "displayName": "Synth keys",
+    "displayVersion": "soft",
     "role": "keys",
-    "label": "Keys",
     "genres": [
       "house"
     ],

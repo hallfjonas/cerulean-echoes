@@ -13,9 +13,11 @@
     "about": {"type": "string", "minLength": 1, "maxLength": 60},
     "meta": {
       "type": "object",
-      "required": ["role", "genres", "energy", "tags", "harmony"],
+      "required": ["displayName", "displayVersion", "role", "genres", "energy", "tags", "harmony"],
       "additionalProperties": false,
       "properties": {
+        "displayName": {"type": "string", "minLength": 1, "maxLength": 12, "pattern": "^[ -~]+$"},
+        "displayVersion": {"type": "string", "minLength": 1, "maxLength": 10, "pattern": "^[ -~]+$"},
         "role": {
           "enum": ["kick", "perc", "hats", "clap", "sub", "bass", "keys", "chords", "pad", "lead", "texture", "fx"]
         },
@@ -33,8 +35,7 @@
           "uniqueItems": true,
           "items": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"}
         },
-        "harmony": {"enum": ["static", "chords", "scale", "none"]},
-        "label": {"type": "string", "minLength": 1, "maxLength": 12}
+        "harmony": {"enum": ["static", "chords", "scale", "none"]}
       }
     },
     "sample": {

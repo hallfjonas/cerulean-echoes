@@ -4,6 +4,8 @@
   "parent": null,
   "about": "JX strings on F minor; Tension brings them in.",
   "meta": {
+    "displayName": "JX strings",
+    "displayVersion": "swell in",
     "role": "pad",
     "genres": [
       "groove-techno"

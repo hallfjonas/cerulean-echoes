@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Takada-style marimba figures laid over each other.",
   "meta": {
+    "displayName": "Marimba",
+    "displayVersion": "canon",
     "role": "keys",
     "genres": [
       "ambient"

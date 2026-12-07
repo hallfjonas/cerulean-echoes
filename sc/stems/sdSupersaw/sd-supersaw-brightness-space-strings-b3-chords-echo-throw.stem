@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Held chords: JX-10 strings ↔ soft Hammond B3.",
   "meta": {
+    "displayName": "Held chords",
+    "displayVersion": "JX / B3",
     "role": "chords",
     "genres": [
       "house"

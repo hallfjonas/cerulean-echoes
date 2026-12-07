@@ -3,7 +3,8 @@
 // (designer, see sc/lib/stemlab.scd); a project that does not play is saved / copied as on disk.
 //   POST /lab/stems/save      { id }              write the selection into the project file             → { file }
 //   POST /lab/stems/save-as   { id, name }        copy to sc/lab/stems/<name>.stemlab.json              → { id, file }
-//   POST /lab/stems/promote   { id, slot? }       draft of the column (default: the selection) → library → { ref, file }
+//   POST /lab/stems/promote   { id, slot?, displayName?, displayVersion? }
+//                                    draft of the column (default: the selection) → library → { ref, file }
 //   POST /lab/stems/columns   { id }                      the columns as played, Mode 1 first   → { columns, select, playing }
 //   POST /lab/stems/stem      { id, slot }                the column's sample and knobs (for the knob editor) → { sample, draft, controls }
 //   POST /lab/stems/knob      { id, slot, key, definition }  the knob k1-k3 of the column made from the definition
@@ -93,7 +94,9 @@ export const createStemLab = ({ getSc, root = repoRoot, log = console.log }) => 
       if (route === 'promote') {
         const slot = body.slot ?? valuesOf(name)?.select
         if (!slot) throw new Error('no column selected: move a control of the column first')
-        const result = promote(name, slot, root)
+        const shown = Object.fromEntries(['displayName', 'displayVersion'].filter(key => body[key])
+          .map(key => [key, body[key]]))
+        const result = promote(name, slot, root, shown)
         await follow(name, {})
         return json(200, { ref: result.ref, file: relative(result.file) })
       }

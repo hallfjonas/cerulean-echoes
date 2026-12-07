@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Dark rolling bass, saws through a snapping filter.",
   "meta": {
+    "displayName": "Rolling bass",
+    "displayVersion": "dark",
     "role": "bass",
     "genres": [
       "groove-techno"

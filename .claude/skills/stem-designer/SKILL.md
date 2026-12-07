@@ -34,7 +34,8 @@ Which slot, which candidates and why, which context stems stay as backing. Candi
   Start from a copy of the current stem's JSON, change the least: patterns, a knob range, the sample preset. A draft
   lives in `drafts` of the project and a column says `draft:<id>`. Keep `parent` = the stem it came from; code files
   (`*.scd`) are found next to the parent, a draft cannot bring its own. Controls keep the labels of the house
-  (CLAUDE.md "Labels"); the stem name follows the naming rule when promoted (the tool names it).
+  (CLAUDE.md "Labels"); the stem name follows the naming rule when promoted (the tool names it). Set the draft's
+  `meta.displayVersion` to what it changes ("sparser"), so the swap menu and the Promote button tell it apart.
 - Context: `context.track` (the track the stem lives in), `context.backing` = slots whose stems play along (kick,
   sub, bass for a lead; the drums for a bass), `context.chapter` start chapter. Never put the candidate's own slot
   in `backing` (it plays twice).
@@ -55,8 +56,11 @@ pick Lab, `Stems: <name>`.
 
 ## 4. Promote and swap (only on request)
 "Promote", "this one wins", "put it into a copy of 009":
-1. `cd tools && npm run stem-lab -- promote <name> <slot>`: the draft becomes `sc/stems/<sample>/<name>.stem`
-   (new version, `parent` set, `check-stems` run, never overwrites). A library stem needs no promote.
+1. Ask the user for the stem's `displayName` (at most 12 characters, what it is: "Disco brass") and `displayVersion`
+   (at most 10, how it differs from the other versions of that name: "echo"); propose both. Then
+   `cd tools && npm run stem-lab -- promote <name> <slot> "<displayName>" "<displayVersion>"`: the draft becomes
+   `sc/stems/<sample>/<name>.stem` (new version, `parent` set, `check-stems` run, never overwrites). A library stem
+   needs no promote.
 2. `npm run stem-lab -- track-with <track> <new-track> <slot>=<ref>`: a new track file (`009-house-v2`), the
    original stays. Then `npm run check-stems`. Levels are the user's call: a new version may need a gain trim, say it
    instead of changing it.

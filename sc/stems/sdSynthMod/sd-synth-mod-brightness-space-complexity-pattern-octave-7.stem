@@ -4,6 +4,8 @@
   "parent": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-3.stem",
   "about": "Funky syncopated bass: octave pops, slides, ghosts.",
   "meta": {
+    "displayName": "Funk bass",
+    "displayVersion": "slides",
     "role": "bass",
     "genres": [
       "house",

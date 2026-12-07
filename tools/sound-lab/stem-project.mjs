@@ -38,7 +38,8 @@ const draftErrors = (id, draft, root) => {
       }
     }
     fs.writeFileSync(file, JSON.stringify(stem))
-    return checkFiles([file], root)[0].errors.filter(e => !/ label /.test(e)).map(e => `draft "${id}": ${e}`)
+    return checkFiles([file], root)[0].errors
+      .filter(e => !/ label |^meta: (missing "display|role \/ displayName)/.test(e)).map(e => `draft "${id}": ${e}`)
   } catch (error) {
     return [`draft "${id}": ${error.message}`]
   } finally {
@@ -184,7 +185,8 @@ const freeName = (dir, base) => {
   return name
 }
 
-export function promote(name, slot, root = repoRoot) {
+// shown = { displayName, displayVersion }: what the stem menu shows; the draft's own are kept where not given
+export function promote(name, slot, root = repoRoot, shown = {}) {
   const project = readProject(name, root)
   const ref = project.columns[slot]
   if (!ref) throw new Error(`no column ${slot} in "${name}"`)
@@ -192,7 +194,10 @@ export function promote(name, slot, root = repoRoot) {
   const id = ref.slice(6)
   const draft = project.drafts[id]
   const dir = path.join(root, 'sc', 'stems', draft.sample.name)
-  const stem = { ...draft, name: '' }
+  const stem = { ...draft, name: '', meta: { ...draft.meta, ...shown } }
+  if (!stem.meta.displayName || !stem.meta.displayVersion) {
+    throw new Error(`promote ${id}: give it a displayName (at most 12 characters) and a displayVersion (at most 10)`)
+  }
   stem.name = freeName(dir, stemBaseName(stem))
   stem.parent = draft.parent ?? null
   const file = path.join(dir, `${stem.name}.stem`)

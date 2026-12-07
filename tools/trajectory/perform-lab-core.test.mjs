@@ -234,18 +234,18 @@ test('perform lab: the moves that fit a row or a lane', () => {
   assert.deepEqual(fitsOf('global'), ['build Global Tension', 'fogDip Global Fog', 'break Global Break',
     'press Global Chapter', 'control Global Master', 'control Global Thin', 'control Global Fog',
     'control Global Tension'], 'Global once: its Mode 2 aliases are left out')
-  assert.deepEqual(fitsOf('1:4'), ['enter 4 Bass Level', 'leave 4 Bass Level', 'control 4 Bass Brightness',
-    'control 4 Bass Space', 'control 4 Bass Sound', 'control 4 Bass Level', 'build 4 Bass Brightness',
-    'build 4 Bass Space', 'build 4 Bass Sound', 'press 4 Bass Pattern', 'press 4 Bass Octave'])
-  assert.deepEqual(fitsOf('2:1').slice(0, 1), ['enter 1 Chords Level'], 'a Mode 2 column on its own CCs')
+  assert.deepEqual(fitsOf('1:4'), ['enter 4 FM bass Level', 'leave 4 FM bass Level', 'control 4 FM bass Brightness',
+    'control 4 FM bass Space', 'control 4 FM bass Sound', 'control 4 FM bass Level', 'build 4 FM bass Brightness',
+    'build 4 FM bass Space', 'build 4 FM bass Sound', 'press 4 FM bass Pattern', 'press 4 FM bass Octave'])
+  assert.deepEqual(fitsOf('2:1').slice(0, 1), ['enter 1 Held chords Level'], 'a Mode 2 column on its own CCs')
   assert.deepEqual(fitsOf('layers'), ['layers in', 'layers out'])
-  assert.deepEqual(fitsOf(8), ['enter 4 Bass Level', 'leave 4 Bass Level', 'control 4 Bass Level'])
+  assert.deepEqual(fitsOf(8), ['enter 4 FM bass Level', 'leave 4 FM bass Level', 'control 4 FM bass Level'])
   assert.deepEqual(fitsOf(12), ['control Global Master', 'build Global Master'])
   assert.deepEqual(fitsOf(68), ['control Global Fog', 'build Global Fog', 'fogDip Global Fog'],
     'a Mode 2 alias lane adds on Mode 1')
   assert.equal(movesFor(68, controls)[0].p.cc, 20)
   assert.deepEqual(fitsOf(52), ['press Global Break', 'break Global Break'])
-  assert.deepEqual(fitsOf(40), ['press 4 Bass Pattern'])
+  assert.deepEqual(fitsOf(40), ['press 4 FM bass Pattern'])
   for (const target of ['keys', 'pad', 'lk:1', 'lk', 'handMade']) assert.deepEqual(fitsOf(target), [], target)
 })
 
@@ -261,12 +261,12 @@ test('perform lab: a move dragged to another stem keeps its place on the LC', ()
     return result.move ? nameOf(result.move.p.cc) : result.reason
   }
   const enter = newMove('enter', 4, controls, { cc: 5 })
-  assert.equal(to(enter, '1:5'), '5 Clap Level')
-  assert.equal(to(enter, '2:1'), '1 Chords Level', 'across modes')
+  assert.equal(to(enter, '1:5'), '5 909 clap Level')
+  assert.equal(to(enter, '2:1'), '1 Held chords Level', 'across modes')
   assert.equal(to(enter, 'global'), 'Enter works on a stem’s Level only')
   const punch = newMove('control', 4, controls, { cc: 29 })
-  assert.equal(to(punch, '1:2'), '2 Fx Motion', 'row 3 under its own name')
-  assert.equal(to(punch, '2:7'), '7 Lead Complexity')
+  assert.equal(to(punch, '1:2'), '2 Noise pump Motion', 'row 3 under its own name')
+  assert.equal(to(punch, '2:7'), '7 Disco guitar Complexity')
   assert.equal(retarget(newMove('control', 4, controls, { cc: 77 }), 'global', controls).move.p.cc, 36,
     'into Global on the Mode 1 CC')
   assert.equal(to(newMove('fogDip', 4, controls), '1:1'), 'Fog dip works on Global Fog only')
@@ -277,7 +277,7 @@ test('perform lab: a move dragged to another stem keeps its place on the LC', ()
   assert.equal(retarget(enter, '1:1', controls).move, enter, 'its own stem: unchanged')
   const edited = { ...newMove('build', 4, controls, { cc: 13 }), edits: { 1: { at: 6 } } }
   const moved = retarget(edited, '1:6', controls).move
-  assert.equal(nameOf(moved.p.cc), '6 Hats Brightness')
+  assert.equal(nameOf(moved.p.cc), '6 909 hats Brightness')
   assert.deepEqual(moved.edits, { 1: { at: 6 } }, 'edits stay')
   assert.equal(compileMoves([moved])[1].bar, 10)
 })

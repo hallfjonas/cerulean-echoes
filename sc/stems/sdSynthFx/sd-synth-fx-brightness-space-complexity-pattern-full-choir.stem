@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Choir voices through a vowel filter.",
   "meta": {
+    "displayName": "Choir",
+    "displayVersion": "vowel",
     "role": "pad",
     "genres": [
       "ambient"

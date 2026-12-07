@@ -4,8 +4,9 @@
   "parent": "sdNoise/sd-noise-brightness-space-length-pattern-swirl.stem",
   "about": "Noise whoosh travelling through the stereo field.",
   "meta": {
+    "displayName": "Whoosh",
+    "displayVersion": "random",
     "role": "fx",
-    "label": "Whoosh",
     "genres": [
       "groove-techno"
     ],

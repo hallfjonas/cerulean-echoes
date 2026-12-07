@@ -4,8 +4,9 @@
   "parent": null,
   "about": "TR-727 congas, bongos and agogo bells.",
   "meta": {
+    "displayName": "727 congas",
+    "displayVersion": "agogo",
     "role": "perc",
-    "label": "Congas",
     "genres": [
       "ambient-house"
     ],

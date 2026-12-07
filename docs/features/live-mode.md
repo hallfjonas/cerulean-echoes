@@ -175,8 +175,8 @@ On a macro page, hold **Swap** (bottom-right) and turn the knobs of a column. Th
 ```
    +------------------+
    | kick 2/6         |   knob 1   Category   (kick, perc, hats, ... or "back")
-   | kick909 punch 1/3|   knob 2   Stem       (the closest ones first)
-   | v2 e3            |   knob 3   Version    (v2, energy 3)
+   | 909 kick 1/3     |   knob 2   Stem       (its display name; the closest ones first)
+   | gap 2/2          |   knob 3   Version    (its display version; "now" on the playing one)
    +------------------+
 ```
 

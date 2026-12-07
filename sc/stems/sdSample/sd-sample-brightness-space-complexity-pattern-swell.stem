@@ -4,6 +4,8 @@
   "parent": null,
   "about": "909 clap on 2 and 4, drop clap, snare swell.",
   "meta": {
+    "displayName": "909 clap",
+    "displayVersion": "swell",
     "role": "clap",
     "genres": [
       "groove-techno"

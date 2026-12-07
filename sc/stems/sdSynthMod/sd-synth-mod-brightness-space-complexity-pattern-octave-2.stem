@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Hypnotic FM mallet loop on the chord, with echo.",
   "meta": {
+    "displayName": "FM mallets",
+    "displayVersion": "loop",
     "role": "lead",
     "genres": [
       "groove-techno"

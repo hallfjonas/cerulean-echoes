@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Rave stab: detuned saws, the filter snapping shut.",
   "meta": {
+    "displayName": "Rave stab",
+    "displayVersion": "saws",
     "role": "chords",
     "genres": [
       "house"

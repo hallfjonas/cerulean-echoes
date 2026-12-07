@@ -57,8 +57,8 @@ you move something. Every control sends a number from 0 to 127.
   another column, Shift + Track ◀ sets the page back to its defaults, Shift + Track ▶ steps every column's page. The
   column keeps its page after Edit. The three knobs pulse between dark and their value's brightness; the screen shows
   each knob's name and a bar of its value across its range. Shift + button 2 again leaves.
-- **Stem swap** (Browse, only while Swap is held on a macro page): the screen shows Category, Stem, Version of the
-  closest replacements, scrolled by the knobs 1-3 of the column you turn (Track ◀ ▶ = category, Page ▲ / ▼ = stem).
+- **Stem swap** (Browse, only while Swap is held on a macro page): the screen shows Category, Stem, Version (each stem's
+  `displayName` and `displayVersion`) of the closest replacements, scrolled by the knobs 1-3 of the column you turn (Track ◀ ▶ = category, Page ▲ / ▼ = stem).
   Letting go of Swap confirms (swap at the next bar; on the playing stem nothing changes); the button above Swap pulses
   red and cancels. The category "back" holds the stem before the last swap. Only stems that fit the slot while the
   track plays and that the track's frame can play are offered.

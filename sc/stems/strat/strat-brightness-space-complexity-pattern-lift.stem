@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Plucked disco guitar lines on the chord tones.",
   "meta": {
+    "displayName": "Disco guitar",
+    "displayVersion": "plucked",
     "role": "lead",
     "genres": [
       "house"
