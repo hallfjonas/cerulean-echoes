@@ -323,14 +323,16 @@ An LFO keeps the setting it was made with: turn Rate, Depth or Shape afterwards 
 they are, only the next one differs. Moving the same control again while the setting is unchanged does nothing; with a
 changed setting it replaces the LFO that control got from LFO before. Macros' LFOs on the same control are not touched.
 To take one off, use the binding page (small button; Page ▲ / ▼ pick a binding, Mute/Select releases it). These LFOs count
-as bindings made by hand: 8 at a time. A swap of a stem ends the LFOs on its column.
+as bindings made by hand: 8 at a time. A ninth is refused: the screen says `LFO cap: 8 run` while you hold LFO, and
+the player shows a notice. A swap of a stem ends the LFOs on its column.
 
 ## The FX & LFO page
 
 The page after Break & return (Page ▲, "FX & LFO M1" / "FX & LFO M2") puts any of a stem's controls on its main knobs and
-an LFO on any control. Button 1 is LFO (above). Buttons 2-15 are the controls the mode's stems have, each name once,
-main knobs first: Brightness, Space, each stem's knob 3 (Punch, Length, Complexity …), then the Strip page's Low cut,
-Pan and Echo. Button 16 is Swap. The Live view shows the same names on its buttons. Column 8's knobs (Fog,
+an LFO on any control. Button 1 is LFO (above). Buttons 2-15 are the controls the mode's stems have, each name once.
+The common ones come first and sit on the same button in both modes, in this order: Brightness, Space, Complexity,
+Length, Low cut, Cutoff (the filter page's high cut), Pan, Echo; one that only the other mode has leaves its button dark.
+The mode's other controls follow (Punch, Motion …). Button 16 is Swap. The Live view shows the same names on its buttons. Column 8's knobs (Fog,
 Thin, Tension) and the faders are not part of it.
 
 1. Hold a control's button (Echo). Every stem that has it shows it on one knob, lit at its value: the main knob it sits

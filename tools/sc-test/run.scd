@@ -710,7 +710,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			fails = [(target: "thin", source: "sine", depth: 0.1, rate: 1), (target: "1:5 k1", source: "sine", depth: 0.1, rate: 1),
 				(target: "fog", source: "noise", depth: 0.1, rate: 1), (target: "fog", source: "sine", mode: "write", depth: 0.1, rate: 1),
 				(target: "fog", source: "ramp", to: 2, over: 1), (target: "fog", source: "sine", depth: 0.1, rate: 1, to: 1)];
-			ce.bindStart(fails[0]).isString and: { ce.bindReset; fails.drop(1).every { |f| ce.bindStart(f).isString } } });
+			ce.bindStart(fails[0]).isString and: { ce.bindStart(fails[0]).contains("cap") }
+				and: { ce.bindReset; fails.drop(1).every { |f| ce.bindStart(f).isString } } });
 		check.("bindings: a track's standing bindings start at bar 0; act bind / release start and end one, echoed for takes", {
 			var ce = loadCe.value, track = ce.loadTrack(demo), echo = List[], b;
 			track.bindings = [(target: "1:4 k1", source: "drift", depth: 0.2, rate: 2)];
@@ -1057,28 +1058,30 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ok = ok and: { s.holding.isNil } and: { ce.macroRuns.isEmpty } and: { ce.baseOf(13) == k1 };
 			ce.midiCC(120, 13, 1, 15);
 			ok and: { ce.baseOf(13) > k1 } and: { active.value.size == 1 } });
-		check.("FX & LFO page: LFO, then a button per control of the mode's stems; held, each stem shows it on one knob and the rest go dark; a turn brings it forward, a swap puts it home", {
+		check.("FX & LFO page: LFO, then a button per control of the mode's stems, common ones on the same button in both modes; held, each stem shows it on one knob and the rest go dark; a turn brings it forward, a swap puts it home", {
 			var x = ~surf.value, ce = x[0], sent = x[2], st = ce.lcDaw[1], s = st.surf, ok, punch = ce.baseOf(29);
 			var rgb = { |k| sent.select { |m| m[0] == \sx and: { m[1] == 1 } and: { m[3] == k } }.last !? { |m| m.drop(4) } };
+			var btn = { |name| var i = ce.surfKnobsBank(1).indexOfEqual(name); if(i < 8) { 37 + i } { 45 + i - 8 } };
 			4.do { ~press.(ce, 106) };
 			ok = (ce.surfPageName(st) == "FX & LFO M1") and: { ce.surfBankName(st, 0) == ce.macroLfoName } and: { ce.knobNames(1) == ["Brightness", "Space", "Punch", "Length", "Low cut", "Pan", "Echo"] }
-				and: { ce.surfBankName(st, 7) == "Echo" } and: { ce.surfBankName(st, 15) == ce.macroSwapName };
-			sent.clear; ce.midiCC(127, 44, 1, 0);
+				and: { ce.surfBankName(st, 1) == "Brightness" } and: { ce.surfBankName(st, 15) == ce.macroSwapName }
+				and: { ce.surfKnobsBank(1).indexOfEqual("Echo") == ce.surfKnobsBank(2).indexOfEqual("Echo") };
+			sent.clear; ce.midiCC(127, btn.("Echo"), 1, 0);
 			ok = ok and: { ce.surfKnobInfo(st, 29)[\id] == "1:1 p2 k3" } and: { ce.surfKnobInfo(st, 32)[\id] == "1:4 p2 k3" }
 				and: { ce.surfKnobInfo(st, 13)[\dark] == true } and: { rgb.(13) == [0, 0, 0] } and: { ce.macroRuns.isEmpty };
 			ce.midiCC(64, 29, 1, 15);
 			ok = ok and: { ce.knobPlaces('1:1')[2] == \p2k3 } and: { ce.knobPlaces('1:1')[5] == \k3 } and: { ce.pageVal["1:1 p2 k3"] > 0 }
 				and: { ce.baseOf(29) == punch } and: { ce.knobPlaces('1:4')[2] == \k3 };
-			ce.midiCC(0, 44, 1, 0);
+			ce.midiCC(0, btn.("Echo"), 1, 0);
 			ok = ok and: { s.holding.isNil } and: { ce.macroRuns.isEmpty } and: { ce.surfKnobInfo(st, 29)[\label] == "Echo" }
 				and: { ce.surfKnobInfo(st, 32).isNil } and: { ce.surfKnobTarget(st, 29) == "1:1 p2 k3" };
 			ce.midiCC(120, 29, 1, 15);
 			ok = ok and: { ce.pageVal["1:1 p2 k3"] > 0.5 } and: { ce.baseOf(29) == punch };
-			ce.midiCC(127, 40, 1, 0);
+			ce.midiCC(127, btn.("Punch"), 1, 0);
 			ok = ok and: { ce.surfKnobInfo(st, 29)[\label] == "Punch" } and: { ce.surfKnobInfo(st, 32)[\dark] == true };
-			ce.midiCC(0, 40, 1, 0);
+			ce.midiCC(0, btn.("Punch"), 1, 0);
 			ok = ok and: { ce.knobPlaces('1:1')[2] == \p2k3 };
-			ce.midiCC(127, 39, 1, 0); ce.midiCC(10, 13, 1, 15); ce.midiCC(90, 13, 1, 15); ce.midiCC(0, 39, 1, 0);
+			ce.midiCC(127, btn.("Space"), 1, 0); ce.midiCC(10, 13, 1, 15); ce.midiCC(90, 13, 1, 15); ce.midiCC(0, btn.("Space"), 1, 0);
 			ok = ok and: { ce.knobPlaces('1:1')[0] == \k1 } and: { ce.knobPlaces('1:1')[1] == \k2 };
 			ce.surfSwapped('1:1');
 			ok and: { ce.knobPlaces('1:1')[2] == \k3 } and: { ce.surfKnobInfo(st, 29).isNil } });

@@ -226,7 +226,7 @@
 };
 ~ce.lkColumnLabel = { |self|
 	var col = self.track[\columns][self.track[\lkKeysSlot]];
-	var name = col !? { (col[\stem][\meta][\displayName] ? col[\stem][\meta][\role]).asString };
+	var name = col !? { col[\stem][\meta][\role].asString };
 	if(name.isNil) { "–" } { name[0].toUpper.asString ++ name.drop(1) }
 };
 // the knob value v picks the choice in its zone; the start column holds until the knob moves
@@ -266,8 +266,8 @@
 		"// @mode 2 Mode 2 — Colour"];
 	self.stemSlots.do { |slot| track[\columns][slot] !? { |col|
 		var s = slot.asString, mode = if(s[0] == $1) { "16" } { "2" }, n = s[2], stem = col[\stem];
-		// the column's name: the stem's displayName (Birds), else (a draft) its role (Fx)
-		var role = (stem[\meta][\displayName] ? stem[\meta][\role]).asString;
+		// the column's name: the stem's role (Fx), short for the column head; the swap menu shows its displayName
+		var role = stem[\meta][\role].asString;
 		lines.add("// @col %:% % %".format(mode, n, n, role[0].toUpper.asString ++ role.drop(1)));
 		[\k1, \k2, \k3, \fader, \b1, \b2].do { |kk| var c = stem[\controls][kk];
 			lines.add("// @ctl %:%.% % | %".format(mode, n, kk, c[\label], c[\about])) };

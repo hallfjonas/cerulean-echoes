@@ -61,8 +61,8 @@ test('track list: every SC track is a live track on engine sc', async () => {
 
 // the set view's data path without SuperCollider: OSC /ce/setsample (as sc/lib/ui.scd sends it every 10 s) → kept by
 // the link → SSE setsample to open pages, and the whole history as one sethistory event to a page that connects later;
-// a failed column (/ce/stemerror) is passed on too
-test('set samples: passed on as they come, a new page gets the history; failed columns reach the page',
+// a failed column (/ce/stemerror) and a notice (/ce/notice) are passed on too
+test('set samples: passed on as they come, a new page gets the history; failed columns and notices reach the page',
   { timeout: 30e3 }, async () => {
   const port = 8792, osc = 57171
   const server = spawn(process.execPath, [path.join(here, 'server.mjs'), String(port)],
@@ -117,6 +117,9 @@ test('set samples: passed on as they come, a new page gets the history; failed c
     await new Promise(resolve => udp.send(encode('/ce/stemerror', failed), osc, '127.0.0.1', resolve))
     const shown = await until(() => first.find(e => e.type === 'stemerror'))
     assert.deepEqual(shown?.data, failed, 'a failed column reaches the page')
+    await new Promise(resolve => udp.send(encode('/ce/notice', ['Binding refused: cap: 8 run']), osc, '127.0.0.1', resolve))
+    const notice = await until(() => first.find(e => e.type === 'notice'))
+    assert.equal(notice?.data, 'Binding refused: cap: 8 run', 'a refused binding reaches the page')
   } finally {
     udp.close()
     for (const abort of streams) abort.abort()

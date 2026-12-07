@@ -353,7 +353,7 @@ balance is by ear.
 
 | Field | What it is |
 |---|---|
-| `displayName` | required, at most 12 characters: what the stem is, for a player who does not know the library (909 kick, Disco brass, Risers). The column's name in the live view and the Stem row of the swap menu, where the stems of a role with the same `displayName` are one stem |
+| `displayName` | required, at most 12 characters: what the stem is, for a player who does not know the library (909 kick, Disco brass, Risers). The Stem row of the swap menu (the column's name in the live view is its role), where the stems of a role with the same `displayName` are one stem |
 | `displayVersion` | required, at most 10 characters: how this version differs from the others of its `displayName` (gap, bright, in F). The Version row of the swap menu |
 | `role` | required, one of: kick, perc, hats, clap, sub, bass, keys, chords, pad, lead, texture, fx. Decides which slots it fits and what the swap list shows |
 | `genres` | at least one of the genres in [genres.md](../reference/genres.md): ambient, ambient-house, house, techno, groove-techno, edm, classical, rock |

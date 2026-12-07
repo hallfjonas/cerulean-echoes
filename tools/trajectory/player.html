@@ -334,6 +334,7 @@ const scTap = createScTap({ onBatch: batch => recorder.addEvents(batch) })
 const actListeners = new Set()
 const engine = createScEngine({ onEvent: (type, data) => {
   if (type === 'stemerror') toast(`Slot ${data[0]} (${data[1]}) is silent: ${data[2]}`, { kind: 'error' })
+  else if (type === 'notice') toast(data, { kind: 'error' })
   else if (type === 'act') for (const listener of actListeners) listener(surfaceMessage(data))
   else scTap.push(type, data)
 } })

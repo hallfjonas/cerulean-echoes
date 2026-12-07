@@ -105,8 +105,9 @@
 	if(spec.isString) { spec = { self.jsonEvent(spec.parseJSON) }.try { nil } };
 	b = if(spec.isKindOf(Dictionary)) { self.bindMake(spec) } { "not a binding: %".format(json) };
 	running = self.bindings.count { |x| x.state != \done and: { x[\macro].isNil } };
-	if(b.isString.not and: { running >= self.bindCap }) { b = "% bindings run already (the cap)".format(self.bindCap) };
-	if(b.isString) { "binding refused: %".format(b).warn; b } {
+	if(b.isString.not and: { running >= self.bindCap }) { b = "cap: % run".format(self.bindCap) };
+	if(b.isString) { "binding refused: %".format(b).warn;
+		if(quiet.not) { self.uiSend('/ce/notice', "Binding refused (%): %".format(json, b)) }; b } {
 		var q = (b.quantize * 16).round.asInteger.max(1);
 		b.id = self.bindNext; self.bindNext = self.bindNext + 1; b.json = json; b.standing = quiet;
 		b.startK = case { self.bindK < 0 } { 0 } { (self.bindK % q) < self.bindGrace } { self.bindK div: q * q } { ((self.bindK div: q) + 1) * q };

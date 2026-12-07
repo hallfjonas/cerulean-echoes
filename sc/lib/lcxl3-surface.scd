@@ -138,7 +138,7 @@
 				tg = self.bindTarget(text);
 				if(tg.isNil) { self.surfTell(st, "% is empty".format(slot)) } {
 					r = self.lfoApply(tg);
-					s.note = if(r.isString) { r } { "% on %".format(self.lfoShape, tg.name) };
+					s.note = if(r.isString) { "LFO " ++ r } { "% on %".format(self.lfoShape, tg.name) };
 					self.surfScreen(st) } };
 			true } } };
 // While a Call or phased macro is held (macros.scd, Call, phases): a stem's knob 1-3 does not move but puts the stem
@@ -227,9 +227,15 @@
 ~ce.surfPageName = { |self, st| var s = self.surfOf(st);
 	if(self.surfKnobsPage(st)) { "% M%".format(self.surfKnobsName, st.mode) } { (self.macroPageNames ? []).at(s.layer - 1) !? { |n| "% M%".format(n, st.mode) } ?? { "macros %".format(self.surfBank(st) + 1) } } };
 ~ce.surfKnobsName = "FX & LFO";
-// the FX & LFO page's 16 buttons in a mode: LFO, the controls of the mode's stems (at most 14), Swap
-~ce.surfKnobsBank = { |self, mode| var names = ({ self.knobNames(mode) }.try { [] } ? []).keep(14);
-	[self.macroLfoName] ++ names ++ (nil ! (14 - names.size)) ++ [self.macroSwapName] };
+// the FX & LFO page's 16 buttons in a mode: LFO, the controls of the mode's stems (at most 14), Swap. The common
+// controls that either mode has sit on the same button in both (dark in a mode without them), the mode's others follow
+~ce.surfKnobsCommon = ["Brightness", "Space", "Complexity", "Length", "Low cut", "Cutoff", "Pan", "Echo"];
+~ce.surfKnobsBank = { |self, mode| var names = { |m| { self.knobNames(m) }.try { [] } ? [] }, own = names.(mode), both;
+	both = names.(1) ++ names.(2);
+	own = self.surfKnobsCommon.select { |n| both.includesEqual(n) }.collect { |n| if(own.includesEqual(n)) { n } }
+		++ own.reject { |n| self.surfKnobsCommon.includesEqual(n) };
+	own = own.keep(14);
+	[self.macroLfoName] ++ own ++ (nil ! (14 - own.size)) ++ [self.macroSwapName] };
 ~ce.surfBankName = { |self, st, i| if(self.surfKnobsPage(st)) { self.surfKnobsBank(st.mode)[i] } {
 	(self.macroBanks ? []).at(self.surfBank(st)) !? { |b| b[i] } } };
 // a bank button down: the macro is held, not started; a knob turn configures it (surfKnob), the release of a button

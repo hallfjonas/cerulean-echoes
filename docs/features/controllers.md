@@ -94,8 +94,8 @@ you move something. Every control sends a number from 0 to 127.
   - The Live view shows three marks on a fader: the level (the filled bar), where a running glide takes it (a thin
     line inside) and where the physical fader sits when it is away from the level (a line across).
 - **LFOs and swells** (a macro's, or your own from the LFO button) leave the value you set alone and swing around it.
-  The knob's LED follows the swing on the LC; in the Live view a dot on the knob's arc or on the fader shows where it
-  is now, the arc or handle stays at your value.
+  The knob's LED follows the swing on the LC; in the Live view the knob's arc and the fader's fill follow the swing (in
+  the accent colour), and a tick on the knob's rim or a line across the fader marks your value.
 - **Knob menus**: how far a knob turns per choice in the menus (a held macro's or LFO's knobs, Swap, the binding page):
   Settings → Controllers → **Knob menus**, 130 % by default (100 %: the choices spread over the knob's whole range).
 - Controls not moved yet read their default (0 unless the stem or track says otherwise), and every stem must already sound good there.
