@@ -185,8 +185,18 @@ can be tried without hardware. It is open loop: the script does not listen to wh
 plays is written as a WAV file of the master output. White = off; steady red = on, nothing plays; pulsing red and white
 = a file is being written.
 
-- Human recording: from Play to Stop (or another track, or switching Record off). Stop leaves the switch on, so the next
-  Play records again. Auto-perform with the switch on records from Start to the end of
+- Pause, Stop and Save as track (Live, stem tracks): **Pause** (the Play button while a track plays) stops the patterns
+  where they are; notes already sounding and the reverb tails end by themselves; faders, knobs, stems, mutes and macros
+  stay as they are, and the controls keep working while paused. Play (Resume) goes on from the next beat, auto-perform
+  scripts with it. **Stop** ends everything and puts the track back as its file has it: the next Play starts that track
+  at bar 0, whatever was changed live. While paused, SC reports the state (`/ce/snapshot`, `sc/lib/pause.scd`, again on
+  every change) and the sidebar offers **Save as track**: a name (suggested: the next free `<track>-<n>`) writes
+  `sc/tracks/<name>/<name>.track` (stems now on the slots, a `start` block with the controls, macros and bindings, a copy
+  of the frame). The button is grey while the state is exactly the one the track loaded with (also after Stop). A name
+  that exists is only replaced after a second approval (Overwrite); saving under the track's own name replaces the old
+  one the same way. Only stem tracks; `POST /sc/export`, `track-export.mjs`.
+- Human recording: from Play to Pause or Stop (or another track, or switching Record off). Pause and Stop leave the switch
+  on, so the next Play (or Resume) records again, into a new file. Auto-perform with the switch on records from Start to the end of
   the script plus 4 s (then a human recording continues if the track still plays); Stop, another track or a new script
   ends it earlier. A failed start (SuperCollider down, disk full) switches Record off and shows the error.
 - Files: `recordings/<track>/<YYYY-MM-DD>-<HHMMSS>-<human|auto>.wav` (16-bit PCM, stereo, SC's sample

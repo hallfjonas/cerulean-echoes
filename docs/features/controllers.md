@@ -26,7 +26,7 @@ you move something. Every control sends a number from 0 to 127.
   top button glows as bright as its column's fader in that LC's mode, so after a mode switch you see where the
   faders of the new mode sit. Page ▲ / ▼ are lit, Play is green while the track plays, Record pulses red while it
   records.
-- **Play** starts the track (stopped) or stops it; **Record** arms recording like key R.
+- **Play** starts the track (stopped), resumes it (paused) or stops it; **Record** arms recording like key R.
 - Screen: the track name and the mode's name; while a knob or fader moves: the column's name, the control's name and
   value, and the column's button 2 (`b2: lift`). On a stem track the surface below changes some of this.
 - The player's MIDI panel lists each LC once with its mode (`mode 1 · foundation`); the Live view names the LCs on each

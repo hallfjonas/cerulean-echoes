@@ -428,9 +428,21 @@ A stem track is `sc/tracks/<id>/<id>.track`, JSON, schema `sc/stems/track.schema
   neutral at 0.5). `lkNote` then gets only the drum pads. Example: `sc/tracks/017-lsd-fx-2/017-lsd-fx-2-frame.scd`.
 - Fog, Thin, Tension, Master and Break are the same in every stem track (CC 20, 28, 36, 12, 52; Mode 2 + 48).
   `swing` is how far the off 16ths come late, as a fraction of a 16th.
+- `start`: the state the track starts in, set before the first note (see "Start state" below).
 - A stem track is never overwritten by a swap or the designers: they write a new track file ("Save as").
 
 The 009 pilot added `chordAtK` and `nextChords` to the frame.
+
+### Start state
+`start` holds what the player saved on Pause (sidebar: Save as track), so a track can start where a performance
+stopped: `cc` (knobs and faders by CC, 0..1), `lk` (Launchkey knobs and mod wheel), `press` (a pattern button or Chapter
+pressed that many times), `page` (knobs of pages 2-3 by `"<slot> p<page> k<knob>"`), `mute` and `solo` (slots), `macros`
+(each macro's length and intensity or every settings, the LFO's knobs, and the macros running) and `bind` (the bindings
+running). Macros and bindings that run start again at the first bar, from their beginning. Only what
+differs from the track's own defaults is written, and a load applies it before the first note; a script's bar-0 values come
+after it and win. Pause keeps everything as it is, controls included: knobs, macros and page acts used while paused take
+effect at once, and Save as track writes the state at that moment. Stop ends the track; the next Play starts it as its file
+has it. Schema: `sc/stems/track.schema.json`.
 
 ## The 009 pilot
 `sc/tracks/009-house/009-house.track` (catalogue `009-house`) is 009 rebuilt from 14 stems. The monolithic `009-house.scd` it was proven against

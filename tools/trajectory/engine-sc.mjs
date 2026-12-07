@@ -1,11 +1,11 @@
-// The player's SuperCollider engine ({ ready, load, stop, cycle, cps, output }), with the sound made by SC (sc/engine.scd, started by the server through sc-link.mjs). The controllers
+// The player's SuperCollider engine ({ ready, load, stop, pause, resume, cycle, cps, output }), with the sound made by SC (sc/engine.scd, started by the server through sc-link.mjs). The controllers
 // go straight to SC; this page only follows SC's state over /sc/events (the clock from its beats, the MIDI panel
 // from sc/ui/index.html in its own frame).
 // load(id, init?) takes a catalogue id, not code; init = { cc: [[cc, value]], lk: [[number, value]] } is set before
 // the first note (an auto-perform script's bar 0, sc-auto.mjs). output() is null: SC's sound does not pass through the
 // browser. onEvent(type, data) gets every message of /sc/events after the engine has read it (the take's SC tap).
 export const createScEngine = ({ onEvent = () => {} } = {}) => {
-  let bpm = 120, beat = null, loadedAt = 0, playing = false, host = { running: false, ready: false, track: null }
+  let bpm = 120, beat = null, loadedAt = 0, playing = false, paused = false, pausedAt = 0, host = { running: false, ready: false, track: null }
   let lastCycle = 0, loading = false
   let source = null
   const connect = () => {
@@ -39,6 +39,7 @@ export const createScEngine = ({ onEvent = () => {} } = {}) => {
       connect()
       beat = null
       lastCycle = 0
+      paused = false
       loading = true
       try {
         await post('load', { id, ...init })
@@ -63,13 +64,29 @@ export const createScEngine = ({ onEvent = () => {} } = {}) => {
     stop: () => {
       if (!playing) return
       playing = false
+      paused = false
       post('stop').catch(() => {})
+    },
+    // the patterns stop where they are and the controls keep their values; the clock stands still until resume
+    pause: () => {
+      if (!playing || paused) return
+      paused = true
+      pausedAt = performance.now()
+      post('pause').catch(() => {})
+    },
+    resume: () => {
+      if (!playing || !paused) return
+      paused = false
+      loadedAt += performance.now() - pausedAt
+      beat = null
+      post('resume').catch(() => {})
     },
     // bars since the load: the last beat SC reported (sent when it sounds) plus the time since, at the track's tempo.
     // Never backwards: before the first beat the time since the load runs ahead of the sound (SC's latency), and the
     // first beat would pull the clock back; it waits instead (scripts and takes need a clock that only moves on).
     cycle: () => {
       if (!playing) return 0
+      if (paused) return lastCycle
       const bps = bpm / 60
       const now = !beat ? Math.max(0, (performance.now() - loadedAt) / 1000 * bps / 4)
         : beat.bar + (beat.beat + Math.min(1, (performance.now() - beat.at) / 1000 * bps)) / 4
@@ -79,5 +96,6 @@ export const createScEngine = ({ onEvent = () => {} } = {}) => {
     output: () => null,
     host: () => host,
     playing: () => playing,
+    paused: () => paused,
   }
 }

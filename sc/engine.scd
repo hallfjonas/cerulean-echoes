@@ -12,7 +12,9 @@
 //                                             put them
 //                /ce/swap <slot> <stem ref>   that stem takes over the slot at the next bar (~ce.swapSlot)
 //                /ce/act <kind> <args>        a page knob, mute, solo, reset or swap as the LC surface does it (ui.scd)
-//                /ce/stop                     stop what plays (the server keeps running)
+//                /ce/pause                    stop the patterns where they are (answer: /ce/snapshot, /ce/paused)
+//                /ce/resume                   go on from there at the next beat (answer: /ce/resumed)
+//                /ce/stop                     stop what plays; the next load starts the track as its file has it (the server keeps running)
 //                /ce/quit                     stop and end sclang (the server quits with it); SC also ends by itself
 //                                             once the player's process (CE_PLAYER_PID) is gone
 //                /ce/menusense <x>            the Knob menus setting: knobs step through choices x times as fast
@@ -23,6 +25,9 @@
 //                                             rate) to that file with DiskOut; /ce/record stop closes it
 //   SC → player: /ce/ready                    booted, waiting for a track
 //                /ce/loaded <name>            the track plays (bar 0 starts now)
+//                /ce/snapshot <json> <same>   the state to keep: { slots, start } (lib/pause.scd), on pause and again whenever it
+//                                             changes while paused; <same> 1 = it is the state the track loaded with
+//                /ce/paused, /ce/resumed      the answers to /ce/pause and /ce/resume
 //                /ce/stopped                  nothing plays
 //                /ce/devices <current> <name> …  the output in use ("" = the system default), then every output
 //                /ce/device <name>            the sound server runs on that output (answer to /ce/device)
@@ -40,7 +45,7 @@
 (
 var here = thisProcess.nowExecutingPath.dirname, port = (thisProcess.argv[0] ? "57131").asInteger;
 var serverPort = (thisProcess.argv[1] ? "57140").asInteger;
-var faderMode = \pickup, mute = "CE_SC_MUTE".getenv == "1", toPlayer = NetAddr("127.0.0.1", port), stopTrack, loadTrack, setInit, current, currentSlots, recorder, recStart, recStop, addRecorder, outputs, bootOn, switchDevice;
+var faderMode = \pickup, mute = "CE_SC_MUTE".getenv == "1", toPlayer = NetAddr("127.0.0.1", port), stopTrack, loadTrack, setInit, current, currentSlots, playedPattern, pausedAt, sendSnapshot, pauseWatch, baselineJSON, recorder, recStart, recStop, addRecorder, outputs, bootOn, switchDevice;
 var quitEngine, playerPid = "CE_PLAYER_PID".getenv, playerGone = false, menuSense = 1.3;
 // its own sound server on its own port: never the IDE's default server (localhost:57110), so the engine and a
 // SuperCollider IDE session (live.scd) can run side by side without taking over each other's server
@@ -105,6 +110,8 @@ recStart = { |path|
 
 // the clock keeps running (other code may still schedule on TempoClock.default); a load replaces it
 stopTrack = {
+	pauseWatch !? (_.stop);
+	pauseWatch = nil;
 	recStop.value;
 	~ce !? { |ce| ce.player !? (_.stop); ce.player = nil; ce.stopUI };
 	~ceClock !? { |c| c.clear };
@@ -133,7 +140,7 @@ setInit = { |ce, init|
 };
 loadTrack = { |path, slots, init|
 	var old = ~ce, ce, track, pattern;
-	current = path; currentSlots = slots;
+	current = path; currentSlots = slots; pausedAt = nil;
 	stopTrack.value;
 	s.sync;
 	// a fresh core per track (latches, buttons, buses start clean); allocators from 0, so every load reuses the same
@@ -168,6 +175,8 @@ loadTrack = { |path, slots, init|
 	old !? { |c| c.stop };
 	// build the track (latches, buttons, control hooks), then set the load's values, then the first note
 	pattern = ce.patterns;
+	playedPattern = pattern;
+	track[\start] !? { |start| ce.applyStart(start, { |m| s.sendMsg(*m) }) };
 	setInit.(ce, init ? []);
 	ce.syncKnobs;   // every Launch Control's knobs to this load's values (0, or a script's bar 0)
 	ce.transport = (playing: true, recording: false);   // for the Play and Record LEDs (a load ends a recording)
@@ -175,6 +184,7 @@ loadTrack = { |path, slots, init|
 	ce.player = pattern.play(~ceClock, quant: 1);
 	ce.startUI;
 	~ce = ce;
+	baselineJSON = ce.toJSON(ce.snapshot);
 	toPlayer.sendMsg('/ce/loaded', track.name.asString);
 	"▶ % — % BPM".format(track.name, track.bpm).postln;
 };
@@ -199,8 +209,47 @@ OSCdef(\ce_host_swap, { |msg| var slot = msg[1].asSymbol, ref = msg[2].asString;
 			ce.swapSlot(slot, ref, { |m, done| ce.sendInit(m); done.value; toPlayer.sendMsg('/ce/swapped', slot, ref) }) }
 	}.try { |e| e.reportError; toPlayer.sendMsg('/ce/swapError', slot, e.errorString) } }
 }, '/ce/swap').permanent_(true);
-OSCdef(\ce_host_stop, { current = nil; stopTrack.value; ~ce !? { |c| c.transport.playing = false; c.dawTransportLeds };
-	toPlayer.sendMsg('/ce/stopped') }, '/ce/stop').permanent_(true);
+// Pause: the state goes to the player (/ce/snapshot, again whenever it changes while paused: the controls stay live), the
+// patterns stop where they are (sounding notes and the tails end by themselves); Play (/ce/resume) goes on at the next
+// beat. Stop: everything ends and the next load starts the track as its file has it.
+sendSnapshot = { |last|
+	~ce !? { |c| var json = c.toJSON(c.snapshot);
+		if(json != last) { toPlayer.sendMsg('/ce/snapshot', json, (json == baselineJSON).binaryValue) };
+		json } };
+OSCdef(\ce_host_pause, {
+	~ce !? { |c| if(c.player.notNil and: { pausedAt.isNil }) {
+		c.player.stop;
+		c.player = nil;
+		c.uiBeat !? (_.stop);
+		pausedAt = ~ceClock.beats;
+		c.transport.playing = false;
+		c.dawTransportLeds;
+		pauseWatch !? (_.stop);
+		pauseWatch = Routine { var last; loop { last = sendSnapshot.(last); 0.5.wait } }.play(SystemClock);
+		toPlayer.sendMsg('/ce/paused') } }
+}, '/ce/pause').permanent_(true);
+OSCdef(\ce_host_resume, {
+	~ce !? { |c| if(pausedAt.notNil and: { playedPattern.notNil }) {
+		var old = ~ceClock;
+		pauseWatch !? (_.stop);
+		pauseWatch = nil;
+		~ceClock = TempoClock(c.track[\bpm] / 60, pausedAt.ceil);
+		TempoClock.default = ~ceClock;
+		old.stop;
+		pausedAt = nil;
+		c.transport.playing = true;
+		c.dawTransportLeds;
+		c.player = playedPattern.play(~ceClock, quant: 1);
+		c.uiBeatStart;
+		toPlayer.sendMsg('/ce/resumed') } }
+}, '/ce/resume').permanent_(true);
+OSCdef(\ce_host_stop, {
+	pausedAt = nil;
+	current = nil;
+	stopTrack.value;
+	~ce !? { |c| c.transport.playing = false; c.dawTransportLeds };
+	toPlayer.sendMsg('/ce/stopped')
+}, '/ce/stop').permanent_(true);
 // A device only counts when the server boots: end what plays (and a recording), reboot on the device, play the same
 // A device only counts when the server boots: end what plays (and a recording), reboot on the device. A device that
 // cannot be opened: the one before, else the system default; the player is told once the server runs again. No output
