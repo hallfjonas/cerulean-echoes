@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Opus kick tuned to C: soft, round, driven by Wumms.",
   "meta": {
+    "displayName": "Techno kick",
+    "displayVersion": "Wumms",
     "role": "kick",
     "genres": [
       "groove-techno"

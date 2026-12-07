@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Vibraphone phrases on the chord, growing.",
   "meta": {
+    "displayName": "Vibraphone",
+    "displayVersion": "growing",
     "role": "lead",
     "genres": [
       "house"

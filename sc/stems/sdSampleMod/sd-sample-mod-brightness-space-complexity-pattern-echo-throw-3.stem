@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Low tom figures: cycles, canon, Euclid, clapping.",
   "meta": {
+    "displayName": "Low toms",
+    "displayVersion": "canon",
     "role": "perc",
     "genres": [
       "ambient"

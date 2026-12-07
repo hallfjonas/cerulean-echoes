@@ -128,12 +128,14 @@
 			ce.status(slot, col[\stem][\name]);
 			ce.uiLayout;
 			ce.uiPush;
+			ce.ruleEmit('swap', slot, (ref: col[\stem][\ref]));
 			msgs.asArray
 		},
 		build: { |self, ce|
 			self.ce = ce;
-			self.chapter = ce.latch(frame[\chapterBars] ? 4, json[\chapter] ? 0, { |i| ce.status("Chapter", chapters[i]); ce.uiPush });
-			self.breakL = ce.latch(1, 0, { |i| ce.status("Break", i); ce.uiPush });
+			self.chapter = ce.latch(frame[\chapterBars] ? 4, json[\chapter] ? 0, { |i|
+				ce.status("Chapter", chapters[i]); ce.uiPush; ce.ruleEmit('chapter', chapters[i]) });
+			self.breakL = ce.latch(1, 0, { |i| ce.status("Break", i); ce.uiPush; if(i == 0) { ce.ruleEmit('drop', 'break') } });
 			if(self.lab.not) {
 				ce.cycleButton(glob.chapter, chapters.size, { |s|
 					self.chapter.pending = s; ce.status("Chapter (next)", chapters[s]) });
@@ -155,6 +157,7 @@
 	track.defaults = json[\defaults];
 	track.genre = json[\genre];
 	track.bindings = json[\bindings];
+	track.start = json[\start];
 	slots !? { self.jsonEvent(slots.parseJSON).keysValuesDo { |slot, ref| track.slots[slot] = ref } };
 	self.stemSlots.do { |slot| track.slots[slot] !? { |ref|
 		track.columns[slot] = self.stemColumn(self.loadStem(ref), slot, track) } };
@@ -223,7 +226,7 @@
 };
 ~ce.lkColumnLabel = { |self|
 	var col = self.track[\columns][self.track[\lkKeysSlot]];
-	var name = col !? { (col[\stem][\meta][\label] ? col[\stem][\meta][\role]).asString };
+	var name = col !? { col[\stem][\meta][\role].asString };
 	if(name.isNil) { "–" } { name[0].toUpper.asString ++ name.drop(1) }
 };
 // the knob value v picks the choice in its zone; the start column holds until the knob moves
@@ -263,8 +266,8 @@
 		"// @mode 2 Mode 2 — Colour"];
 	self.stemSlots.do { |slot| track[\columns][slot] !? { |col|
 		var s = slot.asString, mode = if(s[0] == $1) { "16" } { "2" }, n = s[2], stem = col[\stem];
-		// the column's name: the stem's own label (Birds), else its role (Fx)
-		var role = (stem[\meta][\label] ? stem[\meta][\role]).asString;
+		// the column's name: the stem's role (Fx), short for the column head; the swap menu shows its displayName
+		var role = stem[\meta][\role].asString;
 		lines.add("// @col %:% % %".format(mode, n, n, role[0].toUpper.asString ++ role.drop(1)));
 		[\k1, \k2, \k3, \fader, \b1, \b2].do { |kk| var c = stem[\controls][kk];
 			lines.add("// @ctl %:%.% % | %".format(mode, n, kk, c[\label], c[\about])) };
@@ -296,10 +299,12 @@
 ~ce.mute = { |self, slot| self.mixPress(\mute, slot) };
 ~ce.solo = { |self, slot| self.mixPress(\solo, slot) };
 ~ce.mixApply = { |self, t|
-	var m = t[\mix];
+	var m = t[\mix], landed = List[];
 	m.pend.do { |key| var w = key.split($ ), set = if(w[0] == "mute") { m.muted } { m.soloed }, slot = w[1].asSymbol;
-		if(set.includes(slot)) { set.remove(slot) } { set.add(slot) } };
-	m.pend = Set[] };
+		if(set.includes(slot)) { set.remove(slot) } { set.add(slot) };
+		landed.add([w[0].asSymbol, slot, set.includes(slot)]) };
+	m.pend = Set[];
+	landed.do { |x| self.ruleEmit(x[0], x[1], (now: x[2])) } };
 ~ce.mixGain = { |self, t, slot| var m = t[\mix];
 	if(m.muted.includes(slot) or: { m.soloed.notEmpty and: { m.soloed.includes(slot).not } }) { 0 } { 1 } };
 // the strip messages of a slot whose gain changed
@@ -336,7 +341,8 @@
 	known.addAll(fresh);
 	load = load ? { |m, done| fork { self.sendInit(m); done.value } };
 	// a second swap before the bar line replaces the first one
-	load.(msgs, { track[\pending][slot] !? { |was| self.dropHooks(was) }; track[\pending][slot] = col });
+	load.(msgs, { track[\pending][slot] !? { |was| self.dropHooks(was) }; track[\pending][slot] = col;
+		col[\ccs].values.do { |c| self.pressCount.removeAt(c) } });
 	col
 };
 

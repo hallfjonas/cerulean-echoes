@@ -75,13 +75,26 @@ body:not(.noframe) .pn.live{border-color:var(--frame)}
 .kb-ptr{stroke-width:2.5;stroke-linecap:round}.kb-disc{stroke-width:1}
 .r1 .kb-disc{fill:#378ADD;stroke:#378ADD}.r2 .kb-disc{fill:#1D9E75;stroke:#1D9E75}.r3 .kb-disc{fill:#F1EFE8;stroke:#888780}
 .r1 .kb-ptr,.r2 .kb-ptr{stroke:#F1EFE8}.r3 .kb-ptr{stroke:#2C2C2A}
+/* an LFO or swell on the knob: the arc or pointer shows the value it has now, in the accent colour; a tick at the rim
+   marks the set point (where the knob sits) */
+.knob.modded .kb-val,.knob.modded .kb-ptr{stroke:var(--accent)}
+.kb-set{stroke:var(--text);stroke-width:1.5;stroke-linecap:round;display:none}.knob.modded .kb-set{display:inline}
 /* fader: 28 x 150 units, track max(2px, 4 units), handle 28 x 12 */
 .fader{position:relative;width:calc(28 * var(--px));height:calc(130 * var(--px) + var(--free) - var(--low));margin-top:calc(4 * var(--px));flex:none}
 .fader .bar{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);width:max(2px, calc(4 * var(--px)));background:var(--track)}
-/* pickup: where the physical fader sits while it has not met the value yet (a short line across the slot) */
+/* pickup or a macro page's set-point: where the physical fader sits while it is away from the value (a line across the
+   slot, wider than the fader); the glide target: where a running glide takes the level (a thin line inside the slot) */
+.fader .aim{position:absolute;left:10%;width:80%;height:1px;background:var(--text);opacity:.8;
+  bottom:calc(var(--a, 0) * 100%);display:none;z-index:2;pointer-events:none}
+.fader.aimed .aim{display:block}
 .fader .ghost{position:absolute;left:-20%;width:140%;height:max(2px, calc(2 * var(--px)));background:var(--accent);
   bottom:calc(var(--g, 0) * 100%);transform:translateY(50%);display:none;z-index:3;pointer-events:none}
 .fader.ghosted .ghost{display:block}
+/* an LFO or swell on the level: the fill (handle) shows the level it has now, in the accent colour; a line across the
+   slot marks the set point (where the fader sits) */
+.fader .mod{position:absolute;left:0;width:100%;height:max(2px, calc(2 * var(--px)));background:var(--text);
+  bottom:calc(var(--s, 0) * 100%);transform:translateY(50%);display:none;z-index:2;pointer-events:none}
+.fader.modded .mod{display:block}.fader.modded .handle{background:var(--accent)}
 .fader .handle{position:absolute;left:0;width:100%;height:calc(12 * var(--px));border-radius:1px;background:var(--handle);
   bottom:calc(var(--v, 0) * (100% - 12 * var(--px)))}
 /* minimal: the fader is a slim slot that fills from the bottom (a sliver at 0); same box as Retro, so a theme
@@ -182,6 +195,8 @@ body.pick .name[data-col]{cursor:pointer;text-decoration:underline dotted}
 .cl.silent .kw,.cl.silent .fader{opacity:.4}.cl.muted .b2{color:#e33}.cl.soloed .b1{color:#e8c400}
 body.shape-on{height:calc(100% - 230px);--px:min(calc(96vw / var(--W)), calc((94vh - 230px) / var(--H)));
   --free:max(0px, calc(94vh - 230px - var(--H) * var(--px)))}
+#keys{position:fixed;left:10px;bottom:6px;z-index:5;padding:2px 8px;border:1px solid var(--off);border-radius:4px;font:11px var(--font);color:var(--text);background:var(--bg)}
+#keys[hidden]{display:none}
 #shape{display:none;position:fixed;left:0;right:0;bottom:0;box-sizing:border-box;height:230px;padding:4px 10px 10px;font:11px var(--font);color:var(--text);background:var(--bg)}
 body.shape-on #shape{display:flex;flex-direction:column;gap:4px}
 #shape .numbers{display:flex;flex-wrap:wrap;gap:2px 16px;font-variant-numeric:tabular-nums}
@@ -195,12 +210,14 @@ body.shape-on #shape{display:flex;flex-direction:column;gap:4px}
 </head>
 <body>
 <div id=lc><div class=wait>Waiting for the bridge …</div></div>
+<div id=keys hidden></div>
 <div id=shape><div class=numbers></div><div class=plots></div></div>
 <script>
 // LC view for the SuperCollider version, interactive: drag knobs (up/down; Shift = fine; double-click = 0), click or
 // drag faders, press buttons (Shift-click = keep the button held until the next click). Values come from SuperCollider
 // (also every move on a Launch Control); a click sends the same CC a Launch Control would send, so for the track it
-// makes no difference where a move comes from. Layout and look: UI-REDESIGN.md.
+// makes no difference where a move comes from. Layout and look: UI-REDESIGN.md. Computer keyboard as one more Launch
+// Control (arrows = Page / Track, Shift, [ = Solo, ] = Mute, \ = the small button): sc/lib/lcxl3-keyboard.scd.
 // ---- theme: style 'minimal' or 'retro' (body data-theme), tone 'auto' | 'dark' | 'light'. Chosen on the player's
 // page only (sidebar, Theme), saved in localStorage ce.style / ce.tone; the panel follows (message, storage event).
 const STYLES = ['minimal', 'retro'], TONES = ['auto', 'dark', 'light']
@@ -229,6 +246,8 @@ addEventListener('message', e => {
   // the player's "Section names" setting (key N): the names above the panels (mode 1 · foundation, launchkey, spectrum …)
   if (typeof e.data?.panelNames === 'boolean') document.body.classList.toggle('nonames', !e.data.panelNames)
   // a stem track in the player: a click on a column's name selects that column (the player opens the stem drawer)
+  // a key the player got while it had the focus (the arrows, Shift, [ ] \)
+  if (e.data?.lcKey) onLcKey({ ...e.data.lcKey, preventDefault() {} }, e.data.lcKey.down)
   if (typeof e.data?.pickColumns === 'boolean') document.body.classList.toggle('pick', e.data.pickColumns)
   // the sound shape under the controllers: the player allows it on its Labs / Samples page only
   if (typeof e.data?.shapeOn === 'boolean') dispatchEvent(new CustomEvent('ce-shape-allowed', { detail: e.data.shapeOn }))
@@ -240,15 +259,22 @@ const polar = (c, r, deg) => { const a = deg * Math.PI / 180; return [c + r * Ma
 const arc = (a0, a1) => { const [x0, y0] = polar(12, 9, a0), [x1, y1] = polar(12, 9, a1)
   return 'M' + x0.toFixed(2) + ' ' + y0.toFixed(2) + 'A9 9 0 ' + (a1 - a0 > 180 ? 1 : 0) + ' 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2) }
 const knobSvg = () => retro()
-  ? '<svg class=knob viewBox="0 0 26 26" aria-hidden="true"><circle class=kb-disc cx=13 cy=13 r=12 /><line class=kb-ptr x1=13 y1=13 x2=13 y2=13 /></svg>'
-  : '<svg class=knob viewBox="0 0 24 24" aria-hidden="true"><path class=kb-track d="' + arc(135, 405) + '"/><path class=kb-val d=""/></svg>'
-const setKnob = (el, v) => {
+  ? '<svg class=knob viewBox="0 0 26 26" aria-hidden="true"><circle class=kb-disc cx=13 cy=13 r=12 /><line class=kb-ptr x1=13 y1=13 x2=13 y2=13 /><line class=kb-set /></svg>'
+  : '<svg class=knob viewBox="0 0 24 24" aria-hidden="true"><path class=kb-track d="' + arc(135, 405) + '"/><path class=kb-val d=""/><line class=kb-set /></svg>'
+// v: the knob's value (its base, the set point tick); m: what an LFO or swell makes of it now (undefined: none runs on it),
+// shown by the arc or pointer
+const setKnob = (el, v, m) => {
   v = Math.min(1, Math.max(0, +v || 0))
-  if (el._v === v) return
-  el._v = v
-  const a = 135 + 270 * v, val = el.querySelector('.kb-val'), ptr = el.querySelector('.kb-ptr')
-  if (val) val.setAttribute('d', v > 0.001 ? arc(135, a) : '')
+  if (el._v === v && el._m === m) return
+  el._v = v; el._m = m
+  const now = m === undefined ? v : Math.min(1, Math.max(0, +m || 0))
+  const a = 135 + 270 * now, val = el.querySelector('.kb-val'), ptr = el.querySelector('.kb-ptr')
+  el.querySelector('.knob')?.classList.toggle('modded', m !== undefined)
+  if (val) val.setAttribute('d', now > 0.001 ? arc(135, a) : '')
   if (ptr) { const [x1, y1] = polar(13, 4, a), [x2, y2] = polar(13, 10, a); ptr.setAttribute('x1', x1); ptr.setAttribute('y1', y1); ptr.setAttribute('x2', x2); ptr.setAttribute('y2', y2) }
+  const set = el.querySelector('.kb-set'), c = ptr ? 13 : 12, r = ptr ? 12 : 9
+  if (set) { const [x1, y1] = polar(c, r - 3, 135 + 270 * v), [x2, y2] = polar(c, r + 1, 135 + 270 * v)
+    set.setAttribute('x1', x1); set.setAttribute('y1', y1); set.setAttribute('x2', x2); set.setAttribute('y2', y2) }
 }
 
 const ROWS = ['k1', 'k2', 'k3', 'fader', 'b1', 'b2']
@@ -278,7 +304,7 @@ const modeLabel = page => {
 // the macro bank of this page's mode while an LC shows a bank pair (its layer > 0: Page ▲ / ▼), else null: a layer
 // holds two banks, Mode 1 the first, Mode 2 the second
 const bankOf = page => {
-  const lc = (S.surface ?? []).find(l => l.layer > 0)
+  const lc = (S.surface ?? []).find(l => l.layer > 0 && l.active !== false)
   const n = lc ? (lc.layer - 1) * 2 + (page === 'foundation' ? 1 : 2) : 0
   const page2 = S.macros?.pages?.[lc ? lc.layer - 1 : -1]
   return lc ? { n, name: page2 ? page2 + ' · ' + (page === 'foundation' ? 'M1' : 'M2') : 'macros ' + n,
@@ -286,8 +312,28 @@ const bankOf = page => {
 }
 const macroAt = (bank, c) => bank.macros[(c.row === 'b1' ? 0 : 8) + c.n - 1] ?? null
 // a click on a bank button starts its macro at the next bar, or stops it while it runs; an armed Set confirms
-const macroPress = entry => fetch('act', { method: 'POST', keepalive: true, body: JSON.stringify(entry.state && entry.state !== 'armed'
-  ? { kind: 'unmacro', args: [entry.id] } : { kind: 'macro', args: [JSON.stringify({ name: entry.id })] }) }).catch(() => {})
+// (with the length and intensity the macro has been configured to on the LC; Swap is for the LC's knobs)
+const macroPress = entry => entry.swap || entry.lfo || entry.knob ? undefined : fetch('act', { method: 'POST', keepalive: true, body: JSON.stringify(entry.state && entry.state !== 'armed'
+  ? { kind: 'unmacro', args: [entry.id] } : { kind: 'macro', args: [JSON.stringify({ name: entry.id,
+    ...(entry.length > 0 || entry.length === 'open') && { length: entry.length }, ...entry.intensity < 1 && { intensity: entry.intensity },
+    ...entry.every > 0 && { every: entry.every }, ...entry.cue > 0 && { cue: entry.cue }, ...entry.fade && { fade: true } })] }) })
+  .catch(() => {})
+// the configured length: "8b", "open", or nothing for its own
+const lengthTag = entry => entry.length === 'open' ? 'open' : entry.length > 0 ? entry.length + 'b' : ''
+// what a bank button adds to its label: the running macro's bar ("5/8"), then its length, intensity, every, cue and fade when
+// they are not its own
+const macroTag = entry => entry.swap || entry.lfo || entry.knob ? '' : [entry.state === 'run' && entry.bar !== 'on' && entry.bar, lengthTag(entry),
+  entry.intensity < 1 && Math.round(entry.intensity * 100) + '%', entry.every > 0 && '/' + entry.every + 'b',
+  entry.cue > 0 && 'cue ' + entry.cue + 'b', entry.fade && 'fade'].filter(Boolean).join(' ')
+const macroTip = entry => entry.swap
+  ? 'Swap: on the Launch Control, hold it and turn a column\'s knobs 1-3 to pick a stem; let go to swap it in at the next bar'
+  : entry.lfo
+  ? 'LFO: on the Launch Control, hold it, set Rate, Depth and Shape with column 8\'s knobs 1-3, and move a stem\'s knob or fader to put an LFO on it'
+  : entry.knob
+  ? entry.label + ': on the Launch Control, hold it and turn a lit knob: that stem\'s ' + entry.label + ' stays on that knob'
+  : entry.label + ': click starts it at the next bar, again stops it' + (lengthTag(entry) || entry.intensity < 1 || entry.every > 0
+    ? ` (length ${entry.length === 'open' ? 'open: until clicked again' : entry.length > 0 ? entry.length + ' bars' : 'its own'}, `
+      + (entry.every > 0 ? `every ${entry.every} bars)` : `intensity ${Math.round(entry.intensity * 100)}%)`) : '')
 // a macro that starts, waits or is armed (from here or a controller): the player's sidebar shows its summary
 let macrosActive = new Set()
 const macroUsed = () => {
@@ -304,6 +350,7 @@ const isBtn = cc => (cc >= 37 && cc <= 52) || (cc >= 85 && cc <= 100)
 let outbox = [], flushing = false
 const mine = {}   // cc → time of the last own move: SC's echo of an older value must not pull a dragged control back
 const send = (cc, v) => {
+  if (kbdBind() && !isBtn(cc)) return kbdKnob(cc, v)
   S.cc[cc] = v
   mine[cc] = performance.now()
   S.page = pageOfCc(cc)
@@ -342,6 +389,64 @@ const sendPage = (id, v) => {
     try { await fetch('act', { method: 'POST', body: JSON.stringify(acts), keepalive: true }) } catch (e) {}
     actFlushing = false
   }) }
+}
+
+// ---- the computer keyboard as a Launch Control (sc/lib/lcxl3-keyboard.scd): keys are sent to SC as button presses of a
+// virtual LC; a column button clicked while Solo / Mute is held (or with Alt: Edit), and a knob or fader moved while its
+// binding page is open, go the same way ----
+const LC_KEYS = { ArrowUp: 'page-up', ArrowDown: 'page-down', ArrowLeft: 'track-left', ArrowRight: 'track-right',
+  ShiftLeft: 'shift', ShiftRight: 'shift', BracketLeft: 'solo', BracketRight: 'mute', Backslash: 'small' }
+const keysDown = new Set(), kbdHeld = new Set()   // physical keys held (codes), and the buttons they hold
+const postActs = acts => fetch('act', { method: 'POST', body: JSON.stringify(acts), keepalive: true }).catch(() => {})
+const kbdLc = () => (S.surface ?? []).find(lc => lc.lc === 'keyboard')
+const kbdBind = () => kbdLc()?.context === 'bind'
+const lcKey = (code, down) => {
+  const name = LC_KEYS[code]
+  if (!name) return false
+  if (down) keysDown.add(code); else keysDown.delete(code)
+  const on = [...keysDown].some(k => LC_KEYS[k] === name)
+  if (on !== kbdHeld.has(name)) {
+    if (on) kbdHeld.add(name); else kbdHeld.delete(name)
+    postActs([{ kind: 'key', args: [name, on ? 1 : 0] }])
+    update()
+  }
+  return true
+}
+const lcKeysRelease = () => {
+  if (kbdHeld.size) postActs([...kbdHeld].map(name => ({ kind: 'key', args: [name, 0] })))
+  keysDown.clear(); kbdHeld.clear(); update()
+}
+const kbdControl = () => S.control?.control === 'keyboard'   // the keys drive only while the keyboard has control
+const onLcKey = (e, down) => {
+  if (!kbdControl()) return
+  if (down && (['SELECT', 'INPUT', 'TEXTAREA'].includes(e.target?.tagName) || e.metaKey || e.ctrlKey || e.altKey)) return
+  if (down && e.repeat) { if (LC_KEYS[e.code]) e.preventDefault(); return }
+  if (lcKey(e.code, down) && !e.code.startsWith('Shift')) e.preventDefault()
+}
+document.addEventListener('keydown', e => onLcKey(e, true))
+document.addEventListener('keyup', e => onLcKey(e, false))
+addEventListener('blur', lcKeysRelease)
+const lcRoutes = (c, e) => kbdControl() && (kbdHeld.has('solo') || kbdHeld.has('mute') || (e.altKey && c.row === 'b2' && !isGlobal(c.n))
+  || (kbdBind() && isGlobal(c.n)))
+const lcPress = (c, down, edit) => {
+  const shift = edit && down ? [{ kind: 'key', args: ['shift', 1] }] : []
+  postActs([...shift, { kind: 'keybtn', args: [CC_ROW[c.row] + c.n, down ? 127 : 0, c.page === 'colour' ? 2 : 1] },
+    ...shift.map(() => ({ kind: 'key', args: ['shift', 0] }))])
+}
+let knobOut = {}, knobFlushing = false
+const kbdKnob = (cc, v) => {
+  const m = pageOfCc(cc) === 'colour' ? 2 : 1, num = cc > 52 ? cc - 48 : cc
+  knobOut[num] = { kind: 'keyknob', args: [num, Math.round(Math.min(1, Math.max(0, v)) * 127), m] }
+  if (!knobFlushing) { knobFlushing = true; requestAnimationFrame(() => {
+    const acts = Object.values(knobOut); knobOut = {}; knobFlushing = false; postActs(acts)
+  }) }
+}
+const showKeys = () => {
+  const el = document.getElementById('keys'), lc = kbdLc()
+  const lines = lc && (lc.context !== 'play' || lc.layer > 0) ? (lc.screen ?? []).filter(Boolean) : []
+  const text = [[...kbdHeld].join(' + '), ...lines].filter(Boolean).join(' · ')
+  setText(el, text ? 'keys: ' + text : '')
+  el.hidden = !text
 }
 
 // ---- the Launchkey row sends as the device would: controls (coalesced per frame) and keys / pads ----
@@ -386,7 +491,7 @@ const lkHtml = () => {
     '<div class="gr lkknobs">' + LK_KNOBS.map(knob).join('') + '</div>' +
     '<div class="gr lkpads">' + [...PADS_TOP, ...PADS_BOTTOM].map(pad).join('') + '</div>' +
     '<div class="wheel ctl" data-lk="1" title="' + esc(wheelName + (wheelDesc ? ': ' + wheelDesc : '')) + '">' +
-    '<span class=btn>mod</span><div class=fader><div class=bar></div><div class=handle></div><div class=ghost></div></div></div>' +
+    '<span class=btn>mod</span><div class=fader><div class=bar></div><div class=handle></div><div class=aim></div><div class=ghost></div></div></div>' +
     '<div class=keys>' + keys + '</div></div></section>'
 }
 const lkAttach = root => {
@@ -452,7 +557,7 @@ const build = () => {
     div.title = c.tip = name ? name + (desc ? ': ' + desc : '') : ''
     const kind = row === 'fader' ? 'fader' : row[0] === 'k' ? 'knob' : 'btn'
     div.className = (kind === 'knob' ? 'kw r' + row[1] : kind === 'btn' ? 'btn ' + row : 'fader') + (c.on ? ' ctl' : ' off')
-    div.innerHTML = kind === 'fader' ? '<div class=bar></div><div class=handle></div><div class=ghost></div>'
+    div.innerHTML = kind === 'fader' ? '<div class=bar></div><div class=handle></div><div class=aim></div><div class=ghost></div><div class=mod></div>'
       : kind === 'knob' ? knobSvg() + '<span class=kl>' + esc(name) + '</span>' : esc(name)
     if (c.on || kind === 'btn') attach(c, kind)
     cells.push(c)
@@ -478,6 +583,7 @@ const attach = (c, kind) => {
       const bank = bankOf(c.page), entry = bank && macroAt(bank, c)
       if (bank) { if (entry) macroPress(entry); return }
       if (!c.on) return
+      if (lcRoutes(c, e)) { c.routed = true; el.setPointerCapture(e.pointerId); lcPress(c, true, e.altKey && !kbdHeld.has('solo') && !kbdHeld.has('mute')); return }
       if (e.shiftKey || held.has(c.cc)) {   // Shift-click: keep held; the next click lets go
         if (held.has(c.cc)) { held.delete(c.cc); send(c.cc, 0) } else { held.add(c.cc); send(c.cc, 1) }
         return
@@ -488,7 +594,10 @@ const attach = (c, kind) => {
     const hover = id => { if (parent !== window) parent.postMessage({ macroHover: id }, location.origin) }
     el.addEventListener('pointerenter', () => { const bank = bankOf(c.page); hover(bank && macroAt(bank, c)?.id || null) })
     el.addEventListener('pointerleave', () => hover(null))
-    const up = () => { if (!held.has(c.cc) && S.cc[c.cc] > 0.5) send(c.cc, 0) }
+    const up = () => {
+      if (c.routed) { c.routed = false; lcPress(c, false); return }
+      if (!held.has(c.cc) && S.cc[c.cc] > 0.5) send(c.cc, 0)
+    }
     el.addEventListener('pointerup', up)
     el.addEventListener('pointercancel', up)
     el.addEventListener('lostpointercapture', up)
@@ -549,6 +658,7 @@ const showDevices = () => {
 }
 
 const draw = () => {
+  showKeys()
   if (!S.layout) return
   // frame on the page last moved: only with at most one Launch Control (with two, each board has its own page)
   const lcs = S.midi.filter(d => d.kind === 'lc').length
@@ -563,8 +673,8 @@ const draw = () => {
         c.el.style.setProperty('--mc', entry?.colour ?? 'var(--off)')
         c.el.classList.toggle('blink', entry?.state === 'wait' || entry?.state === 'armed')
         c.el.classList.remove('on', 'dim')
-        setText(c.el, entry?.label ?? '')
-        c.el.title = entry ? entry.label + ': click starts it at the next bar, again stops it' : ''
+        setText(c.el, entry ? [entry.label, macroTag(entry)].filter(Boolean).join(' ') : '')
+        c.el.title = entry ? macroTip(entry) : ''
         continue
       }
       c.el.style.removeProperty('--mc')
@@ -594,15 +704,17 @@ const draw = () => {
       continue
     }
     const sv = shownOf(c.cc)
-    if (c.row === 'fader') { c.el.style.setProperty('--v', sv); const g = S.phys['c' + c.cc]
-      c.el.classList.toggle('ghosted', g != null); if (g != null) c.el.style.setProperty('--g', g) }
+    if (c.row === 'fader') { const m = S.mods?.[c.cc]; c.el.style.setProperty('--v', m ?? sv); const g = S.phys['c' + c.cc]
+      c.el.classList.toggle('ghosted', g != null); if (g != null) c.el.style.setProperty('--g', g)
+      const a = S.aims?.['c' + c.cc]; c.el.classList.toggle('aimed', a != null); if (a != null) c.el.style.setProperty('--a', a)
+      c.el.classList.toggle('modded', m != null); if (m != null) c.el.style.setProperty('--s', sv) }
     else {
       const pk = pageKnobOf(c)
       c.el.classList.toggle('paged', !!pk)
       c.el.classList.toggle('unused', !!pk && !pk.name)
       if (pk) { setKnob(c.el, S.pages[pk.id] ?? 0); setText(c.el.querySelector('.kl'), pk.name || '–')
         c.el.title = pk.name ? pk.name + (pk.desc ? ': ' + pk.desc : '') + ' (page ' + pk.page + ')' : '' }
-      else { setKnob(c.el, sv); setText(c.el.querySelector('.kl'), name ?? c.name) }
+      else { setKnob(c.el, sv, S.mods?.[c.cc]); setText(c.el.querySelector('.kl'), name ?? c.name) }
     }
   }
   // stem tracks: each column's page, the LCs' edited and armed columns, mutes and solos (colours as on the LC)
@@ -1023,11 +1135,15 @@ const connect = () => {
     else if (type === 'pages') { for (const [k, v] of Object.entries(data ?? {})) if (!(performance.now() - (pageMine[k] ?? -1e9) < 300)) S.pages[k] = v }
     else if (type === 'page') { const [k, v] = data; if (!(performance.now() - (pageMine[k] ?? -1e9) < 300)) S.pages[k] = v }
     else if (type === 'surface') S.surface = Array.isArray(data) ? data : []
+    else if (type === 'control') { S.control = data; if (!kbdControl()) lcKeysRelease()
+      if (parent !== window) parent.postMessage({ control: data }, location.origin) }
     else if (type === 'macros') { S.macros = data && Array.isArray(data.banks) ? data : { banks: [], running: [] }; macroUsed() }
     else if (type === 'ccs') { data.forEach((v, i) => { if (!(performance.now() - (mine[i] ?? -1e9) < 300)) S.cc[i] = v }) }
     else if (type === 'cc') {
       for (const [cc, v] of Object.entries(data)) if (!(performance.now() - (mine[cc] ?? -1e9) < 300)) { S.cc[+cc] = v; S.page = pageOfCc(+cc) }
     }
+    else if (type === 'aims') S.aims = data ?? {}
+    else if (type === 'mods') S.mods = data ?? {}
     else if (type === 'phys') { const [k, v] = data; if (v < 0) delete S.phys[k]; else S.phys[k] = v }
     else if (type === 'state') { S.state = data; dispatchEvent(new CustomEvent('ce-state', { detail: data })) }
     else if (type === 'beat') S.beat = data

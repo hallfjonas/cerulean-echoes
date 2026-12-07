@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Rumble: the kick in a dark reverb; Wumms drives it.",
   "meta": {
+    "displayName": "Rumble",
+    "displayVersion": "Wumms",
     "role": "sub",
     "genres": [
       "groove-techno"

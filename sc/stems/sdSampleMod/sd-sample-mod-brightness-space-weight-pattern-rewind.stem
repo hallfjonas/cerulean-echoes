@@ -4,8 +4,9 @@
   "parent": "sdSampleMod/sd-sample-mod-brightness-space-weight-pattern-reverse.stem",
   "about": "Metal hits on the right, far away, in bar 5.",
   "meta": {
+    "displayName": "Metal hits",
+    "displayVersion": "rewind",
     "role": "fx",
-    "label": "Metal",
     "genres": [
       "groove-techno"
     ],

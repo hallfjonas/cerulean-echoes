@@ -4,6 +4,8 @@
   "parent": null,
   "about": "House bass lines on the chords: FM, M1 organ, analog.",
   "meta": {
+    "displayName": "FM bass",
+    "displayVersion": "bright",
     "role": "bass",
     "genres": [
       "house"

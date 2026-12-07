@@ -4,8 +4,9 @@
   "parent": null,
   "about": "Rootless deep-house chord stabs, FM e-piano.",
   "meta": {
+    "displayName": "Deep chords",
+    "displayVersion": "e-piano",
     "role": "chords",
-    "label": "Chords",
     "genres": [
       "ambient-house"
     ],

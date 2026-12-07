@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Counter blips; also plays where the stab leaves.",
   "meta": {
+    "displayName": "Blips",
+    "displayVersion": "counter",
     "role": "lead",
     "genres": [
       "groove-techno"

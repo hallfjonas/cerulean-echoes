@@ -4,6 +4,8 @@
   "parent": "sdNoise/sd-noise-brightness-space-complexity-pattern-riser-4.stem",
   "about": "Swirling risers and tails; 8 phrase and tail choices.",
   "meta": {
+    "displayName": "Risers",
+    "displayVersion": "phrases",
     "role": "fx",
     "genres": [
       "groove-techno"
@@ -16,8 +18,7 @@
       "bell",
       "dive"
     ],
-    "harmony": "none",
-    "label": "Risers"
+    "harmony": "none"
   },
   "sample": {
     "name": "sdNoise",

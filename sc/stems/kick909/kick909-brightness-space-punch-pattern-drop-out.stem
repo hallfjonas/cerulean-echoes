@@ -3,7 +3,7 @@
   "name": "kick909-brightness-space-punch-pattern-drop-out",
   "parent": null,
   "about": "Tight 909 kick, four on the floor, body on A1.",
-  "meta": { "role": "kick", "genres": ["house", "ambient-house"], "energy": 3, "tags": ["909", "tight"], "harmony": "none" },
+  "meta": { "displayName": "909 kick", "displayVersion": "tight", "role": "kick", "genres": ["house", "ambient-house"], "energy": 3, "tags": ["909", "tight"], "harmony": "none" },
   "sample": { "name": "kick909", "preset": { "body": 33 } },
   "gain": 1,
   "pitch": "none",

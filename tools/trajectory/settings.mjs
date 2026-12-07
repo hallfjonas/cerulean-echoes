@@ -41,10 +41,16 @@ export const SETTINGS = [
       try { localStorage.setItem('ce.setView', value) } catch {}
       document.getElementById('scPanel')?.contentWindow?.postMessage({ setView: value }, location.origin)
     } },
-  // the fader behaviour of the Launch Controls (sc/lib/controls.scd, faderModes), sent to SuperCollider
-  { id: 'faderMode', group: 'controllers', label: 'Faders', kind: 'choice', options: ['jump', 'pickup', 'set-point'], default: 'pickup',
-    key: null, tip: 'jump: a move sets the level · pickup: the fader acts once it meets the level · set-point: the fader only sets where a Set macro glides',
+  // the fader behaviour of the Launch Controls on the pattern page (sc/lib/controls.scd, faderModes), sent to SuperCollider;
+  // on a macro page the faders always only set targets (set-point)
+  { id: 'faderMode', group: 'controllers', label: 'Faders', kind: 'choice', options: ['jump', 'pickup'], default: 'pickup',
+    key: null, tip: 'On the pattern page: jump: a move sets the level · pickup: the fader acts once it meets the level. On a macro page a fader only sets where LvlSet glides',
     apply: (value, { engine }) => engine?.setFaderMode(value) },
+  // how far a Launch Control knob turns per choice in its menus (a held button's knobs, Swap, the binding page), sent to
+  // SuperCollider (sc/lib/controls.scd, menuSense); 100% = one knob range across the choices
+  { id: 'menuSense', group: 'controllers', label: 'Knob menus', kind: 'choice', options: ['100%', '130%', '160%', '200%'],
+    default: '130%', key: null, tip: 'How little a knob turns to step through choices (Swap, a held macro or LFO, the binding page)',
+    apply: (value, { engine }) => engine?.setMenuSense(parseFloat(value) / 100) },
   { id: 'widen', group: 'visualization', label: 'Pan width', kind: 'toggle', default: true, key: 'w',
     tip: 'Key W: widen the pan range the music used', apply: (value, { renderer }) => renderer.setWiden(value) },
 ]

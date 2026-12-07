@@ -4,6 +4,8 @@
   "parent": "bassFM/bass-fm-brightness-space-sound-pattern-octave.stem",
   "about": "House bass lines on the chords: FM, M1 organ, analog.",
   "meta": {
+    "displayName": "FM bass",
+    "displayVersion": "pan",
     "role": "bass",
     "genres": ["house"],
     "energy": 3,

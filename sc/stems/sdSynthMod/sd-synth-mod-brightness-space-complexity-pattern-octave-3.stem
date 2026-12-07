@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Short sparse bass figure on the chord root.",
   "meta": {
+    "displayName": "Sparse bass",
+    "displayVersion": "root",
     "role": "bass",
     "genres": [
       "groove-techno"

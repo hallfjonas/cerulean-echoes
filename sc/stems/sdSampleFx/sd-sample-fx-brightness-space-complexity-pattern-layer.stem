@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Bowed vibraphone loops and shimmer swells.",
   "meta": {
+    "displayName": "Shimmer vibe",
+    "displayVersion": "bowed",
     "role": "texture",
     "genres": [
       "ambient"

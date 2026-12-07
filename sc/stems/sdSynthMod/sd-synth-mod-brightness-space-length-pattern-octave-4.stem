@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Pumping sub on the chord root, after the kick.",
   "meta": {
+    "displayName": "Pump sub",
+    "displayVersion": "techno",
     "role": "sub",
     "genres": [
       "groove-techno"

@@ -43,6 +43,7 @@ const withDraft = (project, id = 'airy') => {
   const stem = JSON.parse(fs.readFileSync(path.join(repoRoot, 'sc', 'stems', FLUTE), 'utf8'))
   stem.parent = FLUTE
   stem.about = 'Flute, airier.'
+  stem.meta.displayVersion = id
   project.drafts = { [id]: stem }
   project.columns['1:1'] = `draft:${id}`
   return project
@@ -95,8 +96,21 @@ test('Promote writes a new stem version with the parent, never overwrites', () =
   assert.equal(project.columns['1:1'], first.ref)
   assert.equal(project.drafts, undefined)
   assert.throws(() => promote('flute-explore', '1:1', root), /in the library already/)
-  fs.writeFileSync(projectFile('flute-explore', root), JSON.stringify(withDraft(project)))
+  fs.writeFileSync(projectFile('flute-explore', root), JSON.stringify(withDraft(project, 'airier')))
   assert.notEqual(promote('flute-explore', '1:1', root).ref, first.ref)
+})
+
+test('Promote needs a displayName and a displayVersion no other stem of the role has', () => {
+  const root = sandbox()
+  const project = withDraft(readProject('flute-explore', root))
+  delete project.drafts.airy.meta.displayName
+  fs.writeFileSync(projectFile('flute-explore', root), JSON.stringify(project))
+  assert.deepEqual(projectErrors(project, projectFile('flute-explore', root), root), [], 'a draft may lack them')
+  assert.throws(() => promote('flute-explore', '1:1', root), /give it a displayName/)
+  assert.throws(() => promote('flute-explore', '1:1', root, { displayName: 'Flute', displayVersion: 'A A B A' }),
+    /"lead \/ Flute \/ A A B A" is also sc\/stems\/flute\//)
+  const { file } = promote('flute-explore', '1:1', root, { displayName: 'Flute', displayVersion: 'airy' })
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).meta.displayVersion, 'airy')
 })
 
 test('the flute story: draft → promote → a new track with the new version, all checks pass', () => {
@@ -175,7 +189,8 @@ test('a knob change makes a draft of a library column, changes a draft in place,
   project = readProject('flute-explore', root)
   assert.deepEqual(Object.keys(project.drafts), ['flute-1-1'])
   assert.equal(project.drafts['flute-1-1'].controls.k3.default, 0.6)
-  const { ref } = promote('flute-explore', '1:1', root)
+  assert.throws(() => promote('flute-explore', '1:1', root), /is also sc\/stems\/flute\//, 'the copy keeps the parent\'s version')
+  const { ref } = promote('flute-explore', '1:1', root, { displayVersion: 'wet' })
   assert.match(ref, /^flute\/flute-brightness-space-wet-pattern-echo-throw\.stem$/)
   assert.equal(readProject('flute-explore', root).columns['1:1'], ref)
   assert.throws(() => setKnob('flute-explore', '2:1', 'k3', echo, root), /no column 2:1/)

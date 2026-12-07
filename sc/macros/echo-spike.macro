@@ -2,10 +2,10 @@
   "name": "Echo",
   "intent": "colour",
   "function": "peak",
-  "about": "Tension spikes on the last beat: an echo tail into the next bar",
-  "length": 1,
+  "about": "Tension spikes on the last beat of the bar: an echo tail through the next bar, fading over 1",
+  "length": 2,
   "end": "return",
-  "returnOver": 0,
+  "returnOver": 1,
   "steps": [
     {
       "at": 0.75,

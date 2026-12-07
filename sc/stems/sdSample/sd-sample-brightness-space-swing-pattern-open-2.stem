@@ -4,6 +4,8 @@
   "parent": "sdSample/sd-sample-brightness-space-swing-pattern-open.stem",
   "about": "909 hats: roll, disco or off-beat, per-bar gains.",
   "meta": {
+    "displayName": "909 hats",
+    "displayVersion": "rolls",
     "role": "hats",
     "genres": [
       "house"

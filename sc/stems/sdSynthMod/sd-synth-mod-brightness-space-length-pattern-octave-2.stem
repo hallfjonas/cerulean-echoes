@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Italo-disco arpeggio in 16ths over the chord.",
   "meta": {
+    "displayName": "Italo arp",
+    "displayVersion": "16ths",
     "role": "lead",
     "genres": [
       "house"

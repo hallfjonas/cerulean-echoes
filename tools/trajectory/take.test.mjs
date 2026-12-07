@@ -216,9 +216,20 @@ test('macros: a take keeps the macros started and stopped on the LC as macro / s
   act(['macro', '{"name":"wander","length":8,"intensity":1}'], 1)
   act(['unmacro', 'wander'], 5)
   assert.deepEqual(toScript(s, new Map()).steps, [{ bar: 1, macro: 'wander', length: 8, intensity: 1 }, { bar: 5, stop: 'wander' }])
+  act(['macro', '{"name":"kick-cut","length":"open","intensity":1}'], 6)
+  const script = toScript(s, new Map())
+  assert.deepEqual(script.steps.at(-1), { bar: 6, macro: 'kick-cut', length: 'open', intensity: 1 })
+  assert.equal(script.bars, 9)
+  act(['macro', '{"name":"level-set-1","arm":true}'], 7)
+  act(['macro', '{"name":"level-set-1","glide":2,"levels":{"1:1":0.8,"1:3":0}}'], 8)
+  assert.deepEqual(JSON.parse(JSON.stringify(toScript(s, new Map()).steps.slice(-2))), [{ bar: 7, macro: 'level-set-1', arm: true },
+    { bar: 8, macro: 'level-set-1', glide: 2, levels: { '1:1': 0.8, '1:3': 0 } }])
   const track = '018-acid-tech-house'
   const check = steps => checkScript({ track, steps }, controlsOf(tagSource(trackFileOf(track))), track)
   assert.deepEqual(check([{ bar: 0, macro: 'drop' }, { bar: 4, macro: 'filter-dive', length: 2, intensity: 0.5 },
     { bar: 8, stop: 'all' }]), [])
+  assert.deepEqual(check([{ bar: 0, macro: 'level-set-1', arm: true },
+    { bar: 1, macro: 'level-set-1', glide: 4, levels: { '1:1': 0.8 } }]), [])
+  assert.match(check([{ bar: 0, macro: 'level-set-1', levels: { '1:9': 2 } }]).join(), /levels: slot/)
   assert.match(check([{ bar: 0, macro: 'nope' }]).join(), /no macro 'nope'/)
 })

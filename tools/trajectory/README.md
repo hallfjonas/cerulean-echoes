@@ -35,7 +35,11 @@ The server only answers to its own pages (Origin and Host are checked on the rou
 1. Pick a track in the sidebar: **Live** holds the live tracks.
    SuperCollider tracks (`sc/tracks/`, listed under their plain id) play through SC: the server starts `sclang sc/engine.scd` on the first SC load (a few seconds) and
    ends it with itself; the Live and Labs pages show SC's LC view (`sc/ui/index.html` at `/sc/`); the controllers go straight to
-   SC. Record, auto-perform, takes and the visuals work on SC tracks (below).
+   SC. Record, auto-perform, takes and the visuals work on SC tracks (below). Before it starts sclang it stops an engine
+   a killed player left behind (an orphaned sclang on its OSC port and its scsynth, an orphaned scsynth on an engine
+   port; event `stale`): such an engine holds the Launch Controls and takes the loads, so a load would hang. The
+   engine also ends by itself within 3 s once its player's process is gone (`CE_PLAYER_PID`, set at the start), so
+   a killed player normally leaves nothing behind; the cleanup catches an engine too stuck to notice.
 2. **Play**. SC reads the track file each time it loads it, so editing a track and pressing Play plays the edit;
    there is no copy on disk and no extra step. Picking another track while one plays stops it and loads the new one.
 3. Play the controllers. SC reads every connected controller itself; a control not moved yet reads 0 (or the start
@@ -181,8 +185,18 @@ can be tried without hardware. It is open loop: the script does not listen to wh
 plays is written as a WAV file of the master output. White = off; steady red = on, nothing plays; pulsing red and white
 = a file is being written.
 
-- Human recording: from Play to Stop (or another track, or switching Record off). Stop leaves the switch on, so the next
-  Play records again. Auto-perform with the switch on records from Start to the end of
+- Pause, Stop and Save as track (Live, stem tracks): **Pause** (the Play button while a track plays) stops the patterns
+  where they are; notes already sounding and the reverb tails end by themselves; faders, knobs, stems, mutes and macros
+  stay as they are, and the controls keep working while paused. Play (Resume) goes on from the next beat, auto-perform
+  scripts with it. **Stop** ends everything and puts the track back as its file has it: the next Play starts that track
+  at bar 0, whatever was changed live. While paused, SC reports the state (`/ce/snapshot`, `sc/lib/pause.scd`, again on
+  every change) and the sidebar offers **Save as track**: a name (suggested: the next free `<track>-<n>`) writes
+  `sc/tracks/<name>/<name>.track` (stems now on the slots, a `start` block with the controls, macros and bindings, a copy
+  of the frame). The button is grey while the state is exactly the one the track loaded with (also after Stop). A name
+  that exists is only replaced after a second approval (Overwrite); saving under the track's own name replaces the old
+  one the same way. Only stem tracks; `POST /sc/export`, `track-export.mjs`.
+- Human recording: from Play to Pause or Stop (or another track, or switching Record off). Pause and Stop leave the switch
+  on, so the next Play (or Resume) records again, into a new file. Auto-perform with the switch on records from Start to the end of
   the script plus 4 s (then a human recording continues if the track still plays); Stop, another track or a new script
   ends it earlier. A failed start (SuperCollider down, disk full) switches Record off and shows the error.
 - Files: `recordings/<track>/<YYYY-MM-DD>-<HHMMSS>-<human|auto>.wav` (16-bit PCM, stereo, SC's sample

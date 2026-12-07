@@ -22,3 +22,9 @@ test('button: white off, steady red armed, pulsing while a file is written', () 
   assert.equal(recordButtonState({ armed: true, recording: true }), 'recording')
   assert.equal(recordButtonState({ armed: false, recording: true }), 'recording')
 })
+
+test('paused: a recording stops, and starts again (a new file) when the track plays on', () => {
+  assert.equal(recordAction({ armed: true, transport: 'paused', recording: true }), 'stop')
+  assert.equal(recordAction({ armed: true, transport: 'paused', recording: false }), null)
+  assert.equal(recordAction({ armed: true, transport: 'playing', recording: false }), 'start')
+})

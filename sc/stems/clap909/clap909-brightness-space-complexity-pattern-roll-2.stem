@@ -4,6 +4,8 @@
   "parent": "clap909/clap909-brightness-space-complexity-pattern-roll.stem",
   "about": "909 clap: straight 2 and 4, or with swung ghost claps.",
   "meta": {
+    "displayName": "909 clap",
+    "displayVersion": "ghosts",
     "role": "clap",
     "genres": [
       "groove-techno",

@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Risers and tails at the phrase changes.",
   "meta": {
+    "displayName": "Risers",
+    "displayVersion": "classic",
     "role": "fx",
     "genres": [
       "house"

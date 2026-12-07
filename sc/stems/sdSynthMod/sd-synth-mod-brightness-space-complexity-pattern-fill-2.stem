@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Soft tuned sine bongos and a low conga slap.",
   "meta": {
+    "displayName": "Sine bongos",
+    "displayVersion": "conga",
     "role": "perc",
     "genres": [
       "groove-techno"

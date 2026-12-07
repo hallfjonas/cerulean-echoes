@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Disco brass section: pushes, shouts, swells.",
   "meta": {
+    "displayName": "Disco brass",
+    "displayVersion": "bright",
     "role": "lead",
     "genres": [
       "house"

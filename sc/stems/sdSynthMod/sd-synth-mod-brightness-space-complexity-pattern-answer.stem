@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Counter blips, a short phrase every second bar.",
   "meta": {
+    "displayName": "Blips",
+    "displayVersion": "phrase",
     "role": "lead",
     "genres": [
       "groove-techno"

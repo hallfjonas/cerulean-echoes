@@ -50,7 +50,9 @@ The old Strudel lab boards were retired ([Lab boards](lab-boards.md)); new sound
 4. **Save** (sidebar) writes the selection into the project; **Save as** copies the project (the copy's `parent` is the
    old one), the way to start the next round.
 5. **Promote** (the export symbol above a stem's title) writes the draft on the selected column into the library as a new
-   stem version (`parent` set, checked, never overwrites). A stem that is in the library already has nothing to
+   stem version (`parent` set, checked, never overwrites). The draft needs its own `meta.displayName` and
+   `meta.displayVersion` (what the swap menu shows; a copy of a library stem keeps the parent's, which promote refuses:
+   give it a new `displayVersion`), or promote from the terminal with both. A stem that is in the library already has nothing to
    promote: the symbol is grayed out. A draft appears when you change a knob (next step).
 6. **Knobs**: click a knob's name in the panel to open the knob editor. Pick a parameter of the stem's sound (or Space,
    Echo, Pan), the bounds the knob moves it between, the curve and the knob's default position; a preset
@@ -68,7 +70,7 @@ The old Strudel lab boards were retired ([Lab boards](lab-boards.md)); new sound
    context track's frame, tempo and chapters, its backing stems, the project's columns on their slots. A draft
    cannot go into a track: a message names the slots and offers to export those stems to the library first. The Live page lists the new track.
 
-From the terminal (in `tools/`): `npm run stem-lab -- check`, `save-as <name> <new>`, `promote <name> <slot>`,
+From the terminal (in `tools/`): `npm run stem-lab -- check`, `save-as <name> <new>`, `promote <name> <slot> [<displayName> <displayVersion>]`,
 `track-with <track> <new-track> <slot>=<ref> …`, `from-track <track> <name> <slot>… [--backing <slot>…]`,
 `export-track <name> <new-track>`. Library overview: `npm run stems`.
 

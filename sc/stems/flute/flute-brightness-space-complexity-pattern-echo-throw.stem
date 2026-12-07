@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Flute motifs on the chord tones, A A B A over 8 bars.",
   "meta": {
+    "displayName": "Flute",
+    "displayVersion": "A A B A",
     "role": "lead",
     "genres": [
       "house"

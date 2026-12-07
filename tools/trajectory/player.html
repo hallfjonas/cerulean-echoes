@@ -32,6 +32,10 @@
   #transportSection { border-top: 0; padding: 0 }
   #sidebar .row .transport { flex: 1 1 0; width: auto }
   #sidebar .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px }
+  #exportState { margin-top: 8px; font-size: 12px }
+  #exportState .row { margin-top: 4px }
+  #exportState [hidden] { display: none }
+  #exportState input { flex: 1 1 0; min-width: 0 }
   #sidebar output { display: block; margin-top: 6px; font-size: 12px; color: var(--dim) }
   #status { display: block; margin-top: 8px; font-size: 12px; color: var(--dim); overflow-wrap: anywhere }
   #track { width: 100% }
@@ -56,6 +60,8 @@
   .seg button { background: none; padding: 5px 0; color: var(--dim) }
   .seg button:hover { background: var(--control-hi) }
   .seg button[aria-pressed=true] { background: var(--accent); color: var(--on-accent) }
+  .seg button:disabled { opacity: .4; cursor: default }
+  #control { margin-bottom: 4px; max-width: 360px }
   #stemLab [data-slot] { display: grid; grid-template-columns: 1fr 150px; gap: 8px; align-items: center; font-size: 12px }
   #stemLab [data-slot] .seg { margin-bottom: 4px }
   #stemLab label input:not([type=checkbox]) { grid-column: 1 / 3 }
@@ -208,6 +214,13 @@
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg>
       </button>
     </div>
+    <div id="exportState" data-pages="live" hidden>
+      <div class="row"><input id="exportName" type="text" spellcheck="false" aria-label="Name of the new track">
+        <button id="exportSave" type="button" title="Save the state of faders, knobs, stems and patterns as a new track">Save as track</button></div>
+      <div class="row" id="exportConfirm" hidden><span id="exportAsk"></span>
+        <button id="exportOverwrite" type="button">Overwrite</button><button id="exportCancel" type="button">Cancel</button></div>
+      <output id="exportResult"></output>
+    </div>
     <span id="recInfo" hidden><span id="recTime">0:00</span><span id="recMeter"><span></span></span></span>
     <div data-pages="live">
       <output id="recFile"></output>
@@ -252,6 +265,15 @@
         <div id="theme"></div>
       </section>
       <div id="settings"></div>
+      <section id="settings-control">
+        <h2>Control</h2>
+        <p>Who drives Page, Track, Solo, Mute and the held buttons: the Launch Control or the computer keyboard, never
+          both. The first track decides (a Launch Control plugged in drives); change it here at any time.</p>
+        <div class="seg" id="control">
+          <button type="button" data-control="lc">Launch Control</button><button type="button" data-control="keyboard">Keyboard</button>
+        </div>
+        <output id="controlInfo"></output>
+      </section>
       <section id="settings-audio">
         <h2>Sound output</h2>
         <p>The audio output SuperCollider plays through. Changing it restarts the sound, so Stop the track first.</p>
@@ -296,6 +318,7 @@ import { mountStemLab } from './stem-lab-ui.mjs'
 import { mountSpaceLab } from './space-lab-ui.mjs'
 import { mountTracksLab } from './perform-lab-ui.mjs'
 import { toast } from './toast.mjs'
+import { nextTrackName, exportOutcome } from './export-state.mjs'
 import { PAGES, parseHash, hashFor, pageKey, placeholderFor, shownOn, entriesFor, showsShape } from './pages.mjs'
 watchPageErrors()
 
@@ -314,6 +337,7 @@ const scTap = createScTap({ onBatch: batch => recorder.addEvents(batch) })
 const actListeners = new Set()
 const engine = createScEngine({ onEvent: (type, data) => {
   if (type === 'stemerror') toast(`Slot ${data[0]} (${data[1]}) is silent: ${data[2]}`, { kind: 'error' })
+  else if (type === 'notice') toast(data, { kind: 'error' })
   else if (type === 'act') for (const listener of actListeners) listener(surfaceMessage(data))
   else scTap.push(type, data)
 } })
@@ -496,6 +520,7 @@ const play = async (script, { track = $('track').value, press = [] } = {}) => {
   if (engine.host().switching) return false
   stopPerformer()
   scStarted = true
+  savedId = null
   label = engine.host().ready ? 'loading track …' : 'starting SuperCollider …'
   try {
     if (!script) scAuto.clear()
@@ -515,7 +540,9 @@ const play = async (script, { track = $('track').value, press = [] } = {}) => {
   attachPanel()
   return true
 }
+let savedId = null
 const stopTransport = () => {
+  if (transport !== 'stopped') savedId = playingId
   stopPerformer()
   engine.stop()
   setPlaying(null)
@@ -523,8 +550,25 @@ const stopTransport = () => {
   transport = 'stopped'
   label = 'stopped'
 }
+const pauseTransport = () => {
+  if (transport !== 'playing') return
+  savedId = playingId
+  engine.pause()
+  transport = 'paused'
+  label = 'paused: ' + playingId + ' (SuperCollider)'
+  reconcileRecording()
+}
+const resumeTransport = () => {
+  if (transport !== 'paused') return
+  engine.resume()
+  transport = 'playing'
+  label = 'playing: ' + playingId + ' (SuperCollider)'
+  reconcileRecording()
+}
 const togglePlay = () => {
   if (transport === 'stopped') play().then(reconcileRecording)
+  else if (transport === 'playing') pauseTransport()
+  else resumeTransport()
 }
 $('play').onclick = togglePlay
 $('stop').onclick = stopTransport
@@ -589,14 +633,51 @@ const showTransport = () => {
   const button = $('play')
   if (button.dataset.transport !== transport) {
     button.dataset.transport = transport
-    const text = state === 'pause' ? 'Pause' : 'Play'
+    const text = state === 'pause' ? 'Pause' : transport === 'paused' ? 'Resume' : 'Play'
     button.title = text
     button.setAttribute('aria-label', text)
     button.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">${ICONS[state]}</svg>`
   }
-  button.disabled = state === 'pause' || Boolean(engine.host().switching)
+  button.disabled = Boolean(engine.host().switching)
   button.title = engine.host().switching ? 'The sound output is changing …' : button.getAttribute('aria-label')
 }
+const exportBox = {
+  shown: false, name: '', ask: false,
+  show() {
+    const entry = entryOf(savedId)
+    const wanted = Boolean(savedId && entry?.stems && transport !== 'playing')
+    if (wanted !== this.shown) {
+      this.shown = wanted
+      $('exportState').hidden = !wanted
+      if (wanted) {
+        this.ask = false
+        $('exportName').value = nextTrackName(savedId, catalogue.map(item => item.id))
+        $('exportConfirm').hidden = true
+        $('exportResult').textContent = ''
+      }
+    }
+    if (!wanted) return
+    const host = engine.host()
+    const changed = transport === 'paused' && host.snapshot && !host.snapshotSame
+    $('exportSave').disabled = !changed
+    $('exportSave').title = changed ? 'Save the state of faders, knobs, stems and patterns as a new track'
+      : 'Nothing to save: the state is the loaded track'
+  },
+  async send(overwrite) {
+    const name = $('exportName').value.trim()
+    const response = await fetch('sc/export', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: savedId, name, overwrite }) })
+    const outcome = exportOutcome(response.status, await response.json().catch(() => ({})), name)
+    this.ask = Boolean(outcome.needsOverwrite)
+    $('exportConfirm').hidden = !this.ask
+    $('exportAsk').textContent = this.ask ? `${name} exists.` : ''
+    $('exportResult').textContent = outcome.saved ?? outcome.error ?? ''
+    if (outcome.saved) loadCatalogue()
+  },
+}
+$('exportSave').onclick = () => exportBox.send(false)
+$('exportOverwrite').onclick = () => exportBox.send(true)
+$('exportCancel').onclick = () => { exportBox.ask = false; $('exportConfirm').hidden = true }
 const RECORD_TITLES = {
   off: 'Record: off. Switch on to record whenever a track plays (key R)',
   armed: 'Record: on, waiting for Play. Switch off (key R)',
@@ -685,7 +766,9 @@ for (const link of [...document.querySelectorAll('[data-page]'), ...$('subnav').
 }
 addEventListener('hashchange', () => showPage(parseHash(location.hash)))
 const FIXED_SHORTCUTS = [['Hide or show the sidebar', 'S'], ['Fullscreen', 'F'], ['Switch theme style', 'T'],
-  ['Start or stop auto-perform', 'P'], ['Record', 'R'], ['About this page', '?']]
+  ['Start or stop auto-perform', 'P'], ['Record', 'R'], ['About this page', '?'],
+  ['Live: Page ▲ ▼ / Track ◀ ▶ of the keyboard Launch Control', '↑ ↓ / ← →'], ['Live: Shift, hold', 'Shift'],
+  ['Live: hold Solo / Mute, then click a button', '[ / ]'], ['Live: the small button (bindings)', '\\']]
 const shortcuts = [...FIXED_SHORTCUTS, ...SETTINGS.filter(setting => setting.key).map(setting => [setting.label, setting.key.toUpperCase()])]
 $('shortcuts').replaceChildren(...shortcuts.flatMap(([name, key]) => [
   Object.assign(document.createElement('dt'), { textContent: name }),
@@ -747,21 +830,42 @@ const showDevices = () => {
     : ['no controller found: mouse only']
   $('devices').replaceChildren(...lines.map(line => Object.assign(document.createElement('div'), { textContent: line })))
 }
+// who drives the surface (sc/lib/lcxl3-keyboard.scd, controlNow): the Launch Control or the keys, never both; SC
+// decides once and reports, the Settings choice asks
+let scControl = null
+const CONTROL_TEXT = { lc: 'Launch Control drives · keys off', keyboard: 'Keyboard drives · Launch Control ignored' }
+const showControl = () => {
+  const c = scControl
+  for (const b of $('control').querySelectorAll('button')) {
+    b.setAttribute('aria-pressed', String(b.dataset.control === c?.control))
+    b.disabled = !c
+  }
+  $('controlInfo').textContent = !c ? 'Set when the first track loads'
+    : [CONTROL_TEXT[c.control], !c.lcs && 'no Launch Control plugged in'].filter(Boolean).join(' · ')
+}
+showControl()
+$('control').addEventListener('click', event => {
+  const which = event.target.closest('button')?.dataset.control
+  if (!which || which === scControl?.control) return
+  fetch('sc/act', { method: 'POST', body: JSON.stringify({ kind: 'control', args: [which] }) }).catch(() => {})
+})
 // a click on the panel's set view label cycles the view there: keep the setting in step
 addEventListener('message', event => {
   if (event.origin !== location.origin || event.source !== $('scPanel').contentWindow) return
   if (Array.isArray(event.data?.midiPorts)) { scPorts = event.data.midiPorts; showDevices() }
+  if (event.data?.control) { scControl = event.data.control; showControl() }
   // Play and Record on a Launch Control (DAW mode): Play starts or stops, Record arms like key R
   const [press, down] = Array.isArray(event.data?.press) ? event.data.press : []
-  if (down === 1 && press === 'play') transport === 'stopped' ? togglePlay() : stopTransport()
+  if (down === 1 && press === 'play') transport === 'playing' ? stopTransport() : togglePlay()
   if (down === 1 && press === 'record') toggleRecord()
   const view = event.data?.setView
   if (typeof view === 'string' && view !== settings.get('setView')) settings.set('setView', view)
 })
 const showStatus = () => {
   if (settings.get('lcFrame') !== sentLcFrame) sendLcFrame()
-  if (onSc() !== shownOnSc) { shownOnSc = onSc(); showDevices() }
+  if (onSc() !== shownOnSc) { shownOnSc = onSc(); showDevices(); showControl() }
   showTransport()
+  exportBox.show()
   showRecording()
   const midiText = midi.available() ? 'MIDI: ' + midi.count() + ' inputs' : 'No MIDI'
   $('status').textContent = [label, midiText, autoLabel, scVisuals].filter(Boolean).join(' · ')
@@ -781,6 +885,18 @@ function onKey(event) {
   else settings.handleKey(event.key)
 }
 addEventListener('keydown', onKey)
+const LC_KEY_CODES = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'BracketLeft', 'BracketRight', 'Backslash']
+const forwardLcKey = (event, down) => {
+  const panel = $('scPanel')
+  if (panel.hidden || !panel.contentWindow) return
+  const typing = ['SELECT', 'INPUT', 'TEXTAREA'].includes(event.target.tagName)
+  if (scControl?.control === 'keyboard' && !typing && !event.metaKey && !event.ctrlKey && !event.altKey
+    && LC_KEY_CODES.includes(event.code)) event.preventDefault()
+  panel.contentWindow.postMessage({ lcKey: { code: event.code, down, repeat: event.repeat, target: { tagName: event.target.tagName },
+    metaKey: event.metaKey, ctrlKey: event.ctrlKey, altKey: event.altKey } }, location.origin)
+}
+addEventListener('keydown', event => forwardLcKey(event, true))
+addEventListener('keyup', event => forwardLcKey(event, false))
 let idleTimer
 const wake = () => {
   document.body.classList.remove('idle')

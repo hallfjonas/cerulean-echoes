@@ -4,8 +4,9 @@
   "parent": null,
   "about": "Laser zaps on the left, once per 8-bar phrase.",
   "meta": {
+    "displayName": "Laser zaps",
+    "displayVersion": "ping-pong",
     "role": "fx",
-    "label": "Zaps",
     "genres": [
       "groove-techno"
     ],

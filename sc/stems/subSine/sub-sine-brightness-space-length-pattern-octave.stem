@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Sine sub on the chord's root, a 16th after the kick.",
   "meta": {
+    "displayName": "Sine sub",
+    "displayVersion": "after kick",
     "role": "sub",
     "genres": [
       "house"

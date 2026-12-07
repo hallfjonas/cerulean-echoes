@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Dark fast percussion: FM claves, shaker, metal.",
   "meta": {
+    "displayName": "Dark perc",
+    "displayVersion": "claves",
     "role": "perc",
     "genres": [
       "groove-techno"

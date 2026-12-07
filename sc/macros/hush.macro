@@ -2,8 +2,9 @@
   "name": "Hush",
   "intent": "calm",
   "function": "break",
-  "about": "Every Level drops for 4 bars, then comes back over 2",
+  "about": "Every Level (held: the touched stems') drops for 4 bars, then comes back over 2",
   "length": 4,
+  "pick": "together",
   "end": "return",
   "returnOver": 2,
   "steps": [

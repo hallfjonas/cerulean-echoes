@@ -22,7 +22,7 @@
 	if(force or: { v != was }) { (self.ccHooks[c] ? []).do { |f| f.(v, send) } };
 	if(self.isKnobCC(c)) { self.knobOut(c, base) };
 	if(self.isFaderCC(c) and: { v != was }) { self.releasePickup(("c" ++ c).asSymbol); self.faderOut(c) };
-	if(v > 0.5 and: { was <= 0.5 }) { (self.pressFns[c] ? []).do(_.value); self.uiPush };
+	if(v > 0.5 and: { was <= 0.5 }) { self.pressCount[c] = (self.pressCount[c] ? 0) + 1; (self.pressFns[c] ? []).do(_.value); self.uiPush };
 };
 // fn(value, send) on every message of a CC (send: as in setCC, for state buses)
 ~ce.ccHooks = ();
@@ -139,14 +139,15 @@
 		cg[key] = true };
 	if(cg[key] == true) { self.pickFrom = uid; set.value; self.pickFrom = nil; self.uiSend('/ce/phys', key, -1) }
 		{ self.uiSend('/ce/phys', key, v) } };
-// Fader behaviour (the player's setting Faders, docs/features/controllers.md) for the Launch Control faders; the
-// Launchkey mod wheel always has pickup. 'pickup' (default): as above. 'jump': a move sets the value at once.
-// 'set-point': a move only stores where the fader sits (faderSet; the web view shows it as an uncaught fader); the
-// value is left to macros, bindings and scenes: a Set macro glides its group there in one press (macroSetNow).
-~ce.faderModes = [\jump, \pickup, 'set-point'];
+// Fader behaviour (docs/features/controllers.md, Faders) for the Launch Control faders; the Launchkey mod wheel always
+// has pickup. On the pattern page the player's setting Faders: 'pickup' (default, as above) or 'jump' (a move sets the
+// value at once). On a macro page always 'set-point': a move only stores where the fader sits (the web view shows it as
+// an uncaught fader); the value is left to macros, bindings and scenes: a Set macro glides its group there in one press
+// (macroSetNow). faderSet keeps every fader's last position in every behaviour: where a Set glides to.
+~ce.faderModes = [\jump, \pickup];
 ~ce.faderMode = \pickup;
-~ce.faderSet = ();   // cc (after aliasing) → the fader's last position 0..1 (set-point)
-// a new behaviour starts clean: no fader caught, no set-point, no fader shown away from its value
+~ce.faderSet = ();   // cc (after aliasing) → the fader's last position 0..1
+// a new behaviour starts clean: no fader caught, no fader shown away from its value
 ~ce.setFaderMode = { |self, mode|
 	var keys = Set[];
 	mode = mode.asSymbol;
@@ -155,13 +156,24 @@
 		self.faderSet.keysDo { |c| keys.add(("c" ++ c).asSymbol) };
 		keys.remove(\lk1);
 		keys.do { |key| self.uiSend('/ce/phys', key, -1); self.pickRaw.do(_.removeAt(key)); self.caught.do(_.removeAt(key)) };
-		self.faderMode = mode; self.faderSet = () } };
+		self.faderMode = mode } };
+// the behaviour of a device's faders now: set-point while the Launch Control shows a macro page, else the setting
+~ce.faderModeOf = { |self, uid| var s = uid !? { self.lcDaw[uid] } !? { |st| st.surf };
+	if(s.notNil and: { (s[\layer] ? 0) > 0 } and: { self[\surfOn].notNil and: { self.surfOn } }) { 'set-point' } { self.faderMode } };
 ~ce.faderMove = { |self, uid, num, v|
 	var c = self.ccAlias[num] ? num, key = ("c" ++ c).asSymbol, set = { self.setCC(num, v, { |msg| self.server.sendMsg(*msg) }) };
-	switch(self.faderMode,
-		\jump, set,
-		'set-point', { self.faderSet[c] = v; self.uiSend('/ce/phys', key, v) },
+	self.faderSet[c] = v;
+	switch(self.faderModeOf(uid),
+		\jump, { set.value; self.uiSend('/ce/phys', key, -1) },
+		'set-point', { self.uiSend('/ce/phys', key, v) },
 		{ self.bindHand(("cc" ++ c).asSymbol); self.pickup(uid, key, v, self.baseOf(c), set) }) };
+// a Launch Control left its macro pages: with pickup, each fader set away from its value there waits to meet it again
+~ce.faderBackFromSet = { |self, uid|
+	if(self.faderMode == \pickup) {
+		var raw = self.pickRaw[uid] ?? { var e = (); self.pickRaw[uid] = e; e }, cg = self.caught[uid] ?? { var e = (); self.caught[uid] = e; e };
+		self.faderSet.keysValuesDo { |c, v| var key = ("c" ++ c).asSymbol;
+			raw[key] = v;
+			if((v - self.baseOf(c)).abs > (2 / 127)) { cg[key] = false; self.uiSend('/ce/phys', key, v) } } } };
 ~ce.isKnobCC = { |self, cc| (cc >= 13 and: { cc <= 36 }) or: { cc >= 61 and: { cc <= 84 } } };
 // Mode switch (user 2026-11-22): the physical faders stay where they are, but now send the other mode's CCs; while
 // in the other mode a fader may have moved, so a "caught" state of the new mode's faders is stale. The first CC of a
@@ -191,6 +203,10 @@
 ~ce.knobNext = { |self, last, val, cur|
 	(if(val > last) { cur + ((val - last) * max((1 - cur) / (127 - last), 1 / 127)) } {
 		cur - ((last - val) * max(cur / last, 1 / 127)) }).clip(0, 1) };
+// A knob that steps through choices (a held button's configuration, the binding page, the Set glide, Swap's menu) moves
+// menuSense times as far as knobNext: the player's setting Knob menus (settings.mjs), 1.3 unless set
+~ce.menuSense = 1.3;
+~ce.menuNext = { |self, last, val, cur| (cur + ((self.knobNext(last, val, cur) - cur) * self.menuSense)).clip(0, 1) };
 // A knob, fader or button of a Launch Control as the engine numbers it (Mode 2: + 48): knob value scaling, the fader
 // behaviour, the Mode 1 / 2 fader handover, presses
 ~ce.lcControl = { |self, uid, val, num|
@@ -283,13 +299,19 @@
 	};
 	found.do { |f| "MIDI connected: %  → %".format(f.key, f.value ? "ignored (unknown controller)").postln };
 	if(found.notEmpty) { self.uiPorts };
-	self.midiPorts.keys.copy.do { |uid| if(now[uid].isNil) {
-		"MIDI gone: %".format(self.midiPorts[uid].name).postln; self.midiPorts.removeAt(uid); self.lcOuts.removeAt(uid);
-		self.lcRaw.removeAt(uid); self.lcDaw.removeAt(uid); self.uiPorts } };
+	self.midiPorts.keys.copy.do { |uid| if(now[uid].isNil) { self.midiGone(uid) } };
 	self.midiPorts.keysDo { |uid| self.driverFor(uid) !? { |d| d.watch(self, uid) } };
+	self.controlDecide;
+	self.controlUi;
 	if(found.notEmpty and: { self.midiPorts.values.any { |p| p.kind == \lc }.not }) {
 		"No Launch Control XL 3 yet: plug one in, it is picked up within 2 s".warn };
 };
+// a port unplugged: forgotten (who has control stays as it is, lcxl3-keyboard.scd)
+~ce.midiGone = { |self, uid|
+	"MIDI gone: %".format(self.midiPorts[uid].name).postln;
+	self.midiPorts.removeAt(uid); self.lcOuts.removeAt(uid);
+	self.lcRaw.removeAt(uid); self.lcDaw.removeAt(uid); self.uiPorts;
+	self.controlUi };
 ~ce.connectMidi = { |self|
 	MIDIClient.initialized.not.if { MIDIClient.init(verbose: false) };
 	MIDIdef.cc(\ce_midi, { |val, num, chan, src| self.midiCC(val, num, src, chan) }).permanent_(true);

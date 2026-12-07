@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Rumble: the kick's echo in a dark room, rolling under it.",
   "meta": {
+    "displayName": "Rumble",
+    "displayVersion": "room",
     "role": "sub",
     "genres": [
       "house"

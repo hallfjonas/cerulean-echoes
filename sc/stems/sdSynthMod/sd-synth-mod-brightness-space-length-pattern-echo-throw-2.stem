@@ -4,8 +4,9 @@
   "parent": "sdSynthMod/sd-synth-mod-brightness-space-length-pattern-echo-throw.stem",
   "about": "Bouncing synth keys: swung stabs, accents, ghosts.",
   "meta": {
+    "displayName": "Synth keys",
+    "displayVersion": "bounce",
     "role": "keys",
-    "label": "Keys",
     "genres": [
       "house"
     ],

@@ -1,0 +1,15 @@
+{
+  "name": "PadPat",
+  "intent": "pattern",
+  "function": "groove",
+  "about": "Keys, chords and strings change pattern on every 8-bar phrase",
+  "length": 16,
+  "quantize": 4,
+  "steps": [
+    {
+      "at": 0,
+      "every": 8,
+      "press": "harmony b1"
+    }
+  ]
+}
