@@ -483,7 +483,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ok = ok and: { ce.mixState('1:1')[\pendSolo] } and: { st.surf.held.isNil };
 			ce.kbdKey(\shift, 1); ce.kbdButton(45, 127, 1); ce.kbdButton(45, 0, 1); ce.kbdKey(\shift, 0);
 			ok and: { st.surf.context == \edit } and: { st.surf.target == '1:1' } and: { ce.lcDaw[1].mode == 1 } });
-		check.("control: a plugged-in LC drives and the keys do nothing; Keyboard hands the macro page over and the LC is ignored; LC hands it back; the last LC unplugged leaves the keys in control", {
+		check.("control: a plugged-in LC drives and the keys do nothing; Keyboard hands the macro page over and the LC is ignored; LC hands it back; an unplug changes nothing", {
 			var x = ~surf.value, ce = x[0], lc = ce.lcDaw[1], kb, ok;
 			ce.kbdKey('page-up', 1); ce.kbdKey('page-up', 0);
 			ok = (ce.controlNow == \lc) and: { ce.lcDaw[ce.kbdUid].isNil } and: { lc.surf.layer == 0 };
@@ -501,9 +501,15 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ok = ok and: { ce.controlNow == \lc } and: { lc.surf.layer == 2 } and: { kb.surf.layer == 0 }
 				and: { lc.screen[1] != "keyboard control" };
 			ce.midiGone(1);
-			ok = ok and: { ce.controlNow == \keyboard } and: { kb.surf.layer == 2 };
-			ce.controlSet(\lc);
-			ok and: { ce.controlNow == \keyboard } });
+			ok = ok and: { ce.controlNow == \lc };
+			ce.controlSet(\keyboard);
+			ok and: { ce.controlNow == \keyboard } and: { ce.controlBy(ce.kbdUid) } });
+		check.("control: the first scan decides once (an LC plugged in: the LC); unplugging it later keeps the LC in control", {
+			var x = ~surf.value, ce = x[0], ok;
+			ok = ce.control.isNil and: { ce.controlNow == \lc };
+			ce.controlDecide;
+			ce.midiGone(1);
+			ok and: { ce.control == \lc } and: { ce.controlNow == \lc } and: { ce.controlBy(ce.kbdUid).not } });
 		check.("edit: the screen shows each knob's name and a value bar; the edited knobs pulse between dark and their brightness", {
 			var x = ~surf.value, ce = x[0], sent = x[2], s = ce.lcDaw[1].surf, ok, lines, led = { |k| sent.select { |m| m[0] == \sx and: { m[1] == 1 }
 				and: { m[3] == k } }.last !? { |m| m.drop(4) } };

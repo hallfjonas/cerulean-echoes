@@ -301,17 +301,17 @@
 	if(found.notEmpty) { self.uiPorts };
 	self.midiPorts.keys.copy.do { |uid| if(now[uid].isNil) { self.midiGone(uid) } };
 	self.midiPorts.keysDo { |uid| self.driverFor(uid) !? { |d| d.watch(self, uid) } };
-	self.controlCheck;
+	self.controlDecide;
+	self.controlUi;
 	if(found.notEmpty and: { self.midiPorts.values.any { |p| p.kind == \lc }.not }) {
 		"No Launch Control XL 3 yet: plug one in, it is picked up within 2 s".warn };
 };
-// a port unplugged: forgotten; a Launch Control's surface is kept for the keyboard to take over (lcxl3-keyboard.scd)
+// a port unplugged: forgotten (who has control stays as it is, lcxl3-keyboard.scd)
 ~ce.midiGone = { |self, uid|
 	"MIDI gone: %".format(self.midiPorts[uid].name).postln;
-	self.lcDaw[uid] !? { |st| self.controlGone = st };
 	self.midiPorts.removeAt(uid); self.lcOuts.removeAt(uid);
 	self.lcRaw.removeAt(uid); self.lcDaw.removeAt(uid); self.uiPorts;
-	self.controlCheck };
+	self.controlUi };
 ~ce.connectMidi = { |self|
 	MIDIClient.initialized.not.if { MIDIClient.init(verbose: false) };
 	MIDIdef.cc(\ce_midi, { |val, num, chan, src| self.midiCC(val, num, src, chan) }).permanent_(true);

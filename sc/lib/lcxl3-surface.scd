@@ -459,7 +459,7 @@
 ~ce.surfScreen = { |self, st|
 	var s = self.surfOf(st), lines = case
 	{ st.out.notNil and: { self.controlNow == \keyboard } } {
-		[self.track !? { |t| t.name.asString.toLower } ? "", "keyboard control", "pick LC in Live"] }
+		[self.track !? { |t| t.name.asString.toLower } ? "", "keyboard control", "pick in Settings"] }
 	{ s.context == \bind } { self.bindPageLines(st) }
 	{ s.context == \browse and: { s.menu.notNil } } { self.menuLines(s.menu) }
 	{ s.context == \edit } { self.surfEditLines(st) }

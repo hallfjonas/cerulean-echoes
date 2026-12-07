@@ -61,8 +61,7 @@
   .seg button:hover { background: var(--control-hi) }
   .seg button[aria-pressed=true] { background: var(--accent); color: var(--on-accent) }
   .seg button:disabled { opacity: .4; cursor: default }
-  #control { margin-bottom: 4px }
-  #control[hidden] { display: none }
+  #control { margin-bottom: 4px; max-width: 360px }
   #stemLab [data-slot] { display: grid; grid-template-columns: 1fr 150px; gap: 8px; align-items: center; font-size: 12px }
   #stemLab [data-slot] .seg { margin-bottom: 4px }
   #stemLab label input:not([type=checkbox]) { grid-column: 1 / 3 }
@@ -236,11 +235,6 @@
   <section id="spaceLab" data-pages="labs/space"></section>
   <section id="tracksLab" data-pages="labs/tracks"></section>
   <section id="panelSide" data-pages="live">
-    <h2>Control</h2>
-    <div class="seg" id="control" title="Who drives Page, Track, Solo, Mute and the held buttons: the Launch Control or the computer keyboard, never both">
-      <button type="button" data-control="lc">Launch Control</button><button type="button" data-control="keyboard">Keyboard</button>
-    </div>
-    <output id="controlInfo"></output>
     <h2>MIDI devices</h2>
     <output id="devices"></output>
   </section>
@@ -271,6 +265,15 @@
         <div id="theme"></div>
       </section>
       <div id="settings"></div>
+      <section id="settings-control">
+        <h2>Control</h2>
+        <p>Who drives Page, Track, Solo, Mute and the held buttons: the Launch Control or the computer keyboard, never
+          both. The first track decides (a Launch Control plugged in drives); change it here at any time.</p>
+        <div class="seg" id="control">
+          <button type="button" data-control="lc">Launch Control</button><button type="button" data-control="keyboard">Keyboard</button>
+        </div>
+        <output id="controlInfo"></output>
+      </section>
       <section id="settings-audio">
         <h2>Sound output</h2>
         <p>The audio output SuperCollider plays through. Changing it restarts the sound, so Stop the track first.</p>
@@ -827,21 +830,20 @@ const showDevices = () => {
     : ['no controller found: mouse only']
   $('devices').replaceChildren(...lines.map(line => Object.assign(document.createElement('div'), { textContent: line })))
 }
-// who drives the surface (sc/lib/lcxl3-keyboard.scd, controlNow): the Launch Control (only while one is plugged in) or the
-// keys, never both; SC decides and reports, the toggle asks
+// who drives the surface (sc/lib/lcxl3-keyboard.scd, controlNow): the Launch Control or the keys, never both; SC
+// decides once and reports, the Settings choice asks
 let scControl = null
-const CONTROL_TEXT = { lc: 'Launch Control drives · keys off', keyboard: 'Keyboard drives · Launch Control ignored',
-  none: 'Keyboard drives · no Launch Control plugged in' }
+const CONTROL_TEXT = { lc: 'Launch Control drives · keys off', keyboard: 'Keyboard drives · Launch Control ignored' }
 const showControl = () => {
-  const c = onSc() ? scControl : null
-  $('control').hidden = $('controlInfo').hidden = !c
-  if (!c) return
+  const c = scControl
   for (const b of $('control').querySelectorAll('button')) {
-    b.setAttribute('aria-pressed', String(b.dataset.control === c.control))
-    if (b.dataset.control === 'lc') b.disabled = !c.lcs
+    b.setAttribute('aria-pressed', String(b.dataset.control === c?.control))
+    b.disabled = !c
   }
-  $('controlInfo').textContent = CONTROL_TEXT[c.control === 'keyboard' && !c.lcs ? 'none' : c.control] ?? ''
+  $('controlInfo').textContent = !c ? 'Set when the first track loads'
+    : [CONTROL_TEXT[c.control], !c.lcs && 'no Launch Control plugged in'].filter(Boolean).join(' · ')
 }
+showControl()
 $('control').addEventListener('click', event => {
   const which = event.target.closest('button')?.dataset.control
   if (!which || which === scControl?.control) return

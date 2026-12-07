@@ -49,7 +49,7 @@
 	self.dawSend(st, { out.noteOn(15, 12, 127); out.control(6, 30, 1); out.control(6, 70, 0);
 		out.control(6, 113, self.dawTimeout) });
 	SystemClock.sched(self.dawWait, { self.dawCheck(uid); nil });
-	self.controlCheck;
+	self.controlUi;
 	st };
 // a load right after connect can keep the language busy past dawWait, so the timer runs before the queued report:
 // no report yet → ask the LC its mode once more (ch 8 CC 30) and wait again before falling back

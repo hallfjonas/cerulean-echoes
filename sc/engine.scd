@@ -165,7 +165,7 @@ loadTrack = { |path, slots, init|
 	// MIDI: keep the ports already connected (connecting twice would double every message)
 	old !? { ce.midiPorts = old.midiPorts; ce.lcRaw = old.lcRaw; ce.lcOuts = old.lcOuts; ce.lcChan = old.lcChan;
 		ce.lcDaw = old.lcDaw; ce.surfLoad;
-		ce.control = old[\control] ? \keyboard; ce.controlPick = old[\controlPick]; ce.controlLcs = old[\controlLcs] ? 0;
+		ce.control = old[\control];
 		old.midiWatch !? (_.stop) };
 	{ ce.connectMidi } .try { |e| "MIDI not available (%): the track plays, no controller".format(e.errorString).warn };
 	// a new clock per load: bar 0 = now, as the player expects (scripts and takes count bars from the load)
@@ -197,7 +197,7 @@ OSCdef(\ce_host_load, { |msg|
 }, '/ce/load').permanent_(true);
 // the player's Faders setting (controls.scd, faderModes): kept here, so every load's fresh core starts with it
 OSCdef(\ce_host_fadermode, { |msg| faderMode = msg[1].asSymbol; ~ce !? { |c| c.setFaderMode(faderMode) } }, '/ce/fadermode').permanent_(true);
-// the Live sidebar's Control pick (lcxl3-keyboard.scd, controlSet) also while nothing plays: Stop frees the track's own
+// the Settings page's Control choice (lcxl3-keyboard.scd, controlSet) also while nothing plays: Stop frees the track's own
 // act listener (ui.scd, stopUI), the core and its Launch Controls stay until the next load
 OSCdef(\ce_host_control, { |msg|
 	if(msg[1].asSymbol == \control) { ~ce !? { |c| { c.controlSet(msg[2].asSymbol) }.try { |e| e.reportError } } }

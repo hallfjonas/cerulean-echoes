@@ -225,14 +225,13 @@ On a macro page, hold **Swap** (bottom-right) and turn the knobs of a column. Th
 The computer keyboard is one more Launch Control. It has its own mode, macro page and Edit part, like a second LC, and
 works with the same rules. Click the Live page (or the player) first so the keys reach it.
 
-**Keyboard or Launch Control.** Only one of them drives at a time. The Live sidebar shows which one under **Control**,
-with a toggle:
-- A plugged-in Launch Control drives by default. The keys below do nothing then, and Alt + click is a plain click.
-- Pick **Keyboard** to drive from the keys while an LC is plugged in. The LC's screen then says `keyboard control`
-  and its buttons, knobs and faders do nothing.
-- **Launch Control** can only be picked while one is plugged in. Plugging an LC in makes it drive again. The pick
-  works while nothing plays too, and the next track keeps it.
-- When the last LC is unplugged, the keyboard takes over.
+**Keyboard or Launch Control.** Only one of them drives at a time. Pick which one in **Settings → Control**:
+- The first track you load decides: with a Launch Control plugged in, the LC drives, else the keyboard. The keys do
+  nothing while the LC drives, and Alt + click is a plain click.
+- Change it there at any time, also while nothing plays; the next track keeps it.
+- With **Keyboard**, the LC's screen says `keyboard control` and its buttons, knobs and faders do nothing.
+- Plugging an LC in or out never changes the choice. With **Launch Control** and no LC plugged in, nothing drives
+  the surface: pick **Keyboard**.
 - A switch hands over the macro page and the mode, so the new side goes on where the other one was. Held buttons
   and Edit end. The LC's faders need to meet their values again (pickup).
 
