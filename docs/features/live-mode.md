@@ -230,7 +230,8 @@ with a toggle:
 - A plugged-in Launch Control drives by default. The keys below do nothing then, and Alt + click is a plain click.
 - Pick **Keyboard** to drive from the keys while an LC is plugged in. The LC's screen then says `keyboard control`
   and its buttons, knobs and faders do nothing.
-- **Launch Control** can only be picked while one is plugged in. Plugging an LC in makes it drive again.
+- **Launch Control** can only be picked while one is plugged in. Plugging an LC in makes it drive again. The pick
+  works while nothing plays too, and the next track keeps it.
 - When the last LC is unplugged, the keyboard takes over.
 - A switch hands over the macro page and the mode, so the new side goes on where the other one was. Held buttons
   and Edit end. The LC's faders need to meet their values again (pickup).

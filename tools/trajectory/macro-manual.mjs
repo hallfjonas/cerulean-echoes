@@ -149,7 +149,7 @@ export const summaryOf = (name, m, place, labels = {}) => {
     where: !place ? 'in no bank' : place.everywhere ? `every page · Mode 1 and 2 · ${place.row} ${place.column}`
       : `${place.pageName} · Mode ${place.mode} · ${place.row} ${place.column}`,
     function: FUNCTION_TEXT[m.function] ?? m.function, colour: `${colour}: ${meaning}`, does,
-    timing: m.set ? 'arms now; the glide starts at the next bar' : `starts ${startText(m)}; ${m.open ? 'open' : timeText(m.length)}; ${endText(m, labels)}`,
+    timing: m.set ? 'a click or a press on a macro page glides from the next bar; elsewhere it arms first' : `starts ${startText(m)}; ${m.open ? 'open' : timeText(m.length)}; ${endText(m, labels)}`,
     starts: m.set ? 'arms at once; the glide begins at the next bar' : startText(m),
     lasts: m.set ? 'the glide: 0–16 bars (column 8 knob 3 while armed)' : m.open ? 'until pressed again' : timeText(m.length),
     ends: endText(m, labels),

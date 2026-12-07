@@ -216,8 +216,17 @@ export const loadLibrary = (dir = MACRO_DIR) => {
 export const checkMacroStep = (step, names) => {
   const errors = []
   if (step.macro !== undefined) {
-    const extra = Object.keys(step).filter(k => !['bar', 'macro', 'length', 'intensity', 'every', 'groups', 'cue', 'fade'].includes(k))
-    if (extra.length) errors.push(`a macro step has bar, macro (length, intensity, every, groups, cue, fade), not ${extra.join(', ')}`)
+    const extra = Object.keys(step).filter(k => !['bar', 'macro', 'length', 'intensity', 'every', 'groups', 'cue', 'fade',
+      'arm', 'glide', 'levels'].includes(k))
+    if (extra.length) {
+      errors.push(`a macro step has bar, macro (length, intensity, every, groups, cue, fade, arm, glide, levels), not ${extra.join(', ')}`)
+    }
+    if (step.arm !== undefined && step.arm !== true) errors.push('arm is true (a Set armed by its first press)')
+    if (step.glide !== undefined && !(barsOf(step.glide) >= 0)) errors.push('glide must be bars >= 0')
+    if (step.levels !== undefined && !(step.levels && typeof step.levels === 'object' && !Array.isArray(step.levels) &&
+      Object.entries(step.levels).every(([slot, v]) => /^[12]:[1-7]$/.test(slot) && v >= 0 && v <= 1))) {
+      errors.push("levels: slot ('1:3') → level 0..1")
+    }
     if (step.groups !== undefined && !(Array.isArray(step.groups) && step.groups.length <= CALL_GROUPS &&
       step.groups.every(g => Array.isArray(g) && g.every(slot => /^[12]:[1-7]$/.test(slot))))) {
       errors.push(`groups: up to ${CALL_GROUPS} lists of slots ('1:3')`)

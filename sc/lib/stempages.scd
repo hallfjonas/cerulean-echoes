@@ -184,14 +184,13 @@
 		\bind, { self.bindStart(args[0].asString) },
 		\release, { self.bindRelease(args[0].asString) },
 		\macro, { var x = self.jsonEvent(args[0].asString.parseJSON), m = self.macros !? { |ms| ms[x[\name].asSymbol] };
-			// a Set macro arms on one act and confirms on the next, as the two presses on the LC
-			if(m.notNil and: { m[\set].notNil }) { self.macroPress(x[\name]) } {
+			if(m.notNil and: { m[\set].notNil }) { self.macroSetAct(x) } {
 				self.macroStart(x[\name], x[\length], x[\intensity], false, nil, x[\every], x[\groups],
 					(cue: x[\cue], fade: x[\fade])) } },
 		\unmacro, { self.macroStop(args[0].asString) },
 		\key, { self.kbdKey(args[0].asSymbol, args[1].asInteger) },
 		\keybtn, { self.kbdButton(args[0].asInteger, args[1].asInteger, args[2].asInteger) },
 		\keyknob, { self.kbdKnob(args[0].asInteger, args[1].asInteger, args[2].asInteger) },
-		\control, { self.controlSet(args[0].asSymbol) },
+		\control, { },   // engine.scd ce_host_control takes it, also while nothing plays
 		{ "unknown act %".format(kind).warn }) };
 )

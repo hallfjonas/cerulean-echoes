@@ -100,5 +100,5 @@
 	self.surfUi; self.macroUi };
 ~ce.controlUi = { |self|
 	var json = self.toJSON((control: self.control, lcs: self.controlLcs, picked: self.controlPick == \keyboard));
-	if(json != self.controlSent) { self.controlSent = json; self.uiSend('/ce/control', json) } };
+	if(json != self.controlSent) { self.controlSent = json; self.uiAddr !? { |a| try { a.sendMsg('/ce/control', json) } } } };
 )

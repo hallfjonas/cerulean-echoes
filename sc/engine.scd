@@ -197,6 +197,11 @@ OSCdef(\ce_host_load, { |msg|
 }, '/ce/load').permanent_(true);
 // the player's Faders setting (controls.scd, faderModes): kept here, so every load's fresh core starts with it
 OSCdef(\ce_host_fadermode, { |msg| faderMode = msg[1].asSymbol; ~ce !? { |c| c.setFaderMode(faderMode) } }, '/ce/fadermode').permanent_(true);
+// the Live sidebar's Control pick (lcxl3-keyboard.scd, controlSet) also while nothing plays: Stop frees the track's own
+// act listener (ui.scd, stopUI), the core and its Launch Controls stay until the next load
+OSCdef(\ce_host_control, { |msg|
+	if(msg[1].asSymbol == \control) { ~ce !? { |c| { c.controlSet(msg[2].asSymbol) }.try { |e| e.reportError } } }
+}, '/ce/act').permanent_(true);
 // the player's Knob menus setting (controls.scd, menuSense), kept the same way
 OSCdef(\ce_host_menusense, { |msg| menuSense = msg[1].asFloat.clip(0.5, 3); ~ce !? { |c| c.menuSense = menuSense } }, '/ce/menusense').permanent_(true);
 OSCdef(\ce_host_record, { |msg|

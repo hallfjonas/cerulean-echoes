@@ -177,7 +177,7 @@
 	self.macroNext = self.macroNext + 1;
 	self.macroRuns.add(run);
 	self.logEvent(\macro, "arm % %".format(run.id, name));
-	if(quiet.not) { self.uiSend('/ce/act', 'macro', self.toJSON((name: name.asString))) };
+	if(quiet.not) { self.uiSend('/ce/act', 'macro', self.toJSON((name: name.asString, arm: true))) };
 	self.status("Macro", "% armed: set the faders, % glide %, press again".format(name,
 		if(run.glide.isNil) { "knob 3 =" } { "configured" }, self.macroGlideText(run)));
 	self.macroChanged;
@@ -294,22 +294,42 @@
 	self.macroConfirm(run, quiet) };
 ~ce.macroGlideText = { |self, run| var g = run !? { |r| r.glide } ? self.macroGlide;
 	if(g == 0) { "next bar" } { "% bars".format(g.round(0.1).asString.replace(".0", "")) } };
-// the second press: every Level whose fader moved glides there from the next bar (macroStart with a recipe made now)
+// the second press: every Level whose fader moved glides there from the next bar (macroLevels)
 ~ce.macroConfirm = { |self, run, quiet = false|
-	var g = run.glide ? self.macroGlide, steps = List[];
-	run.faders.do { |x| var slot = x[0], cc = x[1], base = self.baseOf(cc), to = run.target[cc];
+	var levels = ();
+	run.faders.do { |x| var cc = x[1], base = self.baseOf(cc), to = run.target[cc];
 		to !? { to = base + ((to - base) * run.intensity) };
-		if(to.notNil and: { (to - self.baseOf(cc)).abs > (1 / 254) }) {
-			if(to > 0 and: { self.macroMixed(\mute, slot) } and: { self.macroCutting(slot).not }) {
-				steps.add((at: 0, unmute: slot.asString)) };
-			steps.add((at: 0, bind: (target: "% level".format(slot), source: "ramp", to: to,
-				over: if(g > 0) { g } { 1 / 16 }, curve: if(g > 0) { "lin" } { "hold" }))) } };
+		if(to.notNil and: { (to - base).abs > (1 / 254) }) { levels[x[0].asSymbol] = to } };
 	self.macroRuns.remove(run);
-	if(quiet.not) { self.uiSend('/ce/act', 'macro', self.toJSON((name: run.name.asString))) };
+	self.macroLevels(run.name, levels, run.glide ? self.macroGlide, quiet) };
+// a Set's glide: each slot's Level to its value (levels: slot -> 0..1) over g bars from the next bar (macroStart with a
+// recipe made now). Its echo carries the levels, so a take replays the glide whatever the faders say then.
+~ce.macroLevels = { |self, name, levels, g, quiet = false|
+	var def = self.macros[name.asSymbol], steps = List[];
+	levels.keys.asArray.sort.do { |slot| var to = levels[slot];
+		if(to > 0 and: { self.macroMixed(\mute, slot) } and: { self.macroCutting(slot).not }) {
+			steps.add((at: 0, unmute: slot.asString)) };
+		steps.add((at: 0, bind: (target: "% level".format(slot), source: "ramp", to: to,
+			over: if(g > 0) { g } { 1 / 16 }, curve: if(g > 0) { "lin" } { "hold" }))) };
+	if(quiet.not) { self.uiSend('/ce/act', 'macro', self.toJSON((name: name.asString, glide: g, levels: levels))) };
 	self.syncKnobs;
-	if(steps.isEmpty) { self.status("Macro", "% no change".format(run.name)); self.macroChanged; nil } {
-		self.macroStart(run.name, nil, nil, true, (name: run.def[\name], intent: run.def[\intent], length: g.max(1 / 16),
+	if(steps.isEmpty) { self.status("Macro", "% no change".format(name)); self.macroChanged; nil } {
+		self.macroStart(name.asSymbol, nil, nil, true, (name: def[\name], intent: def[\intent], length: g.max(1 / 16),
 			keep: true, steps: steps.asArray)) } };
+// a Set as an act (a click on the Live page, a take's replay): with levels (a confirm's echo) it glides there; an arm
+// (the first press on a pickup LC) arms; else it is one press: an armed run confirms, otherwise it glides at once to
+// where the faders are, as on a macro page. x: the act's JSON as an Event (jsonEvent, numbers as Strings)
+~ce.macroSetAct = { |self, x|
+	var name = x[\name].asSymbol, run = self.macroRunning(name), num = { |v| v !? { self.numOf(v) } };
+	case
+	{ x[\levels].notNil } {
+		var levels = ();
+		x[\levels].keysValuesDo { |slot, v| levels[slot.asSymbol] = self.numOf(v).clip(0, 1) };
+		if(run.notNil and: { run.state == \armed }) { self.macroRuns.remove(run) };
+		self.macroLevels(name, levels, num.(x[\glide]) ? self.macroGlide) }
+	{ x[\arm] == true or: { x[\arm] == "true" } } { if(run.isNil) { self.macroArm(name, false, num.(x[\length]), num.(x[\intensity])) } }
+	{ run.notNil and: { run.state == \armed } } { self.macroConfirm(run) }
+	{ self.macroSetNow(name, false, num.(x[\length]), num.(x[\intensity])) } };
 // a running macro muted the slot (a Cut): it stays muted through a Set until that macro gives it back
 ~ce.macroCutting = { |self, slot| self.macroRuns.any { |r| r.mixed.notNil and: { r.mixed.any { |x| x == [\unmute, slot] } } } };
 // a Launch Control's fader or knob while a Set is armed: a fader of its group sets a target (the sound stays), column

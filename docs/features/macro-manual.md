@@ -67,7 +67,7 @@ Every Mode 1 stem's Level glides to where its fader is (column 8 knob 3: glide).
 
 - **Where**: Ride · Mode 1 · top 1 (file `sc/macros/level-set-1.macro`)
 - **Function**: group levels; **colour**: mint → blue: a group's levels go where you set them
-- **Timing**: arms now; the glide starts at the next bar
+- **Timing**: a click or a press on a macro page glides from the next bar; elsewhere it arms first
 - **Shape it**: glide: knob 3 while armed
 - **What moves**:
   - press: armed (it flashes)
@@ -237,7 +237,7 @@ Every Mode 2 stem's Level glides to where its fader is (column 8 knob 3: glide).
 
 - **Where**: Ride · Mode 2 · top 1 (file `sc/macros/level-set-2.macro`)
 - **Function**: group levels; **colour**: mint → blue: a group's levels go where you set them
-- **Timing**: arms now; the glide starts at the next bar
+- **Timing**: a click or a press on a macro page glides from the next bar; elsewhere it arms first
 - **Shape it**: glide: knob 3 while armed
 - **What moves**:
   - press: armed (it flashes)

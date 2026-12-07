@@ -65,7 +65,7 @@ export const actOf = step => {
   const kind = ACTS.find(k => step[k] !== undefined)
   if (!kind) return null
   if (kind === 'bind') return { kind, args: [JSON.stringify(step.bind)] }
-  if (kind === 'macro') return { kind, args: [JSON.stringify({ name: step.macro, length: step.length, intensity: step.intensity, every: step.every, groups: step.groups, cue: step.cue, fade: step.fade })] }
+  if (kind === 'macro') return { kind, args: [JSON.stringify({ name: step.macro, length: step.length, intensity: step.intensity, every: step.every, groups: step.groups, cue: step.cue, fade: step.fade, arm: step.arm, glide: step.glide, levels: step.levels })] }
   if (kind === 'stop') return { kind: 'unmacro', args: [step.stop] }
   return { kind, args: kind === 'reset' ? [step.reset, step.page] : kind === 'swap' ? [step.swap, step.stem] : [step[kind]] }
 }

@@ -131,8 +131,7 @@ targets ([controllers](controllers.md), Faders):
 A fader left where its level is changes nothing. A stem a running **Cut** holds out stays out: its level still glides,
 and it comes back with the Cut's second press.
 
-From the Live view (a click) or a script, LvlSet arms instead: press, set the faders, press again, as the group Sets
-do. The group Sets (KckSet, BasSet, DrmSet, PadSet, MelSet, FxSet) are still in the library for scripts and other
+A click on LvlSet in the Live view works the same: one click glides every Level to where its fader is. The group Sets (KckSet, BasSet, DrmSet, PadSet, MelSet, FxSet) are still in the library for scripts and other
 pages; they work the same way on their group only.
 
 **Pat** steps the group's pattern button (button 1) on the phrase: KckPat presses kick and sub's Pattern at the start
@@ -478,10 +477,12 @@ Check the library with `npm run check-macros` (in `tools/`).
 
 - **Auto-perform**: `{ "bar": 8, "macro": "drop", "length": 2, "intensity": 0.5 }` starts a macro at the next bar
   (length and intensity optional; `"length": "open"` runs it until stopped, `"every": 2` sets a Pat's every or Call's
-  turn, `"groups"` Call's groups or Riser's and Drone's phases); `{ "bar": 16, "stop": "wander" }` stops one (`"all"`: every one). See
+  turn, `"groups"` Call's groups or Riser's and Drone's phases); `{ "bar": 16, "stop": "wander" }` stops one (`"all"`: every one).
+  A Set step names where the Levels go: `{ "bar": 8, "macro": "level-set-1", "levels": { "1:1": 0.8 }, "glide": 4 }`
+  (slot → level 0..1, glide in bars); without `levels` it glides to where the faders are, and `"arm": true` only arms it. See
   [auto-perform](auto-perform.md). A script started from a later bar drops the macros before it.
 - **Takes** keep every macro started or stopped on the LC as these steps; the macro's own mutes and Fades are not
-  recorded, so a replay plays the macro again.
+  recorded, so a replay plays the macro again. A Set keeps the levels it glided to, so its replay glides there too.
 - `node trajectory/check-perform.mjs` checks the macro steps.
 
 ## How it works

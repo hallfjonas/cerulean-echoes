@@ -160,7 +160,8 @@ const localTime = iso => {
   return `${date} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
 }
 
-const endOf = step => step.bar + (step.ramp ?? step.length ?? 0)
+// a macro's length may be 'open' (it runs until stopped): only a number of bars counts
+const endOf = step => step.bar + (step.ramp ?? (typeof step.length === 'number' ? step.length : 0))
 
 // The session as a v2 script with `take` meta; controls = controlsOf(track source) (cc → { name, button })
 // the steps of the surface echoes, and the LC knob CCs that were the same moves (a knob on page 2-3)
@@ -180,9 +181,10 @@ const surfaceSteps = messages => {
     else if (kind === 'bind') steps.push({ bar, bind: JSON.parse(a) })
     else if (kind === 'release') steps.push({ bar, release: a })
     else if (kind === 'macro') {
-      const { name, length, intensity, every, groups, cue, fade } = JSON.parse(a)
+      const { name, length, intensity, every, groups, cue, fade, arm, glide, levels } = JSON.parse(a)
       steps.push({ bar, macro: name, length, intensity, ...every !== undefined && { every }, ...groups !== undefined && { groups },
-        ...cue !== undefined && { cue }, ...fade !== undefined && { fade } })
+        ...cue !== undefined && { cue }, ...fade !== undefined && { fade }, ...arm && { arm },
+        ...glide !== undefined && { glide }, ...levels !== undefined && { levels } })
     } else if (kind === 'unmacro') steps.push({ bar, stop: a })
     else if (['mute', 'solo'].includes(kind)) steps.push({ bar, [kind]: a })
   }

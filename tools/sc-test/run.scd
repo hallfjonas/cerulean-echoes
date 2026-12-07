@@ -827,6 +827,19 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ce.midiCC(20, 5, 1, 15); ~press.(ce, 107);
 			ok and: { ce.faderModeOf(1) == \pickup } and: { ce.caught[1][\c5] == false }
 				and: { ce.midiCC(30, 5, 1, 15); (ce.val(5) - (100 / 127)).abs < 0.01 } });
+		check.("macros: a Set as an act (a click) glides at once to the faders; its echo carries the levels, which replay", {
+			var x = ~surf.value, ce = x[0], ok, echo = List[], sent;
+			ce.uiOn = true; ce.uiAddr = (sendMsg: { |self ...m| echo.add(m) });
+			ce.setCC(5, 0.5, { }); ~ticks.(ce, 0, 3);
+			ce.faderSet[5] = 100 / 127; ce.macroGlide = 1;
+			ce.act(\macro, [ce.toJSON((name: "level-set-1"))]);
+			ok = ce.macroRunning("level-set-1").notNil and: { ce.macroRunning("level-set-1").state != \armed };
+			sent = echo.detect { |m| m[0] == '/ce/act' and: { m[1] == 'macro' } } !? { |m| ce.jsonEvent(m[2].asString.parseJSON) };
+			~ticks.(ce, 4, 40);
+			ok = ok and: { (ce.val(5) - (100 / 127)).abs < 0.01 } and: { sent.notNil } and: { sent[\levels].notNil };
+			ce.act(\macro, [ce.toJSON((name: "level-set-1", glide: 0, levels: ().put('1:1', 0.6)))]);
+			~ticks.(ce, 41, 80); ce.macroGlide = 4;
+			ok and: { (ce.val(5) - 0.6).abs < 0.01 } and: { ce.macroRuns.isEmpty } });
 		check.("macros: a Cut keeps its stem muted through a Set; the level still glides", {
 			var x = ~surf.value, ce = x[0], ok;
 			ce.setCC(5, 0.5, { }); ~ticks.(ce, 0, 3); ce.macroPress("kick-cut"); ~ticks.(ce, 4, 70);
