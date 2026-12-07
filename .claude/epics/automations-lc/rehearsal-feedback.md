@@ -1,7 +1,4 @@
 ## General feedback
-- *cut, should all be in the bottom row next to each other
-- add a new macros page with brightness, space, punch, complexity, ... all of these things; hold + turn a stems knob assigns that filter/effect to that knob; the other effect survives but lives in the background of the stem; discoverability: if such a button is pressed, all knob LEDs that already implement this light up and show the resp. value; not-applicable knobs show no color; each stem can only apply it once; if a stem already implements it (but its in the background), we have to think what to do -- propose something here; list all elements on a macro page that apply to at least one stem in the set of stems of that LC mode; don't allow overriding the global knobs for now
--
 
 # Rehearsal: automations on one LC
 
@@ -77,16 +74,16 @@ Each at two lengths (own, then 16 or 4 bars) and two intensities (100 %, 50 %):
 - [?] Bindings on the swapped column end
 
 ## 7. LFO button (Build & drop M1 and Break & return M1, top left)
-- [ ] Hold LFO: the screen shows `LFO sine 4 bars 20%`; column 8 knobs 1-3 show Rate, Depth, Shape
-- [ ] Turn them: Rate 1/4 bar to 32 bars, Depth 0-50 %, Shape in five zones; the screen follows
-- [ ] Still holding, move a stem's knob 1: the knob does not move, an LFO starts at the next bar, the screen names it
-- [ ] Same for knob 2, knob 3 and the Level fader. After letting go the fader needs to meet its value again (pickup)
-- [ ] Change the setting, then move another control: it gets the new setting; the first LFO is unchanged
-- [ ] Move the first control again with the setting changed: its LFO is replaced, not doubled
-- [ ] Release the button: nothing starts or stops
-- [ ] The 9th LFO at once is refused with a message (cap of 8)
-- [ ] A macro's LFO on the same control (Tide on Brightness) keeps running beside yours
-- [ ] Fader 8 (Master) and column 8 knobs act as the setting, not as targets
+- [x] Hold LFO: the screen shows `LFO sine 4 bars 20%`; column 8 knobs 1-3 show Rate, Depth, Shape
+- [x] Turn them: Rate 1/4 bar to 32 bars, Depth 0-50 %, Shape in five zones; the screen follows
+- [x] Still holding, move a stem's knob 1: the knob does not move, an LFO starts at the next bar, the screen names it
+- [x] Same for knob 2, knob 3 and the Level fader. After letting go the fader needs to meet its value again (pickup)
+- [x] Change the setting, then move another control: it gets the new setting; the first LFO is unchanged
+- [x] Move the first control again with the setting changed: its LFO is replaced, not doubled
+- [x] Release the button: nothing starts or stops
+- [x] The 9th LFO at once is refused with a message (cap of 8)
+- [x] A macro's LFO on the same control (Tide on Brightness) keeps running beside yours
+- [x] Fader 8 (Master) and column 8 knobs act as the setting, not as targets
 
 ## 8. Binding page (small button)
 - [ ] It lists every running binding with its source (hand, track, macro name); Page ▲ / ▼ pick one
