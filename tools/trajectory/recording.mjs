@@ -1,10 +1,12 @@
 // Audio recordings of the player's master output (recorder.mjs streams them), written outside git:
-// recordings/<track>/<YYYY-MM-DD>-<HHMMSS>-<human|auto>.wav (16-bit PCM, stereo) and a .json sidecar of the same name.
+// <recordings folder>/<track>/<YYYY-MM-DD>-<HHMMSS>-<human|auto>.wav (16-bit PCM, stereo) and a .json sidecar of the
+// same name.
 //   POST /recording/<track>                 body { source, script?, take?, startCycle, cps, sampleRate } → { name }
 //   PUT  /recording/<track>/<name>          body: interleaved 16-bit little-endian PCM, appended (about 1 s each)
 //   POST /recording/<track>/<name>/finish   body { endedBy } → the sidecar
 // The track id must be in the catalogue and the name must be one this server opened; the page never names a file.
 // The WAV header and the sidecar are rewritten after every chunk, so a crash or a closed tab leaves a valid file.
+// The recordings folder is set in Settings (recordings-folder.mjs); each recording keeps the folder it started in.
 // Refused (507) below 2 GB free on the recordings disk.
 // SuperCollider tracks: the same three routes, but SC writes the WAV itself (DiskOut, sc/engine.scd, started and stopped
 // over OSC by sc-link.mjs) at the same path; the POST body says engine: 'sc' (no sampleRate: SC's own is used, the
@@ -14,9 +16,9 @@
 import fs from 'fs'
 import path from 'path'
 import crypto from 'crypto'
-import { find, repo } from './catalogue.mjs'
+import { find } from './catalogue.mjs'
+import { recordingsFolder } from './recordings-folder.mjs'
 
-const RECORDINGS = process.env.RECORDINGS_DIR ?? path.join(repo, 'recordings')
 const MIN_FREE = 2 * 1024 ** 3
 const MAX_CHUNK = 8 * 1024 * 1024
 const CHANNELS = 2
@@ -27,9 +29,9 @@ const open = new Map()
 const finished = new Map()   // SuperCollider recordings that are closed: a second finish answers the same sidecar
 let scLink = null
 
-const freeBytes = () => {
-  fs.mkdirSync(RECORDINGS, { recursive: true })
-  const { bavail, bsize } = fs.statfsSync(RECORDINGS)
+const freeBytes = (folder = recordingsFolder()) => {
+  fs.mkdirSync(folder, { recursive: true })
+  const { bavail, bsize } = fs.statfsSync(folder)
   return bavail * bsize
 }
 
@@ -145,7 +147,7 @@ const startSc = async (track, entry, body) => {
   if (!SOURCES.includes(body.source)) return { status: 400, body: 'source must be human or auto' }
   if (freeBytes() < MIN_FREE) return { status: 507, body: 'less than 2 GB free, not recording' }
   if ([...open.values()].some(recording => recording.sc)) return { status: 409, body: 'already recording' }
-  const folder = path.join(RECORDINGS, track)
+  const folder = path.join(recordingsFolder(), track)
   fs.mkdirSync(folder, { recursive: true })
   const startedAt = new Date()
   const name = freshName(folder, `${stamp(startedAt)}-${body.source}`)
@@ -170,7 +172,7 @@ const startSc = async (track, entry, body) => {
   const key = `${track}/${name}`
   const recording = { track, meta, sc: true, wav, sidecar: path.join(folder, name + '.json') }
   recording.watch = setInterval(() => {
-    if (freeBytes() < MIN_FREE) { scLink.record.stop().then(() => finishSc(key)) }
+    if (freeBytes(folder) < MIN_FREE) { scLink.record.stop().then(() => finishSc(key)) }
   }, 5000)
   recording.watch.unref()
   open.set(key, recording)
@@ -190,7 +192,7 @@ const start = async (request, track) => {
     return { status: 400, body: 'bad sampleRate' }
   }
   if (freeBytes() < MIN_FREE) return { status: 507, body: 'less than 2 GB free, not recording' }
-  const folder = path.join(RECORDINGS, track)
+  const folder = path.join(recordingsFolder(), track)
   fs.mkdirSync(folder, { recursive: true })
   const startedAt = new Date()
   const name = freshName(folder, `${stamp(startedAt)}-${body.source}`)
@@ -221,7 +223,9 @@ const append = async (request, recording) => {
   if (recording.sc) return { status: 400, body: 'SuperCollider writes this file itself' }
   const data = await readBody(request, MAX_CHUNK)
   if (data.length % BYTES_PER_FRAME) return { status: 400, body: 'chunk is not whole stereo 16-bit frames' }
-  if (freeBytes() < MIN_FREE) return { status: 507, body: 'less than 2 GB free, recording stopped' }
+  if (freeBytes(path.dirname(recording.sidecar)) < MIN_FREE) {
+    return { status: 507, body: 'less than 2 GB free, recording stopped' }
+  }
   fs.writeSync(recording.fd, data, 0, data.length, 44 + recording.bytes)
   recording.bytes += data.length
   writeState(recording)

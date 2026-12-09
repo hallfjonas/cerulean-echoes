@@ -7,8 +7,9 @@
 //                                    take (<script> = takes/<name>); only for this server's own pages (Origin / Host
 //                                    checked, no CORS)
 //   POST /take/<track>   the page's capture of its play, written as a take (take-save.mjs); own pages only
-//   POST /recording/<track>, PUT /recording/<track>/<name>, POST …/finish   audio recordings into recordings/, only
-//                                    for this server's own pages (see recording.mjs)
+//   POST /recording/<track>, PUT /recording/<track>/<name>, POST …/finish   audio recordings into the recordings
+//                                    folder, only for this server's own pages (see recording.mjs)
+//   GET /settings/recordings-folder, PUT …   the recordings folder (recordings-folder.mjs); own pages only
 //   GET /swap, POST /swap, /swap/revert, /track/save-as   the stem swap of a stem track that plays (stem-swap.mjs)
 //   /sc/…            SuperCollider tracks: their LC view, live state, load / stop (see sc-link.mjs); sclang is
 //                    started on the first SC load and ended with this server
@@ -29,6 +30,7 @@ import { fileURLToPath } from 'url'
 import { find, scan, toPublic } from './catalogue.mjs'
 import { handleTake } from './take-save.mjs'
 import { handleRecording, useScLink } from './recording.mjs'
+import { handleRecordingsFolder } from './recordings-folder.mjs'
 import { createScLink, findSclang } from './sc-link.mjs'
 import { createSampleLab } from './sample-lab.mjs'
 import { createStemLab } from './stem-lab.mjs'
@@ -105,6 +107,9 @@ const server = http.createServer((request, response) => {
       .end(fs.readFileSync(path.join(PERFORM, id, script + '.json')))
   }
   if (url.pathname.startsWith('/recording/')) return handleRecording(request, response, url, fromOwnPage)
+  if (url.pathname === '/settings/recordings-folder') {
+    return handleRecordingsFolder(request, response, fromOwnPage)
+  }
   if (url.pathname === '/sc' || url.pathname.startsWith('/sc/')) return sc.handle(request, response, url, fromOwnPage)
   if (['/swap', '/swap/revert', '/track/save-as'].includes(url.pathname)) return swaps.handle(request, response, url, fromOwnPage)
   if (url.pathname.startsWith('/lab/sample/')) return sampleLab.handle(request, response, url, fromOwnPage)

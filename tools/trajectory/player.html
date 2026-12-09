@@ -164,7 +164,7 @@
      the load (Start reloads the track so the script begins from silence), and the bar clock is SC's.
      Every load (Play, Start) begins a capture of all MIDI input, the auto inputs too (take.mjs); the setting "Save take on record stop" posts
      it to the server, which writes perform/<track>/takes/<name>.json, listed with the scripts.
-     Record (key R) is a switch (record-arm.mjs): on, it writes the master output to recordings/<track>/ as a WAV
+     Record (key R) is a switch (record-arm.mjs): on, it writes the master output to <recordings folder>/<track>/ as a WAV
      (SC writes it itself, recorder-sc.mjs) whenever a track plays: a human
      recording runs from Play to Stop; with "Record audio" ticked or the switch on, auto-perform records from Start to
      the script's end plus a 4 s tail. Stop, a track change or switching off ends a recording; the switch stays on.
@@ -238,6 +238,11 @@
         <p>The audio output SuperCollider plays through. Changing it restarts the sound, so Stop the track first.</p>
         <div id="outputDevice"></div>
       </section>
+      <section id="settings-recordings-folder">
+        <h2>Recordings folder</h2>
+        <p>Where Record writes the WAVs, one folder per track, for every copy of the player. Empty = the default.</p>
+        <div id="recordingsFolder"></div>
+      </section>
       <section id="settings-shortcuts">
         <h2>Keyboard shortcuts</h2>
         <p>Work in every view, not while typing in a text field.</p>
@@ -260,6 +265,7 @@ import * as midi from './midi.mjs'
 import { createScEngine } from './engine-sc.mjs'
 import { mountSettings, SETTINGS } from './settings.mjs'
 import { mountOutputDevice } from './output-device.mjs'
+import { mountRecordingsFolder } from './recordings-folder-ui.mjs'
 import { mountHelp } from './help.mjs'
 import { helpFor } from './page-help.mjs'
 import { mountTheme } from './theme.mjs'
@@ -529,6 +535,7 @@ const startScript = async id => {
 
 const settings = mountSettings($('settings'), { renderer, smoother })
 const outputDevice = mountOutputDevice($('outputDevice'), engine)
+const recordingsFolder = mountRecordingsFolder($('recordingsFolder'))
 const theme = mountTheme($('theme'), { panel: () => $('scPanel') })
 $('scPanel').addEventListener('load', theme.sendTheme)
 const autoPerform = mountAutoPerform($('autoPerform'), { onStart: startScript, onStop: stopPerformer })
@@ -616,6 +623,7 @@ const showSettings = open => {
   document.body.classList.toggle('settings-view', open)
   $('settingsPage').hidden = !open
   if (open) outputDevice.refresh()
+  if (open) recordingsFolder.refresh()
   renderer.setPaused(open || currentView !== 'visuals')
   document.querySelector('[data-view=settings]').classList.toggle('here', open)
 }
