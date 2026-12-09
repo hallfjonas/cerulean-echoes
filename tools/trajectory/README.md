@@ -185,9 +185,13 @@ plays is written as a WAV file of the master output. White = off; steady red = o
   Play records again. Auto-perform with **Record audio** ticked, or with the switch on, records from Start to the end of
   the script plus 4 s (then a human recording continues if the track still plays); Stop, another track or a new Start
   ends it earlier. A failed start (SuperCollider down, disk full) switches Record off and shows the error.
-- Files: `recordings/<track>/<YYYY-MM-DD>-<HHMMSS>-<human|auto>.wav` (16-bit PCM, stereo, SC's sample
+- Files: `<recordings folder>/<track>/<YYYY-MM-DD>-<HHMMSS>-<human|auto>.wav` (16-bit PCM, stereo, SC's sample
   rate) and a `.json` sidecar of the same name (track, track hash, script, take, start cycle, cps,
-  sample rate, length, how it ended). `recordings/` is outside git. The server makes every name; the page sends only
+  sample rate, length, how it ended).
+- The recordings folder is outside the repo, one for every checkout: default `~/Documents/cerulean-echoes/recordings`,
+  changed in Settings (Recordings folder) and kept as `recordingsFolder` in the user's config file under Library,
+  Application Support (`recordings-folder.mjs`, `GET` / `PUT /settings/recordings-folder`);
+  `RECORDINGS_DIR` overrides it (the checks record into a temporary folder). A new folder applies to the next recording. The server makes every name; the page sends only
   the track id and the source. Recording is refused below 2 GB of free disk.
 - How: SC writes the WAV itself (DiskOut, `sc/engine.scd`), started and stopped over OSC; the page only starts and
   finishes it (`recorder-sc.mjs`) and takes the level meter from SC.
@@ -308,6 +312,7 @@ it was retired on 2026-11-20):
 | `take.mjs`, `take-save.mjs` | the capture of a play's MIDI input and its conversion to a take script; `POST /take/<track>` writes the take and its events |
 | `recorder.mjs`, `recorder-worklet.js` | a page-side audio recorder (master bus tap, PCM worklet) for sound that passes through the browser; the player does not use it, SC writes its own WAV |
 | `recording.mjs` | the server side of the recordings: the folder, names, WAV check and sidecar |
+| `recordings-folder.mjs`, `recordings-folder-ui.mjs` | the recordings folder: config file, route, Settings section |
 | `record-arm.mjs` | the rules of the Record switch: when to start or stop recording, how the button looks |
 | `replay-check.mjs`, `check-replay.mjs` | replay fidelity: the pure event comparison and its CLI |
 | `check-recording.mjs` | end-to-end test of the recording endpoints |

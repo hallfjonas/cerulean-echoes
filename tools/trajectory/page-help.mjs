@@ -8,7 +8,7 @@ const LIVE = [
   { heading: 'Input', text: 'A track or project from the list (the file is read again on every load, so Play plays your '
     + 'latest edit), plus every connected MIDI controller. A control not moved yet reads 0.' },
   { heading: 'Output', text: 'Sound, the Live panel and visuals. With "Save take on record stop" ticked (Settings), a '
-    + 'recording\'s end writes what the controllers did since the last load to tools/trajectory/perform/<track>/takes/, uncommitted. Record writes the sound to recordings/<track>/.' },
+    + 'recording\'s end writes what the controllers did since the last load to tools/trajectory/perform/<track>/takes/, uncommitted. Record writes the sound to the recordings folder (Settings).' },
   { heading: 'How to use', text: ['Pick a track in the sidebar and press Play (the same button pauses and resumes).', 'Play the controllers, or start '
     + 'Auto-perform (P) to try the track without hardware.', 'Live, Labs and Visuals switch the page; the sound '
     + 'keeps playing.', 'S hides the sidebar, F is fullscreen.', 'The gear opens Settings: Theme (T switches '
@@ -24,7 +24,7 @@ const LIVE = [
     'Keep the player tab visible while capturing or replaying: a background tab slows the timers.',
     'A take worth keeping: move it up from perform/<track>/takes/ to perform/<track>/, give it a name and a title, '
     + 'run check-perform and commit it. Takes left in takes/ stay out of git.'] },
-  { heading: 'Recording', text: ['Record (R) is a switch: while it is on, whatever plays is written to recordings/<track>/ as a WAV.',
+  { heading: 'Recording', text: ['Record (R) is a switch: while it is on, whatever plays is written to the recordings folder (Settings), one folder per track, as a WAV.',
     'White = off, steady red = on and waiting for Play, pulsing = recording. Stop leaves it on; click it again to switch off.',
     'Auto-perform with Record audio ticked (or Record on) records from Start to the end of the script plus 4 s.',
     'Stop or another track ends a recording. Recordings stay out of git.'] },

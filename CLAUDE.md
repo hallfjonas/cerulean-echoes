@@ -29,7 +29,8 @@ User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms
 - `sc/stems/` — the stem library (`<sample>/<name>.stem`, one LC column as JSON; schema, add-ons); `sc/lab/samples/` (Sample Designer projects), `sc/lab/stems/` (Stem Designer projects);
   docs: `docs/features/stems.md`, `docs/features/sound-lab.md`
 - `samples/` — audio recordings
-- `recordings/<track>/` — WAV recordings (+ `.json` sidecar) of the player's output, written by the player, outside git
+- Recordings — WAV recordings (+ `.json` sidecar) of the player's output, written by the player into the recordings
+  folder outside the repo (default `~/Documents/cerulean-echoes/recordings/<track>/`, set in the player's Settings)
 - `tools/` — Node tools (no packages to install): the player, `npm test`, checks, sound lab, launcher
 
 ## Rules
@@ -122,12 +123,12 @@ The player is the main tool: `cd tools && node trajectory/server.mjs`, then http
   Labs = Sample / Stem Designer, Space (frequency × time map of a stem track, `docs/features/space-analyzer.md`),
   Tracks (edit, check, save and play auto-performances from a bar, `docs/features/tracks-lab.md`); the handle on its
   edge holds the sidebar toggle, the gear (opens Settings: Theme, Visuals, MIDI panel,
-  Recording, Sound output, keyboard shortcuts) and **?** (opens the help), three equal buttons that stay when the sidebar is hidden.
+  Recording, Sound output, Recordings folder, keyboard shortcuts) and **?** (opens the help), three equal buttons that stay when the sidebar is hidden.
 - Auto-perform (sidebar, key P) plays a script (`tools/trajectory/perform/<track>/*.json`, in bars; script format v2:
   controls, buttons, keys, pads, Launchkey CCs); the steps go to SC over OSC (`sc-auto.mjs`). A new control or a changed `@ctl`
   needs the script checked (`node trajectory/check-perform.mjs`, part of `npm run verify-sc`). Every load restarts the
   clock (bar 0 = cycle 0).
-- Record (key R) writes the master output to `recordings/<track>/` as a WAV (SC records itself); human set, or
+- Record (key R) writes the master output to the recordings folder (Settings) as a WAV (SC records itself); human set, or
   auto-perform with Record audio ticked; `node trajectory/check-recording.mjs` tests the endpoints.
 - Takes: every load captures all MIDI input; the setting Save take on record stop writes it as a script v2 to `perform/<track>/takes/`
   (gitignored, with the play's tapped events) when a recording ends. Start on a take replays it; `node trajectory/check-replay.mjs <track>`
