@@ -3,15 +3,17 @@ import assert from 'node:assert/strict'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
-import { DEFAULT_FOLDER, recordingsFolder, setRecordingsFolder } from './recordings-folder.mjs'
 
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'recordings-folder-'))
 const configFile = path.join(scratch, 'config', 'config.json')
-const saved = { config: process.env.CE_CONFIG_FILE, recordings: process.env.RECORDINGS_DIR }
+const saved = { home: process.env.HOME, config: process.env.CE_CONFIG_FILE, recordings: process.env.RECORDINGS_DIR }
+process.env.HOME = path.join(scratch, 'home')
 process.env.CE_CONFIG_FILE = configFile
 delete process.env.RECORDINGS_DIR
+// imported after HOME is set: DEFAULT_FOLDER is computed on import and the tests create it
+const { DEFAULT_FOLDER, recordingsFolder, setRecordingsFolder } = await import('./recordings-folder.mjs')
 test.after(() => {
-  for (const [key, value] of [['CE_CONFIG_FILE', saved.config], ['RECORDINGS_DIR', saved.recordings]]) {
+  for (const [key, value] of [['HOME', saved.home], ['CE_CONFIG_FILE', saved.config], ['RECORDINGS_DIR', saved.recordings]]) {
     if (value === undefined) delete process.env[key]
     else process.env[key] = value
   }
@@ -41,12 +43,7 @@ test('recordings folder: other config keys stay, an empty folder goes back to th
 test('recordings folder: a relative path is refused, ~ is the home folder', () => {
   assert.throws(() => setRecordingsFolder('recordings'), /full path/)
   setRecordingsFolder(scratch)
-  const home = fs.mkdtempSync(path.join(os.homedir(), '.ce-recordings-test-'))
-  try {
-    assert.equal(setRecordingsFolder('~/' + path.basename(home)), home)
-  } finally {
-    fs.rmSync(home, { recursive: true, force: true })
-  }
+  assert.equal(setRecordingsFolder('~/mine'), path.join(os.homedir(), 'mine'))
 })
 
 test('recordings folder: RECORDINGS_DIR wins over the config file', () => {
