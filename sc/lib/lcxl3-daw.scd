@@ -1,8 +1,8 @@
 // Driver lcxl3-daw: every Launch Control XL 3 runs in DAW mode on its Mixer page (docs/reference/lcxl3-daw-mode.md).
 // On connect: DAW mode on (9F 0C 7F), Mixer page (ch 7 CC 30 = 1), the device's own fader pickup off (ch 7 CC 70 = 0;
 // the engine does its own pickup); the LC answers with a mode report (ch 7 CC 30 = 1) and from then on plays the track
-// through its DAW Out. No answer within a second, or no DAW In: logged, DAW mode off again, the device plays through
-// its custom mode (lcxl3-custom). Muted runs (lcFeedback false) never switch a device.
+// through its DAW Out. No answer within a second and none to a second ask, or no DAW In: logged, DAW mode off again,
+// the device plays through its custom mode (lcxl3-custom). Muted runs (lcFeedback false) never switch a device.
 // Mode per device: Page ▲ steps to the next mode, Page ▼ to the previous one, wrapping round (Mode 1 = foundation,
 // Mode 2 = colour, every CC + 48; names from the track's @mode tags). A switch hands the faders over
 // (~ce.lcModeSwitch) and sends the knobs their values in the new mode. Knob feedback goes to ch 16 with the device's
@@ -49,7 +49,13 @@
 		out.control(6, 113, self.dawTimeout) });
 	SystemClock.sched(self.dawWait, { self.dawCheck(uid); nil });
 	st };
-~ce.dawCheck = { |self, uid| self.lcDaw[uid] !? { |st| if(st.state == \waiting) { self.dawFallback(uid, "no mode report") } } };
+// a load right after connect can keep the language busy past dawWait, so the timer runs before the queued report:
+// no report yet → ask the LC its mode once more (ch 8 CC 30) and wait again before falling back
+~ce.dawCheck = { |self, uid, again = true| self.lcDaw[uid] !? { |st| if(st.state == \waiting) {
+	if(again) {
+		self.dawSend(st, { st.out.control(7, 30, 0) });
+		SystemClock.sched(self.dawWait, { self.dawCheck(uid, false); nil }) }
+	{ self.dawFallback(uid, "no mode report") } } } };
 ~ce.dawFallback = { |self, uid, why|
 	var st = self.lcDaw[uid];
 	"Launch Control DAW mode not available on % (%): it plays through its custom mode".format(st.name, why).warn;

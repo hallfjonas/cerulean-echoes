@@ -132,6 +132,9 @@ The player is the main tool: `cd tools && node trajectory/server.mjs`, then http
 - Takes: every load captures all MIDI input; the setting Save take on record stop writes it as a script v2 to `perform/<track>/takes/`
   (gitignored, with the play's tapped events) when a recording ends. Start on a take replays it; `node trajectory/check-replay.mjs <track>`
   compares a replayed take with its original bar by bar. Details: `tools/trajectory/README.md`.
+- Event log: every session logs loads, failed requests, SC start / exit / errors and page errors to
+  `$TMPDIR/cerulean-echoes/*.jsonl`; `curl -s localhost:8766/log` (`?kind=`, `?since=`) is the first look when a
+  try-out misbehaves (`tools/trajectory/README.md`, Event log).
 - Without Web MIDI the player still plays ("No MIDI").
 
 ## Shared code
