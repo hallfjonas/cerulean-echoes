@@ -36,6 +36,8 @@ User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms
 - **Non-destructive:** a new version of a track goes into a new file; never overwrite an existing track unless asked.
 - Ask before changing sound, effects, orbits, reverb/delay, naming or the controller layout, unless that is the task.
 - Boards and stems need rhythm, not just held notes.
+- **No local SC tests unless asked:** the SC tests (the SC part of `npm test`, `tools/sc-test/run.scd`) are slow and
+  run on the remote CI pipeline for every PR. Run them locally only when the user asks.
 
 ## Git
 - Never push to main or force-push it; branch from a fresh `origin/main`, one PR per feature.
@@ -77,7 +79,7 @@ Use them instead of redoing the steps by hand:
 - A new sample (file into `sc/samples/`, a Launchkey pad, level): `/add-sample`.
 - Design, script and review an auto-performance for a live track ("auto-performance", "perform script", "new
   performance"): `/auto-perform`.
-- Start the player on a port or branch: `/player`. Review past sessions ("workflow review", "retro"): `/workflow-review`.
+- Start the player (the app, one at a time, never in a browser) for a branch: `/player`. Review past sessions ("workflow review", "retro"): `/workflow-review`.
 
 Hooks: a commit with a staged file over 10 MB is refused.
 
@@ -86,7 +88,9 @@ Tools (run in `tools/`):
   building blocks + every `sc/tracks` track loads, plays and reacts to its Pattern button; `tools/sc-test/run.scd`;
   every library stem in every stem track's frame against `tools/sc-test/stem-frames-known.json`).
   Runs in CI on every PR; the SC part skips without `sclang`. Feature tests only: loose checks, never "is the output
-  identical", no sound measuring.
+  identical", no sound measuring. Every run prints `test durations` (total, each file slowest first, the previous run
+  of the same files; history in `tools/.test-durations.jsonl`): whenever you report a test run, report its total and
+  the slowest files too.
 - After editing an SC track or its perform scripts: `npm run verify-sc -- [<track.scd | .track> …]` (tags parse,
   perform scripts valid, the track loads and plays headless in `sclang`; stems and Sample Designer projects too; no
   args = every changed SC track). Scripts alone: `node trajectory/check-perform.mjs [<track file>]`.
@@ -106,7 +110,8 @@ The player is the main tool: `cd tools && node trajectory/server.mjs`, then http
   `tools/launcher/`, rebuild with `npm run launcher`) starts the server, shows the player in its own window (Swift/WKWebView, no Web MIDI: SC tracks only for controllers), quitting stops server + SC.
 - Whenever the user should listen to something, or asks to start the player, offer the command that opens
   `Cerulean Echoes.app` with its absolute path, quoted because of the space. The app plays the code of the folder
-  it sits in; if a player already answers on port 8766 (another app), it shows that one: quit it first.
+  it sits in. If a player from another folder already answers on 8766, the app names it (version, branch, folder)
+  and asks: open that one, or quit it and start this one. Which player runs: `curl -s localhost:8766/identity`.
 - SuperCollider tracks (`sc/tracks/`, catalogue `engine: 'sc'`, plain id): the server starts `sclang sc/engine.scd` on the first SC load and ends it with itself (own ports:
   OSC 57131, server 57140, so an IDE session with `live.scd` can run beside it; `CE_SC_PORT`, `CE_SC_SERVER_PORT`);
   `tools/trajectory/sc-link.mjs`, `engine-sc.mjs`. Controllers go straight to SC; the page mirrors SC's state.
@@ -117,7 +122,7 @@ The player is the main tool: `cd tools && node trajectory/server.mjs`, then http
   Labs = Sample / Stem Designer, Space (frequency × time map of a stem track, `docs/features/space-analyzer.md`),
   Tracks (edit, check, save and play auto-performances from a bar, `docs/features/tracks-lab.md`); the handle on its
   edge holds the sidebar toggle, the gear (opens Settings: Theme, Visuals, MIDI panel,
-  Recording, keyboard shortcuts) and **?** (opens the help), three equal buttons that stay when the sidebar is hidden.
+  Recording, Sound output, keyboard shortcuts) and **?** (opens the help), three equal buttons that stay when the sidebar is hidden.
 - Auto-perform (sidebar, key P) plays a script (`tools/trajectory/perform/<track>/*.json`, in bars; script format v2:
   controls, buttons, keys, pads, Launchkey CCs); the steps go to SC over OSC (`sc-auto.mjs`). A new control or a changed `@ctl`
   needs the script checked (`node trajectory/check-perform.mjs`, part of `npm run verify-sc`). Every load restarts the
@@ -127,6 +132,9 @@ The player is the main tool: `cd tools && node trajectory/server.mjs`, then http
 - Takes: every load captures all MIDI input; the setting Save take on record stop writes it as a script v2 to `perform/<track>/takes/`
   (gitignored, with the play's tapped events) when a recording ends. Start on a take replays it; `node trajectory/check-replay.mjs <track>`
   compares a replayed take with its original bar by bar. Details: `tools/trajectory/README.md`.
+- Event log: every session logs loads, failed requests, SC start / exit / errors and page errors to
+  `$TMPDIR/cerulean-echoes/*.jsonl`; `curl -s localhost:8766/log` (`?kind=`, `?since=`) is the first look when a
+  try-out misbehaves (`tools/trajectory/README.md`, Event log).
 - Without Web MIDI the player still plays ("No MIDI").
 
 ## Shared code

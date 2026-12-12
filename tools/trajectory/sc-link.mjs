@@ -21,10 +21,16 @@
 //   load or SC ending did it; the master's peak comes as SSE `level`, 0..1, 10 times a second)
 //   POST /sc/hello    SC sends its full state again (own pages only)
 //   POST /sc/stop     stop what plays (SC keeps running)                                      (own pages only)
+//   GET  /sc/devices  the audio outputs → { current, outputs } ('' = the system default; SC is started first if needed)
+//   POST /sc/device   { name } play through that output ('' = the system default): SC restarts its sound server on it;
+//                     409 while a track plays (stop it first) → { device } (own pages only); host.device tells every
+//                     page which output is in use
 // load(id, slots) also takes a stem track's slots in place of its file's ({ '1:4': stem }); swap(slot, stem) puts a stem
 // on a slot of the stem track that plays → { live: true } (from the next bar) or { live: false, reason } (load it
 // instead). onLoaded(id, slots) is called after every load SC answers.
 // SC → here: /ce/save <json> (the Save button of a Sample Designer project) calls onSave(values).
+// events (event-log.mjs): SC's start, end, answers, errors, timeouts, MIDI device changes and job-less button presses
+// go to events.log('sc', kind, data).
 import { spawn, execFileSync } from 'child_process'
 import dgram from 'dgram'
 import fs from 'fs'
@@ -50,6 +56,9 @@ export const firstFreePort = async (from, skip = []) => {
 // SC's own sound server (not the IDE's 57110, so the player and an IDE session can run side by side)
 export const SERVER_PORT = Number(process.env.CE_SC_SERVER_PORT ?? 57140)
 const BOOT_TIMEOUT = 60e3, LOAD_TIMEOUT = 60e3
+// an output change in sc/engine.scd: up to 5 s to quit, then three boots of up to 10 s (the output, the one before,
+// the system default)
+const SWITCH_TIMEOUT = 45e3
 
 // sclang: SCLANG in the environment (a path that does not exist, e.g. SCLANG=none, means none), else the macOS app,
 // else sclang on the PATH
@@ -87,9 +96,13 @@ export const setSample = (args, t = Date.now()) => ({ t, e: round(+args[0], 2), 
 // a fast sample from /ce/setfast (every second): t (ms since 1970), e = energy in dB, g = 12 band groups 0..1
 export const setFastSample = (args, t = Date.now()) => ({ t, e: round(+args[0], 2), g: args.slice(1, 13).map(v => round(clamp01(v), 3)) })
 export const FAST_KEEP = 3 * 3600   // fast samples kept: 3 hours
+// the OSC messages from SC that go to the event log, by the event's kind (their arguments as args)
+const LOGGED = { '/ce/ready': 'ready', '/ce/loaded': 'loaded', '/ce/stopped': 'stopped', '/ce/error': 'error',
+  '/ce/stemerror': 'stemerror', '/ce/recording': 'recording', '/ce/recerror': 'recerror', '/ce/recorded': 'recorded',
+  '/ce/swapped': 'swapped', '/ce/swapReload': 'swap-reload', '/ce/swapError': 'swap-error', '/ce/press': 'press' }
 
 export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findSclang(), log = console.log,
-  onLoaded = () => {} }) => {
+  onLoaded = () => {}, events = { log() {} } }) => {
   const engineFile = path.join(repo, 'sc', 'engine.scd')
   const viewFile = path.join(repo, 'sc', 'ui', 'index.html')
   let oscPort = OSC_PORT, serverPort = SERVER_PORT
@@ -97,7 +110,8 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   let sc = { address: '127.0.0.1', port: 57120 }   // learnt from SC's first message
   let child = null, bound = false, bindError = null
   const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null }
-  const host = { running: false, ready: false, track: null, error: null }
+  const host = { running: false, ready: false, track: null, error: null, device: process.env.CE_SC_OUT_DEVICE ?? '', switching: false }
+  let lastMidi = null
   const clients = new Set()
   const waiters = new Set()
   // the set's history for the set view: kept for the whole server session (survives track loads and SC restarts),
@@ -110,7 +124,11 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   // resolves with the first OSC message for which test(message) is true; rejects after ms
   const waitFor = (test, ms, what) => new Promise((resolve, reject) => {
     const waiter = { test, resolve, reject }
-    waiter.timer = setTimeout(() => { waiters.delete(waiter); reject(new Error(`SuperCollider: no ${what} after ${ms / 1000} s (log: ${logFile})`)) }, ms)
+    waiter.timer = setTimeout(() => {
+      waiters.delete(waiter)
+      events.log('sc', 'timeout', { what, ms })
+      reject(new Error(`SuperCollider: no ${what} after ${ms / 1000} s (log: ${logFile})`))
+    }, ms)
     waiters.add(waiter)
   })
 
@@ -149,6 +167,8 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     try { m = decode(buf) } catch { return }
     sc = { address: rinfo.address, port: rinfo.port }
     const json = () => JSON.parse(m.args[0])
+    if (LOGGED[m.address]) events.log('sc', LOGGED[m.address], { args: m.args })
+    if (m.address === '/ce/midi' && m.args[0] !== lastMidi) { lastMidi = m.args[0]; events.log('sc', 'midi', { devices: lastMidi }) }
     switch (m.address) {
       case '/ce/ready': setHost({ running: true, ready: true, error: null }); break
       case '/ce/loaded': setHost({ track: m.args[0], error: null }); break
@@ -204,14 +224,19 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   const begin = async () => {
     await binding
     if (bindError) throw new Error(`SuperCollider link: UDP ${oscPort}: ${bindError.message}`)
-    if (!sclang) throw new Error('SuperCollider is not installed (no sclang found)')
+    if (!sclang) {
+      events.log('sc', 'no-sclang')
+      throw new Error('SuperCollider is not installed (no sclang found)')
+    }
     if (!PORTS_PINNED) serverPort = await firstFreePort(SERVER_PORT, [oscPort])
     const out = fs.openSync(logFile, 'w')
-    child = spawn(sclang, [engineFile, String(oscPort), String(serverPort)], { cwd: path.dirname(engineFile), stdio: ['ignore', out, out] })
+    child = spawn(sclang, [engineFile, String(oscPort), String(serverPort), ...host.device ? [host.device] : []], { cwd: path.dirname(engineFile), stdio: ['ignore', out, out] })
     fs.closeSync(out)
     setHost({ running: true, ready: false, track: null, error: null })
     log(`SuperCollider: starting (log: ${logFile})`)
-    child.on('exit', code => {
+    events.log('sc', 'spawn', { sclang, osc: oscPort, server: serverPort, log: logFile })
+    child.on('exit', (code, signal) => {
+      events.log('sc', 'exit', { code, signal })
       child = null
       starting = null
       recordEnded()
@@ -220,7 +245,13 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     return waitFor(m => m.address === '/ce/ready', BOOT_TIMEOUT, 'boot')
   }
 
+  // while SC restarts its sound server on another output, nothing else may reach it (host.switching: pages lock Play)
+  const notWhileSwitching = () => {
+    if (host.switching) throw Object.assign(new Error('The sound output is changing: try again in a moment'), { status: 409 })
+  }
+
   const load = async (id, slots, init = {}) => {
+    notWhileSwitching()
     const file = resolveTrack(id)
     if (!file) throw new Error(`no SuperCollider track '${id}'`)
     await start()
@@ -242,10 +273,39 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   }
   const stop = () => { if (host.ready) toSc('/ce/stop') }
 
+  const devices = async () => {
+    await start()
+    const answer = waitFor(m => m.address === '/ce/devices', 10e3, 'list of outputs')
+    toSc('/ce/devices')
+    const [current, ...outputs] = (await answer).args
+    return { current, outputs }
+  }
+  const setDevice = async (name = '') => {
+    notWhileSwitching()
+    if (host.track) throw Object.assign(new Error('Stop the track to change the output'), { status: 409 })
+    if (!host.ready) { setHost({ device: name }); return name }
+    setHost({ switching: true })
+    try {
+      const answered = waitFor(m => m.address === '/ce/device' || m.address === '/ce/deviceError', SWITCH_TIMEOUT,
+        'answer to the output change')
+      toSc('/ce/device', name)
+      const answer = await answered
+      if (answer.address === '/ce/deviceError') {
+        setHost({ device: answer.args[2] ?? host.device })
+        throw new Error(`SuperCollider: ${answer.args[0] || 'system default'}: ${answer.args[1]}`)
+      }
+      setHost({ device: name })
+      return name
+    } finally {
+      setHost({ switching: false })
+    }
+  }
+
   // the WAV is written by SC itself (DiskOut), at the path given
   const record = {
     // resolves with the sample rate SC records at; rejects when SC is not running or cannot start
     start: async file => {
+      notWhileSwitching()
       if (!host.ready) throw Object.assign(new Error('SuperCollider is not running: start a track first'), { status: 409 })
       const answer = waitFor(m => m.address === '/ce/recording' || m.address === '/ce/recerror', 10e3, 'answer to the recording start')
       toSc('/ce/record', 'start', file)
@@ -297,6 +357,14 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       if (host.ready && !state.layout) toSc('/ce/hello')
       return
     }
+    if (request.method === 'GET' && route === '/devices') {
+      try {
+        const listed = await devices()
+        return response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(listed))
+      } catch (error) {
+        return response.writeHead(500, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: error.message }))
+      }
+    }
     if (request.method !== 'POST' || !fromOwnPage(request)) return response.writeHead(403).end('forbidden')
     const json = (status, body) => response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body))
     try {
@@ -314,10 +382,11 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
         return response.writeHead(204).end()
       }
       if (route === '/load') { const b = JSON.parse(body); dropSettle(); return json(200, { track: await load(b.id, b.slots, b) }) }
+      if (route === '/device') { dropSettle(); return json(200, { device: await setDevice(String(JSON.parse(body).name ?? '')) }) }
       if (route === '/stop') { stop(); return json(200, { stopped: true }) }
       return response.writeHead(404).end('not found')
     } catch (error) {
-      return json(500, { error: error.message })
+      return json(error.status ?? 500, { error: error.message })
     }
   }
 

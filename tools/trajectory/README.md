@@ -19,8 +19,12 @@ Then open **http://localhost:8766** in Chrome. Or without a Terminal: double-cli
 repo folder (the launcher, `tools/launcher/`): it starts this server, shows the player in its own window (WKWebView; no Web MIDI, which SC tracks do not need: the
 controllers go straight to SC) and
 stops the server and its SuperCollider when it is quit (Dock: Quit; also on a force quit). An already running player
-on the port is only opened. Log: `~/Library/Logs/cerulean-echoes.log`.
-`tools/launcher/launch.sh check|install|start|open|alive|url|stop [--port N] [--no-browser]` does the work (also
+of the same folder is only opened; one from another folder is named in a dialog: Open It, Quit It and Start This One
+(`launch.sh start --takeover`, which sends it `POST /quit`), or Cancel. Each app copy keeps its own pid file (per port
+and folder), so quitting one copy never stops another copy's player. Log: `~/Library/Logs/cerulean-echoes.log`.
+Which player runs: Settings → About (version from `tools/package.json`, git branch and commit, folder, port), the
+window title, `GET /identity`. A second server on a taken port names the running player and exits.
+`tools/launcher/launch.sh check|install|start|open|alive|url|stop [--port N] [--no-browser] [--takeover]` does the work (also
 `CE_PORT`, `CE_NO_BROWSER=1`); after changing `launcher.applescript`, rebuild the app with `npm run launcher` and commit it.
 The player is the repo's main tool: it plays a track through SuperCollider on localhost and shows the Live page full
 size: both LC pages and the Launchkey row with every control's name and value (the track's LC view). The visuals
@@ -79,6 +83,12 @@ has a `group`); every value is kept in `localStorage`. Visuals:
   view names the LCs on each mode next to the mode's title. Settings: **H** LC frame (the frame around the controller page used last, on at start) · **C** set view (the
   SuperCollider panel's set view).
 - Recording: **Save take on record stop** (see Takes).
+- Sound output (Settings): the audio output SuperCollider plays through. The list comes from SC (`GET /sc/devices`;
+  opening Settings starts SC, and the list is read again every 3 s); a change (`POST /sc/device`) restarts SC's sound
+  server on the output and is only possible while no track plays (Stop first). The choice lasts for the session of
+  the player; a new player starts on the system default (`CE_SC_OUT_DEVICE=<name>` picks another at start). An output
+  that cannot be opened (or is no longer listed) leaves the previous one in use, else the system default; if none
+  opens, SC ends and starts again with the next track. While the output changes, loads and recordings are refused (409).
 - **F** toggles fullscreen.
 - **Auto-perform** (sidebar), key **P**: see below.
 
@@ -225,6 +235,27 @@ take's events are SC's state echoes, one batch per bar (`sc-auto.mjs` `createScT
 steps), Launchkey controls, pattern choices and head line, and the keys and pads of each bar; the server fills in the
 sha1 of the `.scd` file as `trackHash`. `check-replay` compares them bar by bar.
 
+### Event log
+
+Every player session writes what happened to one JSONL file, for debugging a try-out (a person's or an agent's):
+`$TMPDIR/cerulean-echoes/events-<start>-<pid>.jsonl` (`CE_EVENT_LOG_DIR` moves it; the player deletes no file, the
+system clears `$TMPDIR`; a file stops at 20 MB). One line per event: `{ seq, t, src, kind, … }`, `src` = `server`, `sc`
+or `page`.
+
+- **server:** `start` (identity, Node version), `stop`, `port-taken`, `http` for every request that changes something
+  (method, path, status, ms; not the controls an auto-perform sends) and every failed request.
+- **sc:** `spawn` (sclang, ports, SC's own log file), `ready`, `exit`, `no-sclang`, `loaded`, `stopped`, `error`,
+  `stemerror`, `timeout`, recording and swap answers, `midi` (the devices, when they change), `press` (buttons without
+  a job).
+- **page:** `page-load`, uncaught `error` and `rejection` (message, place, stack), `ui-error` (every error the page
+  shows: error toasts, a failed load, script, recording or take save).
+
+Reading it: `curl -s localhost:8766/log` (the newest 2000 events and the file's path), filters `?since=<seq>`,
+`?kind=error,ui-error`, `?limit=50`; `GET /identity` names the file too. The log never breaks the player: a failed
+write drops the file and keeps the events in memory, a failed page post is dropped. A page cuts each text at 1000
+characters and splits its posts to fit the server's caps (50 events, 32 KB). Continuous controls (faders, knobs) are
+not logged: a take holds them (Takes and replay).
+
 ### Help panel
 
 Every page has a **Help** button (key **?**) that opens a collapsible panel on the right (open by default): what the page does, its input
@@ -281,6 +312,7 @@ it was retired on 2026-11-20):
 | `replay-check.mjs`, `check-replay.mjs` | replay fidelity: the pure event comparison and its CLI |
 | `check-recording.mjs` | end-to-end test of the recording endpoints |
 | `settings.mjs` | every general setting as data, in groups; builds the Settings sections and the keys |
+| `output-device.mjs` | the Sound output section of Settings: the audio output SuperCollider plays through (list and switch over `/sc/devices`, `/sc/device`) |
 | `catalogue.mjs` | scans the SuperCollider live tracks and the lab projects (field `engine`), their auto-perform scripts |
 | `sc-source.mjs` | SuperCollider notes (SSE `notes`, sent by `sc/lib/steps.scd` when each note sounds) → lines |
 | `engine-sc.mjs` | the SuperCollider engine in the page: load / stop over `/sc/…`, `cycle()` from SC's beats, no audio output in the page |
