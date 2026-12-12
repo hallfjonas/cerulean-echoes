@@ -86,7 +86,7 @@
 		slots: (), columns: (), backing: (), pending: (), lab: json[\lab] == true, undo: (),
 		mix: (muted: Set[], soloed: Set[], pend: Set[], bar: -inf, gains: ()),
 		ccCount: json[\ccCount] ?? { if(json[\fx].notNil) { 256 } }, ccStart: (), lkNote: frame[\lkNote], lkCtl: frame[\lkCtl], lkStart: frame[\lkStart],
-		lkPadNames: frame[\lkPadNames], lkPadRelease: frame[\lkPadRelease], lkPadKnobNames: frame[\lkPadKnobNames], lkKeys: frame[\lkKeys], lkKeysSlot: frame[\lkKeys] !? { |k| k[\start] },
+		lkPadNames: frame[\lkPadNames], lkPadToggle: frame[\lkPadToggle], lkPadColours: frame[\lkPadColours], lkPadKnobNames: frame[\lkPadKnobNames], lkKeys: frame[\lkKeys], lkKeysSlot: frame[\lkKeys] !? { |k| k[\start] },
 		global: frame[\global] ?? { if(frame[\masterless] == true) { (fog: glob.fog, thin: glob.thin, tension: glob.tension) } {
 			(fog: glob.fog, thin: glob.thin, tension: glob.tension, master: glob.master) } },
 		tensionEchoAmt: frame[\tensionEchoAmt], tensionRoomAmt: frame[\tensionRoomAmt],

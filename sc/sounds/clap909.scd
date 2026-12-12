@@ -2,4 +2,4 @@
 // sc/samples/CREDITS.md) on the sampler voice sdSample.
 ~ce.loadSound(\sdSample).copy.putAll((name: \clap909, role: \clap,
 	about: "TR-909 clap, rim, snare and open hat, TR-727 shakers on the sdSample voice",
-	files: ["tr909/cp-00.wav", "tr909/rim-00.wav", "tr909/sd-00.wav", "tr727/sh-00.wav", "tr727/sh-01.wav", "tr909/oh-00.wav"]))
+	files: ["tr909/cp-00.wav", "tr909/rim-00.wav", "tr909/sd-00.wav", "tr727/sh-00.wav", "tr727/sh-01.wav", "tr909/oh-00.wav", "tr909/hh-00.wav"]))

@@ -133,8 +133,11 @@
 		thinOnStrip: { |col| col[\thin] and: { col[\inputs].includes(\thinF).not } },
 		stateName: { |col, param| (col[\stemName] ++ "_" ++ param).asSymbol },
 		rawKnob: { |col, kk| col[\ce].val(col[\ccs][kk]) },
-		// what column code reads: a knob the designer gave another job ("override") reads as its middle position
-		knob: { |col, kk| if(col[\overridden].includes(kk)) { 0.5 } { col.rawKnob(kk) } },
+		// what column code reads: a knob the designer gave another job ("override") reads as its middle position; a knob
+		// with "curve": "exp" and no param reads bowed (squared: slow at first, fast at the top)
+		knob: { |col, kk| if(col[\overridden].includes(kk)) { 0.5 } {
+			var v = col.rawKnob(kk), c = col[\stem][\controls][kk];
+			if(c.notNil and: { c[\param].isNil } and: { c[\curve] == "exp" }) { v.squared } { v } } },
 		held: { |col, kk| col[\ce].held(col[\ccs][kk]) },
 		chordAt: { |col, bar| col[\track].chordAt(bar) },
 		// the chord at 16th k; push: the next bar's chord two 16ths early (the frame's chordAtK, else the bar's chord)

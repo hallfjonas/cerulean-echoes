@@ -55,7 +55,7 @@ body{display:flex;align-items:center;justify-content:center;color:var(--text);fo
 body:not(.noframe) .pn.live{border-color:var(--frame)}
 .gr{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:calc(4 * var(--px));align-items:start}
 .cl{display:flex;flex-direction:column;align-items:center;min-width:0;gap:calc(14 * var(--px))}
-.cl.global{box-shadow:-1px 0 0 0 var(--track)}
+.cl.gline{box-shadow:-1px 0 0 0 var(--track)}
 .name{font-size:var(--fs-name);font-weight:500;color:var(--text);max-width:100%}
 .slotbar{display:flex;gap:calc(10 * var(--px));justify-content:center;height:calc(22 * var(--px));min-height:14px}
 .slotbar button{display:flex;align-items:center;justify-content:center;width:calc(22 * var(--px));min-width:14px;padding:0;border:0;border-radius:4px;background:none;color:var(--text);cursor:pointer}
@@ -289,6 +289,8 @@ const held = new Set()   // CCs kept held by Shift-click
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const tags = () => S.layout?.tags ?? {}
 const isGlobal = n => n === 8
+// the line before the global columns: before column 7 when the track names it Global (@col 16:7 … Global), else 8
+const globalFrom = () => /Global/.test(tags()[PREFIX.foundation + ':7'] ?? '') ? 7 : 8
 // CC of a control: foundation plain, colour + 48 (column 8: plain on both pages, SC maps the Mode 2 CCs onto them; so
 // does a track's alias, e.g. a second global column)
 const ccOf = (page, n, row) => { const cc = CC_ROW[row] + n + (page === 'colour' && n < 8 ? 48 : 0); return S.layout?.aliases?.[cc] ?? cc }
@@ -536,7 +538,7 @@ const build = () => {
   const cell = (page, n, row) => '<div data-cell="' + page + ':' + n + ':' + row + '"></div>'
   const panels = PAGES.map(page => '<section><p class=lab><span>' + esc(modeLabel(page)) + '</span><span class=bank data-page=' + page + '></span><span class=devs data-page=' + page + '></span>' + (page === 'colour' ? '<span class=devwarn id=ports></span>' : '') + '</p><div class="pn page" data-page=' + page + '><div class=gr>' +
     cols.map(n => { const name = (tags()[PREFIX[page] + ':' + n] ?? (isGlobal(n) ? 'Global' : '')).replace(/^\d+\s*/, '')
-      return '<div class="cl' + (isGlobal(n) ? ' global' : '') + '"><span class=name' +
+      return '<div class="cl' + (isGlobal(n) ? ' global' : '') + (n === globalFrom() ? ' gline' : '') + '"><span class=name' +
       (isGlobal(n) || !name ? '' : ' data-col="' + (page === 'foundation' ? 1 : 2) + ':' + n + '"') + '>' + esc(name) + '</span>' +
       cell(page, n, 'k1') + cell(page, n, 'k2') + cell(page, n, 'k3') + cell(page, n, 'fader') +
       '<div class=btns>' + cell(page, n, 'b1') + cell(page, n, 'b2') + '</div></div>' }).join('') + '</div></div></section>').join('')
@@ -756,7 +758,7 @@ const draw = () => {
       el.className = (BLACK.includes(m % 12) ? 'blk' : 'wht') + (lit('k' + m) ? ' on' : '')
       setText(el, m % 12 === 0 ? 'C' + (m / 12 - 1) : '')
     }
-    for (const el of lk.querySelectorAll('[data-pad]')) el.classList.toggle('on', lit('p' + el.dataset.pad))
+    for (const el of lk.querySelectorAll('[data-pad]')) el.classList.toggle('on', lit('p' + el.dataset.pad) || !!S.state?.lkOn?.includes(+el.dataset.pad))
     const o = (S.lkBase - 48) / 12; setText(document.getElementById('octv'), o > 0 ? '+' + o : String(o))
     const dn = document.getElementById('octDown'), up = document.getElementById('octUp')
     dn.disabled = S.lkBase <= 24; up.disabled = S.lkBase >= 96; dn.classList.toggle('on', o < 0); up.classList.toggle('on', o > 0)

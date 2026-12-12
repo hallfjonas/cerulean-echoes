@@ -42,8 +42,10 @@ One file for every combination of controllers, all optional:
 
 ### Launchkey MK4 25
 
-macOS shows two ports: `Launchkey MK4 25 MIDI Out` (keys, pads, knobs) and `Launchkey MK4 25 DAW Out` (not
-used by the tracks; DAW mode survey below). If the device is missing, its part stays silent.
+macOS shows two ports: `Launchkey MK4 25 MIDI Out` (keys, mod wheel) and `Launchkey MK4 25 DAW Out`. On connect the
+engine turns the Launchkey's DAW mode on with the drum layout (`sc/lib/launchkey-mk4.scd`, survey below): the pads (notes
+36-51, channel 10, press and release) and the knobs (CC 21-28, channel 16) then come on DAW Out, and the engine lights the
+pads; quitting turns DAW mode off. If the device is missing, its part stays silent.
 
 | Control | Message | Effect |
 |---|---|---|

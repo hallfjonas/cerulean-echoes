@@ -67,6 +67,7 @@
 		++ (self.track[\lkKeys] !? { |k| (keys: (slot: self.track[\lkKeysSlot].asString, label: self.lkColumnLabel,
 			cc: k[\cc])) } ? ())
 		++ (self.track[\mix] !? { |m| self.mixUi(m) } ? ())
+		++ (if(self.track[\lkPadToggle] ? false) { (lkOn: self.lkOn.keys.asArray.sort) } { () })
 };
 // a stem track's mutes, solos (pending: presses waiting for the bar) and page knob values (in steps of 4 / 127, as
 // takes compare CCs)

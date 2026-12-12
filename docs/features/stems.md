@@ -131,6 +131,11 @@ A knob maps its value 0..1 in exactly one way:
 knob's `param` is applied to every note the code makes (`pan` is added to the note's own pan; `space`, `echo`, `trim`
 stay with the code). The Stem Designer's knob editor sets it.
 
+On a stem with column `code`, `"curve": "exp"` without a `param` bows the knob: the code reads it squared (slow at
+first, fast at the top). Stems tagged `bass-synth`, `lead-synth`, `pad-synth` or `stab-synth` share their knobs: each
+knob's label is one job of that synth and acts on every column of it (`~ce.synthKnobs`, `sc/lib/stemkit.scd`);
+`"own": true` keeps a knob on its own column (019's answer has its own Complexity next to the loop's).
+
 A parameter is one of the sound's parameters or SynthDef inputs (not `out`, `post`, `freq`), or a stem parameter:
 `space` (room send), `echo` (echo send), `pan`. Knobs act at once, also on sounding notes.
 
@@ -428,12 +433,14 @@ A stem track is `sc/tracks/<id>/<id>.track`, JSON, schema `sc/stems/track.schema
   them. `level` and `tone` are state buses: the keys' level (0 = silent) and a low-pass range factor (× 0.25 … 4,
   neutral at 0.5). `lkNote` then gets only the drum pads. Example: `sc/tracks/017-lsd-fx-2/017-lsd-fx-2-frame.scd`.
 - `fx: { "f:1": "<stem ref>", … }` (in the track file): columns no controller reaches (fader at 0, no patterns). The
-  frame's `lkNote` plays their column code's `keys` into their own strip: `~ce.fxPad(slot, figure, note, vel)` returns
-  `(notes, lanes, stem, col)`, and an `lkNote` may return such an Event instead of notes. `lkPadRelease: true` in the
-  frame: a drum pad sounds when it is let go, and while it is held the Launchkey knobs (CC 21-28) set that pad's own
-  values (`~ce.lkPadKnob(note, knob, default)`, kept until the next load; `lkPadKnobNames` names them in the status
-  line) instead of the track's knobs. Example: `sc/tracks/019-lsd-opus/019-lsd-opus-frame.scd` (lsd-fx-2's metal, radio,
-  accents and risers on the pads).
+  frame plays their column code's `keys` with `~ce.fxPad(slot, figure, note, vel)`, which returns `(notes, lanes, stem,
+  col)`; an `lkNote` may return such an Event instead of notes. `lkPadToggle: true` in the frame: a drum pad turns on
+  with a press and off with the next (`~ce.lkOn`; the frame's own stem plays what is on, from the next bar); while it
+  is held the Launchkey knobs (CC 21-28) set that pad's own values (`~ce.lkPadKnob(note, knob, default)`, kept until
+  the next load, named by `lkPadKnobNames`) instead of the track's knobs, and a pad that was on stays on when a knob
+  turned while it was held. `lkPadColours` ([dim, bright] palette numbers per pad) light the pads of a Launchkey in
+  DAW mode (`sc/lib/launchkey-mk4.scd`). Example: `sc/tracks/019-lsd-opus/019-lsd-opus-frame.scd` (16 FX: rhythmic,
+  one-shots, soundscapes).
 - Fog, Thin, Tension, Master and Break are the same in every stem track (CC 20, 28, 36, 12, 52; Mode 2 + 48).
   `swing` is how far the off 16ths come late, as a fraction of a 16th.
 - `start`: the state the track starts in, set before the first note (see "Start state" below).
