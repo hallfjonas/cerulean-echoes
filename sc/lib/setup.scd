@@ -96,19 +96,19 @@
 			var dbus = aud.(), dnode = node.();
 			self.orbitDelayBus[n] = dbus; self.orbitDelayNode[n] = dnode;
 			msgs.add([\s_new, \ce_delay, dnode, 1, self.groups.fx, \in, dbus, \out, self.masterIn,
-				\time, o[\delay][0], \feedback, o[\delay][1]]);
+				\time, o[\delay][0], \feedback, o[\delay][1], \lowCut, self.fxCut]);
 		};
 		// IR head (first `head` frames, small FFT) and tail (the rest, big FFT), per channel: see ce_reverb
 		h = prep.(path, 0, head, headSize); t = prep.(path, head, frames - head, tailSize);
 		msgs.add([\s_new, \ce_reverb, node.(), 1, self.groups.fx, \in, bus, \out, self.masterIn,
-			\headL, h[0], \headR, h[1], \tailL, t[0], \tailR, t[1], \headSize, headSize, \tailSize, tailSize]);
+			\headL, h[0], \headR, h[1], \tailL, t[0], \tailR, t[1], \headSize, headSize, \tailSize, tailSize, \lowCut, self.fxCut]);
 	};
 	// a stem with its own echo (ownDelay: [time, feedback]): its delay line instead of the orbit's, so columns with
 	// different echo times do not keep resetting one shared delay (notes set it with n_set on stemDelayNode)
 	self.stemDelayBus = (); self.stemDelayNode = ();
 	track.stems.do { |st| st[\ownDelay] !? { |d| var dbus = aud.(), dnode = node.();
 		self.stemDelayBus[st.name] = dbus; self.stemDelayNode[st.name] = dnode;
-		msgs.add([\s_new, \ce_delay, dnode, 1, self.groups.fx, \in, dbus, \out, self.masterIn, \time, d[0], \feedback, d[1]]) } };
+		msgs.add([\s_new, \ce_delay, dnode, 1, self.groups.fx, \in, dbus, \out, self.masterIn, \time, d[0], \feedback, d[1], \lowCut, self.fxCut]) } };
 	// stems: an audio bus and a strip each; a stem with lanes (layers on other orbits or with another echo) gets
 	// one bus and strip per lane, all on the stem's fader. Notes pick their lane with \lane (default: the first).
 	self.stemBus = (); self.levelSrc = (); self.stripNode = ();
@@ -149,7 +149,8 @@
 				\echo, val.(ln[\echo] ? st[\echo] ? 0)]);
 		};
 	};
-	msgs.add([\s_new, \ce_master, node.(), 0, self.groups.master, \in, self.masterIn, \out, self.mainOut ? 0, \trimDb, self.trimDb, \limit, self.limit]);
+	msgs.add([\s_new, \ce_master, node.(), 0, self.groups.master, \in, self.masterIn, \out, self.mainOut ? 0, \trimDb, self.trimDb, \limit, self.limit,
+		\safety, self.safety ? 1]);
 	msgs.asArray
 };
 
