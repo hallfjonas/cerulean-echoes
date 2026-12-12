@@ -253,7 +253,7 @@ add-on: the code reads them (`col.knob(\k3)`, `col.held(\b2)`).
 | `gate` | `false`: asked at fader 0 too, for state that moves every 16th (lifts, the harmony's look-ahead) |
 | `states` | `(name: start value)`: the column's state buses (`col.setState(\name, v, send)`, `col.stateMapOf(\name)`) |
 | `maps` | `(name: (ccs: [\k1 …], fn: { \|v\| ugen }))`: values the server derives from its controls (`col.mapBusOf`); a map named `trim` is the strip trim, × `gain` |
-| `strip` | `orbit`, `ownDelay` ([time in beats, feedback]), `level`, `roomR`, `echoSend`, `space`, `echo`, `trim`, `lanes` (a lane has `name`, `orbit`, `level`, `fade`, `roomR`, `echoSend`, `space`, `echo`, `trim`); a Symbol names one of its states, maps or controls (`\k2` = its knob 2) |
+| `strip` | `orbit`, `ownDelay` ([time in beats, feedback]), `level`, `roomR`, `echoSend`, `space`, `echo`, `trim`, `lanes` (a lane has `name`, `orbit`, `level`, `fade`, `roomR`, `echoSend`, `space`, `echo`, `trim`, `crush`: a state that bit- and rate-reduces the lane, 0 = clean); a Symbol names one of its states, maps or controls (`\k2` = its knob 2) |
 
 Helpers for code files: `col.chordAt(bar)`, `col.chordAtK(k, push)` (the chord at a 16th, `push` = the next bar's chord
 two 16ths early; its `scale` is the scale of `k`'s bar), `col.tensionEcho`, `col.delayNode` (its own echo), and

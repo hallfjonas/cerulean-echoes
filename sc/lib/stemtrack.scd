@@ -15,8 +15,9 @@
 //   build: { |frame, track, ce| }            more latches or buttons, after the stem columns
 //   global: (fog: cc, thin: cc, tension: cc, master: cc)   the CCs the strips read instead of column 8's Fog, Thin,
 //                                            Tension and Master (007: its Room knob is the strips' Tension, no Thin);
-//                                            optional: space, delay (global room and echo, mixer.scd), wumms, tune
-//                                            (stemkit.scd), bpm (~ce.liveBpm)
+//                                            optional: space, delay (global room and echo into globalOrbit, mixer.scd),
+//                                            wumms, tune (stemkit.scd), bpm (~ce.liveBpm)
+//   globalOrbit: n                           the orbit (with an IR and a delay) the global space and delay send into
 //   aliases: (cc: cc)                        more Mode 2 CCs that act as Mode 1's (a second global column)
 //   masterless: true                         no master in the track's global: the strips ignore column 8's fader (stems
 //                                            that want it as a drive read it themselves)
@@ -89,7 +90,7 @@
 		lkPadNames: frame[\lkPadNames], lkPadToggle: frame[\lkPadToggle], lkPadColours: frame[\lkPadColours], lkPadKnobNames: frame[\lkPadKnobNames], lkKeys: frame[\lkKeys], lkKeysSlot: frame[\lkKeys] !? { |k| k[\start] },
 		global: frame[\global] ?? { if(frame[\masterless] == true) { (fog: glob.fog, thin: glob.thin, tension: glob.tension) } {
 			(fog: glob.fog, thin: glob.thin, tension: glob.tension, master: glob.master) } },
-		tensionEchoAmt: frame[\tensionEchoAmt], tensionRoomAmt: frame[\tensionRoomAmt],
+		tensionEchoAmt: frame[\tensionEchoAmt], tensionRoomAmt: frame[\tensionRoomAmt], globalOrbit: frame[\globalOrbit],
 		aliases: [\fog, \thin, \tension, \master, \chapter, \break].collect { |r| (glob[r] + 48) -> glob[r] }.asDict
 			.putAll(frame[\aliases] ? ()),
 		orbits: frame[\orbits] ?? { (1: (ir: "ir/orbit-0.6.wav", delay: [0.75 * 60 / bpm, 0.2]),
