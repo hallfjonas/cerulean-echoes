@@ -27,7 +27,8 @@
 			to !? { { to.noteOn(15, 12, 127); to.control(6, 84, 1); to.control(6, 29, 1) }.try { |e|
 				"Launchkey DAW: %".format(e.errorString).warn }; ce.lkLeds } } },
 	inCC: { |d, ce, uid, val, num, chan|
-		if((chan == 15) and: { num >= 21 } and: { num <= 28 }) { ce.setLkCC(num, val / 127, { |msg| ce.server.sendMsg(*msg) }) } },
+		if((chan == 15) and: { num >= 21 } and: { num <= 28 }) { ce.setLkCC(num, val / 127, { |msg| ce.server.sendMsg(*msg) });
+			ce.lkScreen(num, val) } },
 	inNote: { |d, ce, uid, note, vel, chan|
 		if(chan == 9) { if(vel > 0) { ce.lkPlay(note, vel / 127, chan) } { ce.lkRelease(note, chan) } } { [] } }
 ));
@@ -38,6 +39,20 @@
 	self.lkDaw.do { |st| st.out !? { |o| (36..51).do { |n|
 		var c = cols !? { |cs| cs[n - 36] } ? [1, 21], on = self.lkOn[n].notNil;
 		{ o.noteOn(9, n, c[0]); if(on) { o.noteOn(11, n, c[1]) } }.try } } } };
+// A knob's temporary display on every Launchkey in DAW mode: the knob's name (the held pad's lkPadKnobNames, else the
+// track's @lk line) above its value 0-127 (config 61h: name + value, shown by the device on every change). The text
+// goes out at most every 30 ms, the latest only (as on the LC: the device lags behind a stream of sysex).
+~ce.lkScreen = { |self, num, val|
+	var t = self.track, k = num - 20, name = if(self.lkHeld.notEmpty) { t !? { t[\lkPadKnobNames] !? { |kn| kn[k - 1] } } } {
+		self.tagOf(self.uiTags, "lk.k" ++ k) !? { |tag| tag.asString.split($|)[0].stripWhiteSpace } } ? ("Knob " ++ k);
+	var sx = { |o, bytes| { o.sysex(Int8Array.newFrom([0xF0, 0, 0x20, 0x29, 2, 0x14] ++ bytes ++ [0xF7])) }.try };
+	var txt = { |s| s.asString.ascii.asArray.select { |b| b >= 32 and: { b <= 126 } } };
+	self.lkDaw.do { |st| st.out !? { |o|
+		st.screen = (st.screen ? ()).put(num, [name, val.asInteger.asString]);
+		if(st.pending != true) { st.pending = true; SystemClock.sched(0.03, {
+			st.pending = false;
+			st.screen.keysValuesDo { |n, nv| sx.(o, [4, n, 0x61]); sx.(o, [6, n, 0] ++ txt.(nv[0])); sx.(o, [6, n, 1] ++ txt.(nv[1])) };
+			st.screen = (); nil }) } } } };
 ~ceLkShutDown ?? { ~ceLkShutDown = { topEnvironment[\ce] !? { |c| (c[\lkDaw] ? ()).do { |st| st.out !? { |o|
 	{ o.noteOn(15, 12, 0) }.try } } } }; ShutDown.add(~ceLkShutDown) };
 )

@@ -36,7 +36,7 @@
 var ce = ~ce, bpm = 134, beat = 60 / bpm, fogCC = 20, tensionCC = 11, bpmCC = 36, tuneCC = 35;
 // the drum pads: notes by pad column (top row, bottom row), when each running pad started, the note kit, levels (dB)
 var padTop = [40, 41, 42, 43, 48, 49, 50, 51], padBottom = [36, 37, 38, 39, 44, 45, 46, 47], padStarts = (), padKit;
-var padDb = [20, 23, -2.5, 8, 11, 12, 15, 9.5, 21, 3, 5.5, 4.5, -3.5, 20.5, 8, 0];
+var padDb = [18, 23.5, -3.5, 7, 9, 10, 15, 10, 23.5, 8, 4.5, 6.5, -3.5, -2.5, 11.5, -0.5];
 var moods = [(name: "Dark", steps: [0, 2, 3, 5, 7, 8, 10]), (name: "Tight", steps: [0, 1, 3, 5, 7, 8, 10]),
 	(name: "Warm", steps: [0, 2, 3, 5, 7, 9, 10])];
 var beatNames = ["Beat on", "Beat off"];
@@ -85,8 +85,8 @@ states: { var e = (lkLevel: 0, lkBright: 0.5);
 	[0.27, 0.27, 0.44, 0.44, 0.44, 0.7, 0.7, 0.7].do { |r, i| e[("lkRoom" ++ (i + 1)).asSymbol] = r; e[("lkEcho" ++ (i + 1)).asSymbol] = 0 };
 	e }.value,
 samples: ["tr909/bd-01.wav", "tr909/oh-00.wav", "tr909/hh-00.wav",
-	// the Launchkey's drum pads: metal, the crash and a spoken sample
-	"dirt/metal-00.wav", "tr909/cr-00.wav", "voice/in_the_vast.flac"],
+	// the Launchkey's drum pads: metal, the crash, wind (017-lsd-fx-2's) and a spoken sample
+	"dirt/metal-00.wav", "tr909/cr-00.wav", "dirt/wind-00.wav", "voice/in_the_vast.flac"],
 
 stems: [
 	// the drum pads' FX: one lane per pad column, its room and echo from the Space of the pad that plays (padNotes)
@@ -118,12 +118,12 @@ lkCtl: { |ce, num, v, send|
 // The drum pads: 8 pad columns of FX, two variants each (top row, bottom row): columns 1-2 fast rhythmic FX, 3-5
 // one-shots (riser, Braaam, lsd-fx-2's metal, accents and radio through their keys hooks, ~ce.fxPad; the crash), 6-8
 // soundscapes that run continuously. A press turns a pad on (it loops from the next bar), the next press turns it off
-// (lkPadToggle; held while knobs turn, it stays on). While a pad is held, the Launchkey knobs set its own Frequency
-// (how often it plays; a soundscape: how fast it moves), Offset (where in the bar), Random (timing, skips, wobble),
-// Complexity (ratchets, extra layers, other figures), Filter, Length, Space (its pad column's room and echo) and Drive
-// (~ce.lkPadKnob, kept until the next load). The pads light up on a Launchkey in DAW mode (lkPadColours).
+// (lkPadToggle; held while knobs turn, it stays on). While a pad is held, the Launchkey knobs set its own Level
+// (unity at 80 %), Frequency (how often it plays; a soundscape: how fast it moves), Offset (where in the bar), Random
+// (timing, skips, wobble), Complexity (ratchets, extra layers, other figures), Filter, Length and Space (its pad
+// column's room and echo) (~ce.lkPadKnob, kept until the next load). The pads light up on a Launchkey in DAW mode (lkPadColours).
 lkPadToggle: true,
-lkPadKnobNames: ["Frequency", "Offset", "Random", "Complexity", "Filter", "Length", "Space", "Drive"],
+lkPadKnobNames: ["Level", "Frequency", "Offset", "Random", "Complexity", "Filter", "Length", "Space"],
 // by note (36-51): bottom row 36-39 + 44-47, top row 40-43 + 48-51
 lkPadNames: ["Glitch", "Hiss", "Braaam", "Accents", "Ticks", "Metal", "Riser", "Clank",
 	"Morse", "Drone", "Shimmer", "Rumble", "Crash rev", "Wind", "Static", "Vast"],
@@ -133,9 +133,9 @@ lkPadColours: [[7, 5], [7, 5], [11, 9], [11, 9], [7, 5], [7, 5], [11, 9], [11, 9
 padNotes: { |frame, track, n, rel, k|
 	var top = padTop.indexOf(n), c = top ?? { padBottom.indexOf(n) }, row = if(top.notNil) { 0 } { 1 };
 	var knob = { |i, d| ce.lkPadKnob(n, i, d) }, cat = [0, 0, 1, 1, 1, 2, 2, 2][c];
-	var f = knob.(1, 0.5), off = (knob.(2, 0) * 15).round.asInteger, rnd = knob.(3, 0), cx = knob.(4, 0.3);
-	var filt = 64 ** (knob.(5, 1) - 1), len = 2 ** ((2 * knob.(6, 0.5)) - 1), space = knob.(7, [0.2, 0.4, 0.7][cat]);
-	var drive = 0.9 * knob.(8, 0), seed = (k * 0.137) + n, lane = ("c" ++ (c + 1)).asSymbol, msgs = List[], notes;
+	var gain = (knob.(1, 0.8) / 0.8).squared, f = knob.(2, 0.5), off = (knob.(3, 0) * 15).round.asInteger, rnd = knob.(4, 0);
+	var cx = knob.(5, 0.3), filt = 64 ** (knob.(6, 1) - 1), len = 2 ** ((2 * knob.(7, 0.5)) - 1), space = knob.(8, [0.2, 0.4, 0.7][cat]);
+	var seed = (k * 0.137) + n, lane = ("c" ++ (c + 1)).asSymbol, msgs = List[], notes;
 	var period = switch(cat, 0, { [16, 8, 4, 2, 1][(f * 4.99).floor] }, 1, { [128, 64, 32, 16, 8, 4][(f * 5.99).floor] }, { 1 });
 	var fire = (((rel - off) % period) == 0) and: { ce.rand(seed) >= (rnd * 0.5) };
 	var at = ce.rand(seed + 0.5) * rnd * [0.45, 1.5, 0][cat];
@@ -148,13 +148,12 @@ padNotes: { |frame, track, n, rel, k|
 		{ [] };
 	notes = (if(notes.isKindOf(Event)) { notes[\notes] } { notes } ? []).reject { |x| x.isNil };
 	notes.do { |x| if(x[\instrument].notNil) {
-		x[\lane] = lane; x[\post] = (x[\post] ? 1) * padDb[n - 36].dbamp;
+		x[\lane] = lane; x[\post] = (x[\post] ? 1) * padDb[n - 36].dbamp * gain;
 		if(at > 0) { x[\at] = (x[\at] ? 0) + at };
 		x[\lo] !? { |v| x[\lo] = (v * filt).max(60) }; x[\hi] !? { |v| x[\hi] = (v * filt).max(60) };
 		if(filt < 1 and: { (x[\lpOn] ? 0) == 0 }) { x.putAll((lpOn: 1, bright: 0, lo: 18000 * filt, hi: 18000 * filt)) };
 		if((x[\hold] ? 1) > 0) { x[\hold] = (x[\hold] ? 1) * len };
-		x[\d] !? { |v| x[\d] = v * len }; x[\r] !? { |v| x[\r] = v * len };
-		x[\shape] = (x[\shape] ? 0).max(drive) } };
+		x[\d] !? { |v| x[\d] = v * len }; x[\r] !? { |v| x[\r] = v * len } } };
 	notes ++ msgs
 },
 // a rhythmic FX or a one-shot, fired on its grid (cx: Complexity, period: its grid in 16ths)
@@ -209,13 +208,17 @@ padScape: { |frame, track, c, row, pos, k, f, rnd, cx|
 	var cycle = [16, 8, 4, 2][(f * 3.99).floor] * 16, x = (pos / cycle) % 1, w = ce.sine(x);
 	var wob = rnd * (ce.rand((k * 0.31) + c) - 0.5), bar = (pos % 16) == 0, beat = (pos % 4) == 0;
 	switch((c * 2) + row,
-		10, { out.add(kit[\noise].(0, 0.22 * (0.5 + (0.5 * w)), (hold: 1, bp: 300 * (12 ** (w + (0.3 * wob)).clip(0, 1)),
+		10, { if(bar) { out.add(kit[\smp].("dirt/wind-00.wav", "wind", 1.36 * (0.6 + (0.4 * w)), (rate: 0.45 + (0.1 * w) + (0.05 * wob),
+				hold: -1, pan: 0.5 + (0.3 * sin(2pi * x * 3))), \sdSampleMod)) };
+			if(cx > 0.6 and: { (pos % 16) == 8 }) { out.add(kit[\smp].("dirt/wind-00.wav", "wind", 0.9 * cx, (rate: 0.6 + (0.1 * wob),
+				hold: -1, pan: 0.5 - (0.3 * sin(2pi * x * 3))), \sdSampleMod)) };
+			out.add(kit[\noise].(0, 0.1 * (0.5 + (0.5 * w)), (hold: 1, bp: 300 * (12 ** (w + (0.3 * wob)).clip(0, 1)),
 				bpq: 1.5, pan: 0.5 + (0.3 * sin(2pi * x * 3))) ++ kit[\adsr].(0.06, nil, 1, 0.12)));
 			if(cx > 0.4) { out.add(kit[\noise].(1, 0.06 * cx, (hold: 1, bp: 7000 + (3000 * w), bpq: 4, pan: 0.5 - (0.3 * sin(2pi * x * 2))))
 				++ kit[\adsr].(0.06, nil, 1, 0.12)) } },
 		11, { if(bar) { var lp = (lpOn: 1, bright: 0, lo: 200 + (1400 * w), hi: 200 + (1400 * w), tone: kit[\tone], hold: 16);
 			out.add(kit[\syn].(\sawtooth, root - 12 + (wob * 0.5), 0.08, lp ++ kit[\adsr].(0.6, nil, 1, 1.2)));
-			out.add(kit[\syn].(\sine, root - 24, 0.25, lp ++ kit[\adsr].(0.6, nil, 1, 1.2)));
+			out.add(kit[\syn].(\sine, root - 24, 0.12, lp ++ kit[\adsr].(0.6, nil, 1, 1.2)));
 			if(cx > 0.4) { out.add(kit[\syn].(\sawtooth, root - 5, 0.05, lp ++ kit[\adsr].(0.8, nil, 1, 1.2))) };
 			if(cx > 0.75) { out.add(kit[\syn].(\sine, root, 0.05, lp ++ (fmi: 2 * cx, fmh: 1.5) ++ kit[\adsr].(0.8, nil, 1, 1.2))) } } },
 		12, { var crack = ce.rand(k * 0.53 + 7);
