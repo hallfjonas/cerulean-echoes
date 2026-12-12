@@ -125,6 +125,11 @@ body.stemlab .cl:not(.global) .kw .kl:hover{color:var(--accent)}@keyframes blink
 /* one corner radius for the whole Launchkey: 3 units */
 .pad{width:100%;height:100%;border:0;background:var(--padF);box-shadow:inset 0 0 0 1px var(--padLine);border-radius:calc(3 * var(--px));cursor:pointer}
 .pad.on{background:var(--hit);box-shadow:none}
+/* a pad's name (the track's lkPadNames) on the pad itself */
+.pad{display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:var(--fs-knob);line-height:1.1;
+  color:var(--off);text-align:center;padding:0 calc(2 * var(--px));pointer-events:auto;user-select:none}
+.pad span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+.pad.on{color:var(--bg)}
 /* octave: 'oct' and its value on one line, under it two buttons drawn like the pads (as on the Launchkey: two rubber
    buttons); the button in the direction the keys are shifted is lit, as the device's LEDs are; at a limit it dims */
 .oct{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:calc(5 * var(--px));white-space:nowrap;min-width:0;font-size:var(--fs-knob);line-height:1.2;color:var(--off)}
@@ -480,7 +485,8 @@ const lkHtml = () => {
   const tag = key => (tags()['lk.' + key] ?? key).split(' | ')
   const knob = ([key, n]) => { const [name, desc] = tag(key)
     return '<div class="kw r3 ctl" data-lk="' + n + '" data-kn="' + (n - 20) + '" title="' + esc(name + (desc ? ': ' + desc : '')) + '">' + knobSvg() + '<span class=kl>' + esc(name) + '</span></div>' }
-  const pad = n => '<div class=pad data-pad="' + n + '" title="' + esc(padName(n)) + ' (note ' + n + ')"></div>'
+  const pad = n => '<div class=pad data-pad="' + n + '" title="' + esc(padName(n)) + ' (note ' + n + ')">' +
+    (S.layout?.lkPads?.[n - 36] ? '<span>' + esc(padName(n)) + '</span>' : '') + '</div>'
   // a two-octave keyboard from C (the window always starts on a C): 15 white keys, the black keys shorter, between them
   const WHITE = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24], w = 100 / 15
   const keys = WHITE.map((k, i) => '<i class=wht data-wi="' + i + '" data-key="' + k + '" style="left:' + (i * w) + '%"></i>').join('') +

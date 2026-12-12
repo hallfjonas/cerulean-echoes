@@ -1,6 +1,6 @@
 // Column code of the tops (019-lsd-opus): the 909 hats, the 727 shakers and the 909 clap in one column. Knob 1 blends
 // the hat from closed (0) to open (1), equal power in between; knobs 2 and 3 are the shaker and clap levels (0 = out).
-// Brightness and room are fixed. Four patterns: Straight (hat on the off-beat, 16th shaker, clap on 2 and 4), Swung (the
+// Brightness (bright: the hats a little higher, filters open) and room are fixed. Four patterns: Straight (hat on the off-beat, 16th shaker, clap on 2 and 4), Swung (the
 // shaker and ghost claps late), 8ths (the hat on every eighth, the off-beats longer and louder) and Groove (16th hats
 // with accents and pushed off-beats, a syncopated shaker, a ghost clap before the bar).
 // Button 2 held: a 909 snare roll that rises over the bar.
@@ -11,12 +11,12 @@ notes: { |col, k|
 	var v = col[\patLatch].atBar(b), mix = col.knob(\k1), lvShaker = col.knob(\k2), lvClap = col.knob(\k3);
 	var hit = { |rel, tag, g, args| kit[\smp].(rel, tag, g, args, \clap909) };
 	var open = { |g, len = 1, dec = 0.2, rel = 0.06, at = 0|
-		out.add(hit.("tr909/oh-00.wav", "RolandTR909_oh:0", 0.85 * g * sin(0.5pi * mix), (lpOn: 1, bright: 0.5, lo: 9000,
-			hi: 18000, tone: kit[\fog], hp: 1800, pan: 0.56, hold: len, at: at) ++ kit[\adsr].(nil, dec, 0, rel)));
-		out.add(hit.("tr909/hh-00.wav", "RolandTR909_hh:0", 0.75 * g * cos(0.5pi * mix), (lpOn: 1, bright: 0.5, lo: 8000,
-			hi: 17000, tone: kit[\fog], hp: 2000, pan: 0.56, at: at))) };
+		out.add(hit.("tr909/oh-00.wav", "RolandTR909_oh:0", 0.85 * g * sin(0.5pi * mix), (lpOn: 1, bright: 0.85, lo: 12000,
+			hi: 20000, tone: kit[\fog], hp: 2200, pan: 0.56, hold: len, at: at, rate: 1.12) ++ kit[\adsr].(nil, dec, 0, rel)));
+		out.add(hit.("tr909/hh-00.wav", "RolandTR909_hh:0", 0.75 * g * cos(0.5pi * mix), (lpOn: 1, bright: 0.85, lo: 12000,
+			hi: 20000, tone: kit[\fog], hp: 2500, pan: 0.56, at: at, rate: 1.12))) };
 	var shaker = { |g, at = 0| if(lvShaker > 0) { out.add(hit.(["tr727/sh-01.wav", "tr727/sh-00.wav"][(q == 2).binaryValue],
-		"RolandTR727_sh", 0.62 * g * lvShaker, (lpOn: 1, bright: 0.6, lo: 3500, hi: 14000, tone: kit[\fog], hp: 300,
+		"RolandTR727_sh", 0.62 * g * lvShaker, (lpOn: 1, bright: 0.8, lo: 6000, hi: 18000, tone: kit[\fog], hp: 500,
 		pan: [0.62, 0.42][k % 2], at: at))) } };
 	var clap = { |g, at = 0, pan = 0.48| if(lvClap > 0) { out.add(hit.("tr909/cp-00.wav", "RolandTR909_cp:0", 1.0 * g * lvClap,
 		(lpOn: 1, bright: 0.5, lo: 3500, hi: 14000, tone: kit[\fog], hp: 300, pan: pan, at: at))) } };
