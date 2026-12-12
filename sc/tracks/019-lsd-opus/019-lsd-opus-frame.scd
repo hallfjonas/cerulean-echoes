@@ -36,7 +36,7 @@
 var ce = ~ce, bpm = 134, beat = 60 / bpm, fogCC = 20, tensionCC = 11, bpmCC = 36, tuneCC = 35;
 // the drum pads: notes by pad column (top row, bottom row), when each running pad started, the note kit, levels (dB)
 var padTop = [40, 41, 42, 43, 48, 49, 50, 51], padBottom = [36, 37, 38, 39, 44, 45, 46, 47], padStarts = (), padKit;
-var padDb = [18, 23.5, -3.5, 7, 9, 10, 15, 10, 23.5, 8, 4.5, 6.5, -3.5, -2.5, 11.5, -0.5];
+var padDb = [18, 23.5, -3.5, 7, 9, 10, 15, 10, 23.5, 8, 4.5, 6.5, -3.5, -2.5, 11.5, 11.5];
 var moods = [(name: "Dark", steps: [0, 2, 3, 5, 7, 8, 10]), (name: "Tight", steps: [0, 1, 3, 5, 7, 8, 10]),
 	(name: "Warm", steps: [0, 2, 3, 5, 7, 9, 10])];
 var beatNames = ["Beat on", "Beat off"];
@@ -89,8 +89,8 @@ states: { var e = (lkLevel: 0, lkBright: 0.5);
 		e[("lkCrush" ++ (i + 1)).asSymbol] = 0 };
 	e }.value,
 samples: ["tr909/bd-01.wav", "tr909/oh-00.wav", "tr909/hh-00.wav",
-	// the Launchkey's drum pads: metal, the crash, wind (017-lsd-fx-2's) and a spoken sample
-	"dirt/metal-00.wav", "tr909/cr-00.wav", "dirt/wind-00.wav", "voice/in_the_vast.flac"],
+	// the Launchkey's drum pads: metal, the crash and wind (017-lsd-fx-2's)
+	"dirt/metal-00.wav", "tr909/cr-00.wav", "dirt/wind-00.wav"],
 
 stems: [
 	// the drum pads' FX: one lane per pad column, its room and echo from the Space of the pad that plays (padNotes)
@@ -132,7 +132,7 @@ lkPadToggle: true,
 lkPadKnobNames: ["Level", "Frequency", "Offset", "Burst", "Crush", "Echo", "Space", "Resonance"],
 // by note (36-51): bottom row 36-39 + 44-47, top row 40-43 + 48-51
 lkPadNames: ["Glitch", "Hiss", "Braaam", "Accents", "Ticks", "Metal", "Riser", "Clank",
-	"Morse", "Drone", "Shimmer", "Rumble", "Crash rev", "Wind", "Static", "Vast"],
+	"Morse", "Drone", "Shimmer", "Rumble", "Crash rev", "Wind", "Static", "Birds"],
 lkPadColours: [[7, 5], [7, 5], [11, 9], [11, 9], [7, 5], [7, 5], [11, 9], [11, 9],
 	[11, 9], [47, 45], [47, 45], [47, 45], [11, 9], [47, 45], [47, 45], [47, 45]],
 // what a running pad plays at 16th k (rel: 16ths since it started), with its knobs; the notes go to its column's lane
@@ -233,9 +233,21 @@ padScape: { |frame, track, c, row, pos, k, f, rnd, cx|
 		13, { if(beat) { (if(cx > 0.5) { 2 } { 1 }).do { |i| var m = root + 36 + [0, 3, 5, 7, 10, 12][(ce.rand(k + i + 0.21) * 6).floor.asInteger];
 			out.add(kit[\syn].(\sine, m + (12 * i), 0.07, (lpOn: 1, bright: 0.5, lo: 5000, hi: 16000, tone: kit[\tone], hold: 4,
 				at: i * 2, pan: ce.rand(k + i + 0.77), vib: 4, vibmod: 0.2) ++ kit[\adsr].(0.4, nil, 1, 2.0))) } } },
-		14, { if((pos % (2 * cycle)) == 0) {
-			out.add(kit[\smp].("voice/in_the_vast.flac", "vast", 0.5, (lpOn: 1, bright: 0.5, lo: 3000, hi: 9000, tone: kit[\tone],
-				rate: 0.5 + (0.1 * wob), hold: -1), \sdSampleMod)) } },
+		14, {
+			// Birds: Frequency sets how many species call (1 ... 6), each its own call, on its own cycle and side: a
+			// two-note whistle falling, a falling trill, a low coo, rising warbler chirps, a short song, a rising whistle
+			var m = root + 36, call = { |n, g, len, at, pan, args| out.add(kit[\syn].(\sine, n, g, (lpOn: 1, bright: 0.6, lo: 3000,
+				hi: 16000, tone: kit[\tone], hold: len, at: at, pan: pan, pa: 0.001, ps: 0, pr: 0.01) ++ args
+				++ kit[\adsr].(0.004, nil, 1, 0.03))) };
+			(1 + (f * 5.99).floor.asInteger).do { |sp| var per = [16, 24, 32, 20, 40, 28][sp], pan = [0.3, 0.7, 0.5, 0.18, 0.82, 0.4][sp];
+				if((((pos + (sp * 5)) % per) == 0) and: { ce.rand((k * 0.13) + sp) < 0.8 }) { switch(sp,
+					0, { call.(m + 9, 0.08, 1.5, 0, pan, ()); call.(m + 5, 0.08, 1.5, 2, pan, ()) },
+					1, { 6.do { |i| call.(m + 14 - i, 0.05, 0.3, i * 0.5, pan, (penv: 7, pd: 0.03)) } },
+					2, { call.(root + 28, 0.1, 2, 0, pan, (penv: -2, pd: 0.15)); call.(root + 24, 0.1, 3, 2.5, pan, (penv: -2, pd: 0.2)) },
+					3, { 4.do { |i| call.(m + 12 + [0, 3, 7, 10][(ce.rand((k * 0.37) + i + sp) * 4).floor.asInteger], 0.04, 0.4,
+						i * 0.75, pan, (penv: -12, pd: 0.04, fmi: 0.6, fmh: 2.01)) } },
+					4, { [0, 4, 7, 4].do { |d, i| call.(m + d, 0.07, 0.8, i, pan, (penv: 3, pd: 0.06)) } },
+					5, { call.(m + 7, 0.07, 2, 0, pan, (penv: -10, pd: 0.25)) }) } } },
 		15, { if(bar) { out.add(kit[\noise].(0, 0.5, (lpOn: 1, bright: 0, lo: 150 + (150 * w), hi: 150 + (150 * w), tone: kit[\tone],
 				hold: 16) ++ kit[\adsr].(0.5, nil, 1, 1)));
 			out.add(kit[\syn].(\sine, root - 24, 0.2, (hold: 16) ++ kit[\adsr].(0.5, nil, 1, 1))) };
