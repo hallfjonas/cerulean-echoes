@@ -39,6 +39,8 @@
 // slots (stem tracks only): a JSON object { "1:4": ref, … } that replaces those slots of the file (the player's swaps)
 // A Stem Designer project (stemlab.scd) hands loadStemTrack the track Event it made (json) instead of a file:
 //   dir (where the frame lies), backing: { 'b:1': ref, … } stems that play without a controller, ccCount, lab: true
+// A track's fx: { 'f:1': ref, … } are columns no controller reaches: their fader stays at 0, so they play no
+// patterns; the frame's lkNote plays their keys hook (~ce.fxPad), into their own strip.
 //   (the Chapter and Break buttons stay free for the designer, the master fader and button 1 of column 8 set the
 //   level of everything, of the columns or of the backing, see stemlab.scd), chapter (the start chapter)
 ~ce.loadTrack = { |self, path, slots| if(path.endsWith(".track")) { self.loadStemTrack(path, slots) } { path.load } };
@@ -47,6 +49,17 @@
 ~ce.labLevelCc = (stems: 200, context: 201);
 ~ce.masterCcOf = { |self, col|
 	if(col[\track][\lab] == true) { self.labLevelCc[if(col[\slot].asString[0] == $b) { \context } { \stems }] }
+};
+// A pad that plays an fx column's keys hook (track fx 'f:n'): figure, the pattern index the hook reads (0 = its random
+// choice), note, velocity, post (a level factor). Returns (notes, lanes, stem, col) for ~ce.lkRoute: the column's strip.
+~ce.fxPad = { |self, slot, figure, note, vel, post = 1|
+	var col = self.track[\backing][slot], latch, was, notes;
+	if(col.isNil or: { col[\colCode].isNil } or: { col[\colCode][\keys].isNil }) { [] } {
+		latch = col[\patLatch]; was = latch.now; latch.now = figure;
+		notes = protect { col[\colCode][\keys].(col, note, vel) } { latch.now = was };
+		(notes ? []).do { |n| if(n[\instrument].notNil) { n[\post] = (n[\post] ? 1) * post } };
+		(notes: notes ? [], lanes: self.stemBus[col[\stemName]], stem: \lkFx, col: col)
+	}
 };
 // Live tempo (a track's global.bpm knob, the frame calls it): the clock, the track's bpm (pause and resume, note
 // lengths, the stems' own echoes) and the orbits' echo times follow, so the echoes stay on the beat.
@@ -72,8 +85,8 @@
 		name: json[\name], bpm: bpm, swing: self.numOf(json[\swing] ? 0), frame: frame, frameFile: frameFile,
 		slots: (), columns: (), backing: (), pending: (), lab: json[\lab] == true, undo: (),
 		mix: (muted: Set[], soloed: Set[], pend: Set[], bar: -inf, gains: ()),
-		ccCount: json[\ccCount], ccStart: (), lkNote: frame[\lkNote], lkCtl: frame[\lkCtl], lkStart: frame[\lkStart],
-		lkPadNames: frame[\lkPadNames], lkKeys: frame[\lkKeys], lkKeysSlot: frame[\lkKeys] !? { |k| k[\start] },
+		ccCount: json[\ccCount] ?? { if(json[\fx].notNil) { 256 } }, ccStart: (), lkNote: frame[\lkNote], lkCtl: frame[\lkCtl], lkStart: frame[\lkStart],
+		lkPadNames: frame[\lkPadNames], lkPadRelease: frame[\lkPadRelease], lkPadKnobNames: frame[\lkPadKnobNames], lkKeys: frame[\lkKeys], lkKeysSlot: frame[\lkKeys] !? { |k| k[\start] },
 		global: frame[\global] ?? { if(frame[\masterless] == true) { (fog: glob.fog, thin: glob.thin, tension: glob.tension) } {
 			(fog: glob.fog, thin: glob.thin, tension: glob.tension, master: glob.master) } },
 		tensionEchoAmt: frame[\tensionEchoAmt], tensionRoomAmt: frame[\tensionRoomAmt],
@@ -181,6 +194,11 @@
 		track.backing[slot.asSymbol] = col;
 		col[\ccs].values.do { |c| track.ccStart[c] = 0 };
 		track.ccStart[col[\ccs][\fader]] = 1
+	};
+	(json[\fx] ? ()).keysValuesDo { |slot, ref|
+		var col = self.stemColumn(self.loadStem(ref), slot, track);
+		track.backing[slot.asSymbol] = col;
+		col[\ccs].values.do { |c| track.ccStart[c] = 0 }
 	};
 	if(track.lab) { track.ccStart[glob.master] = 1; track.ccStart[self.labLevelCc[\stems]] = 1; track.ccStart[self.labLevelCc[\context]] = 1 };
 	track.stems = self.stemSlots.select { |slot| track.columns[slot].notNil }.collect { |slot|

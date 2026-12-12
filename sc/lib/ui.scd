@@ -178,7 +178,7 @@
 	OSCdef(\ce_ui_act, { |msg| { self.act(msg[1], msg.drop(2)) }.try { |e| e.reportError } }, '/ce/act').permanent_(true);
 	// the Launchkey row: a knob / the mod wheel, a key or pad (velocity 0-127, chan 0-based: 9 = pads)
 	OSCdef(\ce_ui_lkcc, { |msg| self.setLkCC(msg[1].asInteger, msg[2].asFloat.clip(0, 1), { |m| self.server.sendMsg(*m) }) }, '/ce/lkcc').permanent_(true);
-	OSCdef(\ce_ui_lknote, { |msg| self.lkPlay(msg[1].asInteger, msg[2].asInteger.clip(1, 127) / 127, msg[3].asInteger) }, '/ce/lknote').permanent_(true);
+	OSCdef(\ce_ui_lknote, { |msg| self.lkFire(msg[1].asInteger, msg[2].asInteger.clip(1, 127) / 127, msg[3].asInteger) }, '/ce/lknote').permanent_(true);
 	self.uiHello;
 	self.uiBeatStart;
 };

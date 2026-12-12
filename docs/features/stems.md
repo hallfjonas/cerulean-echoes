@@ -427,6 +427,13 @@ A stem track is `sc/tracks/<id>/<id>.track`, JSON, schema `sc/stems/track.schema
   keys go into the column's own strip (orbit, room, echo, trim follow it, also after a swap); its fader does not reach
   them. `level` and `tone` are state buses: the keys' level (0 = silent) and a low-pass range factor (× 0.25 … 4,
   neutral at 0.5). `lkNote` then gets only the drum pads. Example: `sc/tracks/017-lsd-fx-2/017-lsd-fx-2-frame.scd`.
+- `fx: { "f:1": "<stem ref>", … }` (in the track file): columns no controller reaches (fader at 0, no patterns). The
+  frame's `lkNote` plays their column code's `keys` into their own strip: `~ce.fxPad(slot, figure, note, vel)` returns
+  `(notes, lanes, stem, col)`, and an `lkNote` may return such an Event instead of notes. `lkPadRelease: true` in the
+  frame: a drum pad sounds when it is let go, and while it is held the Launchkey knobs (CC 21-28) set that pad's own
+  values (`~ce.lkPadKnob(note, knob, default)`, kept until the next load; `lkPadKnobNames` names them in the status
+  line) instead of the track's knobs. Example: `sc/tracks/019-lsd-opus/019-lsd-opus-frame.scd` (lsd-fx-2's metal, radio,
+  accents and risers on the pads).
 - Fog, Thin, Tension, Master and Break are the same in every stem track (CC 20, 28, 36, 12, 52; Mode 2 + 48).
   `swing` is how far the off 16ths come late, as a fraction of a 16th.
 - `start`: the state the track starts in, set before the first note (see "Start state" below).

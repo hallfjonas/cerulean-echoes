@@ -413,7 +413,7 @@ export function checkTrack(file, context = loadContext(repoRoot)) {
     errors.push(`a track lives at sc/tracks/${track.name}/${track.name}.track`)
   }
   if (!fs.existsSync(path.join(path.dirname(file), track.frame))) errors.push(`frame "${track.frame}" not found`)
-  for (const [slot, ref] of Object.entries(track.slots)) {
+  for (const [slot, ref] of [...Object.entries(track.slots), ...Object.entries(track.fx ?? {})]) {
     if (!fs.existsSync(path.join(context.root, 'sc', 'stems', ref))) errors.push(`slot ${slot}: stem "${ref}" not found`)
   }
   errors.push(...trackDefaultErrors(track, context))

@@ -9,6 +9,6 @@
 		if(num == 1) {
 			ce.pickup(uid, \lk1, val / 127, ce.lkCC[1], { ce.setLkCC(num, val / 127, { |msg| ce.server.sendMsg(*msg) }) }) }
 			{ ce.setLkCC(num, val / 127, { |msg| ce.server.sendMsg(*msg) }) } },
-	inNote: { |d, ce, uid, note, vel, chan| if(vel > 0) { ce.lkPlay(note, vel / 127, chan) } { [] } }
+	inNote: { |d, ce, uid, note, vel, chan| if(vel > 0) { ce.lkPlay(note, vel / 127, chan) } { ce.lkRelease(note, chan) } }
 ));
 )

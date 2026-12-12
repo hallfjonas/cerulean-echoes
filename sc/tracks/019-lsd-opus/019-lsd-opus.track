@@ -33,5 +33,11 @@
     "2:4": "sdSynthMod/sd-synth-mod-brightness-space-vanish-pattern-echo-throw-2.stem",
     "2:5": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-9.stem",
     "2:6": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-answer-2.stem"
+  },
+  "fx": {
+    "f:1": "sdSampleMod/sd-sample-mod-brightness-space-weight-pattern-rewind.stem",
+    "f:2": "sdSynthMod/sd-synth-mod-brightness-space-static-pattern-tune-2.stem",
+    "f:3": "sdSynthMod/sd-synth-mod-brightness-space-rate-pattern-burst-4.stem",
+    "f:4": "sdNoise/sd-noise-brightness-space-complexity-pattern-riser-6.stem"
   }
 }
