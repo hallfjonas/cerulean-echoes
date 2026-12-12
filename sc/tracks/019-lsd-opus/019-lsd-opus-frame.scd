@@ -112,14 +112,15 @@ lkNote: { |ce, note, vel, chan|
 			(file: "voice/in_the_vast.flac", tag: "vast", once: 14.6),
 			(file: "tr909/lt-00.wav", tag: "rolandtr909_lt", rate: 0.7, lane: \lt, gain: 0.71),
 			(file: "tr909/rim-00.wav", tag: "rolandtr909_rim", rate: 0.8, lane: \rim, gain: 1.19),
-			(braaam: true, once: 3.5, lane: \braaam, cutoff: 1400),
+			(braaam: true, once: 3.5, lane: \braaam, cutoff: 1400, gain: 0.5),
 			(file: "tr909/oh-00.wav", tag: "rolandtr909_oh", rate: 0.9, hp: 3000),
 			(file: "tr909/cr-00.wav", tag: "rolandtr909_cr", rate: -0.6, gain: 0.54),
 			(file: "tr808/sh-00.wav", tag: "rolandtr808_sh", rate: 0.8, gain: 1.58),
 			(file: "dirt/space-00.wav", tag: "space", rate: 0.5, lane: \space, gain: 0.65),
 			(file: "dirt/wind-00.wav", tag: "wind", rate: 0.5, lane: \wind, gain: 1.36),
 		];
-		// gain: the shot's own, else superdough's default 0.8 (the log keeps Strudel's notation: gain × velocity)
+		// gain: the shot's own, else superdough's default 0.8 (the log keeps Strudel's notation: gain × velocity); the
+		// Braaam's gain sits it near the other pads
 		var i = (note - 36) % 16, sh = shots[i], pm = ce.lkPadMods(i),
 			g = (sh[\gain] ? 0.8) * vel * pm[\gain], gl = (sh[\gain] ? 1) * vel, now = thisThread.seconds;
 		// the low-pass: pad knob 2 (CC 32, 18 kHz → 800 Hz) × Fog / Tension at the hit, the shot's own at most
@@ -133,13 +134,13 @@ lkNote: { |ce, note, vel, chan|
 			if(sh[\braaam] == true) {
 				// Braaam: a huge dark chord on F (F1, F2 detuned, C3, the tritone B2), the filter opening slowly (2 octaves),
 				// driven (shape 0.5), over a sine boom that falls onto F1
-				var env = ce.sdADSR(0.08, 1.2, 0.6, 2.5), fe = ce.sdADSR(0.3, 1.5, nil, nil, [0.005, 0.14, 0, 0.1]);
+				var env = ce.sdADSR(0.08, 1.2, 0.6, 2.5), fe = ce.sdADSR(0.3, 1.5, nil, nil, [0.005, 0.14, 0, 0.1]), bv = vel * sh[\gain];
 				var common = base ++ (hold: nl * 16, lpenv: 2, la: fe[0], ld: fe[1], ls: fe[2], lr: fe[3], shape: 0.5);
 				[[2, 29, 0.5, -1], [2, 41.15, 0.4, 0.3], [2, 40.85, 0.4, 0.7], [3, 48, 0.18, -1], [2, 47, 0.2, -1]].collect { |x|
-					ce.note(\sdSynthMod, common ++ (wave: x[0], freq: x[1].midicps, amp: x[2] * vel, pan: x[3],
-						a: env[0], d: env[1], s: env[2], r: env[3], tag: ["", "", "sawtooth", "square"][x[0]], g: x[2] * vel, midi: x[1])) }
-				++ [ce.note(\sdSynthMod, common ++ (wave: 0, freq: 29.midicps, amp: 0.9 * vel, penv: 12, pa: 0.001, pd: 0.4, ps: 0.001, pr: 0.01,
-					a: 0.005, d: 1.5, s: 0, r: 2.5, tag: "sine", g: 0.9 * vel, midi: 29))]
+					ce.note(\sdSynthMod, common ++ (wave: x[0], freq: x[1].midicps, amp: x[2] * bv, pan: x[3],
+						a: env[0], d: env[1], s: env[2], r: env[3], tag: ["", "", "sawtooth", "square"][x[0]], g: x[2] * bv, midi: x[1])) }
+				++ [ce.note(\sdSynthMod, common ++ (wave: 0, freq: 29.midicps, amp: 0.9 * bv, penv: 12, pa: 0.001, pd: 0.4, ps: 0.001, pr: 0.01,
+					a: 0.005, d: 1.5, s: 0, r: 2.5, tag: "sine", g: 0.9 * bv, midi: 29))]
 			} {
 				// no clip or release: the whole sample
 				[ce.note(\sdSampleMod, base ++ (buf: ce.sampleBuffers[sh[\file]], stereoIn: (ce.sampleMono[sh[\file]] != true).asInteger,
