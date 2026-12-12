@@ -208,4 +208,27 @@
 		out };
 	kit
 };
+
+// Synths of several columns: the stems tagged "bass-synth" (kick, rumble, sub) or "lead-synth" (loop, blips) share their
+// knobs. Each knob is one job, named by its label, that acts on every column of its synth; a job no column holds stays
+// at its neutral value.
+~ce.synthJobs = (
+	'bass-synth': (tune: 0.5, filter: 0.5, drive: 0, space: 0, decay: 0.5, sweep: 0.5, punch: 0, motion: 0, pump: 0),
+	'lead-synth': (brightness: 0, space: 0, complexity: 0, fm: 0, decay: 0.5, drive: 0));
+~ce.inSynth = { |self, col, tag| col.notNil and: { (col[\stem][\meta][\tags] ? []).any { |t| t == tag } } };
+~ce.synthKnobs = { |self, track, tag|
+	var out = self.synthJobs[tag.asSymbol].copy;
+	track[\columns].do { |col| if(self.inSynth(col, tag)) { [\k1, \k2, \k3].do { |kk|
+		var job = col[\stem][\controls][kk][\label].asString.toLower.asSymbol;
+		if(out.includesKey(job)) { out[job] = col.rawKnob(kk) } } } };
+	out
+};
+// a synth column's states follow the knobs of the other columns of its synth too (start of its column code)
+~ce.synthStart = { |self, col, tag| col[\track][\columns].do { |other|
+	if(other !== col and: { self.inSynth(other, tag) }) { [\k1, \k2, \k3].do { |kk|
+		self.onCC(other[\ccs][kk], { |v, send| col.refreshStates(send) }) } } } };
+~ce.bassSynth = { |self, track| self.synthKnobs(track, "bass-synth") };
+~ce.bassStart = { |self, col| self.synthStart(col, "bass-synth") };
+// semitones of the bass synth's Tune: 4 down to 4 up, whole steps
+~ce.bassTune = { |self, track| ((self.bassSynth(track)[\tune] - 0.5) * 8).round };
 )

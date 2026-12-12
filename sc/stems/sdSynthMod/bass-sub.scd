@@ -1,0 +1,30 @@
+// Column code of the bass-synth sub (from the opus sub, 016): a pumping sine + triangle on the root, between the kicks.
+// Its knobs are three of the nine shared bass-synth jobs (~ce.bassSynth): every job acts on the kick, the rumble and the
+// sub. Wumms (column 8's fader): +4 dB per Wumms, the triangle brighter. Button 2 held: an octave up. Out in the Break.
+(
+states: (room: 0),
+strip: (roomR: \room),
+start: { |col, ce| ce.bassStart(col) },
+update: { |col, send| col.setState(\room, 0.9 * 0.3 * col[\ce].bassSynth(col[\track])[\space], send) },
+notes: { |col, k|
+	var ce = col[\ce], st = col[\st], kit = ce.kitOf(col), tr = col[\track], fr = tr[\frame], b = (k / 16).floor;
+	var x, j, m, len, env, w, gw, lp;
+	st[\pats] = st[\pats] ?? { [
+		Dictionary[1 -> [0, 3], 5 -> [0, 3], 9 -> [0, 3], 13 -> [0, 3]],
+		Dictionary[1 -> [0, 3], 5 -> [0, 3], 9 -> [0, 3], 13 -> [4, 3]],
+		Dictionary[1 -> [0, 3], 5 -> [0, 3], 9 -> [0, 3], 13 -> [0, 1], 15 -> [0, 1]]] };
+	x = if(tr.breakAt(b).not) { st[\pats][col[\patLatch].atBar(b)][k % 16] };
+	if(x.isNil) { [] } {
+		j = ce.bassSynth(tr);
+		m = fr.degMidi(x[0] + fr.rootAt(tr, b), 1, tr.chapterAt(b)) + if(col.held(\b2)) { 12 } { 0 };
+		len = (x[1] * (2 ** ((j[\decay] - 0.5) * 2))).min(3.8);
+		env = kit[\adsr].(0.015 - (0.012 * j[\punch]), nil, 1, 0.04) ++ (hold: len, len16: len);
+		w = ce.val(ce.stemGlobal.master); gw = kit[\dB].(4 * w) * (1 - (j[\pump] * [1, 0.6, 0.3, 0][k % 4]));
+		lp = (lpOn: 1, bright: 0, lo: 1200, hi: 1200, tone: kit[\tone], shape: 0.7 * j[\drive],
+			cutMul: (2 ** ((j[\filter] - 0.5) * 6)) * (1 - (0.8 * j[\motion] * ce.sine(b / 2))),
+			penv: 24 * (j[\sweep] - 0.5).max(0), pd: 0.06);
+		[kit[\syn].(\sine, m, 0.9 * gw, env ++ lp),
+			kit[\syn].(\triangle, m, (0.18 + (0.15 * j[\punch]) + (0.15 * w)) * gw, env ++ lp)]
+	}
+}
+)
