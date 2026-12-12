@@ -125,8 +125,9 @@ function nameErrors(file, stem) {
   if (base !== stem.name) errors.push(`file name "${base}" is not the stem name "${stem.name}"`)
   const expected = stemBaseName(stem)
   const suffix = base.startsWith(expected) ? base.slice(expected.length) : null
-  if (suffix === null || !(suffix === '' || /^-([2-9]|[1-9]\d+)$/.test(suffix))) {
-    errors.push(`name should be "${expected}" (or "${expected}-2", "-3" …), from sample + control labels`)
+  const versionSuffix = /^-([2-9]|[1-9]\d+)$/.test(suffix) || /^(-[a-z][a-z0-9]*)+$/.test(suffix)
+  if (suffix === null || !(suffix === '' || versionSuffix)) {
+    errors.push(`name should be "${expected}" (or "${expected}-<what changed>", "-2" …), from sample + control labels`)
   }
   return errors
 }
