@@ -35,7 +35,7 @@
 (
 var ce = ~ce, bpm = 134, beat = 60 / bpm, fogCC = 20, tensionCC = 11, bpmCC = 36, tuneCC = 35;
 // the drum pads: notes by pad column (top row, bottom row), when each running pad started, the note kit, levels (dB)
-var padTop = [40, 41, 42, 43, 48, 49, 50, 51], padBottom = [36, 37, 38, 39, 44, 45, 46, 47], padStarts = (), padKit;
+var padTop = [40, 41, 42, 43, 48, 49, 50, 51], padBottom = [36, 37, 38, 39, 44, 45, 46, 47], padStarts = (), padLater = (), padKit;
 var padDb = [18, 23.5, -3.5, 7, 9, 10, 15, 10, 23.5, 8, 4.5, 6.5, -3.5, -2.5, 11.5, 14.5];
 var moods = [(name: "Dark", steps: [0, 2, 3, 5, 7, 8, 10]), (name: "Tight", steps: [0, 1, 3, 5, 7, 8, 10]),
 	(name: "Warm", steps: [0, 2, 3, 5, 7, 9, 10])];
@@ -97,11 +97,18 @@ stems: [
 	(name: \lk, sounds: [\sdSampleMod, \sdSynthMod, \sdNoise], tensionEcho: false, thin: false,
 		lanes: (1..8).collect { |c| (name: ("c" ++ c).asSymbol, orbit: 1, level: 1.0, roomR: ("lkRoom" ++ c).asSymbol,
 			echoSend: ("lkEcho" ++ c).asSymbol, crush: ("lkCrush" ++ c).asSymbol) },
+		// a note a whole 16th or more ahead (a riser's sweep, a burst) waits here for its own 16th (padLater): sent at
+		// once, a few long risers fill the server's queue of timed messages and every later note is dropped
 		notes: { |k| var tr = ce.track, out = List[];
 			padKit = padKit ?? { ce.grooveKit };
 			padStarts.keys.do { |n| if(ce.lkOn[n].isNil) { padStarts.removeAt(n) } };
 			ce.lkOn.keysDo { |n| var start = padStarts[n] ?? { var s = (k / 16).ceil * 16; padStarts[n] = s; s };
-				if(k >= start) { out.addAll(tr[\frame].padNotes(tr, n, k - start, k)) } };
+				if(k >= start) { tr[\frame].padNotes(tr, n, k - start, k).do { |x| var at = x[\at] ? 0;
+					var t = (k + at.floor).asInteger;
+					if(x[\instrument].notNil and: { at >= 1 }) { padLater[t] = (padLater[t] ? List[]).add([n, x.put(\at, at.frac)]) }
+						{ out.add(x) } } } };
+			padLater.keys.select { |t| t < k }.do { |t| padLater.removeAt(t) };
+			(padLater.removeAt(k.asInteger) ? []).do { |nx| if(ce.lkOn[nx[0]].notNil) { out.add(nx[1]) } };
 			out }),
 ],
 // the Launchkey's start values: the mod wheel at a third, the key tone neutral
