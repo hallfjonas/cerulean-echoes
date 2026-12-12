@@ -1,7 +1,7 @@
 // Frame of the 019 LSD opus stem track (019-lsd-opus.track): 017-lsd-fx-2's foundation with 016-grroove-opus's colours.
 // Mode 1: kick, rumble, sub (one bass synth: their nine knobs are nine jobs that act on all three, ~ce.bassSynth), the
 // bass line, congas and hats. Mode 2: the pump pad (progressions and colours, opus) and the JX strings, the fifth stab
-// (opus) and the acid dub stab (lsd-fx-2), the FM mallets loop and the blips (the lead synth). Columns 7 are empty.
+// (opus) and the acid dub stab (lsd-fx-2), the FM mallets loop (the lead synth) and the counter blips (opus). Columns 7 are empty.
 // The track starts in F Tight (phrygian). Every column plays degrees of the chord root (progressions, button 1 of the
 // pump pad, one chord per 2 bars) in the mood's scale, moved by the bass synth's Tune: frame.degMidi, rootAt.
 // Format: sc/lib/stemtrack.scd.
