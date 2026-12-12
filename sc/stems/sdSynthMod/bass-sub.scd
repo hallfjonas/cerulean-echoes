@@ -19,7 +19,7 @@ notes: { |col, k|
 		m = fr.degMidi(x[0] + fr.rootAt(tr, b), 1, tr.chapterAt(b)) + if(col.held(\b2)) { 12 } { 0 };
 		len = (x[1] * (2 ** ((j[\decay] - 0.5) * 2))).min(3.8);
 		env = kit[\adsr].(0.015 - (0.012 * j[\punch]), nil, 1, 0.04) ++ (hold: len, len16: len);
-		w = ce.val(ce.stemGlobal.master); gw = kit[\dB].(4 * w) * (1 - (j[\pump] * [1, 0.6, 0.3, 0][k % 4]));
+		w = ce.wumms(tr); gw = kit[\dB].(4 * w) * (1 - (j[\pump] * [1, 0.6, 0.3, 0][k % 4]));
 		lp = (lpOn: 1, bright: 0, lo: 1200, hi: 1200, tone: kit[\tone], shape: 0.7 * j[\drive],
 			cutMul: (2 ** ((j[\filter] - 0.5) * 6)) * (1 - (0.8 * j[\motion] * ce.sine(b / 2))),
 			penv: 24 * (j[\sweep] - 0.5).max(0), pd: 0.06);

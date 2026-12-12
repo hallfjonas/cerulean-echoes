@@ -230,5 +230,9 @@
 ~ce.bassSynth = { |self, track| self.synthKnobs(track, "bass-synth") };
 ~ce.bassStart = { |self, col| self.synthStart(col, "bass-synth") };
 // semitones of the bass synth's Tune: 4 down to 4 up, whole steps
-~ce.bassTune = { |self, track| ((self.bassSynth(track)[\tune] - 0.5) * 8).round };
+~ce.bassTune = { |self, track| ((self.bassSynth(track)[\tune] - 0.5) * 8).round + self.globalTune(track) };
+// a track's global Tune knob (track.global.tune, a CC): 4 semitones down to 4 up, whole steps; 0 without one
+~ce.globalTune = { |self, track| (track.global[\tune] !? { |cc| ((self.val(cc) - 0.5) * 8).round }) ? 0 };
+// Wumms (more low end, punch and drive): the track's global.wumms CC, else column 8's fader
+~ce.wumms = { |self, track| self.val(track.global[\wumms] ? self.stemGlobal.master) };
 )

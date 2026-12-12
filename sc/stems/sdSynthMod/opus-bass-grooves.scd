@@ -16,7 +16,7 @@ notes: { |col, k|
 	].collect { |x| [x[0].collect(line), line.(x[1])] } };
 	if(tr.breakAt(b)) { [] } {
 		l = st[\lines][col[\patLatch].atBar(b)];
-		c = col.knob(\k3); oct = if(col.held(\b2)) { 12 } { 0 }; w = ce.val(ce.stemGlobal.master); gw = kit[\dB].(w);
+		c = col.knob(\k3); oct = if(col.held(\b2)) { 12 } { 0 }; w = ce.wumms(tr); gw = kit[\dB].(w);
 		f = (350 * ((2500 / 350) ** col.knob(\k1))).max(350 + (150 * w)) * (0.8 + (0.45 * ce.sine(b / 16)));
 		lp = (lpOn: 1, bright: 0, lo: f, hi: f, tone: kit[\tone], lpq: 4, lpenv: envs[s16 % 4], la: 0.003, ld: 0.12, ls: 0, lr: 0.01,
 			shape: 0.15 + (0.2 * w)) ++ adsr.(0.004, 0.14, 0.1, 0.08);

@@ -144,6 +144,9 @@
 				// space: a CC, or a fixed number when given as (fixed: 0.3)
 				\space, if(space.isKindOf(Event)) { space.fixed } { if(space.isNil) { 0 } { self.ccMap(space) } },
 				\tension, if(st[\tension] == false) { 0 } { self.ccMap(track.global.tension) },
+				// the track's global Space and Delay knobs (track.global.space / .delay), where Tension reaches the stem
+				\gRoom, if(st[\tension] == false) { 0 } { track.global[\space] !? { |c| self.ccMap(c) } ? 0 },
+				\gEcho, if(st[\tension] == false) { 0 } { track.global[\delay] !? { |c| self.ccMap(c) } ? 0 },
 				\roomOut, self.orbitBus[orbit] ? 0, \roomOn, (self.orbitBus[orbit].notNil).asInteger,
 				\delayOut, self.stemDelayBus[st.name] ? self.orbitDelayBus[orbit] ? 0,
 				\delayOn, (((ln[\echo] ? st[\echo]).notNil or: { (ln[\echoSend] ? st[\echoSend]).notNil })

@@ -14,7 +14,7 @@ notes: { |col, k|
 	if(col.held(\b2)) { st[\riserStart] = st[\riserStart] ? t.floor } { st[\riserStart] = nil };
 	if(tr.breakAt(b).not and: { hits[col[\patLatch].atBar(b)].includes(pos) }) {
 		j = ce.bassSynth(tr); tn = ce.bassTune(tr); w = ce.sine(b / 2);
-		gw = 0.67 * kit[\dB].(3 * ce.val(ce.stemGlobal.master)) * (1 - (j[\pump] * [1, 0.6, 0.3, 0][pos]));
+		gw = 0.67 * kit[\dB].(3 * ce.wumms(tr)) * (1 - (j[\pump] * [1, 0.6, 0.3, 0][pos]));
 		lp = (lpOn: 1, bright: 0, lo: 100, hi: 100, tone: kit[\tone], lane: \pump,
 			cutMul: (2 ** ((j[\filter] - 0.5) * 6)) * (1 - (0.6 * j[\motion] * w)),
 			shape: 0.7 * j[\drive]);

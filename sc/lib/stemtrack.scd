@@ -14,7 +14,10 @@
 //                                            the pads only), the Launchkey knob `cc` picks it; level, tone: state buses
 //   build: { |frame, track, ce| }            more latches or buttons, after the stem columns
 //   global: (fog: cc, thin: cc, tension: cc, master: cc)   the CCs the strips read instead of column 8's Fog, Thin,
-//                                            Tension and Master (007: its Room knob is the strips' Tension, no Thin)
+//                                            Tension and Master (007: its Room knob is the strips' Tension, no Thin);
+//                                            optional: space, delay (global room and echo, mixer.scd), wumms, tune
+//                                            (stemkit.scd), bpm (~ce.liveBpm)
+//   aliases: (cc: cc)                        more Mode 2 CCs that act as Mode 1's (a second global column)
 //   masterless: true                         no master in the track's global: the strips ignore column 8's fader (stems
 //                                            that want it as a drive read it themselves)
 //   tensionEchoAmt, tensionRoomAmt           how far Tension opens the echo and the room (mixer.scd)
@@ -45,6 +48,17 @@
 ~ce.masterCcOf = { |self, col|
 	if(col[\track][\lab] == true) { self.labLevelCc[if(col[\slot].asString[0] == $b) { \context } { \stems }] }
 };
+// Live tempo (a track's global.bpm knob, the frame calls it): the clock, the track's bpm (pause and resume, note
+// lengths, the stems' own echoes) and the orbits' echo times follow, so the echoes stay on the beat.
+~ce.liveBpm = { |self, track, bpm, send|
+	var base = track[\bpm0] ?? { track[\bpm0] = track.bpm; track.bpm };
+	track.bpm = bpm;
+	// the live clock only (sc/engine.scd's ~ceClock): an offline render keeps its own
+	topEnvironment[\ceClock] !? { |c| if(c.tempo != (bpm / 60)) { c.tempo = bpm / 60 } };
+	(track.orbits ? ()).keysValuesDo { |n, o| o[\delay] !? { |d| (self.orbitDelayNode ? ())[n] !? { |node|
+		send.([\n_set, node, \time, d[0] * base / bpm]) } } };
+	self.status("BPM", bpm.asString)
+};
 ~ce.stemSlots = ['1:1', '1:2', '1:3', '1:4', '1:5', '1:6', '1:7', '2:1', '2:2', '2:3', '2:4', '2:5', '2:6', '2:7'];
 ~ce.stemGlobal = (fog: 20, thin: 28, tension: 36, master: 12, chapter: 44, break: 52);
 
@@ -63,7 +77,8 @@
 		global: frame[\global] ?? { if(frame[\masterless] == true) { (fog: glob.fog, thin: glob.thin, tension: glob.tension) } {
 			(fog: glob.fog, thin: glob.thin, tension: glob.tension, master: glob.master) } },
 		tensionEchoAmt: frame[\tensionEchoAmt], tensionRoomAmt: frame[\tensionRoomAmt],
-		aliases: [\fog, \thin, \tension, \master, \chapter, \break].collect { |r| (glob[r] + 48) -> glob[r] }.asDict,
+		aliases: [\fog, \thin, \tension, \master, \chapter, \break].collect { |r| (glob[r] + 48) -> glob[r] }.asDict
+			.putAll(frame[\aliases] ? ()),
 		orbits: frame[\orbits] ?? { (1: (ir: "ir/orbit-0.6.wav", delay: [0.75 * 60 / bpm, 0.2]),
 			2: (ir: "ir/orbit-1.2.wav", delay: [0.75 * 60 / bpm, 0.3])) },
 		samples: frame[\samples], maps: frame[\maps],

@@ -14,7 +14,7 @@ notes: { |col, k|
 	if(tr.breakAt(b) or: { col.held(\b2) } or: { k % step != 0 }) { [] } {
 		j = ce.bassSynth(tr); p = j[\punch]; tn = ce.bassTune(tr);
 		dec = 2 ** ((j[\decay] - 0.5) * 2); sweep = 2 * j[\sweep];
-		w = ce.val(ce.stemGlobal.master); gw = 0.85 * kit[\dB].(1.5 * w) * kit[\dB].(3 * j[\pump]);
+		w = ce.wumms(tr); gw = 0.85 * kit[\dB].(1.5 * w) * kit[\dB].(3 * j[\pump]);
 		lp = (lpOn: 1, bright: 0, lo: 600, hi: 600, tone: kit[\tone], hold: step,
 			cutMul: (2 ** ((j[\filter] - 0.5) * 6)) * (1 - (0.6 * j[\motion] * ce.sine(b / 2))),
 			shape: ((0.25 * w) + (0.7 * j[\drive])).min(0.95));

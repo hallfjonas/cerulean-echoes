@@ -289,8 +289,9 @@ const held = new Set()   // CCs kept held by Shift-click
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const tags = () => S.layout?.tags ?? {}
 const isGlobal = n => n === 8
-// CC of a control: foundation plain, colour + 48 (column 8: plain on both pages, SC maps the Mode 2 CCs onto them)
-const ccOf = (page, n, row) => CC_ROW[row] + n + (page === 'colour' && n < 8 ? 48 : 0)
+// CC of a control: foundation plain, colour + 48 (column 8: plain on both pages, SC maps the Mode 2 CCs onto them; so
+// does a track's alias, e.g. a second global column)
+const ccOf = (page, n, row) => { const cc = CC_ROW[row] + n + (page === 'colour' && n < 8 ? 48 : 0); return S.layout?.aliases?.[cc] ?? cc }
 const tagOf = (page, n, row) => tags()[isGlobal(n) ? 'g.' + row : PREFIX[page] + ':' + n + '.' + row]
 const ported = (page, n) => isGlobal(n) || ROWS.some(r => tagOf(page, n, r))
 const pageOfCc = cc => cc > 52 ? 'colour' : (cc - 4) % 8 === 0 ? S.page : 'foundation'

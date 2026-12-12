@@ -1,18 +1,31 @@
 // Frame of the 019 LSD opus stem track (019-lsd-opus.track): 017-lsd-fx-2's foundation with 016-grroove-opus's colours.
 // Mode 1: kick, rumble, sub (one bass synth: their nine knobs are nine jobs that act on all three, ~ce.bassSynth), the
 // bass line, congas and hats. Mode 2: the pump pad (progressions and colours, opus) and the JX strings, the fifth stab
-// (opus) and the acid dub stab (lsd-fx-2), the FM mallets loop (the lead synth) and the counter blips (opus). Columns 7 are empty.
+// (opus) and the acid dub stab (lsd-fx-2), the FM mallets loop (the lead synth) and the counter blips (opus).
+// Columns 7 and 8 are global in both modes (Mode 2's CCs are aliases): column 7 Wumms, Delay, Tune, Tension (fader),
+// Tempo reset; column 8 Fog, Space, BPM, Thin (fader), Chapter, Break.
 // The track starts in F Tight (phrygian). Every column plays degrees of the chord root (progressions, button 1 of the
 // pump pad, one chord per 2 bars) in the mood's scale, moved by the bass synth's Tune: frame.degMidi, rootAt.
 // Format: sc/lib/stemtrack.scd.
-// Column 8's fader is Wumms (more low end, punch and drive), not a volume: kick, rumble, sub and bass read it per note, so
-// the frame is masterless. Chapter = the mood, all on F: Dark (minor), Tight (phrygian), Warm (dorian); it switches at the next bar.
+// Wumms (column 7's knob 1) is not a volume: kick, rumble, sub and bass read it per note; no master fader. Chapter = the mood, all on F: Dark (minor), Tight (phrygian), Warm (dorian); it switches at the next bar.
+// @col 16:7 7 Global
+// @col 2:7 7 Global
 // @col 16:8 8 Global
 // @col 2:8 8 Global
+// @ctl 16:7.k1 Wumms | more low end, punch and drive.
+// @ctl 2:7.k1 Wumms | more low end, punch and drive.
+// @ctl 16:7.k2 Delay | dry ↔ echo on everything, on the beat.
+// @ctl 2:7.k2 Delay | dry ↔ echo on everything, on the beat.
+// @ctl 16:7.k3 Tune | the root F: 4 semitones down ↔ 4 up.
+// @ctl 2:7.k3 Tune | the root F: 4 semitones down ↔ 4 up.
+// @ctl 16:7.fader Tension | density: strings up, echo, reverb, a snare roll.
+// @ctl 2:7.fader Tension | density: strings up, echo, reverb, a snare roll.
+// @ctl 16:7.b1 Tempo reset | BPM and Tune back to the start.
+// @ctl 2:7.b1 Tempo reset | BPM and Tune back to the start.
 // @ctl g.k1 Fog | clear ↔ muffled (all low-passes down).
-// @ctl g.k2 Thin | full ↔ thin (all high-passes up).
-// @ctl g.k3 Tension | density: strings up, echo, reverb, a snare roll.
-// @ctl g.fader Wumms | more low end, punch and drive.
+// @ctl g.k2 Space | as it is ↔ reverb on everything.
+// @ctl g.k3 BPM | 114 ↔ 154; the middle is 134.
+// @ctl g.fader Thin | full ↔ thin (all high-passes up).
 // @ctl g.b1 Chapter | mood: dark → tense → warm, at the next bar.
 // @ctl g.b2 Break | 1st: low end out. 2nd: all back on the one.
 // @lk level Keys Level | mod wheel: volume of the keys, apart from the column's fader.
@@ -26,7 +39,7 @@
 // @lk pad.k5 Pad Spread | drum pads: all in the middle ↔ pad 1 left, pad 16 right.
 // @lk pad.k6 Pad Boost | drum pads: as played ↔ louder.
 (
-var ce = ~ce, bpm = 134, beat = 60 / bpm, fogCC = 20, tensionCC = 36;
+var ce = ~ce, bpm = 134, beat = 60 / bpm, fogCC = 20, tensionCC = 11, bpmCC = 36, tuneCC = 35;
 var moods = [(name: "Dark", steps: [0, 2, 3, 5, 7, 8, 10]), (name: "Tight", steps: [0, 1, 3, 5, 7, 8, 10]),
 	(name: "Warm", steps: [0, 2, 3, 5, 7, 9, 10])];
 var beatNames = ["Beat on", "Beat off"];
@@ -37,9 +50,13 @@ var anyChord = ~ce.chordOf("Fm7", "f1", "c4 eb4 f4 ab4", "f g ab bb c db eb");
 (
 chapterBars: 1,
 masterless: true,
+global: (fog: fogCC, thin: 12, tension: tensionCC, wumms: 19, delay: 27, space: 28, tune: tuneCC, bpm: bpmCC),
+aliases: (67: 19, 75: 27, 83: tuneCC, 59: tensionCC, 91: 43),
 padColours: padColours,
 build: { |frame, track, ce|
 	frame[\track] = track;
+	ce.onCC(bpmCC, { |v, send| ce.liveBpm(track, (bpm + ((v - 0.5) * 40)).round, send) });
+	ce.onCC(43, { |v, send| if(v > 0.5) { ce.setCC(bpmCC, 0.5, send); ce.setCC(tuneCC, 0.5, send) } });
 	track.prog = ce.latch(1, 0, { |i| ce.status("Pads", progNames[i]); ce.uiPush });
 	ce.uiRows['colour:1'] = (latch: track.prog, names: progNames);
 	track.colour = ce.latch(1, 0, { |i| ce.status("Colour", padColours[i][0]); ce.uiPush });
