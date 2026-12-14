@@ -4,8 +4,11 @@
 // recordings. RECORDINGS_DIR wins over both (tests and checks record into a temporary folder).
 //   GET /settings/recordings-folder   → { folder, default, fromEnv }
 //   PUT /settings/recordings-folder   body { folder } (absolute or ~/…; empty = the default) → the same as GET
+//   POST /settings/recordings-folder/pick   opens the macOS folder dialog on this Mac and saves the chosen folder
+//                                      → the same as GET; { cancelled: true } plus the same when the dialog is closed
 // A new folder applies to the next recording; one that records keeps its file.
 import fs from 'fs'
+import { execFile } from 'child_process'
 import os from 'os'
 import path from 'path'
 
@@ -58,10 +61,28 @@ const readJson = request => new Promise((resolve, reject) => {
   request.on('error', reject)
 })
 
+const appleScriptText = text => text.replace(/[\\"]/g, '\\$&')
+
+export const pickFolder = (start = recordingsFolder(), run = execFile) => new Promise(resolve => {
+  const location = fs.existsSync(start) ? start : os.homedir()
+  const script = `POSIX path of (choose folder with prompt "Recordings folder" ` +
+    `default location (POSIX file "${appleScriptText(location)}"))`
+  run('osascript', ['-e', script], (error, stdout) => {
+    resolve(error ? null : stdout.trim().replace(/(.)\/$/, '$1'))
+  })
+})
+
 export const handleRecordingsFolder = (request, response, fromOwnPage) => {
   if (!fromOwnPage(request)) return response.writeHead(403).end('forbidden')
   const answer = json => response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
     .end(JSON.stringify(json))
+  if (request.url.split('?')[0].endsWith('/pick')) {
+    if (request.method !== 'POST') return response.writeHead(405).end('POST')
+    return pickFolder().then(folder => {
+      if (folder) setRecordingsFolder(folder)
+      answer({ ...state(), cancelled: !folder })
+    }).catch(error => response.writeHead(error.status ?? 500).end(error.message))
+  }
   if (request.method === 'GET') return answer(state())
   if (request.method !== 'PUT') return response.writeHead(405).end('GET or PUT')
   readJson(request).then(body => {

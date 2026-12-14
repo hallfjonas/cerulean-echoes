@@ -55,3 +55,13 @@ test('recordings folder: RECORDINGS_DIR wins over the config file', () => {
     delete process.env.RECORDINGS_DIR
   }
 })
+
+test('recordings folder: the folder dialog answers the chosen folder without its trailing slash, null when closed', async () => {
+  const { pickFolder } = await import('./recordings-folder.mjs')
+  const answers = (error, stdout) => (command, args, callback) => callback(error, stdout)
+  assert.equal(await pickFolder(scratch, answers(null, '/Users/me/takes/\n')), '/Users/me/takes')
+  assert.equal(await pickFolder(scratch, answers(new Error('User canceled'), '')), null)
+  let script = ''
+  await pickFolder(path.join(scratch), (command, args, callback) => { script = args[1]; callback(null, '/') })
+  assert.ok(script.includes(`POSIX file "${scratch}"`))
+})

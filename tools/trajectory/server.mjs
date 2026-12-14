@@ -107,7 +107,7 @@ const server = http.createServer((request, response) => {
       .end(fs.readFileSync(path.join(PERFORM, id, script + '.json')))
   }
   if (url.pathname.startsWith('/recording/')) return handleRecording(request, response, url, fromOwnPage)
-  if (url.pathname === '/settings/recordings-folder') {
+  if (url.pathname === '/settings/recordings-folder' || url.pathname === '/settings/recordings-folder/pick') {
     return handleRecordingsFolder(request, response, fromOwnPage)
   }
   if (url.pathname === '/sc' || url.pathname.startsWith('/sc/')) return sc.handle(request, response, url, fromOwnPage)

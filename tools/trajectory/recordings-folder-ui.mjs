@@ -1,45 +1,37 @@
 // The Recordings section of Settings: the folder Record writes into (recordings-folder.mjs keeps it on the server).
-// Save takes the typed folder, an empty field means the default; the next recording goes there.
+// Choose opens the system folder dialog; the next recording goes to the chosen folder.
 const ROUTE = '/settings/recordings-folder'
 
 export const mountRecordingsFolder = container => {
   const label = document.createElement('label')
   const name = Object.assign(document.createElement('span'), { textContent: 'Folder' })
-  const input = Object.assign(document.createElement('input'), { type: 'text', spellcheck: false, size: 48 })
-  const save = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Save' })
+  const path = document.createElement('code')
+  label.style.textTransform = 'none'
+  const choose = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Choose …' })
   const status = Object.assign(document.createElement('output'), { textContent: '' })
   label.title = 'Where Record writes the WAVs, one folder per track'
-  label.append(name, input, save, status)
+  label.append(name, path, choose, status)
   container.replaceChildren(label)
 
-  const show = ({ folder, default: fallback, fromEnv }) => {
-    input.value = folder
-    input.placeholder = fallback
-    input.disabled = save.disabled = fromEnv
+  const show = ({ folder, fromEnv }) => {
+    path.textContent = folder
+    choose.disabled = fromEnv
     status.textContent = fromEnv ? 'Set by RECORDINGS_DIR' : ''
   }
-  const refresh = async () => {
+  const request = async (route, options, done) => {
+    status.textContent = '…'
     try {
-      const response = await fetch(ROUTE, { cache: 'no-store' })
+      const response = await fetch(route, { cache: 'no-store', ...options })
       if (!response.ok) throw new Error(await response.text())
-      show(await response.json())
+      const state = await response.json()
+      show(state)
+      if (done) status.textContent = state.cancelled ? '' : done
     } catch (error) {
       status.textContent = error.message
     }
   }
-  save.onclick = async () => {
-    status.textContent = 'Saving …'
-    try {
-      const response = await fetch(ROUTE, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ folder: input.value }) })
-      if (!response.ok) throw new Error(await response.text())
-      show(await response.json())
-      status.textContent = 'Saved'
-    } catch (error) {
-      status.textContent = error.message
-    }
-  }
-  input.onkeydown = event => { if (event.key === 'Enter') save.click() }
+  const refresh = () => request(ROUTE)
+  choose.onclick = () => request(`${ROUTE}/pick`, { method: 'POST' }, 'Saved')
   refresh()
   return { refresh }
 }
