@@ -277,11 +277,14 @@ test('SuperCollider in the player: start, play, click, switch, stop, quit', { sk
     mark = since()
     assert.equal((await post('load', { id: '009-house' })).status, 200, 'a track plays on the new output')
     assert.ok(await waitFor(e => e.type === 'spectrum', mark), 'the spectrum comes back on the new output')
+    mark = since()
     assert.equal((await post('stop')).status, 200)
+    assert.ok(await waitFor(e => e.type === 'host' && e.data.track === null, mark), 'SC confirms the stop')
 
     // an output that cannot be opened: nothing else reaches SC meanwhile, then the one before plays again
+    mark = since()
     const switching = post('device', { name: 'No Such Output' })
-    await new Promise(resolve => setTimeout(resolve, 300))
+    assert.ok(await waitFor(e => e.type === 'host' && e.data.switching, mark), 'the change has begun')
     assert.equal((await post('load', { id: '009-house' })).status, 409, 'no load while the output changes')
     response = await switching
     assert.equal(response.status, 500)

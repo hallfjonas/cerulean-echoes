@@ -1,6 +1,9 @@
 // Mixer: one channel strip per stem (thin/high-pass, master, reverb send), effect returns per orbit, master.
 // Signal flow (node order): sources → strips → returns → master → hardware out.
 // Levels are linear like the Strudel faders; the master has a trim and a limiter (ceiling -1 dBFS) as the last link.
+// Club safety (PLAN-SOUND-QUALITY 2.7): the reverb and delay inputs are high-passed (fxLowCut, so kick, sub and bass
+// put no stereo energy into the sub range); the master guards against invalid values, cuts below ~25 Hz and is mono
+// below ~100 Hz. ~ce.safety = 0 switches all of it off, fxLowCut = 0 only the effect high-pass (a load reads both: A/B).
 (
 // Global column: derived factors the sounds and strips read (same formulas as the Strudel tracks)
 //   tone = fog factor × tension opening (every low-pass), fogF = fog only (hats, clap: "high" stems),
@@ -39,11 +42,17 @@
 	Out.ar(delayOut, sig * dsend);
 });
 
+// High-pass on an effect input (2-pole Butterworth), lowCut <= 0: the input as it is
+~ce.fxHp = { |self, sig, lowCut| Select.ar(lowCut > 0, [sig, self.hpf(sig, lowCut.max(10), 2.sqrt)]) };
+// the effect high-pass a load sets (setup.scd): fxLowCut with safety on, else none
+~ce.fxCut = { |self| if((self.safety ? 1) > 0) { self.fxLowCut ? 150 } { 0 } };
+
 // Delay return of one orbit (superdough's feedback delay: y = x(t − T) + feedback × y(t − T)), into the master
-~ce.defs[\ce_delay] = SynthDef(\ce_delay, { |in, out, time = 0.36, feedback = 0.2|
+// lowCut: high-pass (Hz) on the input, 0 = none (club safety, see the top).
+~ce.defs[\ce_delay] = SynthDef(\ce_delay, { |in, out, time = 0.36, feedback = 0.2, lowCut = 0|
 	// A new echo time does not jump (that clicks and smears the tail): two delay lines, both always fed; the
 	// silent one takes the new time and is faded in over 60 ms while the other fades out (equal power).
-	var x = In.ar(in, 2), ch = Changed.kr(time) + Impulse.kr(0), sel = PulseCount.kr(ch) % 2;
+	var x = ~ce.fxHp(In.ar(in, 2), lowCut), ch = Changed.kr(time) + Impulse.kr(0), sel = PulseCount.kr(ch) % 2;
 	var tA = Latch.kr(time, ch * sel), tB = Latch.kr(time, (ch * (1 - sel)) + Impulse.kr(0));
 	var fb = Lag.kr(feedback.clip(0.001, 0.98), 0.05);
 	var line = { |t| CombL.ar(x, 2, t, t * log(0.001) / log(fb)) };
@@ -54,15 +63,29 @@
 // (measured from superdough, tools/sc-port/reverb-ir.mjs). irL / irR: PartConv spectral buffers.
 // PartConv answers fftSize / 2 − blockSize samples late (2048: 20 ms). So the IR is split: its head (those samples)
 // with fftSize = 2 × blockSize (no delay), the rest with 2048, whose delay is exactly the head's length: no pre-delay.
-~ce.defs[\ce_reverb] = SynthDef(\ce_reverb, { |in, out, headL, headR, tailL, tailR, headSize = 128, tailSize = 2048|
-	var sig = In.ar(in, 2);
+// lowCut: high-pass (Hz) on the input, 0 = none (club safety, see the top).
+~ce.defs[\ce_reverb] = SynthDef(\ce_reverb, { |in, out, headL, headR, tailL, tailR, headSize = 128, tailSize = 2048,
+	lowCut = 0|
+	var sig = ~ce.fxHp(In.ar(in, 2), lowCut);
 	Out.ar(out, [PartConv.ar(sig[0], headSize, headL) + PartConv.ar(sig[0], tailSize, tailL),
 		PartConv.ar(sig[1], headSize, headR) + PartConv.ar(sig[1], tailSize, tailR)]);
 });
 
-// Master: trim, limiter (ceiling -1 dBFS, should hardly work), hardware out 1/2.
-~ce.defs[\ce_master] = SynthDef(\ce_master, { |in, out = 0, trimDb = 0, limit = 1|
-	var sig = In.ar(in, 2) * trimDb.dbamp;
+// Master: club safety (safety > 0), trim, limiter (ceiling -1 dBFS, should hardly work), hardware out 1/2.
+// Safety, in this order: Sanitize first (an exploding filter's NaN / inf becomes silence before it reaches, and
+// breaks, a filter here); a 25 Hz high-pass (2-pole Butterworth: rumble and DC offset out, a kick's body at
+// 40-60 Hz stays); mono below 100 Hz (only the side signal, L - R, is high-passed, 4-pole: the low end of L and R
+// becomes the same, the stereo image above stays).
+~ce.defs[\ce_master] = SynthDef(\ce_master, { |in, out = 0, trimDb = 0, limit = 1, safety = 1, rumbleHz = 25,
+	monoHz = 100|
+	var sig = In.ar(in, 2) * trimDb.dbamp, safe, mid, side, bw = 2.sqrt;
+	safe = Sanitize.ar(sig);
+	safe = ~ce.hpf(safe, rumbleHz, bw);
+	mid = (safe[0] + safe[1]) * 0.5;
+	side = (safe[0] - safe[1]) * 0.5;
+	side = ~ce.hpf(~ce.hpf(side, monoHz, bw), monoHz, bw);
+	safe = [mid + side, mid - side];
+	sig = Select.ar(safety > 0, [sig, safe]);
 	sig = Select.ar(limit > 0, [sig, Limiter.ar(sig, -1.dbamp, 0.005)]);
 	Out.ar(out, sig);
 });

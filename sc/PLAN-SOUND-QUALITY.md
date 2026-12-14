@@ -1,6 +1,6 @@
 # Sound quality: the best free samples and effects for SuperCollider
 
-> Plan, nothing built yet. Related: `sc/PLAN-STEM-LIBRARY.md` (machine table), `docs/features/sound-lab.md` (ideas
+> Plan. Built: 2.1 and 2.7 (branch `feat/club-output`); the rest is not built yet. Related: `sc/PLAN-STEM-LIBRARY.md` (machine table), `docs/features/sound-lab.md` (ideas
 > for playing the new plugin sounds), `docs/features/sample-designer.md`, `sc/samples/CREDITS.md`.
 
 ## Summary
@@ -35,7 +35,8 @@ The orchestral (VSCO 2, SSO), Rhodes, vibraphone and Strat sets are fine as a ba
 ## 2. Quick wins (engine and existing sounds)
 
 1. **Fix the sample rate** at 48 kHz in `sc/engine.scd` too (`sc/live.scd` already is), and convert new samples to
-   48 kHz on import (one step in `/add-sample`).
+   48 kHz on import (one step in `/add-sample`). Built (engine): 48 kHz, and a device that refuses it (44.1 kHz only,
+   a Bluetooth headset at 16 kHz) gets a second start at its own rate with a warning. Open: the import step.
 2. **Anti-aliasing for drive and folding:** run the nonlinear part at a higher rate, or use band-limited versions:
    - `.tanh` / `.fold2` in the `drive` block and in `bassPluck`, `softTom`, …: oversample the shaper (candidates
      in 4.3) or at least low-pass before and after it;
@@ -63,6 +64,11 @@ The orchestral (VSCO 2, SSO), Rhodes, vibraphone and Strat sets are fine as a ba
    - The limiter stays (ceiling -1 dBFS; it should hardly act, if it does the track is too loud).
    - With 2.1 (48 kHz in the player) and a choice of the audio output in the player settings (today: the Mac's
      default output).
+   Built as planned, with two changes: `Sanitize` comes **first** in the master (a NaN that reaches a filter breaks
+   it for good), and no `LeakDC` (its default cuts at about 38 Hz at 48 kHz, into the kick; the 25 Hz high-pass
+   removes DC as well). Numbers in `~ce` (`ce.scd`): `safety` (0 = all off, for an A/B; render scenario
+   `"safety": 0`), `fxLowCut` (150 Hz; to be judged by ear on the pads' room). The audio output choice is left for
+   later (setup, not sound).
    Later, as the library grows: `~ce.checkSound` measures a sound's side energy below ~120 Hz and warns (the `mono:`
    key is only declared today, not enforced).
 

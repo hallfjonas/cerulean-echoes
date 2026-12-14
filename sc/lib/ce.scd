@@ -16,6 +16,9 @@ var dir = thisProcess.nowExecutingPath.dirname;
 	trimDb: -9,                   // master trim before the limiter: all faders up peaks at -6 to -3 dBFS, so the
 	                              // limiter (-1 dBFS) only catches extremes (0 = as loud as Strudel, which clips)
 	limit: 1,                     // 1 = limiter on the master (ceiling -1 dBFS), 0 = off (comparisons)
+	safety: 1,                    // 1 = club safety (mixer.scd: master mono below 100 Hz, 25 Hz high-pass, Sanitize;
+	                              // effect inputs high-passed at fxLowCut), 0 = off (comparisons)
+	fxLowCut: 150,                // Hz, high-pass on every reverb and delay input (with safety 1), 0 = none
 );
 ["sounds.scd", "controls.scd", "lcxl3-custom.scd", "lcxl3-daw.scd", "launchkey-mk4.scd", "mixer.scd", "steps.scd", "score.scd",
 	"setup.scd", "ui.scd", "strudel.scd", "mini.scd", "addons.scd", "stems.scd", "stemlayers.scd", "stemtrack.scd",

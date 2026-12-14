@@ -201,11 +201,13 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		(got.collect(_[0]) == ['track-left', 'track-left', 'track-right', 'track-right', 'solo', 'solo', 'mute', 'mute',
 			'record', 'record', 'play', 'play', 'small', 'small', 'shift']) and: { got[0][1] == 1 } and: { got[1][1] == 0 }
 			and: { ce.cc == before } });
-	check.("DAW mode: no mode report → DAW mode off again, the custom path plays; leaving switches every LC off", {
+	check.("DAW mode: no mode report → asked again; none → DAW mode off, the custom path plays; leaving switches every LC off", {
 		var r = ~dawLc.(false), ce = r[0], sent = r[1], r2 = ~dawLc.value, ce2 = r2[0], sent2 = r2[1];
-		ce.dawCheck(1); ce.midiCC(100, 13, 1, 15);
+		var asked;
+		ce.dawCheck(1); asked = (sent.last == [\cc, 7, 30, 0]) and: { ce.lcDaw[1].state == \waiting };
+		ce.dawCheck(1, false); ce.midiCC(100, 13, 1, 15);
 		sent2.clear; ce2.dawLeave; ce2.dawLeave;
-		(ce.lcDaw[1].state == \fallback) and: { sent.last == [\note, 15, 12, 0] } and: { ce.val(13) == 0 }
+		asked and: { ce.lcDaw[1].state == \fallback } and: { sent.last == [\note, 15, 12, 0] } and: { ce.val(13) == 0 }
 			and: { sent2 == List[[\note, 15, 12, 0]] } });
 	check.("DAW mode: a knob LED is as bright as its value (its row's colour by RGB), on every LC", {
 		var r = ~dawLc.value, ce = r[0], sent = r[1], ok, rgb = { |k| sent.select { |m| m[0] == \sx and: { m[1] == 1 }
