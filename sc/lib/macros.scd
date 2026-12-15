@@ -500,9 +500,11 @@
 		if(x[1] == \hold) { self.setCC(x[0], 0, send) } { if(col.notNil and: { col[\toggleOn] == true }) { self.macroPressCC(x[0], send) } } };
 	run.held = List[] };
 // mute or solo (on) or take it back: the slots a word names that are not so yet; the run keeps the undo for its return
-~ce.macroMix = { |self, run, kind, word, on| (self.macroSlots(word) ? []).do { |s|
-	if(self.macroMixed(kind, s) != on) { if(kind == \mute) { self.mute(s) } { self.solo(s) };
-		run.mixed.add([if(on) { ("un" ++ kind).asSymbol } { kind }, s]) } } };
+~ce.macroMix = { |self, run, kind, word, on| var was = self.macroActing;
+	self.macroActing = true;
+	protect { (self.macroSlots(word) ? []).do { |s|
+		if(self.macroMixed(kind, s) != on) { if(kind == \mute) { self.mute(s) } { self.solo(s) };
+			run.mixed.add([if(on) { ("un" ++ kind).asSymbol } { kind }, s]) } } } { self.macroActing = was } };
 // one step of a run, now (its press, mute or Break takes the next bar line)
 ~ce.macroAct = { |self, run, st, k, send|
 	var t = self.track, kind = self.macroSteps.detect { |x| st[x].notNil }, v = st[kind], words;

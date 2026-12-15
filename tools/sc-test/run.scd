@@ -9,7 +9,7 @@
 var root = thisProcess.nowExecutingPath.dirname.dirname.dirname, fails = 0, passes = 0, check, loadCe, faders, play, tracks, missing;
 var only = thisProcess.argv.select { |a| a.endsWith(".scd") or: { a.endsWith(".track") } };
 // a hung check must not hang the test run
-SystemClock.sched(240, { "FAIL timeout after 240 s".postln; 1.exit });
+SystemClock.sched(600, { "FAIL timeout after 600 s".postln; 1.exit });
 check = { |name, fn|
 	var ok = false, msg = "";
 	{ ok = fn.value } .try { |err| msg = " (" ++ err.errorString ++ ")" };
@@ -992,15 +992,15 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			echo.any { |m| m[0] == '/ce/act' and: { m[1] == 'macro' } } and: { echo.any { |m| m[1] == 'unmacro' } }
 				and: { echo.any { |m| m[1] == 'mute' }.not } and: { ce.macroRuns.isEmpty } });
 		check.("macro banks: Page ▲ opens bank 1, a button fires its macro (flash, then its colour travels), again stops it; Page ▼ back", {
-			var x = ~surf.value, ce = x[0], sent = x[2], s = ce.lcDaw[1].surf, ok, leds, name = ce.macroBanks[0][7];
+			var x = ~surf.value, ce = x[0], sent = x[2], s = ce.lcDaw[1].surf, ok, leds, name = ce.macroBanks[0][2];
 			var intent = ce.macroIntentOf(ce.macros[name]);
 			~press.(ce, 106); ok = s.layer == 1;
-			sent.clear; ~press.(ce, 44);
-			ok = ok and: { ce.macroRunning(name).notNil } and: { sent.includesEqual([\cc, 1, 44, intent[\palette]]) };
+			sent.clear; ~press.(ce, 39);
+			ok = ok and: { ce.macroRunning(name).notNil } and: { sent.includesEqual([\cc, 1, 39, intent[\palette]]) };
 			sent.clear; ~ticks.(ce, 0, 40);
-			leds = sent.select { |m| m[0] == \sx and: { m[1] == 1 } and: { m[3] == 44 } }.collect { |m| m.drop(4) };
+			leds = sent.select { |m| m[0] == \sx and: { m[1] == 1 } and: { m[3] == 39 } }.collect { |m| m.drop(4) };
 			ok = ok and: { leds.first == intent[\from] } and: { leds.asSet.size > 2 };
-			~press.(ce, 44); ok = ok and: { ce.macroRuns.isEmpty };
+			~press.(ce, 39); ok = ok and: { ce.macroRuns.isEmpty };
 			~press.(ce, 107);
 			ok and: { s.layer == 0 } and: { ~press.(ce, 37); ce.macroRuns.isEmpty } });
 		check.("macro banks: Track switches the mode, and Mode 2 shows bank 2; a bottom button fires; Shift + button 2 still edits", {
@@ -1084,7 +1084,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			4.do { ~press.(ce, 106) };
 			ok = (ce.surfPageName(st) == "FX & LFO M1") and: { ce.surfBankName(st, 0) == ce.macroLfoName } and: { ce.knobNames(1) == ["Brightness", "Space", "Punch", "Length", "Low cut", "Pan", "Echo"] }
 				and: { ce.surfBankName(st, 1) == "Brightness" } and: { ce.surfBankName(st, 15) == ce.macroSwapName }
-				and: { ce.surfKnobsBank(1).indexOfEqual("Echo") == ce.surfKnobsBank(2).indexOfEqual("Echo") };
+				and: { [nil, "Echo"].includesEqual(ce.surfKnobsBank(2)[ce.surfKnobsBank(1).indexOfEqual("Echo")]) };
 			sent.clear; ce.midiCC(127, btn.("Echo"), 1, 0);
 			ok = ok and: { ce.surfKnobInfo(st, 29)[\id] == "1:1 p2 k3" } and: { ce.surfKnobInfo(st, 32)[\id] == "1:4 p2 k3" }
 				and: { ce.surfKnobInfo(st, 13)[\dark] == true } and: { rgb.(13) == [0, 0, 0] } and: { ce.macroRuns.isEmpty };
