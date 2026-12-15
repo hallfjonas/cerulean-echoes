@@ -1,0 +1,25 @@
+{
+  "name": "NoDrop",
+  "intent": "hit",
+  "function": "peak",
+  "about": "No drop: the low end and harmony stay out, the drums land alone; all in by bar 4",
+  "length": 4,
+  "steps": [
+    {
+      "at": 0,
+      "break": "on"
+    },
+    {
+      "at": 0,
+      "mute": "harmony"
+    },
+    {
+      "at": 2,
+      "unmute": "harmony"
+    },
+    {
+      "at": 4,
+      "break": "off"
+    }
+  ]
+}

@@ -81,6 +81,13 @@
 		PartConv.ar(sig[1], headSize, headR) + PartConv.ar(sig[1], tailSize, tailR)]);
 });
 
+// A macro's one-shot (macros.scd, hit): a 2-channel buffer straight to the master, a share of it into an orbit's reverb.
+~ce.defs[\ce_hit] = SynthDef(\ce_hit, { |out, buf, amp = 0.5, room, roomAmp = 0|
+	var sig = PlayBuf.ar(2, buf, BufRateScale.ir(buf), doneAction: 2) * amp;
+	OffsetOut.ar(out, sig);
+	OffsetOut.ar(room, sig * roomAmp);
+});
+
 // Master: club safety (safety > 0), trim, limiter (ceiling -1 dBFS, should hardly work), hardware out 1/2.
 // Safety, in this order: Sanitize first (an exploding filter's NaN / inf becomes silence before it reaches, and
 // breaks, a filter here); a 25 Hz high-pass (2-pole Butterworth: rumble and DC offset out, a kick's body at

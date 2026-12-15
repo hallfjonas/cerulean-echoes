@@ -1,0 +1,19 @@
+{
+  "name": "Dark",
+  "intent": "rise",
+  "function": "tension",
+  "about": "Fog creeps in over 16 bars and stays: the mix sinks into the dark",
+  "length": 16,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "fog",
+        "source": "ramp",
+        "to": "+0.35",
+        "over": 16,
+        "curve": "ease-in"
+      }
+    }
+  ]
+}

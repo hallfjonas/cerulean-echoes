@@ -1,0 +1,9 @@
+{
+  "name": "MelSet",
+  "intent": "set",
+  "function": "level",
+  "set": "lead",
+  "about": "Press, set the leads with the faders (column 8 knob 3: glide), press again: the levels glide there",
+  "length": 1,
+  "steps": []
+}

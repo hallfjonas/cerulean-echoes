@@ -1,0 +1,17 @@
+{
+  "name": "Octave",
+  "intent": "pattern",
+  "function": "groove",
+  "about": "Holds button 2 of the bass and the leads while it runs: the octave jump or lift add-on each stem has. 1 bar, or open until pressed again (column 8 knob 1).",
+  "length": 1,
+  "steps": [
+    {
+      "at": 0,
+      "hold": "bass b2"
+    },
+    {
+      "at": 0,
+      "hold": "lead b2"
+    }
+  ]
+}

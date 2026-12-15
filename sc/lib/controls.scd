@@ -9,14 +9,18 @@
 
 // Set a CC to v (0..1): language copy, presses, and the bus. send: a function taking one OSC message
 // (live: sends now; score: puts it into the score at the current time).
+// v is the control's base value: under an add binding (bindings.scd) the language copy and the bus get the effective one
 ~ce.setCC = { |self, cc, v, send, force = false|
-	var c = self.ccAlias[cc] ? cc, was = self.cc[c];
+	var c = self.ccAlias[cc] ? cc, was = self.cc[c], base = v, key = ("cc" ++ c).asSymbol;
+	self.bindHand(key);
+	if(self.bindWriting != true and: { self.bindRunningOn(key) }) { self.logEvent(\bindhand, "cc % %".format(c, v.round(0.001))) };
+	if(self.bindBase[c].notNil) { self.bindBase[c] = base; v = self.bindOn(key, base) };
 	self.cc[c] = v;
 	send.([\c_set, self.ccBase + c, v]);
-	self.uiSend('/ce/cc', c, v);
+	self.uiSend('/ce/cc', c, base);
 	// column state (lab columns keep their start values until a control moves; as Strudel, only a change counts)
 	if(force or: { v != was }) { (self.ccHooks[c] ? []).do { |f| f.(v, send) } };
-	if(self.isKnobCC(c)) { self.knobOut(c, v) };
+	if(self.isKnobCC(c)) { self.knobOut(c, base) };
 	if(self.isFaderCC(c) and: { v != was }) { self.releasePickup(("c" ++ c).asSymbol); self.faderOut(c) };
 	if(v > 0.5 and: { was <= 0.5 }) { self.pressCount[c] = (self.pressCount[c] ? 0) + 1; (self.pressFns[c] ? []).do(_.value); self.uiPush };
 };
@@ -116,7 +120,7 @@
 ~ce.faderOut = { |self, c| self.midiPorts.keysDo { |uid| self.driverFor(uid) !? { |d| d.outFader(self, uid, c) } } };
 ~ce.knobOut = { |self, c, v| self.midiPorts.keysDo { |uid| self.driverFor(uid) !? { |d| d.outKnob(self, uid, c, v) } } };
 // every knob to its current value on every Launch Control (after a load: the new track's values)
-~ce.syncKnobs = { |self| ((13..36) ++ (61..84)).do { |c| if(self.ccAlias[c].isNil) { self.knobOut(c, self.cc[c]) } } };
+~ce.syncKnobs = { |self| ((13..36) ++ (61..84)).do { |c| if(self.ccAlias[c].isNil) { self.knobOut(c, self.baseOf(c)) } } };
 // Faders and the Launchkey mod wheel have a physical position SC cannot set (no motor). Pickup ("soft takeover", user
 // 2026-11-22): a device's fader changes nothing until it meets the current value (within 2 steps, or passing it between
 // two messages); from then on 1:1. A value set from anywhere else (the other LC, the web view, a script, a load: the
@@ -136,21 +140,40 @@
 	if(cg[key] == true) { self.pickFrom = uid; set.value; self.pickFrom = nil; self.uiSend('/ce/phys', key, -1) }
 		{ self.uiSend('/ce/phys', key, v) } };
 // Fader behaviour (docs/features/controllers.md, Faders) for the Launch Control faders; the Launchkey mod wheel always
-// has pickup. The player's setting Faders: 'pickup' (default, as above) or 'jump' (a move sets the value at once).
+// has pickup. On the pattern page the player's setting Faders: 'pickup' (default, as above) or 'jump' (a move sets the
+// value at once). On a macro page always 'set-point': a move only stores where the fader sits (the web view shows it as
+// an uncaught fader); the value is left to macros, bindings and scenes: a Set macro glides its group there in one press
+// (macroSetNow). faderSet keeps every fader's last position in every behaviour: where a Set glides to.
 ~ce.faderModes = [\jump, \pickup];
 ~ce.faderMode = \pickup;
+~ce.faderSet = ();   // cc (after aliasing) → the fader's last position 0..1
 // a new behaviour starts clean: no fader caught, no fader shown away from its value
 ~ce.setFaderMode = { |self, mode|
 	var keys = Set[];
 	mode = mode.asSymbol;
 	if(self.faderModes.includes(mode) and: { mode != self.faderMode }) {
 		self.pickRaw.do { |r| keys.addAll(r.keys) };
+		self.faderSet.keysDo { |c| keys.add(("c" ++ c).asSymbol) };
 		keys.remove(\lk1);
 		keys.do { |key| self.uiSend('/ce/phys', key, -1); self.pickRaw.do(_.removeAt(key)); self.caught.do(_.removeAt(key)) };
 		self.faderMode = mode } };
+// the behaviour of a device's faders now: set-point while the Launch Control shows a macro page, else the setting
+~ce.faderModeOf = { |self, uid| var s = uid !? { self.lcDaw[uid] } !? { |st| st.surf };
+	if(s.notNil and: { (s[\layer] ? 0) > 0 } and: { self[\surfOn].notNil and: { self.surfOn } }) { 'set-point' } { self.faderMode } };
 ~ce.faderMove = { |self, uid, num, v|
 	var c = self.ccAlias[num] ? num, key = ("c" ++ c).asSymbol, set = { self.setCC(num, v, { |msg| self.server.sendMsg(*msg) }) };
-	if(self.faderMode == \jump) { set.value; self.uiSend('/ce/phys', key, -1) } { self.pickup(uid, key, v, self.cc[c], set) } };
+	self.faderSet[c] = v;
+	switch(self.faderModeOf(uid),
+		\jump, { set.value; self.uiSend('/ce/phys', key, -1) },
+		'set-point', { self.uiSend('/ce/phys', key, v) },
+		{ self.bindHand(("cc" ++ c).asSymbol); self.pickup(uid, key, v, self.baseOf(c), set) }) };
+// a Launch Control left its macro pages: with pickup, each fader set away from its value there waits to meet it again
+~ce.faderBackFromSet = { |self, uid|
+	if(self.faderMode == \pickup) {
+		var raw = self.pickRaw[uid] ?? { var e = (); self.pickRaw[uid] = e; e }, cg = self.caught[uid] ?? { var e = (); self.caught[uid] = e; e };
+		self.faderSet.keysValuesDo { |c, v| var key = ("c" ++ c).asSymbol;
+			raw[key] = v;
+			if((v - self.baseOf(c)).abs > (2 / 127)) { cg[key] = false; self.uiSend('/ce/phys', key, v) } } } };
 ~ce.isKnobCC = { |self, cc| (cc >= 13 and: { cc <= 36 }) or: { cc >= 61 and: { cc <= 84 } } };
 // Mode switch (user 2026-11-22): the physical faders stay where they are, but now send the other mode's CCs; while
 // in the other mode a fader may have moved, so a "caught" state of the new mode's faders is stale. The first CC of a
@@ -175,12 +198,12 @@
 	var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, last = raw[num];
 	raw[num] = val;
 	if(last.notNil and: { val != last }) {
-		self.setCC(num, self.knobNext(last, val, self.val(num)), { |msg| self.server.sendMsg(*msg) }) } };
+		self.setCC(num, self.knobNext(last, val, self.baseOf(num)), { |msg| self.server.sendMsg(*msg) }) } };
 // the shared value cur after a device's knob went from last to val (0..127)
 ~ce.knobNext = { |self, last, val, cur|
 	(if(val > last) { cur + ((val - last) * max((1 - cur) / (127 - last), 1 / 127)) } {
 		cur - ((last - val) * max(cur / last, 1 / 127)) }).clip(0, 1) };
-// A knob that steps through choices (the stem menu) moves
+// A knob that steps through choices (a held button's configuration, the binding page, the Set glide, Swap's menu) moves
 // menuSense times as far as knobNext: the player's setting Knob menus (settings.mjs), 1.3 unless set
 ~ce.menuSense = 1.3;
 ~ce.menuNext = { |self, last, val, cur| (cur + ((self.knobNext(last, val, cur) - cur) * self.menuSense)).clip(0, 1) };
@@ -189,6 +212,7 @@
 ~ce.lcControl = { |self, uid, val, num|
 	self.lcModeSwitch(uid, num);
 	case
+	{ self.macroArmedTake(uid, num, val) } { }
 	{ self.isKnobCC(num) } { self.knobTurn(uid, num, val) }
 	{ self.isFaderCC(num) } { self.faderMove(uid, num, val / 127) }
 	{ self.setCC(num, val / 127, { |msg| self.server.sendMsg(*msg) }) } };

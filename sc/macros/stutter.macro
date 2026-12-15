@@ -1,0 +1,29 @@
+{
+  "name": "Stutr",
+  "intent": "rise",
+  "function": "tension",
+  "about": "The whole track chops in 16ths for a bar: Fog and Thin slam shut on every off-16th",
+  "length": 1,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "fog",
+        "source": "gate",
+        "depth": -0.8,
+        "rate": "0.5b",
+        "until": 1
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "thin",
+        "source": "gate",
+        "depth": -0.5,
+        "rate": "0.5b",
+        "until": 1
+      }
+    }
+  ]
+}

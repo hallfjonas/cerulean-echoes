@@ -1,0 +1,97 @@
+{
+  "name": "Swell",
+  "intent": "colour",
+  "function": "groove",
+  "about": "Space of drums, harmony, leads and texture swells up over 4 bars and falls back over 4: one slow wash of reverb (up to 55 % more Space), the low end stays dry. A swell into a change.",
+  "length": 8,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "drums k2",
+        "source": "ramp",
+        "mode": "add",
+        "to": 0.55,
+        "over": 4,
+        "curve": "ease-in"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "harmony k2",
+        "source": "ramp",
+        "mode": "add",
+        "to": 0.55,
+        "over": 4,
+        "curve": "ease-in"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "lead k2",
+        "source": "ramp",
+        "mode": "add",
+        "to": 0.55,
+        "over": 4,
+        "curve": "ease-in"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "texture k2",
+        "source": "ramp",
+        "mode": "add",
+        "to": 0.55,
+        "over": 4,
+        "curve": "ease-in"
+      }
+    },
+    {
+      "at": 4,
+      "bind": {
+        "target": "drums k2",
+        "source": "ramp",
+        "mode": "add",
+        "to": -0.55,
+        "over": 4,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 4,
+      "bind": {
+        "target": "harmony k2",
+        "source": "ramp",
+        "mode": "add",
+        "to": -0.55,
+        "over": 4,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 4,
+      "bind": {
+        "target": "lead k2",
+        "source": "ramp",
+        "mode": "add",
+        "to": -0.55,
+        "over": 4,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 4,
+      "bind": {
+        "target": "texture k2",
+        "source": "ramp",
+        "mode": "add",
+        "to": -0.55,
+        "over": 4,
+        "curve": "ease-out"
+      }
+    }
+  ]
+}

@@ -186,12 +186,12 @@ plays is written as a WAV file of the master output. White = off; steady red = o
 = a file is being written.
 
 - Pause, Stop and Save as track (Live, stem tracks): **Pause** (the Play button while a track plays) stops the patterns
-  where they are; notes already sounding and the reverb tails end by themselves; faders, knobs, stems and mutes
+  where they are; notes already sounding and the reverb tails end by themselves; faders, knobs, stems, mutes and macros
   stay as they are, and the controls keep working while paused. Play (Resume) goes on from the next beat, auto-perform
   scripts with it. **Stop** ends everything and puts the track back as its file has it: the next Play starts that track
   at bar 0, whatever was changed live. While paused, SC reports the state (`/ce/snapshot`, `sc/lib/pause.scd`, again on
   every change) and the sidebar offers **Save as track**: a name (suggested: the next free `<track>-<n>`) writes
-  `sc/tracks/<name>/<name>.track` (stems now on the slots, a `start` block with the controls, a copy
+  `sc/tracks/<name>/<name>.track` (stems now on the slots, a `start` block with the controls, macros and bindings, a copy
   of the frame). The button is grey while the state is exactly the one the track loaded with (also after Stop). A name
   that exists is only replaced after a second approval (Overwrite); saving under the track's own name replaces the old
   one the same way. Only stem tracks; `POST /sc/export`, `track-export.mjs`.
@@ -264,7 +264,8 @@ or `page`.
   (method, path, status, ms; not the controls an auto-perform sends) and every failed request.
 - **sc:** `spawn` (sclang, ports, SC's own log file), `ready`, `exit`, `no-sclang`, `loaded`, `stopped`, `error`,
   `stemerror`, `timeout`, recording and swap answers, `midi` (the devices, when they change), `press` (buttons without
-  a job), and what SC reports itself with `/ce/log kind text k` (`control`: who drives the surface).
+  a job), and what SC reports itself with `/ce/log kind text k` (bindings: `bind`, `bindwrite`, `bindhand`, see
+  `docs/features/bindings.md`).
 - **page:** `page-load`, uncaught `error` and `rejection` (message, place, stack), `ui-error` (every error the page
   shows: error toasts, a failed load, script, recording or take save).
 

@@ -87,8 +87,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		ce.midiCC(64, 5, 1); r.add(ce.val(5) == (64 / 127));                            // no pickup: the level jumps
 		ce.setCC(5, 0.2, { }); ce.midiCC(70, 5, 1); r.add(ce.val(5) == (70 / 127));      // after a web-view move too
 		ce.midiCC(100, 1, 3); r.add(ce.lkCC[1] == 0);                                   // the mod wheel keeps pickup
-		ce.setFaderMode('set-point'); r.add(ce.faderMode == \jump);                    // an unknown mode is refused
-		ce.setFaderMode(\pickup);
+		r.add(ce.faderSet[5] == (70 / 127));
+		ce.setFaderMode('set-point'); r.add(ce.faderMode == \jump);                    // set-point belongs to the macro pages
+		ce.setFaderMode(\pickup); r.add(ce.faderSet[5] == (70 / 127));
 		ce.midiCC(10, 5, 1); r.add(ce.val(5) == (70 / 127));                            // pickup again: far away, nothing
 		r.every(_.value) });
 	check.("Launchkey key pan: spread 0 keeps every key in the middle, 1 pans the keyboard window left to right", {
@@ -444,6 +445,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		~press = { |ce, num, uid = 1| ce.midiCC(127, num, uid, 0); ce.midiCC(0, num, uid, 0) };
 		~hold = { |ce, held, num, uid = 1| ce.midiCC(127, held, uid, 0); ~press.(ce, num, uid); ce.midiCC(0, held, uid, 0) };
 		~shift = { |ce, num, uid = 1| ce.midiCC(127, 63, uid, 6); ~press.(ce, num, uid); ce.midiCC(0, 63, uid, 6) };
+		~swapOpen = { |ce, slot, uid = 1| ~press.(ce, 106, uid); ce.midiCC(127, 52, uid, 0); ce.surfArm(uid, slot) };
+		~swapEnd = { |ce, uid = 1| ce.midiCC(0, 52, uid, 0) };
 		check.("surface: held Solo/Arm + button 1 solos, held Mute/Select + button 2 mutes, plain buttons stay live; LEDs blue / red", {
 			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], pattern = track.columns['1:1'][\patLatch].pending, ok;
 			ok = sent.includesEqual([\cc, 0, 65, ce.surfColours[\arm]]) and: { sent.includesEqual([\cc, 0, 66, ce.surfColours[\mute]]) };
@@ -464,9 +467,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			~shift.(ce, 45);
 			ok and: { s.context == \play } and: { s.target.isNil } and: { track.columns['1:1'][\patLatch].pending == pattern }
 				and: { ~press.(ce, 66); ~press.(ce, 37); track.columns['1:1'][\patLatch].pending != pattern } });
-		check.("surface: Track ◀ ▶ switch Mode 1 / 2 in Play (a stem track); the small button changes nothing", {
+		check.("surface: Track ◀ ▶ switch Mode 1 / 2 in Play (a stem track); the small button opens and closes the binding page", {
 			var x = ~surf.value, ce = x[0];
-			~press.(ce, 104); ~press.(ce, 102);
+			~press.(ce, 104); ~press.(ce, 104); ~press.(ce, 102);
 			(ce.lcDaw[1].mode == 2) and: { ~press.(ce, 103); ce.lcDaw[1].mode == 1 } and: { ce.lcDaw[1].surf.context == \play } });
 		check.("keyboard LC: keys run the surface on a virtual LC (Track, held Solo + a button, Shift + button 2 = Edit); a real LC stays as it is", {
 			var x = ~surf.value, ce = x[0], st, ok;
@@ -480,19 +483,23 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ok = ok and: { ce.mixState('1:1')[\pendSolo] } and: { st.surf.held.isNil };
 			ce.kbdKey(\shift, 1); ce.kbdButton(45, 127, 1); ce.kbdButton(45, 0, 1); ce.kbdKey(\shift, 0);
 			ok and: { st.surf.context == \edit } and: { st.surf.target == '1:1' } and: { ce.lcDaw[1].mode == 1 } });
-		check.("control: a plugged-in LC drives and the keys do nothing; Keyboard hands the mode over and the LC is ignored; LC hands it back; an unplug changes nothing", {
+		check.("control: a plugged-in LC drives and the keys do nothing; Keyboard hands the macro page over and the LC is ignored; LC hands it back; an unplug changes nothing", {
 			var x = ~surf.value, ce = x[0], lc = ce.lcDaw[1], kb, ok;
 			ce.kbdKey('page-up', 1); ce.kbdKey('page-up', 0);
-			ok = (ce.controlNow == \lc) and: { ce.lcDaw[ce.kbdUid].isNil } and: { lc.mode == 1 };
+			ok = (ce.controlNow == \lc) and: { ce.lcDaw[ce.kbdUid].isNil } and: { lc.surf.layer == 0 };
 			~press.(ce, 106);
-			ok = ok and: { lc.mode == 2 };
+			ok = ok and: { lc.surf.layer == 1 };
 			ce.controlSet(\keyboard);
 			kb = ce.lcDaw[ce.kbdUid];
-			ok = ok and: { ce.controlNow == \keyboard } and: { kb.mode == 2 } and: { lc.screen[1] == "keyboard control" };
+			ok = ok and: { ce.controlNow == \keyboard } and: { kb.surf.layer == 1 } and: { lc.surf.layer == 0 }
+				and: { lc.screen[1] == "keyboard control" };
+			~press.(ce, 106);
+			ok = ok and: { lc.surf.layer == 0 } and: { kb.surf.layer == 1 };
 			ce.kbdKey('page-up', 1); ce.kbdKey('page-up', 0);
-			ok = ok and: { kb.mode == 1 };
+			ok = ok and: { kb.surf.layer == 2 };
 			ce.controlSet(\lc);
-			ok = ok and: { ce.controlNow == \lc } and: { lc.mode == 1 } and: { lc.screen[1] != "keyboard control" };
+			ok = ok and: { ce.controlNow == \lc } and: { lc.surf.layer == 2 } and: { kb.surf.layer == 0 }
+				and: { lc.screen[1] != "keyboard control" };
 			ce.midiGone(1);
 			ok = ok and: { ce.controlNow == \lc };
 			ce.controlSet(\keyboard);
@@ -589,25 +596,28 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			track.slotStep('1:1', 0); ce.solo('1:4'); sent.clear;
 			track.slotStep('1:1', 16);
 			(top.(40) == ce.surfColours[\soloed][1]) and: { top.(37) == [0, 0, 0] } });
-		check.("menu: Shift + button 1 arms a column, the menu on the screen, button 2 cancels (nothing changes)", {
+		check.("menu: holding Swap and turning a column's knobs opens its menu on the screen; the cancel button leaves it (nothing changes)", {
 			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], s = ce.lcDaw[1].surf, ok, text;
-			sent.clear; ~shift.(ce, 37);
+			sent.clear; ~swapOpen.(ce, '1:1');
 			text = sent.select { |m| m[0] == \sx and: { m[1] == 6 } and: { m[2] == 0x35 } }.collect(~sxText);
 			ok = (s.context == \browse) and: { s.armed == '1:1' } and: { text.notEmpty }
 				and: { s.menu.cands.every { |e| ce.lowRoles.includes(e.role) } };
-			~press.(ce, 107); ~press.(ce, 102);
-			~press.(ce, 45);
+			~press.(ce, 44);
 			ok = ok and: { s.context == \play } and: { track.pending['1:1'].isNil };
-			~shift.(ce, 37); ~press.(ce, 37);                                           // keep: no change
+			ce.midiCC(64, 29, 1, 15);
+			ok = ok and: { s.context == \play };
+			~swapEnd.(ce);
+			ok = ok and: { s.holding.isNil } and: { track.pending['1:1'].isNil };
+			~swapOpen.(ce, '1:1'); ~swapEnd.(ce);                                       // released without a turn: no change
 			ok = ok and: { s.context == \play } and: { track.pending['1:1'].isNil };
-			~shift.(ce, 37); ~press.(ce, 65);                                           // a tap of Solo/Arm leaves
-			ok and: { s.context == \play } and: { track.pending['1:1'].isNil } });
+			~shift.(ce, 37);                                                            // Shift + button 1 arms nothing
+			ok and: { s.context == \play } });
 		check.("menu: only stems the track's frame plays are offered", {
 			var x = ~surf.value, ce = x[0], menu = ce.menuOpen('1:4', 1);
 			menu.cands.every { |e| e.ref == menu.now.ref or: { ce.stemMisfits[e.ref.asSymbol].isNil } } });
 		check.("menu: the armed column's knobs scroll Category, Stem, Version; confirm swaps at the next bar", {
 			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], s = ce.lcDaw[1].surf, was = track.slots['1:1'], ok, ref, lines;
-			~shift.(ce, 37);
+			~swapOpen.(ce, '1:1');
 			lines = ce.menuLines(s.menu);
 			ok = lines[0].beginsWith("kick") and: { lines[2].contains("now") } and: { ce.menuChoice(s.menu).isNil };
 			ce.midiCC(64, 29, 1, 15); ce.midiCC(127, 29, 1, 15);                    // knob 3: the last version
@@ -616,25 +626,25 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			sent.clear; ce.midiCC(64, 13, 1, 15); ce.midiCC(0, 13, 1, 15);           // knob 1: the first category
 			ok = ok and: { s.menu.sel[0] == 0 } and: { ~knobSends.(sent).any { |m| m[2] == 21 } };   // knob 2 follows
 			ce.menuGo(s.menu, s.menu.cands.detect { |e| e.ref == ref });
-			~press.(ce, 37);
+			~swapEnd.(ce);
 			ok = ok and: { track.pending['1:1'].notNil } and: { track.slots['1:1'] == was };
 			track.slotStep('1:1', 16);
 			ok and: { track.slots['1:1'] == ref } and: { track.undo['1:1'] == was } });
 		check.("menu: after a swap the category back (first) holds the stem before it; Track ◀ ▶ step categories", {
 			var x = ~surf.value, ce = x[0], track = x[1], s = ce.lcDaw[1].surf, was = track.slots['1:1'], other, ok;
-			~shift.(ce, 37);
+			~swapOpen.(ce, '1:1');
 			other = s.menu.cands.detect { |e| e.ref != was and: { ce.menuFits(s.menu, e.ref) } }.ref;
-			ce.menuSwap('1:1', other); ~press.(ce, 45); track.slotStep('1:1', 16);
-			~shift.(ce, 37);
+			ce.menuSwap('1:1', other); ~press.(ce, 44); ~swapEnd.(ce); track.slotStep('1:1', 16);
+			ce.midiCC(127, 52, 1, 0); ce.surfArm(1, '1:1');
 			ok = (s.menu.cats[0] == \back) and: { s.menu.sel[0] == 1 };
 			~press.(ce, 103);
 			ok and: { ce.menuLines(s.menu)[0] == ("back 1/%".format(s.menu.cats.size)) } and: { ce.menuChoice(s.menu) == was }
-				and: { ~press.(ce, 37); track.slotStep('1:1', 32); track.slots['1:1'] == was } });
+				and: { ~swapEnd.(ce); track.slotStep('1:1', 32); track.slots['1:1'] == was } });
 		check.("surface: two LCs have their own context; arming the other LC's armed slot moves the arm", {
 			var x = ~surf.value(true), ce = x[0];
-			~shift.(ce, 37, 1); ~shift.(ce, 48, 2);
+			~swapOpen.(ce, '1:1', 1); ~shift.(ce, 48, 2);
 			(ce.lcDaw[1].surf.context == \browse) and: { ce.lcDaw[2].surf.context == \edit }
-				and: { ~shift.(ce, 37, 2); ce.lcDaw[1].surf.context == \play } and: { ce.lcDaw[1].surf.note.contains("armed") }
+				and: { ~swapOpen.(ce, '1:1', 2); ce.lcDaw[1].surf.context == \play } and: { ce.lcDaw[1].surf.note.contains("armed") }
 				and: { ce.lcDaw[2].surf.armed == '1:1' } });
 		check.("surface: on a hand-written track, or a track that opts out, Page ▲ / ▼ switch the mode (phase 1)", {
 			var r = ~dawLc.value, ce = r[0], x = ~surf.value, ce2 = x[0];
@@ -646,6 +656,542 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			[\k1, \k2, \k3, \k4, \k5].every { |k| ce.knobColours = k;
 				(13..36).every { |n| var l = ce.knobLook(st, n, 64); l[\rgb].size == 3 } }
 				and: { ce.knobColours = \k5; ce.knobLook(st, 13, 0)[\pulse].notNil and: { ce.knobLook(st, 13, 90)[\pulse].isNil } } });
+		// --- bindings (bindings.scd, lcxl3-bind.scd): the runner ticks per 16th (~ce.bindTick k) ---
+		~ticks = { |ce, from, to| (from..to).do { |k| ce.bindTick(k) } };
+		check.("bindings: a Fade starts at the next bar, ends on its value, the knob follows on the LC", {
+			var x = ~surf.value, ce = x[0], sent = x[2], b, ok;
+			~ticks.(ce, 0, 5);
+			b = ce.bindStart((target: "1:1 k1", source: "ramp", to: 0.8, over: 2));
+			ok = b.startK == 16;
+			~ticks.(ce, 6, 24); ok = ok and: { ce.val(13) > 0 } and: { ce.val(13) < 0.8 };
+			sent.clear; ~ticks.(ce, 25, 48);
+			ok and: { ce.val(13) == 0.8 } and: { ce.bindings.isEmpty } and: { ~knobSends.(sent).any { |m| m[2] == 13 and: { m[3] == 102 } } } });
+		check.("bindings: a start in the first 16ths of a bar (the runner is ahead of the sound) takes that bar", {
+			var x = ~surf.value, ce = x[0];
+			~ticks.(ce, 0, 65);
+			ce.bindStart((target: "fog", source: "ramp", to: 1, over: 1)).startK == 64 });
+		check.("bindings: a hand on the control takes it back from its Fade, the other Fade goes on", {
+			var x = ~surf.value, ce = x[0], a, b;
+			a = ce.bindStart((target: "1:1 k1", source: "ramp", to: 1, over: 4));
+			b = ce.bindStart((target: "1:4 k1", source: "ramp", to: 1, over: 4));
+			~ticks.(ce, 0, 20);
+			ce.midiCC(10, 13, 1, 15); ce.midiCC(20, 13, 1, 15);
+			~ticks.(ce, 21, 30);
+			(a.state == \done) and: { b.state == \run } });
+		check.("bindings: a Fade on a fader leaves the fader to pickup; a touch of the fader ends it, the value stays (Q6)", {
+			var x = ~surf.value, ce = x[0], b, v;
+			b = ce.bindStart((target: "1:1 level", source: "ramp", to: 0.2, over: 2));
+			~ticks.(ce, 0, 12); v = ce.val(5);
+			ce.midiCC(127, 5, 1, 15);
+			(b.state == \done) and: { ce.val(5) == v } and: { v < 1 } and: { v > 0.2 } });
+		check.("bindings: a second Fade on a target replaces the first (the last start wins)", {
+			var x = ~surf.value, ce = x[0], a, b;
+			a = ce.bindStart((target: "fog", source: "ramp", to: 1, over: 8));
+			~ticks.(ce, 0, 20);
+			b = ce.bindStart((target: "fog", source: "ramp", to: 0, over: 1));
+			~ticks.(ce, 21, 70);
+			(a.state == \done) and: { ce.bindings.isEmpty } and: { ce.val(20) == 0 } });
+		check.("bindings: an LFO swings around the base, follows a hand on the knob, and lets go at its release", {
+			var x = ~surf.value, ce = x[0], vals = List[], ok;
+			ce.setCC(20, 0.5, { });
+			ce.bindStart((target: "fog", source: "sine", depth: 0.2, rate: 1));
+			(0..15).do { |k| ce.bindTick(k); vals.add(ce.val(20)) };
+			ok = (vals.maxItem > 0.65) and: { vals.minItem < 0.35 } and: { ce.baseOf(20) == 0.5 };
+			ce.setCC(20, 0.1, { }); ce.bindTick(16);
+			ok = ok and: { ce.baseOf(20) == 0.1 } and: { ce.val(20) != 0.1 };
+			ce.bindRelease("fog"); ce.bindTick(17);
+			ok and: { ce.val(20) == 0.1 } and: { ce.bindBase.isEmpty } });
+		check.("bindings: an LFO on a page knob moves the strip, the knob shows its base; its LED follows the swing", {
+			var x = ~surf.value(true), ce = x[0], sent = x[2], base = ce.pageValue('1:1', 2, 2), ok, leds;
+			ce.bindStart((target: "1:1 p2 k2", source: "steps", depth: 0.3, rate: 0.25, seed: 3));
+			~ticks.(ce, 0, 9);
+			ok = (ce.pageVal["1:1 p2 k2"] != base) and: { ce.pageValue('1:1', 2, 2) == base };
+			~shift.(ce, 45); ~press.(ce, 106); ~shift.(ce, 45);
+			sent.clear; ~ticks.(ce, 10, 40);
+			leds = sent.select { |m| m[0] == \sx and: { m[1] == 1 } and: { m[3] == 21 } }.collect { |m| m.drop(4) };
+			ok and: { leds.asSet.size > 2 } and: { sent.select { |m| m[0] == \cc and: { m[1] == 3 } }.isEmpty } });
+		check.("bindings: the cap refuses a ninth; checks refuse a wrong target, source, mode or field", {
+			var x = ~surf.value, ce = x[0], fails;
+			8.do { ce.bindStart((target: "fog", source: "sine", depth: 0.1, rate: 1)) };
+			fails = [(target: "thin", source: "sine", depth: 0.1, rate: 1), (target: "1:5 k1", source: "sine", depth: 0.1, rate: 1),
+				(target: "fog", source: "noise", depth: 0.1, rate: 1), (target: "fog", source: "sine", mode: "write", depth: 0.1, rate: 1),
+				(target: "fog", source: "ramp", to: 2, over: 1), (target: "fog", source: "sine", depth: 0.1, rate: 1, to: 1)];
+			ce.bindStart(fails[0]).isString and: { ce.bindStart(fails[0]).contains("cap") }
+				and: { ce.bindReset; fails.drop(1).every { |f| ce.bindStart(f).isString } } });
+		check.("bindings: a track's standing bindings start at bar 0; act bind / release start and end one, echoed for takes", {
+			var ce = loadCe.value, track = ce.loadTrack(demo), echo = List[], b;
+			track.bindings = [(target: "1:4 k1", source: "drift", depth: 0.2, rate: 2)];
+			ce.prepare(ScoreStreamPlayer.new, track); ce.patterns;
+			ce.server = (sendMsg: { }); ce.uiOn = true; ce.uiAddr = (sendMsg: { |self ...m| echo.add(m) });
+			b = ce.bindings[0];
+			ce.bindTick(0);
+			ce.act(\bind, ["{\"target\":\"fog\",\"source\":\"ramp\",\"to\":\"default\",\"over\":\"2b\"}"]);
+			ce.act(\release, ["1:4 k1"]);
+			(b.startK == 0) and: { b.standing } and: { b.state == \done } and: { ce.bindings.size == 2 }
+				and: { echo.any { |m| m[0] == '/ce/act' and: { m[1] == 'bind' } } }
+				and: { echo.any { |m| m[0] == '/ce/act' and: { m[1] == 'release' } and: { m[2] == "1:4 k1" } } } });
+		check.("bindings: a seeded drift repeats in a render, another seed differs", {
+			var render = { |seed| var ce = loadCe.value, track = ce.loadTrack(demo), msgs, score, bus;
+				track.bindings = [(target: "fog", source: "drift", depth: 0.4, rate: 0.5, seed: seed)];
+				msgs = ce.prepare(ScoreStreamPlayer.new, track);
+				score = ce.makeScore(ce.patterns.asStream, 16, track.bpm / 60, msgs);
+				bus = ce.ccIndex(20);
+				score.score.collect { |e| e.drop(1).select { |m| m[0] == \c_set and: { m[1] == bus } }.collect(_[2]) }.flatten };
+			var a = render.(5);
+			(a.size > 100) and: { a == render.(5) } and: { a != render.(6) } });
+		check.("binding page: touch a knob, set a Fade on column 8's knobs, confirm on its top button; Mute/Select releases", {
+			var x = ~surf.value, ce = x[0], sent = x[2], s, b, ok;
+			~press.(ce, 104); s = ce.lcDaw[1].surf;
+			ok = s.context == \bind;
+			ce.midiCC(60, 21, 1, 15); ce.midiCC(61, 21, 1, 15);
+			ok = ok and: { s.bind.target.text == "1:1 k2" } and: { ce.val(21) == ce.knobStart(x[1], '1:1', 1, 2)[\v] };
+			sent.clear; ce.surfLeds(1);
+			ce.midiCC(10, 20, 1, 15); ce.midiCC(127, 20, 1, 15);
+			ok = ok and: { s.bind.p[0] == 1 } and: { ce.bindPageLines(ce.lcDaw[1])[2].beginsWith("127") };
+			~press.(ce, 44);
+			ok = ok and: { ce.bindings.size == 1 } and: { s.bind.target.isNil } and: { ce.bindings[0].target.text == "1:1 k2" };
+			~press.(ce, 107); ~press.(ce, 66);
+			ok and: { ce.bindRunning.isEmpty } and: { ~press.(ce, 104); s.context == \play } });
+		check.("binding page: an LFO from the page; cancel on column 8's bottom button starts nothing", {
+			var x = ~surf.value, ce = x[0], s;
+			~press.(ce, 104); s = ce.lcDaw[1].surf;
+			ce.midiCC(60, 13, 1, 15); ~press.(ce, 102);
+			~press.(ce, 52);
+			(s.bind.kind == \lfo) and: { s.bind.target.isNil } and: { ce.bindings.isEmpty }
+				and: { ce.midiCC(60, 13, 1, 15); ~press.(ce, 44); ce.bindings[0].mode == \add } });
+		check.("binding page: Page ▲ ▼ list every running binding with its source; the shown control pulses; Mute/Select releases it", {
+			var x = ~surf.value, ce = x[0], sent = x[2], st, s, ok, lines, v, fade;
+			~ticks.(ce, 0, 3);
+			ce.bindStart((target: "fog", source: "sine", depth: 0.1, rate: 1));
+			ce.bindStart((target: "thin", source: "drift", depth: 0.1, rate: 2), true);
+			ce.macroPress("wander"); ~ticks.(ce, 4, 40);
+			~press.(ce, 104); st = ce.lcDaw[1]; s = st.surf; lines = { ce.bindPageLines(st) };
+			ok = lines.value[0] == "fade · % on".format(ce.bindRunning.size);
+			sent.clear; ~press.(ce, 107);
+			ok = ok and: { lines.value[1] == "1/% fog".format(ce.bindRunning.size) } and: { lines.value[2] == "hand · sine" }
+				and: { sent.includesEqual([\cc, 2, 20, ce.surfColours[\mark]]) };
+			sent.clear; ~press.(ce, 107);
+			ok = ok and: { lines.value[2] == "track · drift" } and: { s.bind.sel == 2 }
+				and: { sent.includesEqual([\cc, 2, 28, ce.surfColours[\mark]]) };
+			~press.(ce, 107);
+			ok = ok and: { lines.value[2].beginsWith("wander") };
+			~press.(ce, 106); ~press.(ce, 106);
+			ok = ok and: { s.bind.sel == 1 };
+			~press.(ce, 106); ok = ok and: { lines.value[1].beginsWith("%/".format(ce.bindRunning.size)) };
+			~press.(ce, 107); ~press.(ce, 66);
+			ok = ok and: { ce.bindRunning.collect(_.id).includes(1).not } and: { s.bind.sel.isNil };
+			~press.(ce, 107); ~press.(ce, 66);
+			ok = ok and: { ce.bindRunning.collect(_.id).includes(2).not };
+			fade = ce.bindStart((target: "1:1 k3", source: "ramp", to: 1, over: 8)); ~ticks.(ce, 41, 150);
+			v = ce.val(29); ce.bindRelease(fade.id.asString); ~ticks.(ce, 151, 200);
+			ok and: { v > 0.01 } and: { v < 1 } and: { ce.val(29) == v } });
+		// --- macros (macros.scd, sc/macros/): a press starts a recipe at the next bar, again stops it ---
+		check.("macros: targets by role (all, a role, a group, a slot); the library and bank 1 load", {
+			var x = ~surf.value, ce = x[0];
+			(ce.macroSlots("all") == ['1:1', '1:4']) and: { ce.macroSlots("kick") == ['1:1'] } and: { ce.macroSlots("low") == ['1:1', '1:4'] }
+				and: { ce.macroSlots("pad") == [] } and: { ce.macroSlots("nope").isNil }
+				and: { ce.macroSlots("!kick") == ['1:4'] } and: { ce.macroSlots("pad|low") == ['1:1', '1:4'] }
+				and: { ce.macroSlots("mode:2") == [] } and: { ce.macroSlots("tag:nope") == [] } and: { ce.macroSlots("pad|nope").isNil }
+				and: { ce.macroTargets("all k1") == ["1:1 k1", "1:4 k1"] } and: { ce.macroTargets("fog") == ["fog"] }
+				and: { ce.macroTargets("master") == ["master"] }
+				and: { x[1].global.removeAt(\master); ce.macroTargets("master") == ["1:1 level", "1:4 level"] }
+				and: { ce.macroBanks[0].size == 16 } and: { ce.macroBanks[0].every { |n| n.isNil or: { n == ce.macroSwapName } or: { ce.macros[n].notNil } } }
+				and: { ce.macroBanks.every { |b| b[15] == ce.macroSwapName } } });
+		check.("macros: leave skips a column whose fader is down; spread gives each target its own seed", {
+			var x = ~surf.value, ce = x[0], ok;
+			ce.setCC(5, 0, { }); ce.setCC(8, 0.8, { });
+			ce.macroEnterLeave(false); ok = ce.mixState('1:4')[\pendMute] and: { ce.mixState('1:1')[\pendMute].not };
+			~ticks.(ce, 0, 3); ce.macroStart("wander"); ~ticks.(ce, 4, 20);
+			ok and: { ce.bindings.select { |b| b.target.text.endsWith("k1") }.collect(_.seed).asSet.size == 2 } });
+		check.("bindings: a duck drops on the beat and curves back; a gate is down for the second half", {
+			var ce = loadCe.value, d = (src: \duck, depth: 0.5, rate: 0.25, phase: 0), g = (src: \gate, depth: 0.5, rate: 0.25, phase: 0);
+			(ce.bindValue(d, 0) == -0.5) and: { (ce.bindValue(d, 0.125) + 0.125).abs < 0.001 }
+				and: { ce.bindValue(g, 0.05) == 0 } and: { ce.bindValue(g, 0.2) == -0.5 } });
+		check.("macros: a Set arms; its group's fader sets the target without sounding; the second press glides there", {
+			var x = ~surf.value, ce = x[0], ok;
+			ce.setCC(5, 0.5, { }); ~ticks.(ce, 0, 3);
+			ce.macroPress("kick-set"); ok = ce.macroRunning("kick-set").state == \armed;
+			ce.lcControl(7, 100, 5); ok = ok and: { ce.val(5) == 0.5 } and: { ce.macroRunning("kick-set").target[5] == (100 / 127) };
+			ce.macroGlide = 1; ce.macroPress("kick-set"); ~ticks.(ce, 4, 40); ce.macroGlide = 4;
+			ok and: { (ce.val(5) - (100 / 127)).abs < 0.01 } and: { ce.macroRuns.isEmpty } });
+		check.("macros: a Cut runs until pressed again; then its group drops back in on the next phrase line", {
+			var x = ~surf.value, ce = x[0], ok;
+			~ticks.(ce, 0, 3); ce.macroPress("kick-cut"); ~ticks.(ce, 4, 70);
+			ok = ce.macroMixed(\mute, '1:1') and: { ce.macroRunning("kick-cut").notNil };
+			ce.macroPress("kick-cut"); ok = ok and: { ce.macroMixed(\mute, '1:1') };
+			~ticks.(ce, 71, 130);
+			ok and: { ce.macroMixed(\mute, '1:1').not } and: { ce.macroRuns.isEmpty } });
+		check.("macros: on a macro page the faders only set targets and LvlSet glides there in one press; back on the pattern page pickup", {
+			var x = ~surf.value, ce = x[0], ok;
+			ce.setCC(5, 0.5, { }); ~ticks.(ce, 0, 3);
+			~press.(ce, 106); ok = ce.faderModeOf(1) == 'set-point';
+			ce.midiCC(100, 5, 1, 15); ok = ok and: { ce.val(5) == 0.5 } and: { ce.faderSet[5] == (100 / 127) };
+			ce.macroGlide = 1; ~press.(ce, 37); ok = ok and: { ce.macroRunning("level-set-1").notNil }
+				and: { ce.macroRunning("level-set-1").state != \armed };
+			~ticks.(ce, 4, 40); ce.macroGlide = 4;
+			ok = ok and: { (ce.val(5) - (100 / 127)).abs < 0.01 } and: { ce.macroRuns.isEmpty };
+			ce.midiCC(20, 5, 1, 15); ~press.(ce, 107);
+			ok and: { ce.faderModeOf(1) == \pickup } and: { ce.caught[1][\c5] == false }
+				and: { ce.midiCC(30, 5, 1, 15); (ce.val(5) - (100 / 127)).abs < 0.01 } });
+		check.("macros: a Set as an act (a click) glides at once to the faders; its echo carries the levels, which replay", {
+			var x = ~surf.value, ce = x[0], ok, echo = List[], sent;
+			ce.uiOn = true; ce.uiAddr = (sendMsg: { |self ...m| echo.add(m) });
+			ce.setCC(5, 0.5, { }); ~ticks.(ce, 0, 3);
+			ce.faderSet[5] = 100 / 127; ce.macroGlide = 1;
+			ce.act(\macro, [ce.toJSON((name: "level-set-1"))]);
+			ok = ce.macroRunning("level-set-1").notNil and: { ce.macroRunning("level-set-1").state != \armed };
+			sent = echo.detect { |m| m[0] == '/ce/act' and: { m[1] == 'macro' } } !? { |m| ce.jsonEvent(m[2].asString.parseJSON) };
+			~ticks.(ce, 4, 40);
+			ok = ok and: { (ce.val(5) - (100 / 127)).abs < 0.01 } and: { sent.notNil } and: { sent[\levels].notNil };
+			ce.act(\macro, [ce.toJSON((name: "level-set-1", glide: 0, levels: ().put('1:1', 0.6)))]);
+			~ticks.(ce, 41, 80); ce.macroGlide = 4;
+			ok and: { (ce.val(5) - 0.6).abs < 0.01 } and: { ce.macroRuns.isEmpty } });
+		check.("macros: a Cut keeps its stem muted through a Set; the level still glides", {
+			var x = ~surf.value, ce = x[0], ok;
+			ce.setCC(5, 0.5, { }); ~ticks.(ce, 0, 3); ce.macroPress("kick-cut"); ~ticks.(ce, 4, 70);
+			ok = ce.macroMixed(\mute, '1:1');
+			ce.macroPress("kick-set"); ce.lcControl(7, 100, 5); ce.macroGlide = 1; ce.macroPress("kick-set");
+			~ticks.(ce, 71, 110); ce.macroGlide = 4;
+			ok and: { ce.macroMixed(\mute, '1:1') } and: { (ce.val(5) - (100 / 127)).abs < 0.01 } });
+		check.("macros: a stop takes a macro's solos back; a length ends an open one with them; Stack brings in a stem a solo silenced", {
+			var x = ~surf.value, ce = x[0], ok, r, solo = (length: 4, open: true, end: "return", steps: [(at: 0, solo: "1:1")]);
+			~ticks.(ce, 0, 3); ce.macroStart("t-solo", nil, nil, true, (length: 8, steps: [(at: 0, solo: "1:1")]));
+			~ticks.(ce, 4, 20); ok = ce.macroMixed(\solo, '1:1');
+			ce.macroStop("t-solo"); ok = ok and: { ce.macroMixed(\solo, '1:1').not };
+			r = ce.macroStart("t-open", nil, nil, true, solo); ok = ok and: { r.endK.isNil }; ce.macroStop("t-open");
+			~ticks.(ce, 21, 30); r = ce.macroStart("t-open", 2, nil, true, solo);
+			~ticks.(ce, 31, r.endK - 2); ok = ok and: { ce.macroMixed(\solo, '1:1') };
+			~ticks.(ce, r.endK - 1, r.endK); ok = ok and: { ce.macroMixed(\solo, '1:1').not } and: { ce.macroRuns.isEmpty };
+			ce.solo('1:1'); ce.macroEnterLeave(true);
+			ok and: { ce.macroMixed(\solo, '1:4') } });
+		check.("macros: HatsOn's knob 2 is its cue; Peel drops or fades the touched stems in order; Hush and Fade- act on the touched stems", {
+			var x = ~surf.value, ce = x[0], ok, r, levels = { ce.setCC(5, 0.5, { }); ce.setCC(8, 0.6, { }) };
+			ok = ce.macroCueable("hats-only") and: { ce.macroCueable("hush").not } and: { ce.macroFadeable("strip-down") }
+				and: { ce.macroKnob2Text("hats-only") == "cue own" } and: { ce.macroLengthText("hats-only") == "open" };
+			ce.macroConfigOf("hats-only")[\cuePos] = 1;
+			ok = ok and: { ce.macroConfigCue("hats-only") == 8 } and: { ce.macroConfigOpts("hats-only")[\cue] == 8 };
+			~ticks.(ce, 0, 3); r = ce.macroStart("hats-only", nil, nil, true, nil, nil, nil, (cue: 8));
+			ok = ok and: { r.startK == 128 }; ce.macroStop("hats-only");
+			levels.value;
+			ce.macroCallTouch("strip-down", '1:4', 0, true); ce.macroCallTouch("strip-down", '1:1', 0, false);
+			r = ce.macroStart("strip-down", 4, nil, true);
+			ok = ok and: { r.callGroups == [['1:4', '1:1']] };
+			~ticks.(ce, 4, 20); ok = ok and: { ce.macroMixed(\mute, '1:4') } and: { ce.macroMixed(\mute, '1:1').not };
+			~ticks.(ce, 21, 60); ok = ok and: { ce.macroMixed(\mute, '1:1') };
+			ce.macroResetAll(nil, { }); levels.value; ~ticks.(ce, 61, 63);
+			r = ce.macroStart("strip-down", 4, nil, true, nil, nil, nil, (fade: true));
+			~ticks.(ce, 64, r.startK + 24); ok = ok and: { ce.val(8) < 0.6 } and: { ce.macroMixed(\mute, '1:4').not };
+			~ticks.(ce, r.startK + 25, r.endK + 2);
+			ok = ok and: { ce.macroMixed(\mute, '1:4') } and: { ce.macroMixed(\mute, '1:1') } and: { (ce.val(8) - 0.6).abs < 0.01 };
+			ce.macroResetAll(nil, { }); levels.value; ce.macroCallTouch("hush", '1:4', 0, true); ~ticks.(ce, 200, 203);
+			r = ce.macroStart("hush", nil, nil, true); ~ticks.(ce, 204, r.startK + 20);
+			ok = ok and: { ce.val(8) < 0.5 } and: { ce.val(5) == 0.5 };
+			ce.macroStop("hush"); ce.macroCallTouch("fade-out", '1:4', 0, true); ~ticks.(ce, r.startK + 21, 400);
+			ce.setCC(8, 0.6, { }); r = ce.macroStart("fade-out", 2, nil, true); ~ticks.(ce, 401, r.endK + 2);
+			ok and: { ce.macroMixed(\mute, '1:4') } and: { ce.macroMixed(\mute, '1:1').not } and: { (ce.val(8) - 0.6).abs < 0.01 }
+				and: { ce.val(5) == 0.5 } });
+		check.("macros: an open length repeats the every steps until pressed again; every overrides the file's; a hold lets go at the end", {
+			var x = ~surf.value, ce = x[0], ok, r, cc = ce.slotCCs('1:4')[\b2], col = x[1].columns['1:4'];
+			ok = ce.macroOpenable("reg-pat") and: { ce.macroOpenable("spin").not } and: { ce.macroOpenable("shuffle") }
+				and: { ce.macroEveryable("reg-pat") } and: { ce.macroEveryable("pump").not }
+				and: { ce.macroConfigText("reg-pat") == "own every own" } and: { ce.macroLengthsOf("reg-pat").last == \open };
+			~ticks.(ce, 0, 3); r = ce.macroStart("reg-pat", "open", nil, false, nil, 1);
+			ok = ok and: { r.endK.isNil };
+			~ticks.(ce, 4, r.startK + (16 * 20));
+			ok = ok and: { ce.macroRunning("reg-pat").notNil } and: { r.todo.every { |t| t[0] > (r.startK + (16 * 19)) } };
+			ce.macroPress("reg-pat"); ok = ok and: { ce.macroRunning("reg-pat").isNil };
+			col[\addonMode] = \hold; r = (held: List[]);
+			ce.macroHold(r, '1:4', \b2, { }); ok = ok and: { ce.val(cc) == 1 };
+			ce.macroUnhold(r, { }); ok and: { ce.val(cc) == 0 } and: { r.held.isEmpty } });
+		check.("macros: Call's groups set by touching knobs take turns; knob 2 sets the turn; a stop brings every stem back", {
+			var x = ~surf.value, ce = x[0], ok, r;
+			ok = ce.macroIsCall("call-answer") and: { ce.macroEveryable("call-answer") } and: { ce.macroOpenable("call-answer") }
+				and: { ce.macroConfigText("call-answer") == "own turn own" };
+			ce.macroCallTouch("call-answer", '1:4', 2, true); ce.macroCallTouch("call-answer", '1:1', 0, false);
+			ce.macroCallTouch("call-answer", '1:4', 1, false);
+			ok = ok and: { ce.macroConfigOf("call-answer")[\groups].asArray.collect(_.asArray) == [['1:1'], ['1:4'], []] };
+			~ticks.(ce, 0, 3); r = ce.macroStart("call-answer", 4, nil, false, nil, 1);
+			ok = ok and: { r.callSet } and: { r.callGroups == [['1:1'], ['1:4']] };
+			~ticks.(ce, 4, r.startK + 8);
+			ok = ok and: { ce.macroMixed(\mute, '1:4') } and: { ce.macroMixed(\mute, '1:1').not };
+			~ticks.(ce, r.startK + 9, r.startK + 24);
+			ok = ok and: { ce.macroMixed(\mute, '1:1') } and: { ce.macroMixed(\mute, '1:4').not };
+			ce.macroPress("call-answer");
+			ok and: { ce.macroMixed(\mute, '1:1').not } and: { ce.macroMixed(\mute, '1:4').not } and: { ce.macroRuns.isEmpty } });
+		check.("macros: kick-out mutes the kick at the next bar and brings it back at its end; the macro ends", {
+			var x = ~surf.value, ce = x[0], r, ok;
+			~ticks.(ce, 0, 5); r = ce.macroStart("kick-out");
+			ok = (r.startK == 16) and: { ce.mixState('1:1')[\pendMute] };
+			ce.mixApply(x[1]); ok = ok and: { ce.mixState('1:1')[\muted] };
+			~ticks.(ce, 6, 78); ok = ok and: { ce.mixState('1:1')[\pendMute].not };
+			~ticks.(ce, 79, 79); ok = ok and: { ce.mixState('1:1')[\pendMute] };
+			~ticks.(ce, 80, 81);
+			ok and: { ce.macroRuns.isEmpty } });
+		check.("macros: a macro on the phrase mutes at the phrase's bar line, not at the next bar", {
+			var x = ~surf.value, ce = x[0], r, ok;
+			~ticks.(ce, 0, 5); r = ce.macroStart("kick-cut");
+			ok = (r.startK == 64) and: { ce.mixState('1:1')[\pendMute].not };
+			~ticks.(ce, 6, 62); ok = ok and: { ce.mixState('1:1')[\pendMute].not };
+			~ticks.(ce, 63, 63);
+			ok and: { ce.mixState('1:1')[\pendMute] } });
+		check.("macros: filter-dive takes every Brightness down and returns each to where it was", {
+			var x = ~surf.value, ce = x[0], ok;
+			ce.setCC(13, 0.6, { }); ce.setCC(16, 0.4, { });
+			~ticks.(ce, 0, 3); ce.macroStart("filter-dive");
+			~ticks.(ce, 4, 47); ok = (ce.val(13) < 0.2) and: { ce.val(16) < 0.2 };
+			~ticks.(ce, 48, 100);
+			ok and: { (ce.val(13) - 0.6).abs < 0.01 } and: { (ce.val(16) - 0.4).abs < 0.01 } and: { ce.bindings.isEmpty } });
+		check.("macros: half the length ends sooner, half the intensity moves half as far", {
+			var x = ~surf.value, ce = x[0], r;
+			ce.setCC(13, 0.6, { });
+			~ticks.(ce, 0, 3); r = ce.macroStart("filter-dive", 1, 0.5);
+			~ticks.(ce, 4, 31);
+			(r.endK == 32) and: { (ce.val(13) - 0.3).abs < 0.02 } });
+		check.("macros: Build snaps back in the 16th it ends (the one), not after it, with its crash; Tension rises by 0.4", {
+			var x = ~surf.value, ce = x[0], r, ok, tcc = x[1][\global][\tension], tension, hits;
+			var hitsIn = { |from, to| (from..to).collect { |k| ce.bindTick(k) }.flatten.collect { |e| e[\msg] }
+				.select { |m| m[1] == \ce_hit } };
+			ce.setCC(13, 0.4, { }); tension = ce.val(tcc);
+			~ticks.(ce, 0, 3); r = ce.macroStart("build-up");
+			ok = (ce.val(13) <= 0.4) and: { hitsIn.(4, r.endK - 1).isEmpty } and: { ce.val(13) > 0.6 }
+				and: { (ce.val(tcc) - (tension + 0.4).min(1)).abs < 0.05 };
+			hits = hitsIn.(r.endK, r.endK);
+			ok and: { (ce.val(13) - 0.4).abs < 0.01 } and: { (ce.val(tcc) - tension).abs < 0.01 }
+				and: { hits.size == 1 } and: { hits[0][hits[0].indexOf(\buf) + 1].notNil } });
+		check.("macros: Riser's phases: a stem picked long rises over the whole length, one picked short only in the last quarter; both land on the one", {
+			var x = ~surf.value, ce = x[0], r, ok;
+			ok = ce.macroGroupable("riser") and: { ce.macroIsCall("riser").not } and: { ce.macroConfigIntensity("riser") == 0.5 };
+			ce.setCC(5, 0.5, { }); ce.setCC(8, 0.5, { });
+			ce.macroCallTouch("riser", '1:1', 0, true); ce.macroCallTouch("riser", '1:4', 2, false);
+			~ticks.(ce, 0, 3); r = ce.macroStart("riser");
+			ok = ok and: { r.intensity == 0.5 } and: { r.callSet } and: { r.callGroups.collect(_.asArray) == [['1:1'], [], ['1:4']] };
+			~ticks.(ce, 4, r.startK + 64);
+			ok = ok and: { ce.val(5) > 0.505 } and: { ce.val(8) == 0.5 };
+			~ticks.(ce, r.startK + 65, r.endK - 1);
+			ok = ok and: { (ce.val(5) - 0.75).abs < 0.03 } and: { (ce.val(8) - 0.75).abs < 0.03 };
+			~ticks.(ce, r.endK, r.endK);
+			ok and: { ce.val(5) == 0.5 } and: { ce.val(8) == 0.5 } });
+		check.("macros: an open macro runs until pressed again; then its LFOs end and the base is back", {
+			var x = ~surf.value, ce = x[0], ok;
+			ce.setCC(13, 0.5, { });
+			~ticks.(ce, 0, 3); ce.macroPress("wander"); ~ticks.(ce, 4, 300);
+			ok = (ce.bindRunning.size == 4) and: { ce.macroRuns.size == 1 };
+			ce.macroPress("wander"); ~ticks.(ce, 301, 302);
+			ok and: { ce.bindings.isEmpty } and: { ce.val(13) == 0.5 } and: { ce.macroRuns.isEmpty } });
+		check.("macros: drop sets Break for the next bar and takes it off a bar later", {
+			var x = ~surf.value, ce = x[0], t = x[1], ok;
+			~ticks.(ce, 0, 3); ce.macroStart("drop");
+			ok = t.breakL.pending == 1;
+			~ticks.(ce, 4, 31);
+			ok and: { t.breakL.pending == 0 } });
+		check.("macros: act macro starts one (echoed for takes), act unmacro stops it; a macro's mutes are not echoed", {
+			var x = ~surf.value, ce = x[0], echo = List[];
+			ce.uiOn = true; ce.uiAddr = (sendMsg: { |self ...m| echo.add(m) });
+			ce.act(\macro, ["{\"name\":\"kick-out\",\"length\":4,\"intensity\":0.5}"]);
+			ce.act(\unmacro, ["kick-out"]);
+			echo.any { |m| m[0] == '/ce/act' and: { m[1] == 'macro' } } and: { echo.any { |m| m[1] == 'unmacro' } }
+				and: { echo.any { |m| m[1] == 'mute' }.not } and: { ce.macroRuns.isEmpty } });
+		check.("macro banks: Page ▲ opens bank 1, a button fires its macro (flash, then its colour travels), again stops it; Page ▼ back", {
+			var x = ~surf.value, ce = x[0], sent = x[2], s = ce.lcDaw[1].surf, ok, leds, name = ce.macroBanks[0][2];
+			var intent = ce.macroIntentOf(ce.macros[name]);
+			~press.(ce, 106); ok = s.layer == 1;
+			sent.clear; ~press.(ce, 39);
+			ok = ok and: { ce.macroRunning(name).notNil } and: { sent.includesEqual([\cc, 1, 39, intent[\palette]]) };
+			sent.clear; ~ticks.(ce, 0, 40);
+			leds = sent.select { |m| m[0] == \sx and: { m[1] == 1 } and: { m[3] == 39 } }.collect { |m| m.drop(4) };
+			ok = ok and: { leds.first == intent[\from] } and: { leds.asSet.size > 2 };
+			~press.(ce, 39); ok = ok and: { ce.macroRuns.isEmpty };
+			~press.(ce, 107);
+			ok and: { s.layer == 0 } and: { ~press.(ce, 37); ce.macroRuns.isEmpty } });
+		check.("macro banks: Track switches the mode, and Mode 2 shows bank 2; a bottom button fires; Shift + button 2 still edits", {
+			var x = ~surf.value, ce = x[0], s = ce.lcDaw[1].surf;
+			~press.(ce, 106); ~press.(ce, 102);
+			(ce.lcDaw[1].mode == 2) and: { ~press.(ce, 49); ce.macroRunning(ce.macroBanks[1][12]).notNil }
+				and: { ~press.(ce, 103); ~press.(ce, 49); ce.macroRunning(ce.macroBanks[0][12]).notNil }
+				and: { ~shift.(ce, 45); s.context == \edit } });
+		check.("macro banks: hold a bank button and turn column 8 knobs 1 / 2 to configure that macro; holding never starts it", {
+			var x = ~surf.value, ce = x[0], s = ce.lcDaw[1].surf, ok, fog = ce.baseOf(20), run;
+			var name = ce.macroBanks[2][1], other = ce.macroBanks[2][2], lines = { ce.surfBankLines(ce.lcDaw[1]) };
+			~press.(ce, 106); ~press.(ce, 106); ce.menuSense = 1;
+			ce.midiCC(0, 20, 1, 15); ce.midiCC(127, 20, 1, 15);
+			ok = ce.macroConfigLength(name).isNil;
+			fog = ce.baseOf(20);
+			ce.midiCC(127, 38, 1, 0);
+			ok = ok and: { s.holding.notNil } and: { ce.macroRuns.isEmpty };
+			ce.midiCC(0, 20, 1, 15); ce.midiCC(127, 20, 1, 15); ce.midiCC(127, 28, 1, 15); ce.midiCC(64, 28, 1, 15);
+			ok = ok and: { lines.value[2] == "32 bars 50%" } and: { ce.baseOf(20) == fog };
+			ce.midiCC(0, 38, 1, 0);
+			ok = ok and: { s.holding.isNil } and: { ce.macroRuns.isEmpty } and: { ce.macroConfigLength(name) == 32 }
+				and: { ce.macroConfigLength(other).isNil } and: { ce.macroConfigIntensity(other) == 1 }
+				and: { lines.value[2] == "32 bars 50%" };
+			~ticks.(ce, 0, 3); ~press.(ce, 38); run = ce.macroRunning(name);
+			ok = ok and: { run.notNil } and: { run.length == 32 } and: { (run.intensity - 0.504).abs < 0.01 };
+			~press.(ce, 39); ok = ok and: { ce.macroRunning(other).notNil } and: { ce.macroRunning(other).length != 32 };
+			~ticks.(ce, 4, 16); ok = ok and: { ce.macroBarText(run) == "1/32" };
+			~ticks.(ce, 17, 48); ok = ok and: { ce.macroBarText(run) == "3/32" };
+			s.shown = name;
+			ok and: { lines.value[1] == (ce.macros[name][\name] ++ " 3/32") } });
+		check.("macro banks: hold Swap (button 16) and turn a column's knobs for its stem menu; release swaps at the next bar", {
+			var x = ~surf.value, ce = x[0], track = x[1], s = ce.lcDaw[1].surf, was = track.slots['1:1'], ok, ref;
+			~press.(ce, 106);
+			ok = ce.surfBankName(ce.lcDaw[1], 15) == ce.macroSwapName;
+			ce.midiCC(127, 52, 1, 0);
+			ok = ok and: { s.holding[\swap] } and: { s.context == \play } and: { ce.macroRuns.isEmpty };
+			ce.midiCC(64, 29, 1, 15);
+			ok = ok and: { s.context == \browse } and: { s.armed == '1:1' } and: { s.layer == 1 };
+			ce.midiCC(127, 29, 1, 15);
+			ref = ce.menuChoice(s.menu);
+			ok = ok and: { ref.notNil } and: { ref != was } and: { ce.val(29) == 0 } and: { track.pending['1:1'].isNil };
+			ce.menuGo(s.menu, s.menu.cands.detect { |e| e.ref == ref });
+			ce.midiCC(0, 52, 1, 0);
+			ok = ok and: { s.holding.isNil } and: { s.context == \play } and: { s.layer == 1 } and: { track.pending['1:1'].notNil }
+				and: { ce.macroRuns.isEmpty };
+			track.slotStep('1:1', 16);
+			ok = ok and: { track.slots['1:1'] == ref } and: { track.undo['1:1'] == was };
+			ce.midiCC(127, 52, 1, 0); ce.midiCC(0, 52, 1, 0);
+			ok = ok and: { s.context == \play } and: { track.pending['1:1'].isNil } and: { ce.macroRuns.isEmpty };
+			ce.midiCC(127, 52, 1, 0); ce.midiCC(64, 29, 1, 15); ce.midiCC(127, 29, 1, 15); ~press.(ce, 44); ce.midiCC(0, 52, 1, 0);
+			ok and: { s.context == \play } and: { track.pending['1:1'].isNil } });
+		check.("macro banks: hold LFO (FX & LFO M1, button 1): column 8's knobs set Rate / Depth / Shape, a stem's knob latches an LFO of that setting and stays put; holding starts no macro", {
+			var x = ~surf.value, ce = x[0], s = ce.lcDaw[1].surf, ok, fog = ce.baseOf(20), k1 = ce.baseOf(13), first, live;
+			var active = { ce.bindings.select { |b| b.state != \done } };
+			4.do { ~press.(ce, 106) }; ce.menuSense = 1;
+			ok = ce.surfBankName(ce.lcDaw[1], 0) == ce.macroLfoName;
+			ce.midiCC(127, 37, 1, 0);
+			ok = ok and: { s.holding[\lfo] } and: { ce.macroRuns.isEmpty } and: { ce.surfBankLines(ce.lcDaw[1])[1] == "LFO sine 4 bars 20%" };
+			ce.midiCC(0, 20, 1, 15); ce.midiCC(0, 28, 1, 15); ce.midiCC(0, 36, 1, 15);
+			ce.midiCC(127, 20, 1, 15); ce.midiCC(127, 28, 1, 15); ce.midiCC(64, 36, 1, 15);
+			ok = ok and: { ce.lfoText == "steps 32 bars 50%" } and: { ce.baseOf(20) == fog } and: { ce.bindings.isEmpty };
+			ce.midiCC(5, 13, 1, 15);
+			first = active.value.first;
+			ok = ok and: { active.value.size == 1 } and: { first.target.text == "1:1 k1" } and: { first.src == \steps } and: { first.mode == \add }
+				and: { first.depth == 0.5 } and: { first.rate == 32 } and: { ce.baseOf(13) == k1 };
+			ce.midiCC(127, 36, 1, 15);
+			ce.midiCC(70, 13, 1, 15);
+			live = active.value;
+			ok = ok and: { ce.lfoShape == \gate } and: { first.src == \steps } and: { first.state == \done } and: { live.size == 1 }
+				and: { live.first.src == \gate } and: { live.first.target.text == "1:1 k1" };
+			ce.midiCC(90, 13, 1, 15);
+			ok = ok and: { active.value.size == 1 } and: { active.value.first === live.first };
+			ce.midiCC(0, 37, 1, 0);
+			ok = ok and: { s.holding.isNil } and: { ce.macroRuns.isEmpty } and: { ce.baseOf(13) == k1 };
+			ce.midiCC(120, 13, 1, 15);
+			ok and: { ce.baseOf(13) > k1 } and: { active.value.size == 1 } });
+		check.("FX & LFO page: LFO, then a button per control of the mode's stems, common ones on the same button in both modes; held, each stem shows it on one knob and the rest go dark; a turn brings it forward, a swap puts it home", {
+			var x = ~surf.value, ce = x[0], sent = x[2], st = ce.lcDaw[1], s = st.surf, ok, punch = ce.baseOf(29);
+			var rgb = { |k| sent.select { |m| m[0] == \sx and: { m[1] == 1 } and: { m[3] == k } }.last !? { |m| m.drop(4) } };
+			var btn = { |name| var i = ce.surfKnobsBank(1).indexOfEqual(name); if(i < 8) { 37 + i } { 45 + i - 8 } };
+			4.do { ~press.(ce, 106) };
+			ok = (ce.surfPageName(st) == "FX & LFO M1") and: { ce.surfBankName(st, 0) == ce.macroLfoName } and: { ce.knobNames(1) == ["Brightness", "Space", "Punch", "Length", "Low cut", "Pan", "Echo"] }
+				and: { ce.surfBankName(st, 1) == "Brightness" } and: { ce.surfBankName(st, 15) == ce.macroSwapName }
+				and: { [nil, "Echo"].includesEqual(ce.surfKnobsBank(2)[ce.surfKnobsBank(1).indexOfEqual("Echo")]) };
+			sent.clear; ce.midiCC(127, btn.("Echo"), 1, 0);
+			ok = ok and: { ce.surfKnobInfo(st, 29)[\id] == "1:1 p2 k3" } and: { ce.surfKnobInfo(st, 32)[\id] == "1:4 p2 k3" }
+				and: { ce.surfKnobInfo(st, 13)[\dark] == true } and: { rgb.(13) == [0, 0, 0] } and: { ce.macroRuns.isEmpty };
+			ce.midiCC(64, 29, 1, 15);
+			ok = ok and: { ce.knobPlaces('1:1')[2] == \p2k3 } and: { ce.knobPlaces('1:1')[5] == \k3 } and: { ce.pageVal["1:1 p2 k3"] > 0 }
+				and: { ce.baseOf(29) == punch } and: { ce.knobPlaces('1:4')[2] == \k3 };
+			ce.midiCC(0, btn.("Echo"), 1, 0);
+			ok = ok and: { s.holding.isNil } and: { ce.macroRuns.isEmpty } and: { ce.surfKnobInfo(st, 29)[\label] == "Echo" }
+				and: { ce.surfKnobInfo(st, 32).isNil } and: { ce.surfKnobTarget(st, 29) == "1:1 p2 k3" };
+			ce.midiCC(120, 29, 1, 15);
+			ok = ok and: { ce.pageVal["1:1 p2 k3"] > 0.5 } and: { ce.baseOf(29) == punch };
+			ce.midiCC(127, btn.("Punch"), 1, 0);
+			ok = ok and: { ce.surfKnobInfo(st, 29)[\label] == "Punch" } and: { ce.surfKnobInfo(st, 32)[\dark] == true };
+			ce.midiCC(0, btn.("Punch"), 1, 0);
+			ok = ok and: { ce.knobPlaces('1:1')[2] == \p2k3 };
+			ce.midiCC(127, btn.("Space"), 1, 0); ce.midiCC(10, 13, 1, 15); ce.midiCC(90, 13, 1, 15); ce.midiCC(0, btn.("Space"), 1, 0);
+			ok = ok and: { ce.knobPlaces('1:1')[0] == \k1 } and: { ce.knobPlaces('1:1')[1] == \k2 };
+			ce.surfSwapped('1:1');
+			ok and: { ce.knobPlaces('1:1')[2] == \k3 } and: { ce.surfKnobInfo(st, 29).isNil } });
+		check.("macro banks: the web view's banks carry Swap, each macro's configuration, a running macro's bar, and the FX & LFO page", {
+			var x = ~surf.value, ce = x[0], name = ce.macroBanks[2][1], sent = List[], bank, e, ok;
+			ce.uiOn = true; ce.uiSend = { |self ... msg| if(msg[0] == '/ce/macros') { sent.add(msg[1]) } };
+			ce.macroConfigOf(name)[\lengthPos] = 1; ce.macroConfigOf(name)[\intensity] = 0.5;
+			ce.macroUi; bank = sent.last.parseJSON["banks"][2]; e = bank[1];
+			ok = (bank[15]["swap"].asString == "true") and: { bank[15]["label"] == "Swap" } and: { e["length"].asFloat == 32 }
+				and: { sent.last.parseJSON["banks"][6][0]["lfo"].asString == "true" }
+				and: { sent.last.parseJSON["banks"][6][1]["knob"].asString == "true" }
+				and: { sent.last.parseJSON["pages"][3] == "FX & LFO" }
+				and: { (e["intensity"].asFloat - 0.5).abs < 0.01 } and: { e["bar"].asString == "" } and: { bank[2]["length"].asFloat == 0 };
+			~ticks.(ce, 0, 3); ce.macroPress(name, ce.macroConfigLength(name), ce.macroConfigIntensity(name)); ~ticks.(ce, 4, 16);
+			ce.macroUi; e = sent.last.parseJSON["banks"][2][1];
+			ok and: { e["bar"] == "1/32" } and: { e["state"] == "run" } });
+		check.("macros: a Set macro glides over its configured length, to the faders' values scaled by its intensity", {
+			var x = ~surf.value, ce = x[0], run, cc, base, target, bind, ok;
+			~ticks.(ce, 0, 3);
+			run = ce.macroArm("kick-set", true, 16, 0.5);
+			cc = run.faders[0][1]; base = ce.baseOf(cc); target = if(base > 0.5) { 0 } { 1 };
+			ok = (run.glide == 16) and: { run.intensity == 0.5 };
+			run.target[cc] = target;
+			run = ce.macroConfirm(run, true);
+			bind = run.def[\steps][0][\bind];
+			ok and: { bind[\over] == 16 } and: { (bind[\to] - (base + ((target - base) * 0.5))).abs < 0.001 } });
+		// --- rules (rules.scd): the event bus ---
+		check.("rules: a rule runs once per bar, a loop is cut, `from` filters, every runs every n bars, a bad rule is refused", {
+			var x = ~surf.value, ce = x[0], log = List[], a, b, ok;
+			a = ce.ruleAdd((on: 'drop', act: { |e| log.add(\a); ce.ruleEmit('swap', "1:1") }));
+			b = ce.ruleAdd((on: 'swap', act: { |e| log.add(\b); ce.ruleEmit('drop', 'break') }));
+			ce.bindK = 20;
+			ce.ruleEmit('drop', 'break');
+			ok = (log.asArray == [\a, \b]) and: { ce.ruleEmit('drop', 'break') == 0 } and: { log.size == 2 };
+			ce.bindK = 36; ce.ruleEmit('drop', 'break');
+			ok = ok and: { log.asArray == [\a, \b, \a, \b] } and: { a.fired == 2 } and: { b.fired == 2 };
+			ce.ruleReset; log.clear;
+			ce.ruleAdd((on: 'mute', from: "1:4", act: { |e| log.add(e[\source]) }));
+			ce.ruleAdd((on: 'mute', act: { |e| log.add(\any) }));
+			ce.bindK = 52; ce.ruleEmit('mute', '1:1'); ce.ruleEmit('mute', '1:4');
+			ok = ok and: { log.asArray == [\any, "1:4"] };
+			ce.ruleReset; log.clear; ce.bindReset;
+			ce.ruleAdd((on: 'every', every: 4, act: { |e| log.add(e.bar) }));
+			~ticks.(ce, 0, 140);
+			ok = ok and: { log.asArray == [0, 4, 8] };
+			ok and: { ce.ruleAdd((on: 'nope', act: { })).isString } and: { ce.ruleAdd((on: 'every', act: { })).isString }
+				and: { ce.ruleAdd((on: 'drop')).isString } and: { ce.ruleAdd((on: 'drop', act: { })).isString.not } });
+		check.("rules: events land at their bar line (macro start / end, mute, solo, swap, drop, pattern); a press taken back emits none", {
+			var x = ~surf.value, ce = x[0], track = x[1], got = List[], ok, menu, other, col = track.columns['1:4'], was = track.slots['1:1'];
+			var seen = { |on, source| got.any { |g| g == [on, source] } };
+			ce.ruleEvents.reject { |e| e == 'every' }.do { |ev| ce.ruleAdd((on: ev, act: { |e| got.add([e.on, e[\source]]) })) };
+			~ticks.(ce, 0, 3); ce.macroStart("filter-dive"); ~ticks.(ce, 4, 20);
+			ok = seen.('macro-start', "filter-dive") and: { seen.('macro-end', "filter-dive").not };
+			ce.macroStop("filter-dive");
+			ok = ok and: { seen.('macro-end', "filter-dive") };
+			ce.mute('1:4'); ce.mute('1:4'); track.slotStep('1:4', 32);
+			ok = ok and: { got.any { |g| g[0] == 'mute' }.not };
+			ce.mute('1:1'); track.slotStep('1:1', 48);
+			ok = ok and: { seen.('mute', "1:1") };
+			ce.solo('1:4'); track.slotStep('1:4', 64);
+			ok = ok and: { seen.('solo', "1:4") };
+			menu = ce.menuOpen('1:1', 1);
+			other = menu.cands.detect { |e| e.ref != was and: { ce.menuFits(menu, e.ref) } }.ref;
+			ce.menuSwap('1:1', other); ce.bindK = 80; track.slotStep('1:1', 80);
+			ok = ok and: { seen.('swap', "1:1") } and: { track.slots['1:1'] == other };
+			track.breakL.pending = 1; ce.tickLatches(10);
+			ok = ok and: { seen.('drop', "break").not };
+			track.breakL.pending = 0; ce.tickLatches(11);
+			ok = ok and: { seen.('drop', "break") };
+			if(col[\pats].size > 1) { col[\patLatch].pending = 1; ce.tickLatches(12); ok = ok and: { seen.('pattern', "1:4") } };
+			ok });
+		check.("macro banks: banks.json gives every genre the six banks of the three pages; an unnamed genre too", {
+			var ce = loadCe.value, banks = { |genre| ce.track = (genre: genre); ce.macroLoad; ce.macroBanks };
+			var house = banks.("house"), groove = banks.("groove-techno");
+			(house.size == 6) and: { house == groove } and: { banks.("techno") == groove }
+				and: { ce.macroPageNames == ["Ride", "Build & drop", "Break & return"] }
+				and: { banks.("polka") == banks.("default") } and: { banks.(nil) == banks.("default") } });
+		check.("macros: every macro of the banks plays on 009-house-2 without an error; open ones keep running", {
+			var ce = loadCe.value, track = ce.loadTrack(root +/+ "sc/tracks/009-house-2/009-house-2.track");
+			ce.prepare(ScoreStreamPlayer.new, track); ce.patterns; ce.server = (sendMsg: { }, latency: 0);
+			ce.macros.keys.asArray.sort.every { |name| var open = ce.macros[name][\open].asString == "true";
+				ce.macroReset; ce.bindReset; (0..3).do { |k| ce.bindTick(k) };
+				ce.macroStart(name).isString.not and: { (4..400).do { |k| ce.bindTick(k); ce.tickLatches(k div: 16) };
+					(ce.macroRuns.size == open.binaryValue) } } });
+		check.("macros: a macro plays in an offline render", {
+			var ce = loadCe.value, track = ce.loadTrack(demo), msgs, score, bus;
+			msgs = ce.prepare(ScoreStreamPlayer.new, track);
+			ce.macroStart("filter-dive");
+			score = ce.makeScore(ce.patterns.asStream, 8, track.bpm / 60, msgs);
+			bus = ce.ccIndex(13);
+			score.score.collect { |e| e.drop(1).select { |m| m[0] == \c_set and: { m[1] == bus } } }.flatten(1).size > 10 });
 		// the 009 pilot: 14 stems, 13 of them column code (sc/stems/*/*.scd), the frame's harmony
 		{
 			var house = root +/+ "sc/tracks/009-house/009-house.track";

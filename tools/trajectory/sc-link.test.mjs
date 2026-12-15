@@ -20,7 +20,7 @@ test('OSC: what the link sends reads back the same', () => {
 })
 
 test('SC log message: its kind, text and 16th become an event of the log', () => {
-  assert.deepEqual(scLogEvent(['swap', '1:3 hats', 16]), { kind: 'swap', data: { text: '1:3 hats', k: 16 } })
+  assert.deepEqual(scLogEvent(['bind', 'start 1 fog', 16]), { kind: 'bind', data: { text: 'start 1 fog', k: 16 } })
 })
 
 test('load message: slots, bar-0 values, and button presses only when a script starts later', () => {
@@ -35,9 +35,15 @@ test('surface: page knobs, mutes and solos with the load as numbers; acts as OSC
   assert.deepEqual(loadArgs('/t.track', null, { page: [['2:7 p3 k3', 0.5]], mute: ['1:3'] }),
     ['/t.track', 'cc', 'lk', 'page', { i: 2733 }, { f: 0.5 }, 'mute', { i: 13 }, { i: 1 }])
   assert.deepEqual(actArgs({ kind: 'reset', args: ['1:3', 2] }), ['reset', '1:3', { i: 2 }])
+  assert.deepEqual(actArgs({ kind: 'bind', args: ['{"target":"fog"}'] }), ['bind', '{"target":"fog"}'])
+  assert.deepEqual(actArgs({ kind: 'release', args: ['all'] }), ['release', 'all'])
+  assert.deepEqual(actArgs({ kind: 'macro', args: ['{"name":"drop"}'] }), ['macro', '{"name":"drop"}'])
+  assert.deepEqual(actArgs({ kind: 'unmacro', args: ['drop'] }), ['unmacro', 'drop'])
   assert.deepEqual(actArgs({ kind: 'key', args: ['page-up', 1] }), ['key', 'page-up', { i: 1 }])
   assert.deepEqual(actArgs({ kind: 'keybtn', args: [37, 127, 2] }), ['keybtn', { i: 37 }, { i: 127 }, { i: 2 }])
+  assert.deepEqual(actArgs({ kind: 'keyknob', args: [20, 64, 1] }), ['keyknob', { i: 20 }, { i: 64 }, { i: 1 }])
   assert.deepEqual(actArgs({ kind: 'control', args: ['keyboard'] }), ['control', 'keyboard'])
+  assert.deepEqual(loadArgs('/t.track', null, { bind: ['{}'] }), ['/t.track', 'cc', 'lk', 'bind', '{}'])
   assert.throws(() => actArgs({ kind: 'nope', args: [] }), /act 'nope'/)
 })
 
@@ -55,8 +61,8 @@ test('track list: every SC track is a live track on engine sc', async () => {
 
 // the set view's data path without SuperCollider: OSC /ce/setsample (as sc/lib/ui.scd sends it every 10 s) → kept by
 // the link → SSE setsample to open pages, and the whole history as one sethistory event to a page that connects later;
-// a failed column (/ce/stemerror) is passed on too
-test('set samples: passed on as they come, a new page gets the history; failed columns reach the page',
+// a failed column (/ce/stemerror) and a notice (/ce/notice) are passed on too
+test('set samples: passed on as they come, a new page gets the history; failed columns and notices reach the page',
   { timeout: 30e3 }, async () => {
   const port = 8792, osc = 57171
   const server = spawn(process.execPath, [path.join(here, 'server.mjs'), String(port)],
@@ -111,6 +117,9 @@ test('set samples: passed on as they come, a new page gets the history; failed c
     await new Promise(resolve => udp.send(encode('/ce/stemerror', failed), osc, '127.0.0.1', resolve))
     const shown = await until(() => first.find(e => e.type === 'stemerror'))
     assert.deepEqual(shown?.data, failed, 'a failed column reaches the page')
+    await new Promise(resolve => udp.send(encode('/ce/notice', ['Binding refused: cap: 8 run']), osc, '127.0.0.1', resolve))
+    const notice = await until(() => first.find(e => e.type === 'notice'))
+    assert.equal(notice?.data, 'Binding refused: cap: 8 run', 'a refused binding reaches the page')
   } finally {
     udp.close()
     for (const abort of streams) abort.abort()
@@ -207,6 +216,7 @@ test('fader behaviour and knob menus: kept by the server, sent to SC on change a
     assert.ok(await until(() => senseGot.some(x => Math.abs(x - 1.6) < 1e-4)), 'SC gets the knob menus setting when it is ready')
     assert.equal((await choose('pickup')).status, 204)
     assert.ok(await until(() => got.at(-1) === 'pickup'), 'a change reaches a running SC')
+    assert.equal((await choose('set-point')).status, 400, 'set-point is no setting: the macro pages have it')
     assert.equal((await choose('nope')).status, 400, 'an unknown behaviour is refused')
   } finally {
     fakeSc.close()

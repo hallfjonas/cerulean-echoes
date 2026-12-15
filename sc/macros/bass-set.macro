@@ -1,0 +1,9 @@
+{
+  "name": "BasSet",
+  "intent": "set",
+  "function": "level",
+  "set": "bass",
+  "about": "Press, set the bass with the faders (column 8 knob 3: glide), press again: the levels glide there",
+  "length": 1,
+  "steps": []
+}
