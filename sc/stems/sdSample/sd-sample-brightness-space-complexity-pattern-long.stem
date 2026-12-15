@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Open 909 hats on the off-beats, closed 16ths.",
   "meta": {
+    "displayName": "909 hats",
+    "displayVersion": "techno",
     "role": "hats",
     "genres": [
       "groove-techno"

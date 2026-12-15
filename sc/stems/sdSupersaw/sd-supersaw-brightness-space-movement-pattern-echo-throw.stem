@@ -4,6 +4,8 @@
   "parent": null,
   "about": "80s chorus pad; Tension brings it in.",
   "meta": {
+    "displayName": "Chorus pad",
+    "displayVersion": "80s",
     "role": "pad",
     "genres": [
       "house"

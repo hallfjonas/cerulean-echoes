@@ -4,8 +4,9 @@
   "parent": null,
   "about": "Slow lead through an \"o\" vowel, with vibrato.",
   "meta": {
+    "displayName": "Vowel lead",
+    "displayVersion": "vibrato",
     "role": "lead",
-    "label": "Lead",
     "genres": [
       "ambient-house"
     ],

@@ -4,6 +4,8 @@
   "parent": "brassSection/brass-section-brightness-space-complexity-pattern-lift.stem",
   "about": "Disco brass section: pushes, shouts, swells.",
   "meta": {
+    "displayName": "Disco brass",
+    "displayVersion": "pan",
     "role": "lead",
     "genres": ["house"],
     "energy": 4,

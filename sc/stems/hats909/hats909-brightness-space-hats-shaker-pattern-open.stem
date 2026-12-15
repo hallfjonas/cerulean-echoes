@@ -4,6 +4,8 @@
   "parent": null,
   "about": "House off-beat hat and swung 16ths, or shakers.",
   "meta": {
+    "displayName": "909 hats",
+    "displayVersion": "+ shaker",
     "role": "hats",
     "genres": [
       "house"

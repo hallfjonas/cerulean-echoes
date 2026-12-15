@@ -4,8 +4,9 @@
   "parent": "sdSynthMod/sd-synth-mod-brightness-space-static-pattern-tune.stem",
   "about": "Broken signals from deep space in the middle, in bar 6.",
   "meta": {
+    "displayName": "Radio",
+    "displayVersion": "deep space",
     "role": "fx",
-    "label": "Radio",
     "genres": [
       "groove-techno"
     ],

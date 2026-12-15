@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Soft tuned sine bongos and a 909 rimshot.",
   "meta": {
+    "displayName": "Sine bongos",
+    "displayVersion": "rimshot",
     "role": "perc",
     "genres": [
       "groove-techno"

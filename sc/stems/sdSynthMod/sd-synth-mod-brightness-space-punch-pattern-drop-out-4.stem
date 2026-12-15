@@ -4,6 +4,8 @@
   "parent": null,
   "about": "A soft heartbeat kick on D.",
   "meta": {
+    "displayName": "Heartbeat",
+    "displayVersion": "soft D",
     "role": "kick",
     "genres": [
       "ambient"

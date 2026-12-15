@@ -4,8 +4,9 @@
   "parent": null,
   "about": "Ambient house kick on D, firm or deep and soft.",
   "meta": {
+    "displayName": "Ambient kick",
+    "displayVersion": "in D",
     "role": "kick",
-    "label": "Kick",
     "genres": [
       "ambient-house"
     ],

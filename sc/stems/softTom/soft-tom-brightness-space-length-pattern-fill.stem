@@ -3,7 +3,7 @@
   "name": "soft-tom-brightness-space-length-pattern-fill",
   "parent": null,
   "about": "Soft tom: sine drop, short noise tail.",
-  "meta": { "role": "perc", "genres": ["house", "ambient-house"], "energy": 2, "tags": ["soft", "tom"], "harmony": "none" },
+  "meta": { "displayName": "Soft tom", "displayVersion": "sine", "role": "perc", "genres": ["house", "ambient-house"], "energy": 2, "tags": ["soft", "tom"], "harmony": "none" },
   "sample": { "name": "softTom" },
   "gain": 1,
   "pitch": "none",

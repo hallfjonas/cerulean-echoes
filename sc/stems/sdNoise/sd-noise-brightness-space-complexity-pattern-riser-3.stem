@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Risers and tails at the phrase changes, in F.",
   "meta": {
+    "displayName": "Risers",
+    "displayVersion": "in F",
     "role": "fx",
     "genres": [
       "groove-techno"

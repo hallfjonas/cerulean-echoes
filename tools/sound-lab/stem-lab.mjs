@@ -2,7 +2,8 @@
 // usage (in tools/):
 //   node sound-lab/stem-lab.mjs check [<file.stemlab.json> …]   project check (no files: every project), exit 1 on errors
 //   node sound-lab/stem-lab.mjs save-as <name> <new-name>        copy a project (parent = name)
-//   node sound-lab/stem-lab.mjs promote <name> <slot>            the draft of the column → sc/stems/<sample>/ (new version)
+//   node sound-lab/stem-lab.mjs promote <name> <slot> [<displayName> <displayVersion>]
+//                                                                the column's draft → sc/stems/<sample>/ (new version)
 //   node sound-lab/stem-lab.mjs track-with <track> <new-track> <slot>=<ref> …
 //                                                                new stem track = a copy of <track> with those slots
 //   node sound-lab/stem-lab.mjs from-track <track> <name> <slot>… [--backing <slot>…]
@@ -25,7 +26,8 @@ try {
   } else if (command === 'save-as') {
     console.log('wrote ' + saveAs(args[0], args[1]))
   } else if (command === 'promote') {
-    const { file, ref } = promote(args[0], args[1])
+    const shown = Object.fromEntries([['displayName', args[2]], ['displayVersion', args[3]]].filter(([, v]) => v))
+    const { file, ref } = promote(args[0], args[1], undefined, shown)
     console.log(`wrote ${file}\ncolumn ${args[1]} is now ${ref}`)
   } else if (command === 'track-with') {
     const slots = Object.fromEntries(args.slice(2).map(pair => pair.split('=')))
@@ -38,7 +40,8 @@ try {
   } else if (command === 'export-track') {
     console.log('wrote ' + trackFromProject(args[0], args[1]))
   } else {
-    console.log('usage: node sound-lab/stem-lab.mjs check [files] | save-as <name> <new> | promote <name> <slot> | ' +
+    console.log('usage: node sound-lab/stem-lab.mjs check [files] | save-as <name> <new> | ' +
+      'promote <name> <slot> [<displayName> <displayVersion>] | ' +
       'track-with <track> <new-track> <slot>=<ref> … | from-track <track> <name> <slot>… [--backing <slot>…] | ' +
       'export-track <name> <new-track>')
     process.exit(2)

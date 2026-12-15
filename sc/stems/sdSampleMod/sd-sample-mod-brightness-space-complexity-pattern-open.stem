@@ -4,8 +4,9 @@
   "parent": null,
   "about": "909 open hat on the off-beat, closed 16ths.",
   "meta": {
+    "displayName": "909 hats",
+    "displayVersion": "off-beat",
     "role": "hats",
-    "label": "Hats",
     "genres": [
       "ambient-house"
     ],

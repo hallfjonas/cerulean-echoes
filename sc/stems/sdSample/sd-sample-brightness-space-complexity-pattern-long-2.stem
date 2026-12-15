@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Fast swung closed 909 hat and an open hat.",
   "meta": {
+    "displayName": "909 hats",
+    "displayVersion": "swung",
     "role": "hats",
     "genres": [
       "groove-techno"

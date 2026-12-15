@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Organ stab on the chord, with an echo throw.",
   "meta": {
+    "displayName": "Organ stab",
+    "displayVersion": "80s",
     "role": "chords",
     "genres": [
       "house"

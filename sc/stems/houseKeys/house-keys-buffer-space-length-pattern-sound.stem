@@ -4,6 +4,8 @@
   "parent": "houseKeys/house-keys-brightness-space-length-pattern-sound.stem",
   "about": "Kerri Chandler stabs; riffs bring their own chords.",
   "meta": {
+    "displayName": "House keys",
+    "displayVersion": "buffer",
     "role": "keys",
     "genres": ["house"],
     "energy": 3,

@@ -4,6 +4,8 @@
   "parent": null,
   "about": "A soft rim click on 2 and 4.",
   "meta": {
+    "displayName": "Rim click",
+    "displayVersion": "2 and 4",
     "role": "perc",
     "genres": [
       "ambient"

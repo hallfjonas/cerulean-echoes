@@ -4,8 +4,9 @@
   "parent": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-2.stem",
   "about": "The loop and the answer blips of 017, alone or together.",
   "meta": {
+    "displayName": "FM mallets",
+    "displayVersion": "+ blips",
     "role": "lead",
-    "label": "Leads",
     "genres": [
       "groove-techno"
     ],

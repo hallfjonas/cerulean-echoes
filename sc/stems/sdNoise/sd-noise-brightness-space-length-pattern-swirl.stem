@@ -4,8 +4,9 @@
   "parent": null,
   "about": "Noise whoosh travelling through the stereo field.",
   "meta": {
+    "displayName": "Whoosh",
+    "displayVersion": "L / R",
     "role": "fx",
-    "label": "Whoosh",
     "genres": [
       "groove-techno"
     ],

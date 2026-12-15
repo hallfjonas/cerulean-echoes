@@ -7,7 +7,7 @@ import http from 'http'
 import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import { createStemSwap } from './stem-swap.mjs'
+import { createStemSwap, knobDefaults } from './stem-swap.mjs'
 import { createSelection, columnSelection } from './selection.mjs'
 import { checkFiles } from '../stems/check-stems.mjs'
 
@@ -114,4 +114,12 @@ test('selection: a column selection reaches the listeners of its kind; incomplet
   assert.equal(columns.length, 2)
   assert.equal(columns[1], null, 'clear tells the listeners')
   assert.equal(all.length, 3)
+})
+
+test('save as with knobs: the knobs away from their stem default become the track defaults', () => {
+  const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+  const slots = { '1:1': 'kick909/kick909-brightness-space-punch-pattern-drop-out.stem' }
+  assert.deepEqual(knobDefaults(slots, { 13: 0.25, 21: 0 }, { '1:1 p2 k2': 0.5, '1:1 p2 k3': 0.3 }, repo),
+    { '1:1': { k1: 0.25, 'p2.echo': 0.3 } })
+  assert.deepEqual(knobDefaults(slots, {}, {}, repo), {})
 })
