@@ -46,15 +46,6 @@
   #sidebar label select, #settingsPage label select { grid-column: 1 / 3 }
   #sidebar label.inline { display: inline-flex; margin: 0 0 0 10px }
   #autoPerform label output { color: var(--fg) }
-  #macroInfo { font-size: 12px; line-height: 1.4 }
-  #macroInfo .title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px }
-  #macroInfo .title strong { font-size: 14px }
-  #macroInfo .tag, #macroInfo .hint, #macroInfo dt { color: var(--dim) }
-  #macroInfo .about { margin: 4px 0 8px }
-  #macroInfo dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0 }
-  #macroInfo dd { margin: 0 }
-  #macroInfo ul { margin: 0; padding-left: 14px }
-  #macroInfo li + li { margin-top: 2px }
   .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 2px; background: var(--control);
     border-radius: var(--radius); margin-bottom: 8px }
   .seg button { background: none; padding: 5px 0; color: var(--dim) }
@@ -238,10 +229,6 @@
     <h2>MIDI devices</h2>
     <output id="devices"></output>
   </section>
-  <section id="macroSide" data-pages="live">
-    <h2>Macro</h2>
-    <div id="macroInfo"></div>
-  </section>
   <section id="placeholderNote" data-pages="labs/sets"></section>
 </aside>
 <div id="sideHandle">
@@ -306,7 +293,6 @@ import * as midi from './midi.mjs'
 import { createScEngine } from './engine-sc.mjs'
 import { mountSettings, SETTINGS } from './settings.mjs'
 import { mountOutputDevice } from './output-device.mjs'
-import { mountMacroSide } from './macro-side.mjs'
 import { mountRecordingsFolder } from './recordings-folder-ui.mjs'
 import { mountHelp } from './help.mjs'
 import { helpFor } from './page-help.mjs'
@@ -343,7 +329,6 @@ const scTap = createScTap({ onBatch: batch => recorder.addEvents(batch) })
 const actListeners = new Set()
 const engine = createScEngine({ onEvent: (type, data) => {
   if (type === 'stemerror') toast(`Slot ${data[0]} (${data[1]}) is silent: ${data[2]}`, { kind: 'error' })
-  else if (type === 'notice') toast(data, { kind: 'error' })
   else if (type === 'act') for (const listener of actListeners) listener(surfaceMessage(data))
   else scTap.push(type, data)
 } })
@@ -402,10 +387,8 @@ const sendPick = () => $('scPanel').contentWindow?.postMessage({ pickColumns:
   (page.id === 'live' && !!entryOf(playingId)?.stems) || (page.id === 'labs' && page.sub === 'stems' && isLab(playingId)) },
 location.origin)
 const sendShape = () => $('scPanel').contentWindow?.postMessage({ shapeOn: showsShape(page) }, location.origin)
-const macroSide = mountMacroSide({ el: $('macroInfo'), frame: () => $('scPanel') })
 const setPlaying = id => {
   playingId = id
-  macroSide.reload()
   selection.clear()
   sendPick()
 }
@@ -776,7 +759,7 @@ addEventListener('hashchange', () => showPage(parseHash(location.hash)))
 const FIXED_SHORTCUTS = [['Hide or show the sidebar', 'S'], ['Fullscreen', 'F'], ['Switch theme style', 'T'],
   ['Start or stop auto-perform', 'P'], ['Record', 'R'], ['About this page', '?'],
   ['Live: Page ▲ ▼ / Track ◀ ▶ of the keyboard Launch Control', '↑ ↓ / ← →'], ['Live: Shift, hold', 'Shift'],
-  ['Live: hold Solo / Mute, then click a button', '[ / ]'], ['Live: the small button (bindings)', '\\']]
+  ['Live: hold Solo / Mute, then click a button', '[ / ]']]
 const shortcuts = [...FIXED_SHORTCUTS, ...SETTINGS.filter(setting => setting.key).map(setting => [setting.label, setting.key.toUpperCase()])]
 $('shortcuts').replaceChildren(...shortcuts.flatMap(([name, key]) => [
   Object.assign(document.createElement('dt'), { textContent: name }),
@@ -893,7 +876,7 @@ function onKey(event) {
   else settings.handleKey(event.key)
 }
 addEventListener('keydown', onKey)
-const LC_KEY_CODES = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'BracketLeft', 'BracketRight', 'Backslash']
+const LC_KEY_CODES = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'BracketLeft', 'BracketRight']
 const forwardLcKey = (event, down) => {
   const panel = $('scPanel')
   if (panel.hidden || !panel.contentWindow) return

@@ -187,6 +187,6 @@ CE_DAW_TEST_ONLY=touch,pulse,mode-leds,menu-text /Applications/SuperCollider.app
 | Pulse (the edited or armed column) | works: ch 3 CC <index> <palette colour> pulses (top button 1 blue 45, button 1 green 21, button 2 red 5); speed fine at 129 BPM |
 | Flash (a press waiting for the bar) | works: ch 2 CC <index> <colour> flashes against the static colour (yellow 13 on green 25) |
 | Mute/Select, Solo/Arm LEDs | each shows two colours: Select 3 (white) / Mute 5 (red), Arm 45 (blue) / Solo 13 (yellow), static ch 1 |
-| Small button (CC 104) | **has no LED**: the Macro context (phase 3) cannot show itself on that button; the screen has to say it |
+| Small button (CC 104) | **has no LED**: a context on that button cannot show itself there; the screen has to say it |
 | Screen lines | three lines of the stationary display hold the menu (path, item, meta); 16 characters per line shown in full (`e3 F v2 18 chars`), the engine cuts at 18 |
 | 128 × 64 bitmap list | not tried: three text lines read well enough |
