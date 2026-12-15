@@ -9,6 +9,7 @@
 	self.server = server;
 	self.track = track;
 	self.pressFns = (); self.latches = List[]; self.ccAlias = (); self.uiRows = (); self.ccHooks = ();   // a fresh session (re-running starts clean)
+	self.bindReset; self.macroReset; self.ruleReset; self.macroLoad;
 	self.ccBase = ctl.(track[\ccCount] ? 128);
 	(track[\ccStart] ? ()).keysValuesDo { |c, v| self.cc[c] = v; msgs.add([\c_set, self.ccBase + c, v]) };
 	self.toneBus = ctl.(); self.fogBus = ctl.(); self.thinBus = ctl.();
@@ -37,6 +38,7 @@
 	// samples: buffer args of the sound; files: the files a sound's notes pick by name (a wrapper sound, sounds/README.md)
 	self.sounds.do { |snd| ((snd.samples ? ()).values ++ (snd[\files] ? [])).do { |rel| self.loadSample(rel) } };
 	(track.samples ? []).do { |rel| self.loadSample(rel) };
+	self.macroHitFiles.do { |rel| self.loadSample(rel) };
 	// wavetables (sounds with `wavetables: (arg: \shape)`): 4 consecutive buffers per shape
 	self.wavetableBase = ();
 	self.sounds.do { |snd| (snd.wavetables ? ()).do { |shape|
@@ -190,10 +192,11 @@
 	s.sync;
 };
 
-// Language side of the track (latches, buttons) and its stem patterns, as one Ppar.
+// Language side of the track (latches, buttons, standing bindings) and its stem patterns, as one Ppar.
 ~ce.patterns = { |self|
 	var track = self.track;
 	track.build(self);
+	self.bindStanding(track);
 	Ppar(track.stems.collect { |st|
 		self.stepPattern(st.name, st[\notes], self.stemBus[st.name], self.groups.src)
 	})

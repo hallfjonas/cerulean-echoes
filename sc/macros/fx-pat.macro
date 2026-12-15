@@ -1,0 +1,15 @@
+{
+  "name": "FxPat",
+  "intent": "pattern",
+  "function": "groove",
+  "about": "The fx change pattern on every 8-bar phrase",
+  "length": 16,
+  "quantize": 4,
+  "steps": [
+    {
+      "at": 0,
+      "every": 8,
+      "press": "texture b1"
+    }
+  ]
+}

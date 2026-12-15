@@ -1,0 +1,17 @@
+{
+  "name": "Drop",
+  "intent": "hit",
+  "function": "peak",
+  "about": "Break: the beat goes out for a bar and lands back on the one",
+  "length": 2,
+  "steps": [
+    {
+      "at": 0,
+      "break": "on"
+    },
+    {
+      "at": 1,
+      "break": "off"
+    }
+  ]
+}

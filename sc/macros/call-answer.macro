@@ -1,0 +1,13 @@
+{
+  "name": "Call",
+  "intent": "pattern",
+  "function": "groove",
+  "about": "Groups take turns, 2 bars each: the group whose turn it is plays, the other groups drop out (call and answer). Lead and texture unless you set the groups: hold Call and touch a stem's knob 1, 2 or 3 to put it into group 1, 2 or 3. 8 bars from the next phrase; everyone is back at the end.",
+  "length": 8,
+  "quantize": 4,
+  "call": {
+    "groups": ["lead", "texture"],
+    "turn": 2
+  },
+  "steps": []
+}

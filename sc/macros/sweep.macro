@@ -1,0 +1,22 @@
+{
+  "name": "Sweep",
+  "intent": "rise",
+  "function": "tension",
+  "about": "A high-pass sweeps the low end away over 8 bars; it snaps back on the one",
+  "length": 8,
+  "quantize": 4,
+  "end": "return",
+  "returnOver": 0,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "thin",
+        "source": "ramp",
+        "to": 0.7,
+        "over": 8,
+        "curve": "ease-in"
+      }
+    }
+  ]
+}

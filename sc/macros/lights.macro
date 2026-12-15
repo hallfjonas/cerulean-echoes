@@ -1,0 +1,41 @@
+{
+  "name": "Lights",
+  "intent": "peak",
+  "function": "peak",
+  "about": "For one bar everything opens, Fog and Thin off, every Brightness up; back on the one",
+  "length": 1,
+  "end": "return",
+  "returnOver": 0,
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "fog",
+        "source": "ramp",
+        "to": 0,
+        "over": "1b",
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "thin",
+        "source": "ramp",
+        "to": 0,
+        "over": "1b",
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "all k1",
+        "source": "ramp",
+        "to": "+0.4",
+        "over": "1b",
+        "curve": "ease-out"
+      }
+    }
+  ]
+}

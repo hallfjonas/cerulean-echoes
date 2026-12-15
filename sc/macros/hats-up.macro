@@ -1,0 +1,23 @@
+{
+  "name": "HatsUp",
+  "intent": "rise",
+  "function": "tension",
+  "about": "The hats step to their next pattern and brighten over 4 bars",
+  "length": 4,
+  "steps": [
+    {
+      "at": 0,
+      "press": "hats b1"
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "tag:swung,swing,shaker,hats|hats k1",
+        "source": "ramp",
+        "to": "+0.3",
+        "over": 4,
+        "curve": "ease-in"
+      }
+    }
+  ]
+}

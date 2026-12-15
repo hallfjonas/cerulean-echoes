@@ -32,6 +32,8 @@ Every v1 script stays valid and plays exactly as before.
 | Keys | `{ bar, keys, velocity?, length? }` | `Launchkey MK4 25 Auto`, channel 1 | `keys` note names or MIDI numbers, space-separated ('c3 e3 g3', '60'); `velocity` (0..1], default 0.8; `length` > 0 bars, default 1 |
 | Pad | `{ bar, pad, velocity? }` | `Launchkey MK4 25 Auto`, channel 10 | `pad` note 36-51; `velocity` (0..1], default 0.8 (**new in v2**) |
 | LK control | `{ bar, lk, value, ramp? }` | `Launchkey MK4 25 Auto`, channel 1 | `lk` 1 (mod wheel) or 21-28 (knobs); `value` 0..1; `ramp` as above |
+| Binding | `{ bar, bind }` | SC (`/ce/act bind`) | `bind` a binding ([bindings](../../../../docs/features/bindings.md)); starts at the next bar; one held at the start bar goes with the load and starts at bar 0 |
+| Release | `{ bar, release }` | SC (`/ce/act release`) | `release` a target's text, a binding's number or `all` |
 
 A step has exactly the fields of its row (check-perform refuses others). The kind is decided by the field present, in
 this order: `keys`, `pad`, `lk`, `press`, else `cc`.

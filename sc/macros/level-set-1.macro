@@ -1,0 +1,9 @@
+{
+  "name": "LvlSet",
+  "intent": "set",
+  "function": "level",
+  "set": "mode:1",
+  "about": "Every Mode 1 stem's Level glides to where its fader is (column 8 knob 3: glide). On a macro page the faders only set targets, so one press does it",
+  "length": 1,
+  "steps": []
+}

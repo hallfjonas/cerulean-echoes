@@ -1,0 +1,20 @@
+{
+  "name": "Fade-",
+  "intent": "out",
+  "function": "down",
+  "about": "The master fades out; held, the touched stems fade out and mute instead",
+  "length": 8,
+  "pick": "together",
+  "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "master",
+        "source": "ramp",
+        "to": 0,
+        "over": 8,
+        "curve": "ease-out"
+      }
+    }
+  ]
+}

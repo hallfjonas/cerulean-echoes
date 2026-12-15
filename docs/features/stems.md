@@ -451,9 +451,11 @@ The 009 pilot added `chordAtK` and `nextChords` to the frame.
 ### Start state
 `start` holds what the player saved on Pause (sidebar: Save as track), so a track can start where a performance
 stopped: `cc` (knobs and faders by CC, 0..1), `lk` (Launchkey knobs and mod wheel), `press` (a pattern button or Chapter
-pressed that many times), `page` (knobs of pages 2-3 by `"<slot> p<page> k<knob>"`), `mute` and `solo` (slots). Only what
+pressed that many times), `page` (knobs of pages 2-3 by `"<slot> p<page> k<knob>"`), `mute` and `solo` (slots), `macros`
+(each macro's length and intensity or every settings, the LFO's knobs, and the macros running) and `bind` (the bindings
+running). Macros and bindings that run start again at the first bar, from their beginning. Only what
 differs from the track's own defaults is written, and a load applies it before the first note; a script's bar-0 values come
-after it and win. Pause keeps everything as it is, controls included: knobs and page acts used while paused take
+after it and win. Pause keeps everything as it is, controls included: knobs, macros and page acts used while paused take
 effect at once, and Save as track writes the state at that moment. Stop ends the track; the next Play starts it as its file
 has it. Schema: `sc/stems/track.schema.json`.
 

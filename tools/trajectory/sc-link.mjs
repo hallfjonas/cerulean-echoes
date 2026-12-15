@@ -6,11 +6,12 @@
 // the music nor the controllers.
 //   GET  /sc/         the LC view of the SC track (sc/ui/index.html), shown in the player's MIDI panel
 //   GET  /sc/events   live state: layout, ccs, cc, state, beat, midi, lk, lkcc, lknote, pages, page, surface,
-//                     act, spectrum (48 bands 0..1), plus host
+//                     macros, act, spectrum (48 bands 0..1), plus host
 //                     ({ running, ready, track, error }); for the set view: sethistory (every set sample of this server
 //                     session, sent once on connect) and setsample (each new one, every 10 s; see setSample below)
 //                     and notes: [[stem, instrument, Hz, pan, level, seconds, room], …] per 25 ms (the sounding notes, for the visuals)
-//                     and stemerror: [slot, stem, error] when a column's code fails and the column goes quiet
+//                     and stemerror: [slot, stem, error] when a column's code fails and the column goes quiet,
+//                     notice: a text for the player's toast (a binding refused)
 //   POST /sc/cc       [[cc, value], …] a click in the LC view, the same as a MIDI message   (own pages only)
 //   POST /sc/lk       { cc: [[num, value]] } or { note: [note, velocity, chan] }             (own pages only)
 //   POST /sc/load     { id, cc?, lk?, press?, page?, mute?, solo? } start the track (SC is started first if needed)
@@ -122,7 +123,8 @@ export const loadArgs = (file, slots, init = {}) => {
   const slotList = kind => (init[kind] ?? []).flatMap(slot => [{ i: slotCode(slot) }, { i: 1 }])
   return [file, ...slots ? [JSON.stringify(slots)] : [], 'cc', ...values('cc'), 'lk', ...values('lk'),
     ...presses.length ? ['press', ...presses] : [], ...pages.length ? ['page', ...pages] : [],
-    ...['mute', 'solo'].flatMap(kind => init[kind]?.length ? [kind, ...slotList(kind)] : [])]
+    ...['mute', 'solo'].flatMap(kind => init[kind]?.length ? [kind, ...slotList(kind)] : []),
+    ...init.bind?.length ? ['bind', ...init.bind] : []]
 }
 // a slot ('1:3') and a page knob ('1:3 p2 k1') as numbers for /ce/load: 13 and 1321
 export const slotCode = slot => Number(slot[0]) * 10 + Number(slot[2])
@@ -135,11 +137,12 @@ export const pageCode = id => {
 export const FADER_MODES = ['jump', 'pickup']
 // the player's Knob menus setting (settings.mjs): how fast a knob steps through choices (sc/lib/controls.scd, menuSense)
 export const MENU_SENSES = [1, 1.3, 1.6, 2]
-// /sc/act body { kind, args } as OSC arguments: knob id value, mute slot, solo slot, reset slot page, swap slot stem;
-// the computer keyboard (sc/lib/lcxl3-keyboard.scd): key name down, keybtn number value mode, control lc|keyboard
+// /sc/act body { kind, args } as OSC arguments: knob id value, mute slot, solo slot, reset slot page, swap slot stem,
+// bind json, release what, macro json (name, length, intensity), unmacro name; the computer keyboard (sc/lib/lcxl3-keyboard.scd):
+// key name down, keybtn number value mode, keyknob number value mode, control lc|keyboard
 export const actArgs = ({ kind, args = [] }) => {
-  const shapes = { knob: ['s', 'f'], mute: ['s'], solo: ['s'], reset: ['s', 'i'], swap: ['s', 's'], key: ['s', 'i'],
-    keybtn: ['i', 'i', 'i'], control: ['s'] }
+  const shapes = { knob: ['s', 'f'], mute: ['s'], solo: ['s'], reset: ['s', 'i'], swap: ['s', 's'], bind: ['s'], release: ['s'],
+    macro: ['s'], unmacro: ['s'], key: ['s', 'i'], keybtn: ['i', 'i', 'i'], keyknob: ['i', 'i', 'i'], control: ['s'] }
   const shape = shapes[kind]
   if (!shape || args.length !== shape.length) throw new Error(`act '${kind}': ${Object.keys(shapes).join(', ')}`)
   return [kind, ...args.map((a, i) => shape[i] === 's' ? String(a) : shape[i] === 'i' ? { i: a | 0 } : { f: clamp01(a) })]
@@ -156,7 +159,8 @@ export const FAST_KEEP = 3 * 3600   // fast samples kept: 3 hours
 // the OSC messages from SC that go to the event log, by the event's kind (their arguments as args)
 const LOGGED = { '/ce/ready': 'ready', '/ce/loaded': 'loaded', '/ce/stopped': 'stopped', '/ce/error': 'error',
   '/ce/stemerror': 'stemerror', '/ce/recording': 'recording', '/ce/recerror': 'recerror', '/ce/recorded': 'recorded',
-  '/ce/swapped': 'swapped', '/ce/swapReload': 'swap-reload', '/ce/swapError': 'swap-error', '/ce/press': 'press' }
+  '/ce/swapped': 'swapped', '/ce/swapReload': 'swap-reload', '/ce/swapError': 'swap-error', '/ce/press': 'press',
+  '/ce/notice': 'notice' }
 
 export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findSclang(), log = console.log,
   onLoaded = () => {}, events = { log() {} } }) => {
@@ -166,7 +170,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   let logFile = path.join(os.tmpdir(), `cerulean-sc-engine-${oscPort}.log`)
   let sc = { address: '127.0.0.1', port: 57120 }   // learnt from SC's first message
   let child = null, bound = false, bindError = null
-  const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null, pages: null, surface: null }
+  const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null, pages: null, surface: null, macros: null }
   const host = { running: false, ready: false, track: null, paused: false, snapshot: false, snapshotSame: false, error: null, device: process.env.CE_SC_OUT_DEVICE ?? '', switching: false }
   let lastMidi = null
   // the state SC reported on the last pause or stop, with the catalogue id that was loaded then (for the export)
@@ -246,7 +250,10 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       case '/ce/pages': state.pages = json(); broadcast('pages', state.pages); break
       case '/ce/page': (state.pages ??= {})[m.args[0]] = m.args[1]; broadcast('page', [String(m.args[0]), m.args[1]]); break
       case '/ce/surface': state.surface = json(); broadcast('surface', state.surface); break
+      case '/ce/macros': state.macros = json(); broadcast('macros', state.macros); break
       case '/ce/control': state.control = json(); broadcast('control', state.control); break
+      case '/ce/aims': state.aims = json(); broadcast('aims', state.aims); break
+      case '/ce/mods': state.mods = json(); broadcast('mods', state.mods); break
       case '/ce/act': broadcast('act', m.args.map(a => typeof a === 'string' ? a : Number(a))); break
       case '/ce/cc': queueCc(m.args[0], m.args[1]); break
       case '/ce/state': state.state = json(); broadcast('state', state.state); break
@@ -263,6 +270,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       case '/ce/recorded': recordEnded(); break
       // a column whose code failed and went quiet (sc/lib/stemtrack.scd): [slot, stem, error]; not kept
       case '/ce/stemerror': broadcast('stemerror', m.args.map(String)); break
+      case '/ce/notice': broadcast('notice', String(m.args[0])); break
       case '/ce/save': onSave?.(json()); break
       // the master output's spectrum, ~20 frames a second: passed on, not kept for new pages
       case '/ce/spectrum': broadcast('spectrum', m.args.map(v => Math.round(v * 1000) / 1000)); break
@@ -433,7 +441,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     if (request.method === 'GET' && route === '/events') {
       response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' })
       response.write('retry: 1000\n\n')
-      for (const k of ['layout', 'ccs', 'state', 'beat', 'midi', 'lk', 'pages', 'surface', 'control']) if (state[k]) send(response, k, state[k])
+      for (const k of ['layout', 'ccs', 'state', 'beat', 'midi', 'lk', 'pages', 'surface', 'macros', 'control', 'aims', 'mods']) if (state[k]) send(response, k, state[k])
       send(response, 'sc', host.ready)
       send(response, 'host', host)
       send(response, 'sethistory', setHistory)

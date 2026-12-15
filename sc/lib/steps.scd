@@ -5,8 +5,8 @@
 Event.addEventType(\ceMulti, { |server|
 	var parent = currentEnvironment, bps = thisThread.clock.tempo, beats = thisThread.beats;
 	// control messages that belong to the step: (msg: [\c_set, bus, v] or [\n_set, node, …], at: 16ths)
-	// one bundle per offset, not per message: many stems' control messages in one 16th are more timed bundles than
-	// scsynth's queue holds
+	// one bundle per offset, not per message: an LFO on every stem is hundreds of messages a 16th, more timed
+	// bundles than scsynth's queue holds
 	(~msgs ? []).separate { |a, b| (a[\at] ? 0) != (b[\at] ? 0) }.do { |run|
 		topEnvironment[\ce].clumpMsgs(run.collect { |m| m[\msg] }).do { |bundle|
 			~schedBundleArray.(~lag ? 0, (run[0][\at] ? 0) / 4, ~server, bundle, ~latency) } };
@@ -48,9 +48,10 @@ Event.addEventType(\ceMulti, { |server|
 	Pchain(Pbind(\lanes, Pfunc { lanes }, \group, group), Prout({ |ev|
 		var k = (thisThread.beats * 4).round.asInteger;
 		loop {
-			var notes;
+			var notes, bound;
 			self.tickLatches((k / 16).floor);
-			notes = fn.(k) ? [];
+			bound = self.bindTick(k);
+			notes = (fn.(k) ? []) ++ bound;
 			// a note function may also return control messages: entries with \msg
 			ev = (type: if(notes.isEmpty) { \rest } { \ceMulti }, notes: notes.reject { |n| n[\msg].notNil },
 				msgs: notes.select { |n| n[\msg].notNil }, stem: stem, dur: 0.25).yield;

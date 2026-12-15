@@ -247,3 +247,21 @@ test('performer: knob ramps, mute and swap steps reach the output on their bars'
   assert.ok(calls.some(c => c[0] === 'knob' && c[2] > 0.4 && c[2] < 0.6), 'half-way up the ramp')
   performer.stop()
 })
+
+test('bindings: a bind before the start bar goes with the load (bar 0) unless released; later ones go to SC as acts', async () => {
+  const { sent, post } = recordingPost()
+  const auto = createScAuto({ post })
+  const fog = JSON.stringify({ target: 'fog', source: 'sine', depth: 0.2, rate: 1 })
+  const thin = JSON.stringify({ target: 'thin', source: 'ramp', to: 1, over: 4 })
+  auto.hold()
+  auto.actAuto('bind', [fog])
+  auto.actAuto('bind', [thin])
+  auto.actAuto('release', ['Thin'])
+  assert.deepEqual(auto.loadInit(), { cc: [], lk: [], bind: [fog] })
+  auto.live()
+  auto.actAuto('release', ['fog'])
+  await auto.idle()
+  assert.deepEqual(sent, [['act', [{ kind: 'release', args: ['fog'] }]]])
+  const script = { track: 't', steps: [{ bar: 1, bind: { target: 'fog', source: 'sine', depth: 0.2, rate: 1 } }, { bar: 2, release: 'all' }] }
+  assert.deepEqual(compile(script).acts.map(a => [a.kind, ...a.args]), [['bind', fog], ['release', 'all']])
+})
