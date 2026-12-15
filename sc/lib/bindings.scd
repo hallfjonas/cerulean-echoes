@@ -105,8 +105,9 @@
 	if(spec.isString) { spec = { self.jsonEvent(spec.parseJSON) }.try { nil } };
 	b = if(spec.isKindOf(Dictionary)) { self.bindMake(spec) } { "not a binding: %".format(json) };
 	running = self.bindings.count { |x| x.state != \done and: { x[\macro].isNil } };
-	if(b.isString.not and: { running >= self.bindCap }) { b = "% bindings run already (the cap)".format(self.bindCap) };
-	if(b.isString) { "binding refused: %".format(b).warn; b } {
+	if(b.isString.not and: { running >= self.bindCap }) { b = "cap: % run".format(self.bindCap) };
+	if(b.isString) { "binding refused: %".format(b).warn;
+		if(quiet.not) { self.uiSend('/ce/notice', "Binding refused (%): %".format(json, b)) }; b } {
 		var q = (b.quantize * 16).round.asInteger.max(1);
 		b.id = self.bindNext; self.bindNext = self.bindNext + 1; b.json = json; b.standing = quiet;
 		b.startK = case { self.bindK < 0 } { 0 } { (self.bindK % q) < self.bindGrace } { self.bindK div: q * q } { ((self.bindK div: q) + 1) * q };
@@ -207,6 +208,7 @@
 	var msgs = List[], changed = false;
 	if(k > self.bindK) {
 		self.bindK = k;
+		if(k % 16 == 0 and: { self.rules.notEmpty }) { self.ruleEveryBar };
 		if(self.macroRuns.notEmpty) { self.macroTick(k, { |m| msgs.add((msg: m, at: 0)) }) };
 		if(self.bindings.notEmpty) {
 			var now = { |at| { |m| msgs.add((msg: m, at: at)) } }, adds;
@@ -223,6 +225,7 @@
 				if(b.mode == \add and: { self.bindModulated(b.target.key).not } and: { self.bindMod[b.target.key].notNil }) {
 					self.bindClear(b.target, now.(0)) } };
 			if(adds.notEmpty) { self.bindLedsFollow };
+			if(k.even or: { changed }) { self.bindUiMods };
 			if(changed) { self.bindChanged } } };
 	msgs.asArray };
 
@@ -233,5 +236,20 @@
 	self.lcDaw.keysValuesDo { |uid, st| if(st.state == \on) {
 		self.dawKnobs(uid); self.surfLeds(uid);
 		if(st.surf.notNil and: { st.surf.context == \bind }) { self.surfScreen(st) } } };
+	self.bindAims;
 	self.uiPush };
+// the Live view's swing marks: the value each knob or fader under an LFO or swell has now (/ce/mods: cc → 0..1, every
+// 8th while one runs, {} once none runs)
+~ce.bindUiMods = { |self| var mods = (), json;
+	self.bindings.do { |b| if(b.state == \run and: { b.mode == \add } and: { b.target.kind == \cc }) {
+		mods[b.target.cc.asString.asSymbol] = self.cc[b.target.cc].round(0.01) } };
+	json = self.toJSON(mods);
+	if(json != self.modsSent) { self.modsSent = json; self.uiSend('/ce/mods', json) } };
+// the Live view's glide marks: where each ramp on a fader is taking its level (/ce/aims: phys key → 0..1), sent on change
+~ce.bindAims = { |self| var aims = (), json;
+	self.bindings.do { |b| var key = b.target.key.asString, to = b[\to] ?? { if(b[\toSpec].isNumber) { b[\toSpec] } }, c;
+		if(b.src == \ramp and: { b.mode == \write } and: { b.state != \done } and: { to.notNil } and: { key.beginsWith("cc") }
+			and: { c = key.drop(2).asInteger; self.isFaderCC(c) }) { aims[("c" ++ c).asSymbol] = to.clip(0, 1) } };
+	json = self.toJSON(aims);
+	if(json != self.aimsSent) { self.aimsSent = json; self.uiSend('/ce/aims', json) } };
 )

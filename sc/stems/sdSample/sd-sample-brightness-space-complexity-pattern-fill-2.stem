@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Congas and bongos, cowbell, shaker, a synth-tom fill.",
   "meta": {
+    "displayName": "727 congas",
+    "displayVersion": "+ cowbell",
     "role": "perc",
     "genres": [
       "house"

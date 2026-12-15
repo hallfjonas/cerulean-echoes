@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Pad and techno pad; set the progression.",
   "meta": {
+    "displayName": "Pump pad",
+    "displayVersion": "techno",
     "role": "chords",
     "genres": [
       "groove-techno"

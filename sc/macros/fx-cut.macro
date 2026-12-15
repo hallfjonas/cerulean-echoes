@@ -2,9 +2,10 @@
   "name": "FxCut",
   "intent": "out",
   "function": "down",
-  "about": "The fx thrown into Space for a bar, cut on the one; the tail rings",
+  "about": "The fx thrown into Space for a bar, cut on the one, the tail rings; press again: back on the next phrase line",
   "length": 1,
   "end": "return",
+  "open": true,
   "returnOver": 0,
   "steps": [
     {

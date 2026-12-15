@@ -2,7 +2,7 @@
   "name": "Build",
   "intent": "rise",
   "function": "tension",
-  "about": "Thin, Tension and every Brightness rise; all snap back on the one",
+  "about": "Thin, Tension and every Brightness rise; all snap back on the one with a crash",
   "length": 8,
   "quantize": 4,
   "end": "return",
@@ -23,7 +23,7 @@
       "bind": {
         "target": "tension",
         "source": "ramp",
-        "to": 0.8,
+        "to": "+0.4",
         "over": 8,
         "curve": "ease-in"
       }
@@ -36,6 +36,14 @@
         "to": "+0.3",
         "over": 8,
         "curve": "ease-in"
+      }
+    },
+    {
+      "at": 8,
+      "hit": {
+        "sample": "tr909/cr-00.wav",
+        "gain": 0.5,
+        "room": 0.3
       }
     }
   ]

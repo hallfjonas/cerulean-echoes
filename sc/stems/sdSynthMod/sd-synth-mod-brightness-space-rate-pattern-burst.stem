@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Rare short high one-shots at random pitches.",
   "meta": {
+    "displayName": "Accents",
+    "displayVersion": "random",
     "role": "fx",
     "genres": [
       "groove-techno"

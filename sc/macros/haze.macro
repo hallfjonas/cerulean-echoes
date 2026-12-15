@@ -2,10 +2,42 @@
   "name": "Haze",
   "intent": "colour",
   "function": "groove",
-  "about": "Space jumps on every beat and Brightness wanders fast, until stopped",
+  "about": "Space climbs (all the way at 100 %) and jumps on every beat, Brightness wanders fast, until stopped",
   "length": 4,
   "open": true,
+  "end": "return",
+  "returnOver": 1,
   "steps": [
+    {
+      "at": 0,
+      "bind": {
+        "target": "drums k2",
+        "source": "ramp",
+        "to": 1,
+        "over": 1,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "lead k2",
+        "source": "ramp",
+        "to": 1,
+        "over": 1,
+        "curve": "ease-out"
+      }
+    },
+    {
+      "at": 0,
+      "bind": {
+        "target": "texture k2",
+        "source": "ramp",
+        "to": 1,
+        "over": 1,
+        "curve": "ease-out"
+      }
+    },
     {
       "at": 0,
       "bind": {

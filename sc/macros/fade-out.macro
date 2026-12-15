@@ -2,8 +2,9 @@
   "name": "Fade-",
   "intent": "out",
   "function": "down",
-  "about": "The master fades out",
+  "about": "The master fades out; held, the touched stems fade out and mute instead",
   "length": 8,
+  "pick": "together",
   "steps": [
     {
       "at": 0,

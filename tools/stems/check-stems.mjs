@@ -1,6 +1,6 @@
 // Checks the stem library (sc/stems/<sample>/*.stem) and the stem tracks (sc/tracks/<id>/<id>.track): schema, file
-// name = sample + control labels, referenced sample / code / add-on / parent / stems exist, label rules; format 2:
-// layers, kits, amounts, envelopes and held chords.
+// name = sample + control labels, referenced sample / code / add-on / parent / stems exist, label rules, one stem per
+// role / displayName / displayVersion; format 2: layers, kits, amounts, envelopes and held chords.
 // Format and rules: docs/features/stems.md.
 // usage (in tools/): node stems/check-stems.mjs [<file.stem|file.track> …]   (no files: the whole library)
 // Exit 1 if a file has an error.
@@ -116,8 +116,28 @@ const loadContext = root => ({
   stemSchema: JSON.parse(fs.readFileSync(path.join(root, 'sc', 'stems', 'stem.schema.json'), 'utf8')),
   trackSchema: JSON.parse(fs.readFileSync(path.join(root, 'sc', 'stems', 'track.schema.json'), 'utf8')),
   addons: JSON.parse(fs.readFileSync(path.join(root, 'sc', 'stems', 'addons.json'), 'utf8')).addons,
-  groups: readGroups(root).groups
+  groups: readGroups(root).groups,
+  shown: shownNames(root)
 })
+
+const shownKey = meta => [meta.role, meta.displayName, meta.displayVersion].join(' / ')
+
+// Which stems the menu shows under each role / displayName / displayVersion
+function shownNames(root) {
+  const shown = new Map()
+  for (const file of walk(path.join(root, 'sc', 'stems'), '.stem')) {
+    const meta = readJson(file, [])?.meta
+    if (meta?.displayName) shown.set(shownKey(meta), [...shown.get(shownKey(meta)) ?? [], path.resolve(file)])
+  }
+  return shown
+}
+
+function shownErrors(file, stem, context) {
+  const others = (context.shown.get(shownKey(stem.meta)) ?? []).filter(other => other !== path.resolve(file))
+  if (!others.length) return []
+  const other = path.relative(context.root, others[0])
+  return [`meta: role / displayName / displayVersion "${shownKey(stem.meta)}" is also ${other}`]
+}
 
 // The knob group library (sc/stems/knob-groups.json): groups of 1-3 knob templates for pages 2-3
 export const readGroups = (root = repoRoot) =>
@@ -377,8 +397,8 @@ export function checkStem(file, context = loadContext(repoRoot)) {
   const schemaErrors = validate(context.stemSchema, stem)
   if (schemaErrors.length) return schemaErrors
   const sound = soundInfo(context.root, stem.sample.name)
-  return [...nameErrors(file, stem), ...labelErrors(stem), ...referenceErrors(file, stem, context),
-    ...pageErrors(stem, sound, context)]
+  return [...nameErrors(file, stem), ...labelErrors(stem), ...shownErrors(file, stem, context),
+    ...referenceErrors(file, stem, context), ...pageErrors(stem, sound, context)]
 }
 
 export function checkTrack(file, context = loadContext(repoRoot)) {

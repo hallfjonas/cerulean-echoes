@@ -4,8 +4,9 @@
   "parent": null,
   "about": "Morse code bleeps in the middle, in bar 6.",
   "meta": {
+    "displayName": "Radio",
+    "displayVersion": "morse",
     "role": "fx",
-    "label": "Radio",
     "genres": [
       "groove-techno"
     ],

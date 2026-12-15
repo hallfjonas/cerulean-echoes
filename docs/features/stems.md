@@ -73,7 +73,7 @@ Schema: `sc/stems/stem.schema.json` (formats 1 and 2; format 2 adds fields, see 
 | `name` | yes | the file name without `.stem` |
 | `parent` | yes | path of the parent version under `sc/stems/`, or `null` |
 | `about` | yes | one line (at most 60 characters): what the stem is |
-| `meta` | yes | `role`, `genres`, `energy`, `tags`, `harmony`, optional `label` (see Metadata) |
+| `meta` | yes | `displayName`, `displayVersion`, `role`, `genres`, `energy`, `tags`, `harmony` (see Metadata) |
 | `sample` | yes | `name` of the sound in `sc/sounds/`, optional `preset` (parameter → number, only the sound's parameters), optional `extra` (further sounds a code stem plays, e.g. `["bassM1", "bassWarm"]`) |
 | `gain` | no | loudness trim (linear, default 1) that brings the stem to the common target level |
 | `pitch` | yes | how `notes` are read: `none`, `midi`, `root`, `chord`, `scale` (see Patterns) |
@@ -353,12 +353,17 @@ balance is by ear.
 
 | Field | What it is |
 |---|---|
+| `displayName` | required, at most 12 characters: what the stem is, for a player who does not know the library (909 kick, Disco brass, Risers). The Stem row of the swap menu (the column's name in the live view is its role), where the stems of a role with the same `displayName` are one stem |
+| `displayVersion` | required, at most 10 characters: how this version differs from the others of its `displayName` (gap, bright, in F). The Version row of the swap menu |
 | `role` | required, one of: kick, perc, hats, clap, sub, bass, keys, chords, pad, lead, texture, fx. Decides which slots it fits and what the swap list shows |
-| `label` | optional, at most 12 characters: the column's name in the live view (Birds, Marimba); without it the role names the column |
 | `genres` | at least one of the genres in [genres.md](../reference/genres.md): ambient, ambient-house, house, techno, groove-techno, edm, classical, rock |
 | `energy` | 1 (calm) to 5 (peak), for sorting candidates for build-ups and sets |
 | `tags` | free lowercase kebab-case words; moods go here (airy, warm, 909, acid …) |
 | `harmony` | what harmony it fits: `static` (only a static chord), `chords` (follows any chords), `scale` (follows the scale), `none` (no pitch) |
+
+Both display fields are plain ASCII text (no arrows or accents: the LC's screen cannot show them).
+`check-stems` refuses two stems with the same role, `displayName` and `displayVersion`. A draft in a Stem Designer
+project may lack them; promote asks for them.
 
 Decided: no tree of categories (role + tags filter enough for 40-60 stems); moods are tags, not a field; "used by" is
 computed from the track files, never stored.
@@ -423,9 +428,21 @@ A stem track is `sc/tracks/<id>/<id>.track`, JSON, schema `sc/stems/track.schema
   neutral at 0.5). `lkNote` then gets only the drum pads. Example: `sc/tracks/017-lsd-fx-2/017-lsd-fx-2-frame.scd`.
 - Fog, Thin, Tension, Master and Break are the same in every stem track (CC 20, 28, 36, 12, 52; Mode 2 + 48).
   `swing` is how far the off 16ths come late, as a fraction of a 16th.
+- `start`: the state the track starts in, set before the first note (see "Start state" below).
 - A stem track is never overwritten by a swap or the designers: they write a new track file ("Save as").
 
 The 009 pilot added `chordAtK` and `nextChords` to the frame.
+
+### Start state
+`start` holds what the player saved on Pause (sidebar: Save as track), so a track can start where a performance
+stopped: `cc` (knobs and faders by CC, 0..1), `lk` (Launchkey knobs and mod wheel), `press` (a pattern button or Chapter
+pressed that many times), `page` (knobs of pages 2-3 by `"<slot> p<page> k<knob>"`), `mute` and `solo` (slots), `macros`
+(each macro's length and intensity or every settings, the LFO's knobs, and the macros running) and `bind` (the bindings
+running). Macros and bindings that run start again at the first bar, from their beginning. Only what
+differs from the track's own defaults is written, and a load applies it before the first note; a script's bar-0 values come
+after it and win. Pause keeps everything as it is, controls included: knobs, macros and page acts used while paused take
+effect at once, and Save as track writes the state at that moment. Stop ends the track; the next Play starts it as its file
+has it. Schema: `sc/stems/track.schema.json`.
 
 ## The 009 pilot
 `sc/tracks/009-house/009-house.track` (catalogue `009-house`) is 009 rebuilt from 14 stems. The monolithic `009-house.scd` it was proven against

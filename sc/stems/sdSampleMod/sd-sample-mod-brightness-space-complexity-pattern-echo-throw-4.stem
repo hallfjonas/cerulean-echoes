@@ -4,8 +4,9 @@
   "parent": null,
   "about": "Swung 16th shakers, a low shaker answering left.",
   "meta": {
+    "displayName": "Shakers",
+    "displayVersion": "swung",
     "role": "hats",
-    "label": "Shakers",
     "genres": [
       "house",
       "groove-techno"

@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Disco strings: held chord, stabs or octave line, swipes.",
   "meta": {
+    "displayName": "Disco swipes",
+    "displayVersion": "strings",
     "role": "pad",
     "genres": [
       "house"

@@ -2,7 +2,7 @@
   "name": "Spin",
   "intent": "colour",
   "function": "groove",
-  "about": "Space circles round the drums, each in its own phase, until stopped",
+  "about": "Space (reverb send) of every drum stem rises and falls up to 45 % every 2 bars, each stem in its own phase: the room circles round the beat. Intensity scales the swing. Open: runs until you press it again.",
   "length": 4,
   "open": true,
   "steps": [
@@ -11,7 +11,7 @@
       "bind": {
         "target": "drums k2",
         "source": "sine",
-        "depth": 0.2,
+        "depth": 0.45,
         "rate": 2,
         "spread": 1
       }

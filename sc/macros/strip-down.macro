@@ -2,8 +2,9 @@
   "name": "Peel",
   "intent": "out",
   "function": "down",
-  "about": "The stems leave one by one, texture first, kick last",
+  "about": "The stems leave one by one, texture first, kick last; held, touched stems leave in that order",
   "length": 4,
+  "pick": "order",
   "steps": [
     {
       "at": 0,

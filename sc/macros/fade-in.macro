@@ -2,8 +2,9 @@
   "name": "Fade+",
   "intent": "in",
   "function": "up",
-  "about": "The master fades in",
+  "about": "The master fades in; held, the touched stems fade in to their faders instead",
   "length": 8,
+  "pick": "together",
   "steps": [
     {
       "at": 0,

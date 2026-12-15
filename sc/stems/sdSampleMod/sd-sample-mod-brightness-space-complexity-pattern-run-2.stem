@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Random glockenspiel notes and scale runs.",
   "meta": {
+    "displayName": "Glockenspiel",
+    "displayVersion": "runs",
     "role": "lead",
     "genres": [
       "ambient"

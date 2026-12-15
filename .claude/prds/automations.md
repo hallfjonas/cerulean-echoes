@@ -21,8 +21,8 @@ Epics 1 and 2 are built and merged (their epic files are removed); this PRD stay
 |---|---|---|
 | 1 `automations-bindings` | done (#168), epic file removed | `docs/features/bindings.md`, `sc/lib/bindings.scd` |
 | 2 `automations-macros` | done (#184, #185, #189), epic file removed; swap sequence and tempo glide moved to epic 4 | `docs/features/macros.md`, `docs/features/macro-manual.md`, `sc/macros/`, `sc/lib/macros.scd` |
-| 3 `automations-lc` | open: `length` / `intensity` knobs, the real binding page, a bar counter on the screen | |
-| 4 `automations-rules` | open, with swap sequence and tempo glide (they wait for phase 3) | |
+| 3 `automations-lc` | in progress (started 2026-12-04): `length` / `intensity` knobs, the real binding page, a bar counter on the screen | `.claude/epics/automations-lc/` |
+| 4 `automations-rules` | in progress (started 2026-12-04, same work stream as epic 3); swap sequence and tempo glide wait for phase 3 | `.claude/epics/automations-rules/` |
 | 5 `automations-lab` | open | |
 
 What the build changed against the plan below (the text keeps the original wording where it still holds):
@@ -259,13 +259,19 @@ A macro may hold any of these, bindings included (a drop that also starts an LFO
   tracks, which have no banks, Page ▲ / ▼ still switch the mode). Each of the 16 column buttons fires one macro;
   pressing it again stops it (Q3). The screen names the page and mode ("Ride M1"); the buttons are lit in the colour of
   the macro's intent and a running macro's button pulses. **Every button is a different kind of move**: variants come
-  from `length` and `intensity`. `sc/macros/banks.json` holds the pages; a genre may have its own. **Still open
-  (epic 3):** the column knobs setting `length` and `intensity` of the next start (today a press starts at the macro's
-  own length and full intensity), a bar counter ("drop 5 / 8") on the screen, the set-wide controls of phase 3, and
-  the small button (CC 104) as the real binding page (a prototype is built, with the list of running bindings and a
-  release action).
+  from `length` and `intensity`. `sc/macros/banks.json` holds the pages; a genre may have its own. **Built
+  (epic 3, task 1):** holding a bank button and turning column 8's knob 1 / 2 sets that macro's `length` (its own, 1, 2,
+  4, 8, 16, 32 bars) and `intensity` for its next tap; holding never starts it, a tap (release without a turn) does;
+  the screen counts a running macro's bars ("drop 5/8"). **Still open
+  (epic 3):** the set-wide controls of phase 3. **Built (epic 3, task 2):** the small button (CC 104) opens the
+  binding page: Page ▲ / ▼ list every running binding with its source (hand, track, a macro's name), Mute/Select
+  releases the one shown, and its control pulses yellow.
 - FR20 **Shift + button 1 / 2** of columns 1-7 stay arm / edit (phase 2) in every layer; held Solo/Arm and
   Mute/Select act on the column buttons only in the Pattern layer.
+- FR20a **Quick swap (epic 3, task 004, built):** the bottom-right bank button (16th, column 8) is Swap on every page and
+  mode (the name `swap` in `banks.json`, no macro file). Held, a column's knobs 1-3 scroll that column's stem menu
+  (Category, Stem, Version); letting go confirms at the next bar, a tap of Solo/Arm while holding cancels. Pump, Ping,
+  AntiDrop and Lights lost their button (still in the library); Reset moved to Break & return, Mode 2.
 - FR21 **Colours:** a running macro's button pulses (ch 3, measured); a target a binding moves pulses its LED; the
   screen shows the macro's bar ("drop 5 / 8") in the three-line style of phase 2.
 

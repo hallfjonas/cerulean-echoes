@@ -1,0 +1,20 @@
+{
+  "name": "RegPat",
+  "intent": "pattern",
+  "function": "groove",
+  "about": "Drums and texture step to their next pattern together, every 4 bars on the grid (hold it, column 8 knob 2: every 1-8 bars). 16 bars or open, from the next phrase.",
+  "length": 16,
+  "quantize": 4,
+  "steps": [
+    {
+      "at": 0,
+      "every": 4,
+      "press": "drums b1"
+    },
+    {
+      "at": 0,
+      "every": 4,
+      "press": "texture b1"
+    }
+  ]
+}

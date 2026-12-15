@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Rumble: the kick in a dark reverb, with a riser.",
   "meta": {
+    "displayName": "Rumble",
+    "displayVersion": "riser",
     "role": "sub",
     "genres": [
       "groove-techno"

@@ -2,7 +2,7 @@
   "name": "Pump",
   "intent": "colour",
   "function": "groove",
-  "about": "Everything above the low end ducks on every beat and swells back, in level and brightness, like a sidechain, until stopped",
+  "about": "Everything above the low end ducks on every beat and swells back, in Level (60 %) and Brightness (35 %): the sidechain pump of house. Kick, sub and bass stay solid. Intensity scales the duck. Open: until you press it again.",
   "length": 4,
   "open": true,
   "steps": [
@@ -11,7 +11,7 @@
       "bind": {
         "target": "!low level",
         "source": "duck",
-        "depth": 0.35,
+        "depth": 0.6,
         "rate": "1b"
       }
     },
@@ -20,7 +20,7 @@
       "bind": {
         "target": "!low k1",
         "source": "duck",
-        "depth": 0.2,
+        "depth": 0.35,
         "rate": "1b"
       }
     }

@@ -4,8 +4,9 @@
   "parent": "sdSynthMod/sd-synth-mod-brightness-space-cluster-pattern-underwater.stem",
   "about": "Distant drops, glass and bells off the grid, bars 3 and 7.",
   "meta": {
+    "displayName": "Drops",
+    "displayVersion": "glass",
     "role": "fx",
-    "label": "Drops",
     "genres": [
       "groove-techno"
     ],

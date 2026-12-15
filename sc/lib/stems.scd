@@ -160,7 +160,7 @@
 		// The latches and the hooks column code makes here belong to the column (a swap drops them, ~ce.dropHooks).
 		startCol: { |col, ce| ce.owning(col, {
 			var names = col[\pats].collect { |p| p[\label] };
-			col[\patLatch] = ce.latch(1, 0, { |i| ce.status(col[\slot], names[i]); ce.uiPush });
+			col[\patLatch] = ce.latch(1, 0, { |i| ce.status(col[\slot], names[i]); ce.uiPush; ce.ruleEmit('pattern', col[\slot], (pattern: names[i])) });
 			if(col[\addonMode] == \step) { col[\b2Latch] = ce.latch(1, 0) };
 			col[\layers].do { |l|
 				l[\toneArg] = if(col[\fog] and: { l[\inputs].includes(\tone) }) {

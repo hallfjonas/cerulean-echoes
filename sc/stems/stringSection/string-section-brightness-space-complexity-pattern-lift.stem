@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Disco strings: stabs, runs onto the one, a swell.",
   "meta": {
+    "displayName": "Disco violin",
+    "displayVersion": "section",
     "role": "pad",
     "genres": [
       "house"

@@ -1,0 +1,15 @@
+{
+  "name": "KckPat",
+  "intent": "pattern",
+  "function": "groove",
+  "about": "Kick and sub change pattern on every 8-bar phrase",
+  "length": 16,
+  "quantize": 4,
+  "steps": [
+    {
+      "at": 0,
+      "every": 8,
+      "press": "kick+sub b1"
+    }
+  ]
+}

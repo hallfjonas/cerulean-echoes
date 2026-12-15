@@ -2,9 +2,11 @@
   "name": "BasCut",
   "intent": "out",
   "function": "down",
-  "about": "The bass cuts on the next phrase line",
+  "about": "The bass cuts on the next phrase line; press again: back on the next phrase line",
   "length": 1,
   "quantize": 4,
+  "open": true,
+  "end": "return",
   "steps": [
     {
       "at": 0,

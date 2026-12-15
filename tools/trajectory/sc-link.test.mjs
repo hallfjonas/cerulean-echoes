@@ -9,7 +9,7 @@ import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { encode, decode } from './osc.mjs'
-import { actArgs, FADER_MODES, findSclang, loadArgs, pageCode, scLogEvent } from './sc-link.mjs'
+import { actArgs, FADER_MODES, findSclang, MENU_SENSES, loadArgs, pageCode, scLogEvent, staleEngines } from './sc-link.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
@@ -39,6 +39,10 @@ test('surface: page knobs, mutes and solos with the load as numbers; acts as OSC
   assert.deepEqual(actArgs({ kind: 'release', args: ['all'] }), ['release', 'all'])
   assert.deepEqual(actArgs({ kind: 'macro', args: ['{"name":"drop"}'] }), ['macro', '{"name":"drop"}'])
   assert.deepEqual(actArgs({ kind: 'unmacro', args: ['drop'] }), ['unmacro', 'drop'])
+  assert.deepEqual(actArgs({ kind: 'key', args: ['page-up', 1] }), ['key', 'page-up', { i: 1 }])
+  assert.deepEqual(actArgs({ kind: 'keybtn', args: [37, 127, 2] }), ['keybtn', { i: 37 }, { i: 127 }, { i: 2 }])
+  assert.deepEqual(actArgs({ kind: 'keyknob', args: [20, 64, 1] }), ['keyknob', { i: 20 }, { i: 64 }, { i: 1 }])
+  assert.deepEqual(actArgs({ kind: 'control', args: ['keyboard'] }), ['control', 'keyboard'])
   assert.deepEqual(loadArgs('/t.track', null, { bind: ['{}'] }), ['/t.track', 'cc', 'lk', 'bind', '{}'])
   assert.throws(() => actArgs({ kind: 'nope', args: [] }), /act 'nope'/)
 })
@@ -57,8 +61,8 @@ test('track list: every SC track is a live track on engine sc', async () => {
 
 // the set view's data path without SuperCollider: OSC /ce/setsample (as sc/lib/ui.scd sends it every 10 s) → kept by
 // the link → SSE setsample to open pages, and the whole history as one sethistory event to a page that connects later;
-// a failed column (/ce/stemerror) is passed on too
-test('set samples: passed on as they come, a new page gets the history; failed columns reach the page',
+// a failed column (/ce/stemerror) and a notice (/ce/notice) are passed on too
+test('set samples: passed on as they come, a new page gets the history; failed columns and notices reach the page',
   { timeout: 30e3 }, async () => {
   const port = 8792, osc = 57171
   const server = spawn(process.execPath, [path.join(here, 'server.mjs'), String(port)],
@@ -113,6 +117,9 @@ test('set samples: passed on as they come, a new page gets the history; failed c
     await new Promise(resolve => udp.send(encode('/ce/stemerror', failed), osc, '127.0.0.1', resolve))
     const shown = await until(() => first.find(e => e.type === 'stemerror'))
     assert.deepEqual(shown?.data, failed, 'a failed column reaches the page')
+    await new Promise(resolve => udp.send(encode('/ce/notice', ['Binding refused: cap: 8 run']), osc, '127.0.0.1', resolve))
+    const notice = await until(() => first.find(e => e.type === 'notice'))
+    assert.equal(notice?.data, 'Binding refused: cap: 8 run', 'a refused binding reaches the page')
   } finally {
     udp.close()
     for (const abort of streams) abort.abort()
@@ -122,34 +129,94 @@ test('set samples: passed on as they come, a new page gets the history; failed c
   }
 })
 
+// pause and the state to keep, without SuperCollider: what SC reports (/ce/snapshot, /ce/paused, /ce/resumed, a load)
+// reaches the pages as the host's paused and snapshot flags; an export without a state, or for another track, is refused
+test('pause: the host says paused and that a state can be exported; a load takes both away', { timeout: 30e3 }, async () => {
+  const port = 8793, osc = 57173
+  const server = spawn(process.execPath, [path.join(here, 'server.mjs'), String(port)],
+    { env: { ...process.env, CE_SC_PORT: String(osc), CE_SC_SERVER_PORT: '57174', SCLANG: 'none' }, stdio: 'ignore' })
+  const base = `http://localhost:${port}`
+  const abort = new AbortController()
+  const hosts = []
+  const udp = (await import('dgram')).default.createSocket('udp4')
+  const tell = (address, ...args) => new Promise(resolve => udp.send(encode(address, args), osc, '127.0.0.1', resolve))
+  const until = async test => {
+    for (const end = Date.now() + 5000; Date.now() < end; await new Promise(resolve => setTimeout(resolve, 50))) if (test()) return true
+    return false
+  }
+  const post = (route, body) => fetch(base + route, { method: 'POST', headers: { Origin: base }, body: JSON.stringify(body) })
+  try {
+    for (let i = 0; i < 50; i++) {
+      try { if ((await fetch(base + '/catalogue')).ok) break } catch {}
+      await new Promise(resolve => setTimeout(resolve, 100))
+    }
+    fetch(base + '/sc/events', { signal: abort.signal }).then(async response => {
+      const decoder = new TextDecoder()
+      for await (const chunk of response.body) for (const line of decoder.decode(chunk, { stream: true }).split('\n'))
+        if (line.startsWith('data: ')) { const event = JSON.parse(line.slice(6)); if (event.type === 'host') hosts.push(event.data) }
+    }).catch(() => {})
+    const last = () => hosts.at(-1) ?? {}
+    const state = JSON.stringify({ slots: { '1:1': 'a/b.stem' }, start: { cc: { 5: 0.5 } } })
+    await tell('/ce/snapshot', state, { i: 1 })
+    await tell('/ce/paused')
+    assert.ok(await until(() => last().paused && last().snapshot && last().snapshotSame), 'paused, state = the loaded track')
+    assert.equal((await post('/sc/export', { name: '009-house-9' })).status, 409, 'nothing to save while it matches')
+    await tell('/ce/snapshot', state, { i: 0 })
+    assert.ok(await until(() => last().snapshot && last().snapshotSame === false), 'a change while paused is reported')
+    await tell('/ce/resumed')
+    assert.ok(await until(() => last().paused === false && last().snapshot), 'resumed: the state stays until the next load')
+    const refused = await post('/sc/export', { id: '009-house-2', name: '009-house-9' })
+    assert.equal(refused.status, 409, 'the state belongs to no loaded track here')
+    await tell('/ce/loaded', '009-house-2')
+    assert.ok(await until(() => last().snapshot === false && last().paused === false), 'a load takes the state away')
+    assert.equal((await post('/sc/export', { id: '009-house-2', name: '009-house-9' })).status, 409, 'nothing to export')
+  } finally {
+    udp.close()
+    abort.abort()
+    const exited = new Promise(resolve => server.once('exit', resolve))
+    server.kill('SIGINT')
+    await exited
+  }
+})
+
 // the Faders setting without SuperCollider: a page's choice is kept by the server and reaches SC now (if it runs) and
 // again whenever SC reports ready (a restart); an unknown behaviour is refused; Settings offers the same names
-test('fader behaviour: kept by the server, sent to SC on change and on every start', { timeout: 30e3 }, async () => {
+test('fader behaviour and knob menus: kept by the server, sent to SC on change and on every start', { timeout: 30e3 }, async () => {
   const { SETTINGS } = await import('./settings.mjs')
   assert.deepEqual(SETTINGS.find(setting => setting.id === 'faderMode').options, FADER_MODES)
+  const senses = SETTINGS.find(setting => setting.id === 'menuSense')
+  assert.deepEqual(senses.options.map(o => parseFloat(o) / 100), MENU_SENSES)
+  assert.equal(parseFloat(senses.default) / 100, 1.3, 'the default steps 30 % faster than a plain knob range')
   const port = 8797, osc = 57191
   const server = spawn(process.execPath, [path.join(here, 'server.mjs'), String(port)],
     { env: { ...process.env, CE_SC_PORT: String(osc), CE_SC_SERVER_PORT: '57192', SCLANG: 'none' }, stdio: 'ignore' })
   const base = `http://localhost:${port}`
   const fakeSc = (await import('dgram')).default.createSocket('udp4')
   const got = []
-  fakeSc.on('message', buf => { const m = decode(buf); if (m.address === '/ce/fadermode') got.push(m.args[0]) })
+  const senseGot = []
+  fakeSc.on('message', buf => { const m = decode(buf); if (m.address === '/ce/fadermode') got.push(m.args[0])
+    if (m.address === '/ce/menusense') senseGot.push(m.args[0]) })
   await new Promise(resolve => fakeSc.bind(0, '127.0.0.1', resolve))
   const until = async (test, ms = 5000) => {
     for (const end = Date.now() + ms; Date.now() < end; await new Promise(resolve => setTimeout(resolve, 50))) if (test()) return true
     return false
   }
   const choose = mode => fetch(base + '/sc/fader-mode', { method: 'POST', body: JSON.stringify({ mode }) })
+  const sense = x => fetch(base + '/sc/menu-sense', { method: 'POST', body: JSON.stringify({ sense: x }) })
   try {
     for (let i = 0; i < 50; i++) {
       try { if ((await fetch(base + '/catalogue')).ok) break } catch {}
       await new Promise(resolve => setTimeout(resolve, 100))
     }
-    assert.equal((await choose('set-point')).status, 204, 'kept while SC is not running')
+    assert.equal((await choose('jump')).status, 204, 'kept while SC is not running')
+    assert.equal((await sense(1.6)).status, 204)
+    assert.equal((await sense(5)).status, 400, 'an unknown sensitivity is refused')
     await new Promise(resolve => fakeSc.send(encode('/ce/ready', []), osc, '127.0.0.1', resolve))
-    assert.ok(await until(() => got.includes('set-point')), 'SC gets the setting when it is ready')
-    assert.equal((await choose('jump')).status, 204)
-    assert.ok(await until(() => got.at(-1) === 'jump'), 'a change reaches a running SC')
+    assert.ok(await until(() => got.includes('jump')), 'SC gets the setting when it is ready')
+    assert.ok(await until(() => senseGot.some(x => Math.abs(x - 1.6) < 1e-4)), 'SC gets the knob menus setting when it is ready')
+    assert.equal((await choose('pickup')).status, 204)
+    assert.ok(await until(() => got.at(-1) === 'pickup'), 'a change reaches a running SC')
+    assert.equal((await choose('set-point')).status, 400, 'set-point is no setting: the macro pages have it')
     assert.equal((await choose('nope')).status, 400, 'an unknown behaviour is refused')
   } finally {
     fakeSc.close()
@@ -360,4 +427,20 @@ test('SuperCollider in the player: start, play, click, switch, stop, quit', { sk
     await new Promise(resolve => setTimeout(resolve, 1500))
   }
   assert.deepEqual(engineProcesses(), [], 'no sclang or scsynth left behind')
+})
+
+test('sc-link: an engine a killed player left behind (orphaned sclang on this OSC port, its scsynth, an orphaned engine scsynth) is named; living ones are not', () => {
+  const app = '/Applications/SuperCollider.app/Contents'
+  const ps = [
+    `  57844     1 ${app}/MacOS/sclang /repo/sc/engine.scd 57131 57141`,
+    `  57846 57844 ${app}/Resources/scsynth -u 57141 -a 1022`,
+    `  27120     1 ${app}/Resources/scsynth -u 57140 -a 1022`,
+    `  81147 81075 ${app}/MacOS/sclang /repo/sc/engine.scd 57131 57142`,
+    `  81149 81147 ${app}/Resources/scsynth -u 57142 -a 1022`,
+    `    900     1 ${app}/MacOS/sclang /other/sc/engine.scd 57132 57143`,
+    `    901     1 ${app}/Resources/scsynth -u 57110 -a 1024`,
+    `    902   500 ${app}/MacOS/sclang`].join('\n')
+  assert.deepEqual(staleEngines(ps, 57131), [57844, 57846, 27120])
+  assert.deepEqual(staleEngines(ps, 57132), [900, 27120])
+  assert.deepEqual(staleEngines('', 57131), [])
 })

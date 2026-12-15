@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Stab on the chord root and fifth that vanishes at random.",
   "meta": {
+    "displayName": "Fifth stab",
+    "displayVersion": "vanish",
     "role": "chords",
     "genres": [
       "groove-techno"

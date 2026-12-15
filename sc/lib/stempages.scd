@@ -56,6 +56,7 @@
 // Load: every knob of every page at its start value; the strip states of every column
 ~ce.pagesLoad = { |self, track|
 	self.pageVal = self[\pageVal] ? Dictionary.new;
+	self.knobLayout = ();
 	track.columns.keysValuesDo { |slot, col| self.pagesStart(track, slot, col, { |name, v| track.states[name] = v }) };
 	self.stemSlots.do { |slot| track.columns[slot] !? { |col| (1..3).do { |n|
 		track.ccStart[col[\ccs][[\k1, \k2, \k3][n - 1]]] = self.knobStart(track, slot, 1, n)[\v] } } } };
@@ -66,6 +67,41 @@
 		var v = self.knobStart(track, slot, page, n)[\v];
 		self.pageVal[self.pageId(slot, page, n)] = v;
 		k[\strip] !? { |s| state.(col.stateName(self.stripState[s]), v) } } } } };
+
+// The knob layout of a column (the LC's FX & LFO page, lcxl3-surface.scd): which of its controls sits where. Place 0-2 is
+// main knob 1-3 (page 1), place 3 × (page - 1) + n - 1 is knob n of page 2-3: the background. A control is named by its
+// home place: \k1 \k2 \k3 (the stem's own controls, values on the column's CCs) or \p2k1 … (page knobs, values in
+// pageVal). Moving a control moves no value. A load or a swap puts every control of the column home.
+~ce.knobLayout = ();
+~ce.knobHomes = { |self, col| [\k1, \k2, \k3] ++ (2..self.pageCount(col)).collect { |p|
+	(1..3).collect { |n| "p%k%".format(p, n).asSymbol } }.flatten };
+~ce.knobPlaces = { |self, slot| var col = self.track !? { |t| t[\columns] !? { |c| c[slot] } };
+	col !? { self.knobLayout[slot] ?? { self.knobHomes(col) } } };
+~ce.knobPlaceOf = { |self, page, n| (3 * (page - 1)) + n - 1 };
+// the row (1-3) of a place: its main knob, or the knob it sits on in its page
+~ce.knobRow = { |self, place| place % 3 + 1 };
+// a control of a column by its home: (home, label, v, k: (label), and cc: its CC, or id, page, n: its page knob); nil
+// for an empty page knob
+~ce.knobControl = { |self, slot, home|
+	var col = self.track[\columns][slot], s = home.asString;
+	if(s[0] == $k) { var cc = col[\ccs][home], c = col[\stem][\controls][home], label = c !? { c[\label].asString } ? s;
+		(home: home, label: label, cc: cc, v: self.baseOf(cc), page: 1, n: s[1].digit, k: (label: label)) } {
+		var page = s[1].digit, n = s[3].digit, k = self.pageKnob(col, page, n);
+		k !? { (home: home, label: k[\label], id: self.pageId(slot, page, n), page: page, n: n, k: k,
+			v: self.pageValue(slot, page, n)) } } };
+// the place of the column's control called `label` (its first, if two share the name), or nil
+~ce.knobFind = { |self, slot, label| self.knobPlaces(slot) !? { |places|
+	places.detectIndex { |home| (self.knobControl(slot, home) !? { |c| c[\label] }) == label } } };
+// the controls a mode's columns have (Mode 1: 1:1-1:7), main knobs first, each name once; the FX & LFO page's buttons
+~ce.knobNames = { |self, mode| var names = List[], cols = (1..7).collect { |c| "%:%".format(mode, c).asSymbol }
+	.select { |slot| self.knobPlaces(slot).notNil };
+	(0..cols.collect { |slot| self.knobPlaces(slot).size }.maxItem ? -1).do { |place| cols.do { |slot|
+		var col = self.track[\columns][slot], home = self.knobHomes(col)[place];
+		home !? { self.knobControl(slot, home) !? { |c| if(names.includesEqual(c[\label]).not) { names.add(c[\label]) } } } } };
+	names.asArray };
+// bring the control at a background place forward onto its row's main knob; the control there takes its place
+~ce.knobForward = { |self, slot, place| var places = self.knobPlaces(slot).copy, row = self.knobRow(place) - 1, was;
+	if(place >= 3) { was = places[row]; places[row] = places[place]; places[place] = was; self.knobLayout[slot] = places } };
 
 // A page knob to a value (0..1) from anywhere (an LC, the web view, a script, a reset, a write binding): its strip
 // state, the UI, every LC that shows it. v is the base value (bindings.scd). Returns false for an id the track does
@@ -148,8 +184,13 @@
 		\bind, { self.bindStart(args[0].asString) },
 		\release, { self.bindRelease(args[0].asString) },
 		\macro, { var x = self.jsonEvent(args[0].asString.parseJSON), m = self.macros !? { |ms| ms[x[\name].asSymbol] };
-			// a Set macro arms on one act and confirms on the next, as the two presses on the LC
-			if(m.notNil and: { m[\set].notNil }) { self.macroPress(x[\name]) } { self.macroStart(x[\name], x[\length], x[\intensity]) } },
+			if(m.notNil and: { m[\set].notNil }) { self.macroSetAct(x) } {
+				self.macroStart(x[\name], x[\length], x[\intensity], false, nil, x[\every], x[\groups],
+					(cue: x[\cue], fade: x[\fade])) } },
 		\unmacro, { self.macroStop(args[0].asString) },
+		\key, { self.kbdKey(args[0].asSymbol, args[1].asInteger) },
+		\keybtn, { self.kbdButton(args[0].asInteger, args[1].asInteger, args[2].asInteger) },
+		\keyknob, { self.kbdKnob(args[0].asInteger, args[1].asInteger, args[2].asInteger) },
+		\control, { },   // engine.scd ce_host_control takes it, also while nothing plays
 		{ "unknown act %".format(kind).warn }) };
 )

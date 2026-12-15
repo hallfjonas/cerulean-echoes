@@ -4,6 +4,8 @@
   "parent": "sdSample/sd-sample-brightness-space-gate-pattern-roll.stem",
   "about": "80s gated snare on 2 and 4; Tension's roll a little quieter.",
   "meta": {
+    "displayName": "Gated snare",
+    "displayVersion": "soft roll",
     "role": "perc",
     "genres": [
       "house"

@@ -2,7 +2,7 @@
   "name": "OddPat",
   "intent": "pattern",
   "function": "groove",
-  "about": "Drums and texture change pattern every 3 bars, across the phrase",
+  "about": "Drums change pattern every 3 bars and the texture every 3 bars, 2 bars later: the changes miss the 4-bar grid, so the loop never squares up. 12 bars, from the next phrase.",
   "length": 12,
   "quantize": 4,
   "steps": [

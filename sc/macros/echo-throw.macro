@@ -2,7 +2,7 @@
   "name": "Wash",
   "intent": "colour",
   "function": "break",
-  "about": "Space thrown up on every stem but the low end for a bar, cut on the one",
+  "about": "Space thrown up on every stem but the low end for a bar (all the way at 100 %), cut on the one",
   "length": 1,
   "end": "return",
   "returnOver": 0,
@@ -12,7 +12,7 @@
       "bind": {
         "target": "drums k2",
         "source": "ramp",
-        "to": "+0.5",
+        "to": 1,
         "over": 1,
         "curve": "ease-in"
       }
@@ -22,7 +22,7 @@
       "bind": {
         "target": "harmony k2",
         "source": "ramp",
-        "to": "+0.5",
+        "to": 1,
         "over": 1,
         "curve": "ease-in"
       }
@@ -32,7 +32,7 @@
       "bind": {
         "target": "lead k2",
         "source": "ramp",
-        "to": "+0.5",
+        "to": 1,
         "over": 1,
         "curve": "ease-in"
       }
@@ -42,7 +42,7 @@
       "bind": {
         "target": "texture k2",
         "source": "ramp",
-        "to": "+0.5",
+        "to": 1,
         "over": 1,
         "curve": "ease-in"
       }

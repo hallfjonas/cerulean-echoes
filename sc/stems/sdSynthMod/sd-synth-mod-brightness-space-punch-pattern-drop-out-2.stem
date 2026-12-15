@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Techno kick tuned to C: soft, round or hard.",
   "meta": {
+    "displayName": "Techno kick",
+    "displayVersion": "in C",
     "role": "kick",
     "genres": [
       "groove-techno"

@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Playful top line on the key, with vibrato and echo.",
   "meta": {
+    "displayName": "Top line",
+    "displayVersion": "vibrato",
     "role": "lead",
     "genres": [
       "house"

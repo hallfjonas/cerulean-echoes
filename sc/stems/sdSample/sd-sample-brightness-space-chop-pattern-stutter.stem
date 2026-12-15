@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Breakbeat layer under the four on the floor.",
   "meta": {
+    "displayName": "Breakbeat",
+    "displayVersion": "909 layer",
     "role": "perc",
     "genres": [
       "house"
