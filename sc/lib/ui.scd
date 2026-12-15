@@ -49,7 +49,7 @@
 	tags
 };
 ~ce.uiLayout = { |self| self.uiSend('/ce/layout', self.toJSON((name: self.track.name, bpm: self.track.bpm, tags: self.uiTags,
-	lkPads: self.track[\lkPadNames]))) };
+	lkPads: self.track[\lkPadNames], aliases: self.track[\aliases] ? ()))) };
 
 // State: what each pattern button has chosen (now, next) per column, plus the track's head line (chapter, chords,
 // break). ce.change registers the column rows; the track adds its head with uiHead.
@@ -67,6 +67,7 @@
 		++ (self.track[\lkKeys] !? { |k| (keys: (slot: self.track[\lkKeysSlot].asString, label: self.lkColumnLabel,
 			cc: k[\cc])) } ? ())
 		++ (self.track[\mix] !? { |m| self.mixUi(m) } ? ())
+		++ (if(self.track[\lkPadToggle] ? false) { (lkOn: self.lkOn.keys.asArray.sort) } { () })
 };
 // a stem track's mutes, solos (pending: presses waiting for the bar) and page knob values (in steps of 4 / 127, as
 // takes compare CCs)
@@ -178,7 +179,7 @@
 	OSCdef(\ce_ui_act, { |msg| { self.act(msg[1], msg.drop(2)) }.try { |e| e.reportError } }, '/ce/act').permanent_(true);
 	// the Launchkey row: a knob / the mod wheel, a key or pad (velocity 0-127, chan 0-based: 9 = pads)
 	OSCdef(\ce_ui_lkcc, { |msg| self.setLkCC(msg[1].asInteger, msg[2].asFloat.clip(0, 1), { |m| self.server.sendMsg(*m) }) }, '/ce/lkcc').permanent_(true);
-	OSCdef(\ce_ui_lknote, { |msg| self.lkPlay(msg[1].asInteger, msg[2].asInteger.clip(1, 127) / 127, msg[3].asInteger) }, '/ce/lknote').permanent_(true);
+	OSCdef(\ce_ui_lknote, { |msg| self.lkFire(msg[1].asInteger, msg[2].asInteger.clip(1, 127) / 127, msg[3].asInteger) }, '/ce/lknote').permanent_(true);
 	self.uiHello;
 	self.uiBeatStart;
 };

@@ -52,9 +52,10 @@
 };
 
 // The CCs of a slot ('1:4' = Mode 1 column 4, '2:1' = Mode 2 column 1; Mode 2 = CC + 48)
-// A slot 'b:n' (a Stem Designer's backing stem) has CCs above 127 that no controller sends: it plays as it is.
+// A slot 'b:n' (a Stem Designer's backing stem) has CCs above 127 that no controller sends: it plays as it is; so has
+// a slot 'f:n' (a stem track's fx column, which only the Launchkey pads play).
 ~ce.slotCCs = { |self, slot|
-	var s = slot.asString, n = s[2].digit, plus = case { s[0] == $2 } { 48 } { s[0] == $b } { 152 } { 0 };
+	var s = slot.asString, n = s[2].digit, plus = case { s[0] == $2 } { 48 } { s[0] == $b } { 152 } { s[0] == $f } { 200 } { 0 };
 	(k1: 12 + n + plus, k2: 20 + n + plus, k3: 28 + n + plus, fader: 4 + n + plus, b1: 36 + n + plus, b2: 44 + n + plus)
 };
 
@@ -132,8 +133,11 @@
 		thinOnStrip: { |col| col[\thin] and: { col[\inputs].includes(\thinF).not } },
 		stateName: { |col, param| (col[\stemName] ++ "_" ++ param).asSymbol },
 		rawKnob: { |col, kk| col[\ce].val(col[\ccs][kk]) },
-		// what column code reads: a knob the designer gave another job ("override") reads as its middle position
-		knob: { |col, kk| if(col[\overridden].includes(kk)) { 0.5 } { col.rawKnob(kk) } },
+		// what column code reads: a knob the designer gave another job ("override") reads as its middle position; a knob
+		// with "curve": "exp" and no param reads bowed (squared: slow at first, fast at the top)
+		knob: { |col, kk| if(col[\overridden].includes(kk)) { 0.5 } {
+			var v = col.rawKnob(kk), c = col[\stem][\controls][kk];
+			if(c.notNil and: { c[\param].isNil } and: { c[\curve] == "exp" }) { v.squared } { v } } },
 		held: { |col, kk| col[\ce].held(col[\ccs][kk]) },
 		chordAt: { |col, bar| col[\track].chordAt(bar) },
 		// the chord at 16th k; push: the next bar's chord two 16ths early (the frame's chordAtK, else the bar's chord)

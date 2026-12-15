@@ -61,6 +61,12 @@
         "bind": { "description": "Bindings running when the state was saved (they start again at the first bar).", "type": "array", "items": { "type": "object" } }
       }
     },
+    "fx": {
+      "description": "Columns no controller reaches (fader 0, no patterns): the frame's Launchkey pads play their keys hook into their own strip (~ce.fxPad).",
+      "type": "object",
+      "propertyNames": { "pattern": "^f:[1-8]$" },
+      "additionalProperties": { "type": "string", "pattern": "^[A-Za-z0-9]+/[a-z0-9-]+\\.stem$" }
+    },
     "bindings": {
       "description": "Standing bindings: they start with the track at bar 0 (docs/features/bindings.md; checked by tools/trajectory/bindings.mjs).",
       "type": "array",

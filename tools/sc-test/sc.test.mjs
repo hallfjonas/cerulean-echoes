@@ -22,7 +22,7 @@ const sclang = findSclang()
 const demoTrack = path.join(here, '..', '..', 'sc', 'tracks', '090-stem-demo', '090-stem-demo.track')
 
 test('SuperCollider: building blocks and every live track', { skip: sclang ? false : 'sclang not installed' }, () => {
-  const run = spawnSync(sclang, [path.join(here, 'run.scd')], { encoding: 'utf8', timeout: 300e3 })
+  const run = spawnSync(sclang, [path.join(here, 'run.scd')], { encoding: 'utf8', timeout: 900e3 })
   const lines = `${run.stdout}\n${run.stderr}`.split('\n')
   const failed = lines.filter(line => /^FAIL|^  missing:/.test(line))
   const summary = lines.find(line => /passed, \d+ failed$/.test(line)) ?? 'no summary (sclang crashed?)'

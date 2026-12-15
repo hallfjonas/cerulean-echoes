@@ -47,7 +47,8 @@ control labels: camelCase splits (`bassWarm` → `bass-warm`), everything that i
 Example: sample `flute`, labels Brightness, Space, Complexity, Pattern, Echo throw →
 `flute-brightness-space-complexity-pattern-echo-throw.stem`.
 
-A second version with the same labels gets `-2`, then `-3`. The `name` field is the file name without `.stem`.
+A second version with the same labels gets a suffix that says what it changes (`-short-tail`, `-eighths`; lowercase
+kebab-case words); a number (`-2`, `-3`) is allowed too. The `name` field is the file name without `.stem`.
 `check-stems` builds the name from the file and refuses a mismatch.
 
 ## Versions
@@ -129,6 +130,11 @@ A knob maps its value 0..1 in exactly one way:
 `"override": true` on a knob of a stem with column `code`: the code reads that knob as its middle position (0.5) and the
 knob's `param` is applied to every note the code makes (`pan` is added to the note's own pan; `space`, `echo`, `trim`
 stay with the code). The Stem Designer's knob editor sets it.
+
+On a stem with column `code`, `"curve": "exp"` without a `param` bows the knob: the code reads it squared (slow at
+first, fast at the top). Stems tagged `bass-synth`, `lead-synth`, `pad-synth` or `stab-synth` share their knobs: each
+knob's label is one job of that synth and acts on every column of it (`~ce.synthKnobs`, `sc/lib/stemkit.scd`);
+`"own": true` keeps a knob on its own column (019's answer has its own Complexity next to the loop's).
 
 A parameter is one of the sound's parameters or SynthDef inputs (not `out`, `post`, `freq`), or a stem parameter:
 `space` (room send), `echo` (echo send), `pan`. Knobs act at once, also on sounding notes.
@@ -247,7 +253,7 @@ add-on: the code reads them (`col.knob(\k3)`, `col.held(\b2)`).
 | `gate` | `false`: asked at fader 0 too, for state that moves every 16th (lifts, the harmony's look-ahead) |
 | `states` | `(name: start value)`: the column's state buses (`col.setState(\name, v, send)`, `col.stateMapOf(\name)`) |
 | `maps` | `(name: (ccs: [\k1 …], fn: { \|v\| ugen }))`: values the server derives from its controls (`col.mapBusOf`); a map named `trim` is the strip trim, × `gain` |
-| `strip` | `orbit`, `ownDelay` ([time in beats, feedback]), `level`, `roomR`, `echoSend`, `space`, `echo`, `trim`, `lanes` (a lane has `name`, `orbit`, `level`, `fade`, `roomR`, `echoSend`, `space`, `echo`, `trim`); a Symbol names one of its states, maps or controls (`\k2` = its knob 2) |
+| `strip` | `orbit`, `ownDelay` ([time in beats, feedback]), `level`, `roomR`, `echoSend`, `space`, `echo`, `trim`, `lanes` (a lane has `name`, `orbit`, `level`, `fade`, `roomR`, `echoSend`, `space`, `echo`, `trim`, `crush`: a state that bit- and rate-reduces the lane, 0 = clean); a Symbol names one of its states, maps or controls (`\k2` = its knob 2) |
 
 Helpers for code files: `col.chordAt(bar)`, `col.chordAtK(k, push)` (the chord at a 16th, `push` = the next bar's chord
 two 16ths early; its `scale` is the scale of `k`'s bar), `col.tensionEcho`, `col.delayNode` (its own echo), and
@@ -426,6 +432,15 @@ A stem track is `sc/tracks/<id>/<id>.track`, JSON, schema `sc/stems/track.schema
   keys go into the column's own strip (orbit, room, echo, trim follow it, also after a swap); its fader does not reach
   them. `level` and `tone` are state buses: the keys' level (0 = silent) and a low-pass range factor (× 0.25 … 4,
   neutral at 0.5). `lkNote` then gets only the drum pads. Example: `sc/tracks/017-lsd-fx-2/017-lsd-fx-2-frame.scd`.
+- `fx: { "f:1": "<stem ref>", … }` (in the track file): columns no controller reaches (fader at 0, no patterns). The
+  frame plays their column code's `keys` with `~ce.fxPad(slot, figure, note, vel)`, which returns `(notes, lanes, stem,
+  col)`; an `lkNote` may return such an Event instead of notes. `lkPadToggle: true` in the frame: a drum pad turns on
+  with a press and off with the next (`~ce.lkOn`; the frame's own stem plays what is on, from the next bar); while it
+  is held the Launchkey knobs (CC 21-28) set that pad's own values (`~ce.lkPadKnob(note, knob, default)`, kept until
+  the next load, named by `lkPadKnobNames`) instead of the track's knobs, and a pad that was on stays on when a knob
+  turned while it was held. `lkPadColours` ([dim, bright] palette numbers per pad) light the pads of a Launchkey in
+  DAW mode (`sc/lib/launchkey-mk4.scd`). Example: `sc/tracks/019-lsd-opus/019-lsd-opus-frame.scd` (16 FX: rhythmic,
+  one-shots, soundscapes).
 - Fog, Thin, Tension, Master and Break are the same in every stem track (CC 20, 28, 36, 12, 52; Mode 2 + 48).
   `swing` is how far the off 16ths come late, as a fraction of a 16th.
 - `start`: the state the track starts in, set before the first note (see "Start state" below).

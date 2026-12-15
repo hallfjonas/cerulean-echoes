@@ -220,31 +220,60 @@
 ~ce.midiCC = { |self, val, num, uid, chan| self.driverFor(uid) !? { |d| d.inCC(self, uid, val, num, chan) } };
 // A Launchkey control: kept in lkCC; the track may turn it into state buses (lkCtl: level, room, echo)
 ~ce.setLkCC = { |self, num, v, send|
-	if(num == 1 and: { v != self.lkCC[num] }) { self.releasePickup(\lk1) };
-	self.lkCC[num] = v;
-	self.track !? { |t|
-		t[\lkKeys] !? { |k| if(k[\cc] == num) { self.lkColumnSelect(v) } };
-		t[\lkCtl] !? { |f| f.(self, num, v, send) } };
-	self.uiSend('/ce/lkcc', num, v) };
+	if((21..28).includes(num) and: { self.lkHeld.notEmpty }) { self.lkPadTurn(num - 20, v) } {
+		if(num == 1 and: { v != self.lkCC[num] }) { self.releasePickup(\lk1) };
+		self.lkCC[num] = v;
+		self.track !? { |t|
+			t[\lkKeys] !? { |k| if(k[\cc] == num) { self.lkColumnSelect(v) } };
+			t[\lkCtl] !? { |f| f.(self, num, v, send) } };
+		self.uiSend('/ce/lkcc', num, v) } };
 // A Launchkey key or pad (chan 0-based: 9 = MIDI channel 10, the drum pads): the track's notes, played at once —
 // sent without a time stamp, so the server starts them on arrival (a few ms: audio buffer + MIDI), not with the
 // patterns' look-ahead (s.latency). Offline renders play them as \ceLk events.
 ~ce.midiNote = { |self, note, vel, chan, uid| self.driverFor(uid) !? { |d| d.inNote(self, uid, note, vel, chan) } ? [] };
-// A Launchkey key / pad from the device or the web UI: the track's notes at once; the UI lights the key / pad
+// A track with lkPadToggle turns a drum pad on with a press and off with the next one; a pad that is on plays the
+// frame's loop for it (its lkFx stem reads ~ce.lkOn). While pads are held, the Launchkey knobs (CC 21-28) set those
+// pads' own values (knob 1-8, ~ce.lkPadKnob) and leave the track's knobs alone; a pad that was on and had a knob
+// turned while held stays on at its release. The web UI and auto-perform send a pad as one tap (on ↔ off).
+~ce.lkHeld = ();
+~ce.lkOn = ();
+~ce.lkPadSet = ();
+~ce.lkPadToggles = { |self, chan| (chan == 9) and: { self.track !? { |t| t[\lkPadToggle] } ? false } };
+~ce.lkPadKnob = { |self, note, k, default| (self.lkPadSet[note] ? ())[k] ? default };
+~ce.lkPadTurn = { |self, k, v|
+	self.lkHeld.keysValuesDo { |n, h| h.turned = true; self.lkPadSet[n] = (self.lkPadSet[n] ? ()).put(k, v) };
+	self.track !? { |t| t[\lkPadNames] !? { |names| var n = self.lkHeld.keys.asArray.sort.last;
+		self.status("Pad " ++ (names[n - 36] ? n), (t[\lkPadKnobNames] !? { |kn| kn[k - 1] } ? k) ++ " " ++ (v * 100).round.asInteger) } } };
+~ce.lkToggle = { |self, note, on|
+	note = note.asInteger;
+	if(on) { self.lkOn[note] = true } { self.lkOn.removeAt(note) };
+	self.track !? { |t| t[\lkPadNames] !? { |names| self.status("Pad " ++ (names[note - 36] ? note), if(on) { "on" } { "off" }) } };
+	self.lkLeds; self.uiPush };
 ~ce.lkPlay = { |self, note, vel, chan|
+	if(self.lkPadToggles(chan)) { var was = self.lkOn[note.asInteger].notNil;
+		self.lkHeld[note.asInteger] = (was: was, turned: false); if(was.not) { self.lkToggle(note, true) }; [] } {
+		self.lkFire(note, vel, chan) } };
+~ce.lkRelease = { |self, note, chan|
+	self.lkHeld.removeAt(note.asInteger) !? { |h| if(h.was and: { h.turned.not }) { self.lkToggle(note, false) } }; [] };
+// A Launchkey key / pad from the device or the web UI: the track's notes at once; the UI lights the key / pad
+~ce.lkFire = { |self, note, vel, chan|
 	var r = self.lkRoute(note, vel, chan);
 	self.uiSend('/ce/lknote', note, chan);
 	self.playNow(r[\notes], r[\lanes], self.groups.src, r[\stem])
 };
-// What a key / pad plays: (notes, lanes, stem). The keys of a stem track with lkKeys play its chosen column into
+// What a key / pad plays: (notes, lanes, stem). A toggling pad (lkPadToggle) turns on or off and plays nothing at
+// once. The keys of a stem track with lkKeys play its chosen column into
 // that column's strip (~ce.lkColumnNotes); the pads, and the keys of every other track, play the track's lkNote on
-// the \lk stem.
+// the \lk stem, or where it says: an lkNote may return (notes, lanes, stem) instead of notes (~ce.fxPad).
 ~ce.lkRoute = { |self, note, vel, chan|
 	var t = self.track;
-	if((chan != 9) and: { t.notNil } and: { t[\lkKeys].notNil }) {
+	case
+	{ self.lkPadToggles(chan) } { self.lkToggle(note, self.lkOn[note.asInteger].isNil); (notes: [], lanes: self.stemBus[\lk], stem: \lk) }
+	{ (chan != 9) and: { t.notNil } and: { t[\lkKeys].notNil } } {
 		(notes: self.lkColumnNotes(note, vel), stem: \lkKeys,
-			lanes: t[\columns][t[\lkKeysSlot]] !? { |c| self.stemBus[c[\stemName]] })
-	} { (notes: t !? { t[\lkNote] !? { |f| f.(self, note, vel, chan) } } ? [], lanes: self.stemBus[\lk], stem: \lk) }
+			lanes: t[\columns][t[\lkKeysSlot]] !? { |c| self.stemBus[c[\stemName]] }) }
+	{ var r = t !? { t[\lkNote] !? { |f| f.(self, note, vel, chan) } } ? [];
+		if(r.isKindOf(Event)) { r } { (notes: r, lanes: self.stemBus[\lk], stem: \lk) } }
 };
 // Knob 8 (CC 28) spreads the keys across the stereo field (0 = all in the middle, 1 = the lowest key of the keyboard window
 // hard left, the highest hard right); the window follows the octave buttons: it moves to the octave of a key outside it
@@ -316,6 +345,7 @@
 	MIDIClient.initialized.not.if { MIDIClient.init(verbose: false) };
 	MIDIdef.cc(\ce_midi, { |val, num, chan, src| self.midiCC(val, num, src, chan) }).permanent_(true);
 	MIDIdef.noteOn(\ce_midi_notes, { |vel, note, chan, src| self.midiNote(note, vel, chan, src) }).permanent_(true);
+	MIDIdef.noteOff(\ce_midi_notes_off, { |vel, note, chan, src| self.midiNote(note, 0, chan, src) }).permanent_(true);
 	self.scanMidi;
 	if(self.midiPorts.values.any { |p| p.kind == \lc }.not) {
 		"No Launch Control XL 3 found: plug one in, it is picked up within 2 s".warn };

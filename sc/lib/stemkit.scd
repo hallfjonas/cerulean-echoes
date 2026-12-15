@@ -208,4 +208,34 @@
 		out };
 	kit
 };
+
+// Synths of several columns: the stems tagged "bass-synth" (kick, rumble, sub), "lead-synth" (loop, blips, answer),
+// "pad-synth" (pads, strings) or "stab-synth" (two stabs) share their knobs. Each knob is one job, named by its label,
+// that acts on every column of its synth; a job no column holds stays at its neutral value. A knob marked "own" acts on
+// its column only and is no job (019's answer has its own Complexity next to the loop's).
+~ce.synthJobs = (
+	'bass-synth': (tune: 0.5, brightness: 0.5, filter: 0.5, drive: 0, space: 0, decay: 0.5, sweep: 0.5, punch: 0, motion: 0, pump: 0),
+	'lead-synth': (brightness: 0, space: 0, complexity: 0, fm: 0, decay: 0.5, drive: 0),
+	'pad-synth': (brightness: 0, space: 0, pump: 0, swell: 0, width: 0.5, release: 0.5),
+	'stab-synth': (brightness: 0, space: 0, vanish: 0, decay: 0.5, resonance: 0.5, drive: 0));
+~ce.inSynth = { |self, col, tag| col.notNil and: { (col[\stem][\meta][\tags] ? []).any { |t| t == tag } } };
+~ce.synthKnobs = { |self, track, tag|
+	var out = self.synthJobs[tag.asSymbol].copy;
+	track[\columns].do { |col| if(self.inSynth(col, tag)) { [\k1, \k2, \k3].do { |kk|
+		var c = col[\stem][\controls][kk], job = c[\label].asString.toLower.asSymbol;
+		if(out.includesKey(job) and: { c[\own] != true }) { out[job] = col.rawKnob(kk) } } } };
+	out
+};
+// a synth column's states follow the knobs of the other columns of its synth too (start of its column code)
+~ce.synthStart = { |self, col, tag| col[\track][\columns].do { |other|
+	if(other !== col and: { self.inSynth(other, tag) }) { [\k1, \k2, \k3].do { |kk|
+		self.onCC(other[\ccs][kk], { |v, send| col.refreshStates(send) }) } } } };
+~ce.bassSynth = { |self, track| self.synthKnobs(track, "bass-synth") };
+~ce.bassStart = { |self, col| self.synthStart(col, "bass-synth") };
+// semitones of the bass synth's Tune: 4 down to 4 up, whole steps
+~ce.bassTune = { |self, track| ((self.bassSynth(track)[\tune] - 0.5) * 8).round + self.globalTune(track) };
+// a track's global Tune knob (track.global.tune, a CC): 4 semitones down to 4 up, whole steps; 0 without one
+~ce.globalTune = { |self, track| (track.global[\tune] !? { |cc| ((self.val(cc) - 0.5) * 8).round }) ? 0 };
+// Wumms (more low end, punch and drive): the track's global.wumms CC, else column 8's fader
+~ce.wumms = { |self, track| self.val(track.global[\wumms] ? self.stemGlobal.master) };
 )
