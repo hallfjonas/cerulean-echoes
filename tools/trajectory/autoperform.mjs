@@ -63,6 +63,13 @@ export const actOf = step => {
   return { kind, args: kind === 'reset' ? [step.reset, step.page] : kind === 'swap' ? [step.swap, step.stem] : [step[kind]] }
 }
 export const usesLaunchkey = script => (script.steps ?? []).some(isLaunchkeyStep)
+// The page a reset step ({ reset: slot, page }) sets back, as '<slot> p<page>', for a control: a page knob
+// ('1:3 p2 k1' → '1:3 p2') or an LC knob CC (page 1 of its column: 15 → '1:3 p1', 63 → '2:3 p1'); other CCs: null
+export const resetPrefix = control => {
+  if (typeof control === 'string') return control.replace(/ k[1-3]$/, '')
+  const mode = control >= 61 ? 2 : 1, n = control - 48 * (mode - 1), base = [13, 21, 29].find(b => n >= b && n < b + 7)
+  return base === undefined ? null : `${mode}:${n - base + 1} p1`
+}
 
 // The section that holds `bar`, or null
 export const sectionAt = (script, bar) => (script.sections ?? []).find(s => s.from <= bar && bar < s.to) ?? null
@@ -153,12 +160,12 @@ export const createPerformer =({ midi, engine, onChange = () => {} }) => {
     release()
     onChange(null)
   }
-  const write = (curves, cache, send, bar) => {
+  const write = (curves, cache, send, bar, skip = () => false) => {
     for (const [cc, curve] of curves) {
       const value = valueOn(curve, bar, BAR_TOLERANCE)
       if (value === undefined || cache.get(cc) === value) continue
       cache.set(cc, value)
-      send(cc, value)
+      if (!skip(cc, curve)) send(cc, value)
     }
   }
   const prepare = (next, at) => {
@@ -171,12 +178,20 @@ export const createPerformer =({ midi, engine, onChange = () => {} }) => {
     knobWritten.clear()
     fired = compiled.presses.filter(press => press.bar < from - BAR_TOLERANCE).length
     firedActs = 0
+    const resetAt = new Map()
     for (; firedActs < compiled.acts.length && compiled.acts[firedActs].bar < from - BAR_TOLERANCE; firedActs++) {
-      midi.actAuto?.(compiled.acts[firedActs].kind, compiled.acts[firedActs].args)
+      const { kind, args, bar } = compiled.acts[firedActs]
+      midi.actAuto?.(kind, args)
+      if (kind === 'reset') resetAt.set(`${args[0]} p${args[1]}`, bar)
     }
-    write(compiled.knobCurves, knobWritten, knob, from)
+    // a control whose page was reset before `from` and not moved after the reset stays at its default
+    const keptByReset = (control, curve) => {
+      const reset = resetAt.get(resetPrefix(control))
+      return reset !== undefined && !curve.some(s => s.bar > reset + BAR_TOLERANCE && s.bar <= from + BAR_TOLERANCE)
+    }
+    write(compiled.knobCurves, knobWritten, knob, from, keptByReset)
     firedNotes = compiled.notes.filter(note => note.bar < from - BAR_TOLERANCE).length
-    write(compiled.curves, written, midi.setAuto, from)
+    write(compiled.curves, written, midi.setAuto, from, keptByReset)
     write(compiled.lkCurves, lkWritten, midi.setAutoLk, from)
   }
   const tick = () => {

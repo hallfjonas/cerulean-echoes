@@ -247,3 +247,31 @@ test('performer: knob ramps, mute and swap steps reach the output on their bars'
   assert.ok(calls.some(c => c[0] === 'knob' && c[2] > 0.4 && c[2] < 0.6), 'half-way up the ramp')
   performer.stop()
 })
+
+test('a load without a script forgets the mutes and solos a primed script held', () => {
+  const auto = createScAuto({ post: async () => {} })
+  auto.hold()
+  auto.actAuto('mute', ['1:3'])
+  auto.actAuto('solo', ['1:4'])
+  auto.live()
+  auto.clear()
+  assert.deepEqual(auto.loadInit(), { cc: [], lk: [] })
+})
+
+test('a script started after a reset: values set before the reset stay at their defaults, later ones follow it', async () => {
+  const { sent, post } = recordingPost()
+  const auto = createScAuto({ post })
+  const performer = createPerformer({ midi: auto, engine: { cycle: () => 0 } })
+  const script = { track: 't', steps: [
+    { bar: 1, knob: '1:3 p2 k1', value: 0.8 }, { bar: 1, knob: '1:3 p2 k2', value: 0.3 }, { bar: 1, cc: 15, value: 0.5 },
+    { bar: 2, reset: '1:3', page: 2 }, { bar: 2, reset: '1:3', page: 1 },
+    { bar: 4, knob: '1:3 p2 k2', value: 0.6 }, { bar: 4, knob: '1:4 p2 k1', value: 0.2 }] }
+  auto.hold()
+  performer.prime(script, 8)
+  assert.deepEqual(auto.loadInit(), { cc: [], lk: [], page: [['1:3 p2 k2', 76 / 127], ['1:4 p2 k1', 25 / 127]] })
+  auto.live()
+  await auto.idle()
+  assert.deepEqual(sent, [['act', [{ kind: 'reset', args: ['1:3', 2] }, { kind: 'reset', args: ['1:3', 1] },
+    { kind: 'knob', args: ['1:3 p2 k2', 76 / 127] }]]])
+  performer.stop()
+})

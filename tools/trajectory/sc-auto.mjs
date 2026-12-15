@@ -21,6 +21,8 @@
 //   'sc lk'    cycle b, the Launchkey CCs, likewise
 //   'sc state' cycle b, the pattern choices (rows.<column>: 'now>next') and the track's other state lines (JSON)
 // Events have duration 1 (a bar) and are compared by replay-check.mjs.
+import { resetPrefix } from './autoperform.mjs'
+
 export const AUTO_PORT = 'LCXL3 Auto'
 export const LK_AUTO_PORT = 'Launchkey MK4 25 Auto'
 export const CC_STEP = 4
@@ -31,6 +33,9 @@ export const createScAuto = ({ post, now = () => performance.now(), onError = ()
   const lc = new Map(), lk = new Map(), sounding = new Map(), listeners = new Set()
   const knobs = new Map(), toggled = { mute: new Set(), solo: new Set() }
   let holding = false, queue = [], sending = null, afterLoad = []
+  // while holding: the pages reset so far ('1:3 p2'); a later value of one of their controls goes after the reset
+  const resetPages = new Set()
+  const afterReset = (control, op) => holding && resetPages.has(resetPrefix(control)) && afterLoad.push(op)
 
   const emit = (port, status, a, b) => {
     const message = { port, status, data: [a, b], time: now() }
@@ -75,7 +80,7 @@ export const createScAuto = ({ post, now = () => performance.now(), onError = ()
   const setAuto = (cc, value) => {
     lc.set(cc, { value, time: now() })
     emit(AUTO_PORT, 0xbf, cc, byte(value))
-    enqueue({ kind: 'cc', pair: [cc, value] })
+    if (!afterReset(cc, { kind: 'cc', pair: [cc, value] })) enqueue({ kind: 'cc', pair: [cc, value] })
   }
   const setAutoLk = (number, value) => {
     lk.set(number, { value, time: now() })
@@ -87,12 +92,14 @@ export const createScAuto = ({ post, now = () => performance.now(), onError = ()
   const setAutoKnob = (id, value) => {
     knobs.set(id, value)
     if (!holding) enqueue({ kind: 'act', act: { kind: 'knob', args: [id, value] } })
+    else afterReset(id, { kind: 'act', act: { kind: 'knob', args: [id, value] } })
   }
   const actAuto = (kind, args) => {
     if (kind === 'knob') return setAutoKnob(...args)
     if (holding) {
       if (toggled[kind]) toggled[kind].has(args[0]) ? toggled[kind].delete(args[0]) : toggled[kind].add(args[0])
-      else afterLoad.push({ kind, args })
+      else afterLoad.push({ kind: 'act', act: { kind, args } })
+      if (kind === 'reset') resetPages.add(`${args[0]} p${args[1]}`)
       return
     }
     enqueue({ kind: 'act', act: { kind, args } })
@@ -121,13 +128,19 @@ export const createScAuto = ({ post, now = () => performance.now(), onError = ()
       lk.clear()
       releaseAutoKeys()
     },
-    hold: () => { holding = true; queue = []; afterLoad = []; knobs.clear(); toggled.mute.clear(); toggled.solo.clear() },
+    hold: () => {
+      holding = true; queue = []; afterLoad = []; knobs.clear(); toggled.mute.clear(); toggled.solo.clear(); resetPages.clear()
+    },
     live: () => {
       holding = false
-      for (const act of afterLoad.splice(0)) enqueue({ kind: 'act', act })
+      resetPages.clear()
+      for (const op of afterLoad.splice(0)) enqueue(op)
     },
     // forget every value without sending (before a load without a script: SC starts from 0)
-    clear: () => { lc.clear(); lk.clear(); sounding.clear(); knobs.clear(); afterLoad = [] },
+    clear: () => {
+      lc.clear(); lk.clear(); sounding.clear(); knobs.clear(); afterLoad = []
+      toggled.mute.clear(); toggled.solo.clear(); resetPages.clear()
+    },
     // what the load sets before the first note: { cc: [[cc, value]], lk: [[number, value]] } (non-zero values),
     // page: [[id, value]] (every page knob the script set), mute / solo: [slot] (pressed an odd number of times)
     loadInit: () => ({ cc: pairs(lc), lk: pairs(lk), ...knobs.size && { page: [...knobs] },
