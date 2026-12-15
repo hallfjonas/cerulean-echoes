@@ -4,6 +4,8 @@
   "parent": "sdSynthMod/sd-synth-mod-brightness-space-bounce-pattern-roll.stem",
   "about": "FM wood blocks, a wooden log and a mallet, swung.",
   "meta": {
+    "displayName": "Wood blocks",
+    "displayVersion": "log",
     "role": "perc",
     "genres": [
       "groove-techno"

@@ -18,7 +18,7 @@
 	if(force or: { v != was }) { (self.ccHooks[c] ? []).do { |f| f.(v, send) } };
 	if(self.isKnobCC(c)) { self.knobOut(c, v) };
 	if(self.isFaderCC(c) and: { v != was }) { self.releasePickup(("c" ++ c).asSymbol); self.faderOut(c) };
-	if(v > 0.5 and: { was <= 0.5 }) { (self.pressFns[c] ? []).do(_.value); self.uiPush };
+	if(v > 0.5 and: { was <= 0.5 }) { self.pressCount[c] = (self.pressCount[c] ? 0) + 1; (self.pressFns[c] ? []).do(_.value); self.uiPush };
 };
 // fn(value, send) on every message of a CC (send: as in setCC, for state buses)
 ~ce.ccHooks = ();
@@ -135,6 +135,22 @@
 		cg[key] = true };
 	if(cg[key] == true) { self.pickFrom = uid; set.value; self.pickFrom = nil; self.uiSend('/ce/phys', key, -1) }
 		{ self.uiSend('/ce/phys', key, v) } };
+// Fader behaviour (docs/features/controllers.md, Faders) for the Launch Control faders; the Launchkey mod wheel always
+// has pickup. The player's setting Faders: 'pickup' (default, as above) or 'jump' (a move sets the value at once).
+~ce.faderModes = [\jump, \pickup];
+~ce.faderMode = \pickup;
+// a new behaviour starts clean: no fader caught, no fader shown away from its value
+~ce.setFaderMode = { |self, mode|
+	var keys = Set[];
+	mode = mode.asSymbol;
+	if(self.faderModes.includes(mode) and: { mode != self.faderMode }) {
+		self.pickRaw.do { |r| keys.addAll(r.keys) };
+		keys.remove(\lk1);
+		keys.do { |key| self.uiSend('/ce/phys', key, -1); self.pickRaw.do(_.removeAt(key)); self.caught.do(_.removeAt(key)) };
+		self.faderMode = mode } };
+~ce.faderMove = { |self, uid, num, v|
+	var c = self.ccAlias[num] ? num, key = ("c" ++ c).asSymbol, set = { self.setCC(num, v, { |msg| self.server.sendMsg(*msg) }) };
+	if(self.faderMode == \jump) { set.value; self.uiSend('/ce/phys', key, -1) } { self.pickup(uid, key, v, self.cc[c], set) } };
 ~ce.isKnobCC = { |self, cc| (cc >= 13 and: { cc <= 36 }) or: { cc >= 61 and: { cc <= 84 } } };
 // Mode switch (user 2026-11-22): the physical faders stay where they are, but now send the other mode's CCs; while
 // in the other mode a fader may have moved, so a "caught" state of the new mode's faders is stale. The first CC of a
@@ -159,49 +175,113 @@
 	var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, last = raw[num];
 	raw[num] = val;
 	if(last.notNil and: { val != last }) {
-		var cur = self.val(num), next = if(val > last) {
-			cur + ((val - last) * max((1 - cur) / (127 - last), 1 / 127))
-		} { cur - ((last - val) * max(cur / last, 1 / 127)) };
-		self.setCC(num, next.clip(0, 1), { |msg| self.server.sendMsg(*msg) }) } };
-// A knob, fader or button of a Launch Control as the engine numbers it (Mode 2: + 48): knob value scaling, fader
-// pickup, the Mode 1 / 2 fader handover, presses
+		self.setCC(num, self.knobNext(last, val, self.val(num)), { |msg| self.server.sendMsg(*msg) }) } };
+// the shared value cur after a device's knob went from last to val (0..127)
+~ce.knobNext = { |self, last, val, cur|
+	(if(val > last) { cur + ((val - last) * max((1 - cur) / (127 - last), 1 / 127)) } {
+		cur - ((last - val) * max(cur / last, 1 / 127)) }).clip(0, 1) };
+// A knob that steps through choices (the stem menu) moves
+// menuSense times as far as knobNext: the player's setting Knob menus (settings.mjs), 1.3 unless set
+~ce.menuSense = 1.3;
+~ce.menuNext = { |self, last, val, cur| (cur + ((self.knobNext(last, val, cur) - cur) * self.menuSense)).clip(0, 1) };
+// A knob, fader or button of a Launch Control as the engine numbers it (Mode 2: + 48): knob value scaling, the fader
+// behaviour, the Mode 1 / 2 fader handover, presses
 ~ce.lcControl = { |self, uid, val, num|
 	self.lcModeSwitch(uid, num);
 	case
 	{ self.isKnobCC(num) } { self.knobTurn(uid, num, val) }
-	{ self.isFaderCC(num) } { var c = self.ccAlias[num] ? num;
-		self.pickup(uid, ("c" ++ c).asSymbol, val / 127, self.cc[c],
-			{ self.setCC(num, val / 127, { |msg| self.server.sendMsg(*msg) }) }) }
+	{ self.isFaderCC(num) } { self.faderMove(uid, num, val / 127) }
 	{ self.setCC(num, val / 127, { |msg| self.server.sendMsg(*msg) }) } };
 // One CC message from a port (also usable without hardware, for tests)
 ~ce.midiCC = { |self, val, num, uid, chan| self.driverFor(uid) !? { |d| d.inCC(self, uid, val, num, chan) } };
 // A Launchkey control: kept in lkCC; the track may turn it into state buses (lkCtl: level, room, echo)
 ~ce.setLkCC = { |self, num, v, send|
-	if(num == 1 and: { v != self.lkCC[num] }) { self.releasePickup(\lk1) };
-	self.lkCC[num] = v;
-	self.track !? { |t|
-		t[\lkKeys] !? { |k| if(k[\cc] == num) { self.lkColumnSelect(v) } };
-		t[\lkCtl] !? { |f| f.(self, num, v, send) } };
-	self.uiSend('/ce/lkcc', num, v) };
+	if(self.lkTarget.notNil and: { (21..28).includes(num) }) { self.lkPadTurn(num - 20, v) } {
+		if((num == 1 or: { (21..28).includes(num) }) and: { v != self.lkCC[num] }) { self.releasePickup(("lk" ++ num).asSymbol) };
+		self.lkCC[num] = v;
+		self.track !? { |t|
+			t[\lkKeys] !? { |k| if(k[\cc] == num) { self.lkColumnSelect(v) } };
+			t[\lkCtl] !? { |f| f.(self, num, v, send) } };
+		self.uiSend('/ce/lkcc', num, v) } };
+// A Launchkey knob (CC 21-28) from a device. On a track with lkPadToggle it acts only once it meets the value of the
+// knobs' target (pickup): the Launchkey's screen shows the knob's position and the target's value until then
+~ce.lkKnob = { |self, uid, num, val|
+	var key = ("lk" ++ num).asSymbol, v = val / 127, cur = self.lkKnobValue(num), set = { self.setLkCC(num, v, { |msg| self.server.sendMsg(*msg) }) };
+	if(self.lkPadToggles(9).not) { set.value; self.lkScreen(num, val) } {
+		self.pickup(uid, key, v, cur, set);
+		self.lkScreen(num, if((self.caught[uid] ? ())[key] == true) { val } {
+			"% > %".format(val, (self.lkKnobValue(num) * 127).round.asInteger) }) } };
 // A Launchkey key or pad (chan 0-based: 9 = MIDI channel 10, the drum pads): the track's notes, played at once —
 // sent without a time stamp, so the server starts them on arrival (a few ms: audio buffer + MIDI), not with the
 // patterns' look-ahead (s.latency). Offline renders play them as \ceLk events.
 ~ce.midiNote = { |self, note, vel, chan, uid| self.driverFor(uid) !? { |d| d.inNote(self, uid, note, vel, chan) } ? [] };
-// A Launchkey key / pad from the device or the web UI: the track's notes at once; the UI lights the key / pad
+// A track with lkPadToggle (docs/features/stems.md, "Launchkey pads"): a tap on a drum pad that is off starts it (its
+// loop from the next bar: the frame's stem reads ~ce.lkOn) at a level from the tap's velocity (the frame's
+// lkPadVelocity) and makes it the knobs' target; a tap on a pad that plays stops it, and a target that stops hands the
+// knobs back to the keys. Shift + tap makes a pad the target (on the target: the keys again) without starting or
+// stopping it. While a pad is the target, the Launchkey knobs (CC 21-28) set its own values (knob 1-8,
+// ~ce.lkPadValue; kept until the next load) and leave the keys' alone. The web UI and auto-perform send a pad as a tap.
+~ce.lkOn = ();
+~ce.lkPadSet = ();
+~ce.lkTarget = nil;
+~ce.lkShift = false;
+~ce.lkPadToggles = { |self, chan| (chan == 9) and: { self.track !? { |t| t[\lkPadToggle] } ? false } };
+// knob k (1-8) of a pad: as turned, else the frame's lkPadDefaults
+~ce.lkPadValue = { |self, note, k| (self.lkPadSet[note] ? ())[k] ?? {
+	self.track !? { |t| t[\frame] !? { |f| f[\lkPadDefaults] !? { f.lkPadDefaults(note)[k - 1] } } } } ? 0 };
+~ce.lkPadName = { |self, note| self.track !? { |t| t[\lkPadNames] !? { |names| names[note - 36] } } ? note.asString };
+// the value knob num (21-28) acts on: the target pad's knob, else the keys'
+~ce.lkKnobValue = { |self, num| if(self.lkTarget.notNil) { self.lkPadValue(self.lkTarget, num - 20) } { self.lkCC[num] ? 0 } };
+~ce.lkPadTurn = { |self, k, v| var note = self.lkTarget, num = k + 20;
+	if(v != self.lkPadValue(note, k)) { self.releasePickup(("lk" ++ num).asSymbol) };
+	self.lkPadSet[note] = (self.lkPadSet[note] ? ()).put(k, v);
+	self.status("Pad " ++ self.lkPadName(note), (self.track[\lkPadKnobNames] !? { |kn| kn[k - 1] } ? k).asString ++ " " ++ (v * 100).round.asInteger);
+	self.uiSend('/ce/lkcc', num, v) };
+// the knobs' target: a pad (36-51) or nil (the keys); every knob picks up the new target's value
+~ce.lkTargetSet = { |self, note|
+	self.lkTarget = note;
+	self.caught.do { |cg| (21..28).do { |n| cg.removeAt(("lk" ++ n).asSymbol) } };
+	(21..28).do { |n| self.uiSend('/ce/phys', ("lk" ++ n).asSymbol, -1); self.uiSend('/ce/lkcc', n, self.lkKnobValue(n)) };
+	self.status("Knobs", if(note.isNil) { "keys" } { "pad " ++ self.lkPadName(note) });
+	self.lkLeds; self.uiPush };
+// Shift + tap: the pad becomes the target, or the keys again when it was
+~ce.lkTargetToggle = { |self, note| if(self.lkPadToggles(9)) { self.lkTargetSet(if(self.lkTarget == note) { nil } { note }) } };
+~ce.lkToggle = { |self, note, on|
+	note = note.asInteger;
+	if(on) { self.lkOn[note] = true } { self.lkOn.removeAt(note) };
+	self.status("Pad " ++ self.lkPadName(note), if(on) { "on" } { "off" });
+	self.lkLeds; self.uiPush };
+// a tap on a toggling pad (vel 0..1), from the device, the web UI or auto-perform
+~ce.lkPadTap = { |self, note, vel|
+	note = note.asInteger;
+	case
+	{ self.lkShift } { self.lkTargetToggle(note) }
+	{ self.lkOn[note].notNil } { self.lkToggle(note, false); if(self.lkTarget == note) { self.lkTargetSet(nil) } }
+	{ self.track[\frame] !? { |f| f[\lkPadVelocity] } !? { |pv|
+			self.lkPadSet[note] = (self.lkPadSet[note] ? ()).put(pv[\knob], pv[\from] + ((pv[\to] - pv[\from]) * vel.clip(0, 1))) };
+		self.lkToggle(note, true);
+		self.lkTargetSet(note) } };
 ~ce.lkPlay = { |self, note, vel, chan|
+	if(self.lkPadToggles(chan)) { self.lkPadTap(note, vel); [] } { self.lkFire(note, vel, chan) } };
+// A Launchkey key / pad from the device or the web UI: the track's notes at once; the UI lights the key / pad
+~ce.lkFire = { |self, note, vel, chan|
 	var r = self.lkRoute(note, vel, chan);
 	self.uiSend('/ce/lknote', note, chan);
 	self.playNow(r[\notes], r[\lanes], self.groups.src, r[\stem])
 };
-// What a key / pad plays: (notes, lanes, stem). The keys of a stem track with lkKeys play its chosen column into
+// What a key / pad plays: (notes, lanes, stem). A toggling pad (lkPadToggle) is a tap (~ce.lkPadTap) and plays nothing
+// at once. The keys of a stem track with lkKeys play its chosen column into
 // that column's strip (~ce.lkColumnNotes); the pads, and the keys of every other track, play the track's lkNote on
-// the \lk stem.
+// the \lk stem, or where it says: an lkNote may return (notes, lanes, stem) instead of notes (~ce.fxPad).
 ~ce.lkRoute = { |self, note, vel, chan|
 	var t = self.track;
-	if((chan != 9) and: { t.notNil } and: { t[\lkKeys].notNil }) {
+	case
+	{ self.lkPadToggles(chan) } { self.lkPadTap(note, vel); (notes: [], lanes: self.stemBus[\lk], stem: \lk) }
+	{ (chan != 9) and: { t.notNil } and: { t[\lkKeys].notNil } } {
 		(notes: self.lkColumnNotes(note, vel), stem: \lkKeys,
-			lanes: t[\columns][t[\lkKeysSlot]] !? { |c| self.stemBus[c[\stemName]] })
-	} { (notes: t !? { t[\lkNote] !? { |f| f.(self, note, vel, chan) } } ? [], lanes: self.stemBus[\lk], stem: \lk) }
+			lanes: t[\columns][t[\lkKeysSlot]] !? { |c| self.stemBus[c[\stemName]] }) }
+	{ var r = t !? { t[\lkNote] !? { |f| f.(self, note, vel, chan) } } ? [];
+		if(r.isKindOf(Event)) { r } { (notes: r, lanes: self.stemBus[\lk], stem: \lk) } }
 };
 // Knob 8 (CC 28) spreads the keys across the stereo field (0 = all in the middle, 1 = the lowest key of the keyboard window
 // hard left, the highest hard right); the window follows the octave buttons: it moves to the octave of a key outside it
@@ -256,13 +336,19 @@
 	};
 	found.do { |f| "MIDI connected: %  → %".format(f.key, f.value ? "ignored (unknown controller)").postln };
 	if(found.notEmpty) { self.uiPorts };
-	self.midiPorts.keys.copy.do { |uid| if(now[uid].isNil) {
-		"MIDI gone: %".format(self.midiPorts[uid].name).postln; self.midiPorts.removeAt(uid); self.lcOuts.removeAt(uid);
-		self.lcRaw.removeAt(uid); self.lcDaw.removeAt(uid); self.uiPorts } };
+	self.midiPorts.keys.copy.do { |uid| if(now[uid].isNil) { self.midiGone(uid) } };
 	self.midiPorts.keysDo { |uid| self.driverFor(uid) !? { |d| d.watch(self, uid) } };
+	self.controlDecide;
+	self.controlUi;
 	if(found.notEmpty and: { self.midiPorts.values.any { |p| p.kind == \lc }.not }) {
 		"No Launch Control XL 3 yet: plug one in, it is picked up within 2 s".warn };
 };
+// a port unplugged: forgotten (who has control stays as it is, lcxl3-keyboard.scd)
+~ce.midiGone = { |self, uid|
+	"MIDI gone: %".format(self.midiPorts[uid].name).postln;
+	self.midiPorts.removeAt(uid); self.lcOuts.removeAt(uid);
+	self.lcRaw.removeAt(uid); self.lcDaw.removeAt(uid); self.uiPorts;
+	self.controlUi };
 ~ce.connectMidi = { |self|
 	MIDIClient.initialized.not.if { MIDIClient.init(verbose: false) };
 	MIDIdef.cc(\ce_midi, { |val, num, chan, src| self.midiCC(val, num, src, chan) }).permanent_(true);

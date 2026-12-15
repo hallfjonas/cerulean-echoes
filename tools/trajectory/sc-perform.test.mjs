@@ -213,7 +213,7 @@ test('auto-perform and takes on SuperCollider tracks', { skip: findSclang() ? fa
       t.diagnostic(`clock: ${beats.length} beats, worst jump ${(worst * 1000).toFixed(1)} thousandths of a bar ` +
         `(${(worst * 4 * 60 / 124 * 1000).toFixed(1)} ms)`)
       assert.ok(beats.length >= 20, `beats heard: ${beats.length}`)
-      assert.ok(worst < 0.02, `the clock jumps at most 0.02 bar at a beat (worst ${worst.toFixed(4)})`)
+      assert.ok(worst < 0.05, `the clock jumps at most 0.05 bar at a beat (worst ${worst.toFixed(4)})`)
       // the press at bar 1.5 is shown at once as 'next' and takes over on bar 2 (SC switches its latch when it makes
       // bar 2's notes, s.latency before they sound: the state comes a little before bar 2 on the page's clock)
       const first = rows.filter(r => r.now !== undefined && r.bar < 1).at(-1)

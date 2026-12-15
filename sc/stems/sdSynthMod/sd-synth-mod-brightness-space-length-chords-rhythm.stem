@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Juno-like 7th chords on the off-beat; sets the harmony.",
   "meta": {
+    "displayName": "Juno chords",
+    "displayVersion": "off-beat",
     "role": "chords",
     "genres": [
       "house"

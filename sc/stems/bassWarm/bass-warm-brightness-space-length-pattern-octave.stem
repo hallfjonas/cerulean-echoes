@@ -3,7 +3,7 @@
   "name": "bass-warm-brightness-space-length-pattern-octave",
   "parent": null,
   "about": "Warm analog bass on the chord's root, house lines.",
-  "meta": { "role": "bass", "genres": ["house"], "energy": 3, "tags": ["warm", "analog"], "harmony": "chords" },
+  "meta": { "displayName": "Warm bass", "displayVersion": "house", "role": "bass", "genres": ["house"], "energy": 3, "tags": ["warm", "analog"], "harmony": "chords" },
   "sample": { "name": "bassWarm" },
   "gain": 1,
   "pitch": "root",

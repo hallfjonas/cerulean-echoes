@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Pumping sub on the chord root; Wumms drives it.",
   "meta": {
+    "displayName": "Pump sub",
+    "displayVersion": "Wumms",
     "role": "sub",
     "genres": [
       "groove-techno"

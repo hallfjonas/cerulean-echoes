@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Background strings on F minor, one voice moving.",
   "meta": {
+    "displayName": "JX strings",
+    "displayVersion": "F minor",
     "role": "pad",
     "genres": [
       "groove-techno"

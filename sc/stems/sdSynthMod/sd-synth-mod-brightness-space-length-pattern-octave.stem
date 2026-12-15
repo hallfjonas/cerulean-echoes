@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Disco octave bass on the chord root; Master drives it.",
   "meta": {
+    "displayName": "Disco bass",
+    "displayVersion": "driven",
     "role": "bass",
     "genres": [
       "house"

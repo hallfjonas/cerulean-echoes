@@ -4,6 +4,8 @@
   "parent": "sdSynthMod/sd-synth-mod-brightness-space-rate-pattern-burst.stem",
   "about": "Rare short high one-shots with their own echo.",
   "meta": {
+    "displayName": "Accents",
+    "displayVersion": "echo",
     "role": "fx",
     "genres": [
       "groove-techno"

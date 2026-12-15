@@ -4,6 +4,8 @@
   "parent": null,
   "about": "808 cowbell and Simmons-style synth toms.",
   "meta": {
+    "displayName": "808 cowbell",
+    "displayVersion": "syn toms",
     "role": "perc",
     "genres": [
       "house"

@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Slow chords of the mood's scale.",
   "meta": {
+    "displayName": "Saw chords",
+    "displayVersion": "breathing",
     "role": "chords",
     "genres": [
       "ambient"

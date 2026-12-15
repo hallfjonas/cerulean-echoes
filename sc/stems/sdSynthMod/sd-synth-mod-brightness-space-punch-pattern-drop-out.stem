@@ -4,6 +4,8 @@
   "parent": null,
   "about": "80s groove kick: 909 click, sine body; Master drives it.",
   "meta": {
+    "displayName": "Groove kick",
+    "displayVersion": "80s",
     "role": "kick",
     "genres": [
       "house"

@@ -4,6 +4,8 @@
   "parent": "sdSynthMod/sd-synth-mod-brightness-space-pump-chords-colour-2.stem",
   "about": "One pad, held or pumped; sets the progression.",
   "meta": {
+    "displayName": "Pump pad",
+    "displayVersion": "roomy",
     "role": "chords",
     "genres": [
       "groove-techno"

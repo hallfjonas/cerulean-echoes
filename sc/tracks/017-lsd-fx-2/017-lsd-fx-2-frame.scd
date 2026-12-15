@@ -1,7 +1,9 @@
 // Frame of the 017 LSD FX 2 stem track (017-lsd-fx-2.track): 017-groove-lsd's frame without the chords column. Mode 1 is
 // 017's foundation with congas (1:5) and claps (1:7); Mode 2 the strings, the stab and the leads of 017, then four sparse
 // fx columns, the metal (2:4) one of them. The Launchkey keys play one Mode 2 column (knob 1 picks it, the metal at
-// the start). The root stays on F (no progressions, no chord colours). The three moods (Chapter), the orbits, the
+// the start). The root is F (no progressions, no chord colours);
+// the bass synth's Tune moves it by up to 4 semitones. Columns 1-3 (kick, rumble, sub) are one bass synth: their nine
+// knobs are nine jobs that each act on all three (~ce.bassSynth). The three moods (Chapter), the orbits, the
 // global column 8 texts and the Launchkey are 017's.
 // Format: sc/lib/stemtrack.scd.
 // Column 8's fader is Wumms (more low end, punch and drive), not a volume: kick, rumble, sub and bass read it per note, so
@@ -26,7 +28,7 @@
 // @lk pad.k5 Pad Spread | drum pads: all in the middle ↔ pad 1 left, pad 16 right.
 // @lk pad.k6 Pad Boost | drum pads: as played ↔ louder.
 (
-var bpm = 134, beat = 60 / bpm, fogCC = 20, tensionCC = 36;
+var ce = ~ce, bpm = 134, beat = 60 / bpm, fogCC = 20, tensionCC = 36;
 var moods = [(name: "Dark", steps: [0, 2, 3, 5, 7, 8, 10]), (name: "Tight", steps: [0, 1, 3, 5, 7, 8, 10]),
 	(name: "Warm", steps: [0, 2, 3, 5, 7, 9, 10])];
 var beatNames = ["Beat on", "Beat off"];
@@ -34,9 +36,10 @@ var anyChord = ~ce.chordOf("Fm7", "f1", "c4 eb4 f4 ab4", "f g ab bb c db eb");
 (
 chapterBars: 1,
 masterless: true,
-// the degree in the mood's scale from F<oct>; octaves wrap, also below
+build: { |frame, track| frame[\track] = track },
+// the degree in the mood's scale from F<oct>, moved by the bass synth's Tune; octaves wrap, also below
 degMidi: { |frame, deg, oct, mood| var st = deg.ceil.asInteger;
-	(12 * (oct + 1)) + 5 + moods[mood].steps[st % 7] + (12 * (st / 7).floor) },
+	(12 * (oct + 1)) + 5 + (frame[\track] !? { |t| ce.bassTune(t) } ? 0) + moods[mood].steps[st % 7] + (12 * (st / 7).floor) },
 // the stab (2:2) plays in a bar unless Vanish (its row 3, CC 78) left it out: rand at the bar start, up to 85 % of the bars;
 // the leads' blips play in the bars it leaves while its fader (CC 54) is up
 stabHere: { |frame, track, b| track.ce.rand(b) >= (0.85 * track.ce.val(78)) },

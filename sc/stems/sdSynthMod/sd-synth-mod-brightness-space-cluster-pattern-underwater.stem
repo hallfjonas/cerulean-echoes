@@ -4,8 +4,9 @@
   "parent": null,
   "about": "Water drops scattered wide and close, bars 3 and 7.",
   "meta": {
+    "displayName": "Drops",
+    "displayVersion": "water",
     "role": "fx",
-    "label": "Drops",
     "genres": [
       "groove-techno"
     ],

@@ -4,6 +4,8 @@
   "parent": null,
   "about": "VCSL small shaker with ghost notes and a cabasa.",
   "meta": {
+    "displayName": "Shaker",
+    "displayVersion": "cabasa",
     "role": "perc",
     "genres": [
       "ambient"

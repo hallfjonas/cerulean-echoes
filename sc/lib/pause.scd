@@ -1,0 +1,42 @@
+// Pause, Stop and the state they keep. The player asks SC for the state when it pauses or stops (engine.scd); the same
+// JSON is what a track's "start" holds (docs/features/stems.md, "Start state") and what a load applies before the first note:
+//   { slots: { '1:4': ref, … },                  the stems on the slots now (swaps included)
+//     start: { cc: { '5': v, … },                knobs and faders
+//              lk: { '21': v, … },               Launchkey knobs and the mod wheel
+//              press: { '37': n, … },            buttons with a function (patterns, Chapter): pressed n times
+//              page: { '1:3 p2 k1': v, … },      knobs of pages 2 and 3
+//              mute: ['1:3', …], solo: [ … ] } }
+(
+~ce.pressCount = ();
+~ce.snapshot = { |self|
+	var cc = (), lk = (), press = (), page = (), mix = self.track !? { |t| t[\mix] }, slots = (), t = self.track ? ();
+	// a mute or solo pressed and waiting for its bar line counts as done
+	var effective = { |kind, applied| var a = applied.asArray.collect(_.asString).asSet,
+		p = (mix !? { mix[\pend] } ? Set[]).select { |k| k.beginsWith(kind) }.collect { |k| k.drop(kind.size + 1) }.asSet;
+		a.difference(p).union(p.difference(a)).asArray.sort };
+	var differs = { |v, start| (v - (start ? 0)).abs > 0.0005 };
+	(0..127).do { |c| if(self.ccAlias[c].isNil and: { self.isKnobCC(c) or: { self.isFaderCC(c) } }) {
+		var v = self.cc[c] ? 0;
+		if(differs.(v, (t[\ccStart] ? ())[c])) { cc[c.asSymbol] = v } } };
+	([1] ++ (21..28)).do { |n| if(differs.(self.lkCC[n], (t[\lkStart] ? ())[n])) { lk[n.asSymbol] = self.lkCC[n] } };
+	self.pressCount.keysValuesDo { |c, n| if((self.pressFns[c] ? []).notEmpty) { press[c.asSymbol] = n } };
+	(self[\pageVal] ? ()).keysValuesDo { |id, v|
+		var p = self.pageIdParse(id), start = p !? { self.knobStart(t, p[0], p[1], p[2]) };
+		if(differs.(v, start !? { |k| k[\v] }) ) { page[id.asSymbol] = v } };
+	(t[\slots] ? ()).keysValuesDo { |slot, ref| slots[slot.asSymbol] = ref };
+	(slots: slots, start: (cc: cc, lk: lk, press: press, page: page,
+		mute: mix !? { effective.("mute", mix[\muted]) } ? [],
+		solo: mix !? { effective.("solo", mix[\soloed]) } ? []))
+};
+
+// A start state (a track's "start", or a snapshot's): set before the first note. Presses replay the buttons, so a
+// pattern or chapter is where it was; mutes and solos are pressed (they take over at the first bar line).
+~ce.applyStart = { |self, start, send|
+	start[\cc] !? (_.keysValuesDo { |c, v| self.setCC(c.asString.asInteger, v.asFloat.clip(0, 1), send) });
+	start[\lk] !? (_.keysValuesDo { |n, v| self.setLkCC(n.asString.asInteger, v.asFloat.clip(0, 1), send) });
+	start[\press] !? (_.keysValuesDo { |c, n| n.asInteger.do { self.setCC(c.asString.asInteger, 1, send); self.setCC(c.asString.asInteger, 0, send) } });
+	start[\page] !? (_.keysValuesDo { |id, v| self.setPage(id.asString, v.asFloat.clip(0, 1), send) });
+	[\mute, \solo].do { |kind| start[kind] !? (_.do { |slot| self.mixPress(kind, slot.asString.asSymbol) }) };
+	self.track !? { |t| self.mixApply(t) };
+};
+)

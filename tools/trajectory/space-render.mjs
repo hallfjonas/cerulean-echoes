@@ -88,7 +88,7 @@ export function trackSlots(track, root = repoRoot) {
   const slots = SLOTS.filter(slot => entry.slots[slot]).map(slot => {
     const stem = readJson(path.join(root, 'sc', 'stems', entry.slots[slot]))
     const controls = Object.fromEntries(['k1', 'k2', 'k3', 'fader', 'b1', 'b2'].map(key => [key, stem.controls[key]?.label ?? key]))
-    return { slot, ref: entry.slots[slot], name: stem.meta.label ?? stem.meta.role, role: stem.meta.role,
+    return { slot, ref: entry.slots[slot], name: stem.meta.role, role: stem.meta.role,
       patterns: (stem.patterns ?? []).map((pattern, index) => pattern.label ?? `Pattern ${index + 1}`), controls }
   })
   return { track, tempo: file.tempo, about: file.about, slots }

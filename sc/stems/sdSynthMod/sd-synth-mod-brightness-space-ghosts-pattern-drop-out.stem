@@ -4,6 +4,8 @@
   "parent": "sdSynthMod/sd-synth-mod-brightness-space-punch-pattern-drop-out.stem",
   "about": "Groove kick with soft ghost kicks between the beats.",
   "meta": {
+    "displayName": "Groove kick",
+    "displayVersion": "ghosts",
     "role": "kick",
     "genres": [
       "house"

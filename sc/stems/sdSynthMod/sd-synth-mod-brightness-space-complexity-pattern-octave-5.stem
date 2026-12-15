@@ -4,8 +4,9 @@
   "parent": null,
   "about": "Pluck arp on the chord tones, with echo.",
   "meta": {
+    "displayName": "Pluck arp",
+    "displayVersion": "echo",
     "role": "lead",
-    "label": "Arp",
     "genres": [
       "ambient-house"
     ],

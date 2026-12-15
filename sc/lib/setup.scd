@@ -62,6 +62,7 @@
 	(track.states ? ()).keysValuesDo { |name, v0|
 		var bus = ctl.(); self.stateBus[name] = bus; self.stateVal[name] = v0; msgs.add([\c_set, bus, v0]) };
 	self.stateMap = { |self, name| ("c" ++ self.stateBus[name]).asSymbol };
+	self.lkTarget = nil; self.lkShift = false; self.lkPadSet = (); self.lkOn = (); self.lkLeds;
 	// the Launchkey's start values (track.lkStart: (cc: value), mod wheel 1, knobs 21-28): set as if moved, so the track's
 	// lkCtl derives its state buses; a load's own values (an auto-perform script's bar 0) come after
 	(track[\lkStart] ? ()).keysValuesDo { |n, v| self.setLkCC(n, v, { |m| msgs.add(m) }) };
@@ -138,15 +139,27 @@
 				\tEchoAmt, ln[\tensionEchoAmt] ? st[\tensionEchoAmt] ? track[\tensionEchoAmt] ? 0.45,
 				\tRoomAmt, ln[\tensionRoomAmt] ? st[\tensionRoomAmt] ? track[\tensionRoomAmt] ? 1,
 				\trim, val.(ln[\trim] ? st.trim ? 1),
+				// crush: a lane's bit and rate reduction, a state bus (symbol; 0 = clean)
+				\crush, (ln[\crush] ? st[\crush]) !? { |x| self.stateMap(x) } ? 0,
 				\thinF, ("c" ++ self.thinBus).asSymbol,
 				// space: a CC, or a fixed number when given as (fixed: 0.3)
 				\space, if(space.isKindOf(Event)) { space.fixed } { if(space.isNil) { 0 } { self.ccMap(space) } },
 				\tension, if(st[\tension] == false) { 0 } { self.ccMap(track.global.tension) },
+				// the track's global Space and Delay knobs (track.global.space / .delay), where Tension reaches the stem:
+				// sends into the track's globalOrbit (its own hall and echo), whatever the lane's own room and echo
+				\gRoom, if(st[\tension] == false) { 0 } { track.global[\space] !? { |c| self.ccMap(c) } ? 0 },
+				\gEcho, if(st[\tension] == false) { 0 } { track.global[\delay] !? { |c| self.ccMap(c) } ? 0 },
+				\gRoomOut, self.orbitBus[track[\globalOrbit]] ? 0, \gEchoOut, self.orbitDelayBus[track[\globalOrbit]] ? 0,
+				\gOn, (self.orbitBus[track[\globalOrbit]].notNil and: { self.orbitDelayBus[track[\globalOrbit]].notNil }).asInteger,
 				\roomOut, self.orbitBus[orbit] ? 0, \roomOn, (self.orbitBus[orbit].notNil).asInteger,
 				\delayOut, self.stemDelayBus[st.name] ? self.orbitDelayBus[orbit] ? 0,
 				\delayOn, (((ln[\echo] ? st[\echo]).notNil or: { (ln[\echoSend] ? st[\echoSend]).notNil })
 					and: { (self.stemDelayBus[st.name] ? self.orbitDelayBus[orbit]).notNil }).asInteger,
-				\echo, val.(ln[\echo] ? st[\echo] ? 0)]);
+				\echo, val.(ln[\echo] ? st[\echo] ? 0),
+				\echoAvail, (self.stemDelayBus[st.name] ? self.orbitDelayBus[orbit]).notNil.asInteger]
+				// a stem column's Strip page (stempages.scd): low cut, pan, echo on its state buses
+				++ (st[\pageStrip] ? ()).asKeyValuePairs.collect { |x, i|
+					if(i.odd) { if(self.stateBus[x].notNil) { self.stateMap(x) } { self.stripNeutral[x.asString.split($_).last.asSymbol] } } { x } });
 		};
 	};
 	msgs.add([\s_new, \ce_master, node.(), 0, self.groups.master, \in, self.masterIn, \out, self.mainOut ? 0, \trimDb, self.trimDb, \limit, self.limit,

@@ -4,6 +4,8 @@
   "parent": "sdSynthMod/sd-synth-mod-brightness-space-squelch-pattern-open.stem",
   "about": "303-style acid line, a calmer filter and less squeal.",
   "meta": {
+    "displayName": "Acid 303",
+    "displayVersion": "calm",
     "role": "lead",
     "genres": [
       "house"

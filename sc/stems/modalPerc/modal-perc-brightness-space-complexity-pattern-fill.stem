@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Bongos and a conga played by hand (modal skins).",
   "meta": {
+    "displayName": "Hand bongos",
+    "displayVersion": "modal",
     "role": "perc",
     "genres": [
       "groove-techno"

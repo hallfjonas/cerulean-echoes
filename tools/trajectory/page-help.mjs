@@ -9,7 +9,7 @@ const LIVE = [
     + 'latest edit), plus every connected MIDI controller. A control not moved yet reads 0.' },
   { heading: 'Output', text: 'Sound, the Live panel and visuals. With "Save take on record stop" ticked (Settings), a '
     + 'recording\'s end writes what the controllers did since the last load to tools/trajectory/perform/<track>/takes/, uncommitted. Record writes the sound to the recordings folder (Settings).' },
-  { heading: 'How to use', text: ['Pick a track in the sidebar and press Play (the same button pauses and resumes).', 'Play the controllers, or start '
+  { heading: 'How to use', text: ['Pick a track in the sidebar and press Play (the same button pauses and resumes; Pause keeps the faders, knobs and stems as they are, and the controls keep working; Stop puts the track back as its file has it). While paused, Save as track (sidebar) writes that state as a new track; it is grey while nothing differs from the loaded track.', 'Play the controllers, or start '
     + 'Auto-perform (P) to try the track without hardware.', 'Live, Labs and Visuals switch the page; the sound '
     + 'keeps playing.', 'S hides the sidebar, F is fullscreen.', 'The gear opens Settings: Theme (T switches '
     + 'Minimal / Retro; the look of this page and the panel, dark, light or as the system), Visuals, MIDI panel and '
@@ -17,7 +17,7 @@ const LIVE = [
   { heading: 'Takes', text: ['Every Play starts a new capture of all controller input (auto-perform included).',
     'With the setting "Save take on record stop" ticked (Settings, Recording), ending a recording writes the capture as a script; '
     + 'it shows up in the Auto-perform list as takes/<name>.',
-    'Start plays it back from a fresh load (the clock restarts at bar 0); what you play on top during a replay is '
+    'Picking it in the list plays it back from a fresh load (the clock restarts at bar 0); what you play on top during a replay is '
     + 'captured too.',
     'A take saved after a replay names its original and shows the replay check; node trajectory/check-replay.mjs '
     + 'lists every differing bar.',
@@ -26,7 +26,7 @@ const LIVE = [
     + 'run check-perform and commit it. Takes left in takes/ stay out of git.'] },
   { heading: 'Recording', text: ['Record (R) is a switch: while it is on, whatever plays is written to the recordings folder (Settings), one folder per track, as a WAV.',
     'White = off, steady red = on and waiting for Play, pulsing = recording. Stop leaves it on; click it again to switch off.',
-    'Auto-perform with Record audio ticked (or Record on) records from Start to the end of the script plus 4 s.',
+    'Auto-perform with Record on records from Start to the end of the script plus 4 s.',
     'Stop or another track ends a recording. Recordings stay out of git.'] },
   { heading: 'Stem swap', text: ['Stem tracks only: click a column\'s name in the Live panel.',
     'The drawer lists the library stems of that column\'s role; filter by role (any shows every role), genre, energy and tag.',
