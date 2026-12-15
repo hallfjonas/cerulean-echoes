@@ -8,13 +8,13 @@
 	inCC: { |d, ce, uid, val, num, chan|
 		if(num == 1) {
 			ce.pickup(uid, \lk1, val / 127, ce.lkCC[1], { ce.setLkCC(num, val / 127, { |msg| ce.server.sendMsg(*msg) }) }) }
-			{ ce.setLkCC(num, val / 127, { |msg| ce.server.sendMsg(*msg) }) } },
-	inNote: { |d, ce, uid, note, vel, chan| if(vel > 0) { ce.lkPlay(note, vel / 127, chan) } { ce.lkRelease(note, chan) } }
+			{ if((21..28).includes(num)) { ce.lkKnob(uid, num, val) } { ce.setLkCC(num, val / 127, { |msg| ce.server.sendMsg(*msg) }) } } },
+	inNote: { |d, ce, uid, note, vel, chan| if(vel > 0) { ce.lkPlay(note, vel / 127, chan) } { [] } }
 ));
 // Driver launchkey-mk4-daw: the Launchkey's DAW port. On connect the engine turns DAW mode on (9F 0C 7F to DAW In) with
 // the drum layout on the DAW port (ch 7 CC 84 = 1, CC 29 = 1; midi-layouts/devices.md, DAW mode survey): the pads then
-// send notes 36-51 on channel 10 there (press and release), and the knobs CC 21-28 on channel 16 (absolute). The pads
-// light up from the engine (~ce.lkLeds). Quitting turns DAW mode off again. Muted runs (lcFeedback false) never switch.
+// send notes 36-51 on channel 10 there (press and release), the knobs CC 21-28 on channel 16 (absolute) and Shift ch 7
+// CC 63 (~ce.lkShift, Shift + pad: controls.scd). The pads light up from the engine (~ce.lkLeds). Quitting turns DAW mode off again. Muted runs (lcFeedback false) never switch.
 ~ce.lkDaw = ();   // uid of the DAW Out port → (name, out: its DAW In)
 ~ce.addDriver((name: 'launchkey-mk4-daw', kind: \launchkey,
 	portMatch: { |d, n| n.contains("Launchkey") and: { n.contains("DAW") } },
@@ -27,28 +27,30 @@
 			to !? { { to.noteOn(15, 12, 127); to.control(6, 84, 1); to.control(6, 29, 1) }.try { |e|
 				"Launchkey DAW: %".format(e.errorString).warn }; ce.lkLeds } } },
 	inCC: { |d, ce, uid, val, num, chan|
-		if((chan == 15) and: { num >= 21 } and: { num <= 28 }) { ce.setLkCC(num, val / 127, { |msg| ce.server.sendMsg(*msg) });
-			ce.lkScreen(num, val) } },
+		case
+		{ (chan == 15) and: { num >= 21 } and: { num <= 28 } } { ce.lkKnob(uid, num, val) }
+		{ (chan == 6) and: { num == 63 } } { ce.lkShift = val > 0 } },
 	inNote: { |d, ce, uid, note, vel, chan|
-		if(chan == 9) { if(vel > 0) { ce.lkPlay(note, vel / 127, chan) } { ce.lkRelease(note, chan) } } { [] } }
+		if((chan == 9) and: { vel > 0 }) { ce.lkPlay(note, vel / 127, chan) } { [] } }
 ));
-// The pad LEDs of every Launchkey in DAW mode: a pad that is on (~ce.lkOn) pulses in its bright colour, the others
-// stay lit in their dim one (the track's lkPadColours: [dim, bright] palette numbers per pad; default grey / green)
+// The pad LEDs of every Launchkey in DAW mode: a pad that is on (~ce.lkOn) shines in its bright colour, the others in
+// their dim one; the knobs' target (~ce.lkTarget) pulses in its colour (the track's lkPadColours: [dim, bright]
+// palette numbers per pad; default grey / green)
 ~ce.lkLeds = { |self|
 	var cols = self.track !? { |t| t[\lkPadColours] };
 	self.lkDaw.do { |st| st.out !? { |o| (36..51).do { |n|
-		var c = cols !? { |cs| cs[n - 36] } ? [1, 21], on = self.lkOn[n].notNil;
-		{ o.noteOn(9, n, c[0]); if(on) { o.noteOn(11, n, c[1]) } }.try } } } };
-// A knob's temporary display on every Launchkey in DAW mode: the knob's name (the held pad's lkPadKnobNames, else the
-// track's @lk line) above its value 0-127 (config 61h: name + value, shown by the device on every change). The text
+		var c = cols !? { |cs| cs[n - 36] } ? [1, 21], colour = if(self.lkOn[n].notNil) { c[1] } { c[0] };
+		{ o.noteOn(9, n, colour); if(n == self.lkTarget) { o.noteOn(11, n, colour) } }.try } } } };
+// A knob's temporary display on every Launchkey in DAW mode: the knob's name (the target pad's lkPadKnobNames, else the
+// track's @lk line) above its value 0-127 (or a text: "40 > 90" while it has not picked up) (config 61h: name + value, shown by the device on every change). The text
 // goes out at most every 30 ms, the latest only (as on the LC: the device lags behind a stream of sysex).
 ~ce.lkScreen = { |self, num, val|
-	var t = self.track, k = num - 20, name = if(self.lkHeld.notEmpty) { t !? { t[\lkPadKnobNames] !? { |kn| kn[k - 1] } } } {
+	var t = self.track, k = num - 20, name = if(self.lkTarget.notNil) { t !? { t[\lkPadKnobNames] !? { |kn| kn[k - 1] } } } {
 		self.tagOf(self.uiTags, "lk.k" ++ k) !? { |tag| tag.asString.split($|)[0].stripWhiteSpace } } ? ("Knob " ++ k);
 	var sx = { |o, bytes| { o.sysex(Int8Array.newFrom([0xF0, 0, 0x20, 0x29, 2, 0x14] ++ bytes ++ [0xF7])) }.try };
 	var txt = { |s| s.asString.ascii.asArray.select { |b| b >= 32 and: { b <= 126 } } };
 	self.lkDaw.do { |st| st.out !? { |o|
-		st.screen = (st.screen ? ()).put(num, [name, val.asInteger.asString]);
+		st.screen = (st.screen ? ()).put(num, [name, val.asString]);
 		if(st.pending != true) { st.pending = true; SystemClock.sched(0.03, {
 			st.pending = false;
 			st.screen.keysValuesDo { |n, nv| sx.(o, [4, n, 0x61]); sx.(o, [6, n, 0] ++ txt.(nv[0])); sx.(o, [6, n, 1] ++ txt.(nv[1])) };

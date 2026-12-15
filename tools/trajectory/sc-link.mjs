@@ -136,10 +136,11 @@ export const FADER_MODES = ['jump', 'pickup']
 // the player's Knob menus setting (settings.mjs): how fast a knob steps through choices (sc/lib/controls.scd, menuSense)
 export const MENU_SENSES = [1, 1.3, 1.6, 2]
 // /sc/act body { kind, args } as OSC arguments: knob id value, mute slot, solo slot, reset slot page, swap slot stem;
-// the computer keyboard (sc/lib/lcxl3-keyboard.scd): key name down, keybtn number value mode, control lc|keyboard
+// the computer keyboard (sc/lib/lcxl3-keyboard.scd): key name down, keybtn number value mode, control lc|keyboard;
+// the Launchkey knobs' target (Shift + pad, sc/lib/controls.scd): lktarget note
 export const actArgs = ({ kind, args = [] }) => {
   const shapes = { knob: ['s', 'f'], mute: ['s'], solo: ['s'], reset: ['s', 'i'], swap: ['s', 's'], key: ['s', 'i'],
-    keybtn: ['i', 'i', 'i'], control: ['s'] }
+    keybtn: ['i', 'i', 'i'], control: ['s'], lktarget: ['i'] }
   const shape = shapes[kind]
   if (!shape || args.length !== shape.length) throw new Error(`act '${kind}': ${Object.keys(shapes).join(', ')}`)
   return [kind, ...args.map((a, i) => shape[i] === 's' ? String(a) : shape[i] === 'i' ? { i: a | 0 } : { f: clamp01(a) })]

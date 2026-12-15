@@ -118,7 +118,7 @@ lkStart: (1: 0.34, 22: 0.5, 28: 1),
 // keys, the first one shaping the column on the Launch Control. Its knobs and buttons reach the keys, its fader does
 // not (it keeps playing its own hits). Knob 1 (CC 21) picks the column, the mod wheel (CC 1) is the keys' level,
 // knob 2 (CC 22) their tone (the filter range × 0.25 … 4, neutral at half), knob 8 (CC 28) the key pan spread; while
-// a drum pad is held, knobs 1-8 shape that pad instead (padNotes).
+// a drum pad is the knobs' target, knobs 1-8 shape that pad instead (padNotes).
 lkKeys: (slots: ['2:1', '2:2', '2:3', '2:4', '2:5', '2:6'], start: '2:5', cc: 21,
 	level: \lkLevel, tone: \lkBright),
 lkCtl: { |ce, num, v, send|
@@ -128,15 +128,20 @@ lkCtl: { |ce, num, v, send|
 },
 // The drum pads: 8 pad columns of FX, two variants each (top row, bottom row): columns 1-2 fast rhythmic FX, 3-5
 // one-shots (riser, Braaam, lsd-fx-2's metal, accents and radio through their keys hooks, ~ce.fxPad; the crash), 6-8
-// soundscapes that run continuously. A press turns a pad on (it loops from the next bar), the next press turns it off
-// (lkPadToggle; held while knobs turn, it stays on). While a pad is held, the Launchkey knobs set its own Level
-// (silent at 0, the start; unity at 80 %), Frequency (how often it plays; a soundscape: how fast it moves), Offset
+// soundscapes that run continuously. A tap turns a pad on (it loops from the next bar) at a Level from the tap's
+// velocity (lkPadVelocity: 40-80 %) and makes it the knobs' target; the next tap turns it off and hands the knobs back
+// to the keys; Shift + tap targets a pad without turning it on or off (lkPadToggle, sc/lib/controls.scd). While a pad
+// is the target, the Launchkey knobs set its own Level (silent at 0; unity at 80 %), Frequency (how often it plays; a soundscape: how fast it moves), Offset
 // (where in the bar), Burst (each hit of a rhythmic FX or one-shot repeated on the next 16ths: 1 ... 8 hits, at most
 // its grid), Crush (bit and rate reduction), Echo, Space (room), Resonance (a resonant low-pass sweeping over 2 bars);
-// Crush, Echo and Space act on its pad column's lane, so both pads of a column share them (~ce.lkPadKnob, kept until
-// the next load). The pads light up on a Launchkey in DAW mode (lkPadColours).
+// Crush, Echo and Space act on its pad column's lane, so both pads of a column share them (~ce.lkPadValue, kept until
+// the next load; lkPadDefaults until turned). The pads light up on a Launchkey in DAW mode (lkPadColours).
 lkPadToggle: true,
 lkPadKnobNames: ["Level", "Frequency", "Offset", "Burst", "Crush", "Echo", "Space", "Resonance"],
+lkPadVelocity: (knob: 1, from: 0.4, to: 0.8),
+// a pad's knob values until turned: Space by its category (rhythmic FX, one-shots, soundscapes)
+lkPadDefaults: { |frame, n| var c = padTop.indexOf(n) ?? { padBottom.indexOf(n) };
+	[0, 0.5, 0, 0, 0, 0, [0.2, 0.2, 0.4, 0.4, 0.4, 0.7, 0.7, 0.7][c], 0] },
 // by note (36-51): bottom row 36-39 + 44-47, top row 40-43 + 48-51
 lkPadNames: ["Glitch", "Hiss", "Braaam", "Accents", "Ticks", "Metal", "Riser", "Clank",
 	"Morse", "Drone", "Shimmer", "Rumble", "Crash rev", "Wind", "Static", "Birds"],
@@ -145,10 +150,10 @@ lkPadColours: [[7, 5], [7, 5], [11, 9], [11, 9], [7, 5], [7, 5], [11, 9], [11, 9
 // what a running pad plays at 16th k (rel: 16ths since it started), with its knobs; the notes go to its column's lane
 padNotes: { |frame, track, n, rel, k|
 	var top = padTop.indexOf(n), c = top ?? { padBottom.indexOf(n) }, row = if(top.notNil) { 0 } { 1 };
-	var knob = { |i, d| ce.lkPadKnob(n, i, d) }, cat = [0, 0, 1, 1, 1, 2, 2, 2][c];
-	var gain = (knob.(1, 0) / 0.8).squared, f = knob.(2, 0.5), off = (knob.(3, 0) * 15).round.asInteger;
-	var burst = 1 + (knob.(4, 0) * 7).round.asInteger, crush = knob.(5, 0), echo = knob.(6, 0), space = knob.(7, [0.2, 0.4, 0.7][cat]);
-	var res = knob.(8, 0), cut = 300 * (20 ** ce.sine(k / 32)), lane = ("c" ++ (c + 1)).asSymbol, msgs = List[], notes;
+	var knob = { |i| ce.lkPadValue(n, i) }, cat = [0, 0, 1, 1, 1, 2, 2, 2][c];
+	var gain = (knob.(1) / 0.8).squared, f = knob.(2), off = (knob.(3) * 15).round.asInteger;
+	var burst = 1 + (knob.(4) * 7).round.asInteger, crush = knob.(5), echo = knob.(6), space = knob.(7);
+	var res = knob.(8), cut = 300 * (20 ** ce.sine(k / 32)), lane = ("c" ++ (c + 1)).asSymbol, msgs = List[], notes;
 	var period = switch(cat, 0, { [16, 8, 4, 2, 1][(f * 4.99).floor] }, 1, { [128, 64, 32, 16, 8, 4][(f * 5.99).floor] }, { 1 });
 	var fire = ((rel - off) % period) == 0;
 	if(rel % 16 == 0) { [["lkRoom", 0.1 + (0.85 * space)], ["lkEcho", 0.85 * echo], ["lkCrush", crush]].do { |x|

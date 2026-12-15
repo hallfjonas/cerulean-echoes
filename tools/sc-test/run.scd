@@ -100,6 +100,24 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		r.add(ce.lkKeyPan(24) == 0); r.add(ce.lkKeyPan(48) == 1);   // an octave down: the window moved to 24..48
 		ce.lkCC[28] = 0.5; r.add(ce.lkKeyPan(48) == 0.75);
 		r.every(_.value) });
+	check.("Launchkey pads (lkPadToggle): a tap starts at its velocity and targets the knobs, Shift + tap only targets", {
+		var ce = loadCe.value, r = List[];
+		ce.server = (sendMsg: { });
+		ce.midiPorts[3] = (name: "Launchkey MK4 25", kind: \launchkey);
+		ce.track = (lkPadToggle: true, frame: (lkPadVelocity: (knob: 1, from: 0.4, to: 0.8),
+			lkPadDefaults: { |f, n| [0, 0.5, 0, 0, 0, 0, 0.2, 0] }));
+		ce.lkCC[22] = 0.5;
+		ce.midiNote(40, 127, 9, 3); r.add(ce.lkOn[40].notNil); r.add(ce.lkTarget == 40);
+		r.add(ce.lkPadValue(40, 1) == 0.8); r.add(ce.lkPadValue(40, 2) == 0.5);       // velocity sets Level, the rest defaults
+		ce.midiCC(127, 22, 3); r.add(ce.lkPadValue(40, 2) == 0.5);                     // pickup: far from the pad's value
+		ce.midiCC(60, 22, 3); r.add(ce.lkPadValue(40, 2) == (60 / 127)); r.add(ce.lkCC[22] == 0.5);  // passed it: the pad's
+		ce.lkShift = true; ce.midiNote(41, 100, 9, 3); ce.lkShift = false;
+		r.add(ce.lkTarget == 41); r.add(ce.lkOn[41].isNil);                            // Shift + tap: target only
+		ce.midiNote(40, 100, 9, 3); r.add(ce.lkOn[40].isNil); r.add(ce.lkTarget == 41); // stops 40, the target stays
+		ce.midiNote(41, 64, 9, 3); ce.midiNote(41, 64, 9, 3);
+		r.add(ce.lkOn[41].isNil); r.add(ce.lkTarget.isNil);                           // on, off: the knobs back to the keys
+		ce.midiCC(10, 22, 3); r.add(ce.lkCC[22] == 0.5);                               // the keys' knob picks up again
+		r.every(_.value) });
 	check.("Launchkey pad bank (CC 31-38): neutral at 0, the knobs reach the pad hit", {
 		var ce = loadCe.value, r = List[], m = ce.lkPadMods(0);
 		r.add((m[\rate] == 1) and: { m[\hp] == 0 } and: { m[\gain] == 1 } and: { m[\base][\shape] == 0 } and: { m[\base][\pan].isNil });
