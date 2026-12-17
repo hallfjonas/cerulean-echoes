@@ -1,0 +1,102 @@
+{
+  "format": 2,
+  "name": "clap909-hats-shaker-clap-pattern-complexity",
+  "parent": "clap909/clap909-hat-shaker-clap-pattern-roll.stem",
+  "about": "Hats, shaker and clap; groove and complexity buttons.",
+  "meta": {
+    "displayName": "Tops",
+    "displayVersion": "grve cplx",
+    "role": "hats",
+    "genres": [
+      "groove-techno",
+      "techno"
+    ],
+    "energy": 3,
+    "tags": [
+      "909",
+      "727",
+      "shaker",
+      "clap",
+      "open-hat"
+    ],
+    "harmony": "none"
+  },
+  "sample": {
+    "name": "clap909"
+  },
+  "gain": 1,
+  "pitch": "none",
+  "orbit": 1,
+  "code": "tops-grve.scd",
+  "frame": {
+    "thin": false
+  },
+  "patterns": [
+    {
+      "label": "grve i"
+    },
+    {
+      "label": "grve ii"
+    },
+    {
+      "label": "grve iii"
+    },
+    {
+      "label": "grve iv"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Hats",
+      "about": "off → closed → half each → open → off.",
+      "param": "amp",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.5
+    },
+    "k2": {
+      "label": "Shaker",
+      "about": "shaker level: out ↔ full.",
+      "param": "amp",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.5
+    },
+    "k3": {
+      "label": "Clap",
+      "about": "clap level: out ↔ full.",
+      "param": "amp",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.7
+    },
+    "fader": {
+      "label": "Level",
+      "about": "hats, shaker and clap together."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "grve i straight → ii swung → iii 8ths → iv groove."
+    },
+    "b2": {
+      "label": "Complexity",
+      "about": "cplx i → iv: sparse, as written, ticks, snares.",
+      "mode": "step",
+      "args": {
+        "states": 4,
+        "names": [
+          "cplx i",
+          "cplx ii",
+          "cplx iii",
+          "cplx iv"
+        ]
+      }
+    }
+  }
+}

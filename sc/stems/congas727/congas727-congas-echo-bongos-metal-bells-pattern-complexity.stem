@@ -1,6 +1,6 @@
 {
   "format": 2,
-  "name": "congas727-congas-echo-bongos-metal-bells-pattern-fill",
+  "name": "congas727-congas-echo-bongos-metal-bells-pattern-complexity",
   "parent": "congas727/congas727-echo-space-grit-pattern-fill.stem",
   "about": "Perc synth: three conga voices in harmony, a level each.",
   "meta": {
@@ -36,13 +36,13 @@
   },
   "patterns": [
     {
-      "label": "Sparse"
+      "label": "grve i"
     },
     {
-      "label": "Groove"
+      "label": "grve ii"
     },
     {
-      "label": "Busy"
+      "label": "grve iii"
     }
   ],
   "controls": {
@@ -82,12 +82,21 @@
     },
     "b1": {
       "label": "Pattern",
-      "about": "sparse → groove → busy."
+      "about": "the groove: grve i → ii → iii, each voice moved."
     },
     "b2": {
-      "label": "Fill",
-      "about": "every voice busy while held.",
-      "mode": "hold"
+      "label": "Complexity",
+      "about": "cplx i → iv: sparse, groove, busy, a conga run.",
+      "mode": "step",
+      "args": {
+        "states": 4,
+        "names": [
+          "cplx i",
+          "cplx ii",
+          "cplx iii",
+          "cplx iv"
+        ]
+      }
     }
   }
 }
