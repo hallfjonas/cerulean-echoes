@@ -22,7 +22,7 @@ strip: (lanes: [(name: \congas, orbit: 1, roomR: 0.2, echoSend: 0), (name: \bong
 	(name: \bells, orbit: 1, roomR: 0.35, echoSend: 0.15)]),
 notes: { |col, k|
 	var ce = col[\ce], kit = ce.kitOf(col), tr = col[\track], fr = tr[\frame], b = (k / 16).floor, s = k % 16, out = List[];
-	var grv = col[\patLatch].atBar(b), cx = col[\b2Latch] !? { |l| l.atBar(b) } ? 0;
+	var grv = col[\patLatch].atBar(b), cx = col[\ce].cplxLift(col[\b2Latch] !? { |l| l.atBar(b) } ? 0);
 	// a scale degree of the chord root: the frame's degMidi where it has one (019, 020), else the chord's own scale
 	var note = { |deg, oct| if((fr !? { fr[\degMidi] }).notNil and: { fr[\rootAt].notNil }) { fr.degMidi(deg + fr.rootAt(tr, b), oct, tr.chapterAt(b)) } {
 		var ch = col.chordAt(b), r = ch[\root] % 12, sc = ch[\scale] ? [5, 7, 8, 10, 0, 1, 3], d = (sc.indexOf(r) ? 0) + deg.round.asInteger;

@@ -132,7 +132,10 @@
 		// the sound's thin input does Thin per note (sd voices); else the strip does it
 		thinOnStrip: { |col| col[\thin] and: { col[\inputs].includes(\thinF).not } },
 		stateName: { |col, param| (col[\stemName] ++ "_" ++ param).asSymbol },
-		rawKnob: { |col, kk| col[\ce].val(col[\ccs][kk]) },
+		// a knob labelled Complexity (row 3) is lifted by the track's global Complexity (~ce.complexityLift)
+		rawKnob: { |col, kk| var v = col[\ce].val(col[\ccs][kk]);
+			if(kk == \k3 and: { (col[\stem][\controls][\k3] !? { |c| c[\label] } ? "") == "Complexity" }) {
+				col[\ce].complexityLift(v) } { v } },
 		// what column code reads: a knob the designer gave another job ("override") reads as its middle position; a knob
 		// with "curve": "exp" and no param reads bowed (squared: slow at first, fast at the top)
 		knob: { |col, kk| if(col[\overridden].includes(kk)) { 0.5 } {

@@ -174,14 +174,26 @@
 ~ce.knobTurn = { |self, uid, num, val|
 	var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, last = raw[num];
 	raw[num] = val;
+	num = self.shiftKnob(uid, num);
 	if(last.notNil and: { val != last }) {
 		if(self.isEndless(num)) {
 			self.setCC(num, self.endlessNext(self.val(num), val - last), { |msg| self.server.sendMsg(*msg) });
 			if(self.endlessEdge(val)) { self.driverFor(uid) !? { |d| d[\centreKnob] !? { d.centreKnob(self, uid, num) } } } } {
 		self.setCC(num, self.knobNext(last, val, self.val(num)), { |msg| self.server.sendMsg(*msg) }) } } };
-// An endless knob (a stem's "endless": true, a pad knob the frame names in padEndless) goes round: the value moves by
+// An endless knob (a stem's "endless": true, a CC a track adds to ~ce.endless) goes round: the value moves by
 // the device's steps modulo 127 (0 and 100 % are the same point), and near either end the device's knob is put back
 // in the middle so that it never stops (the devices take over a position sent to them)
+// The Shift page: while Shift is held on an LC, a knob the track lists in shiftKnobs (device CC → the page's CC) turns
+// that CC instead, the knobs that should never move by accident (020: Tune, BPM, Genre, Chords, Swing, Master trim)
+~ce.shiftKnob = { |self, uid, num| var map = self.track !? { |t| t[\shiftKnobs] };
+	if(map.notNil and: { (self.lcDaw[uid] !? { |st| st[\surf] !? { |s| s.shift } }) == true }) { map[num] ? num } { num } };
+// The track's global Complexity (its global complexity CC, 0 without): a column's Complexity v reads v lifted towards
+// 1, a step of cplx steps up to top more steps
+~ce.globalCx = { |self| self.track !? { |t| t[\global] !? { |g| g[\complexity] !? { |c| self.val(c) } } } ? 0 };
+~ce.complexityLift = { |self, v| v + (self.globalCx * (1 - v)) };
+~ce.cplxLift = { |self, step, top = 3| (step + (top * self.globalCx).round.asInteger).min(top) };
+// The track's global Swing (its global swing CC): the off 16ths later by up to a third of a 16th (~ce.stepPattern)
+~ce.globalSwing = { |self| self.track !? { |t| t[\global] !? { |g| g[\swing] !? { |c| 0.33 * self.val(c) } } } ? 0 };
 ~ce.isEndless = { |self, num| (self[\endless] ? Set[]).includes(num) };
 ~ce.endlessNext = { |self, cur, steps| (((cur * 127).round + steps) % 127) / 127 };
 ~ce.endlessEdge = { |self, raw| (raw <= 8) or: { raw >= 119 } };
@@ -241,21 +253,12 @@
 	(t !? { t[\frame] !? { |f| f[\padKnobName] !? { f.padKnobName(note, k) } } }) ?? { t !? { t[\lkPadKnobNames] !? { |kn| kn[k - 1] } } } ? k };
 // the value knob num (21-28) acts on: the target pad's knob, else the keys'
 ~ce.lkKnobValue = { |self, num| if(self.lkTarget.notNil) { self.lkPadValue(self.lkTarget, num - 20) } { self.lkCC[num] ? 0 } };
-// a pad knob that goes round (the frame's padEndless): the device's knob sits where lkRaw says, not at the value
-~ce.lkPadEndless = { |self, note, k| note.notNil and: { self.track !? { |t| t[\frame] !? { |f| f[\padEndless] !? {
-	f.padEndless(note, k) } } } == true } };
-~ce.lkKnobPos = { |self, num| if(self.lkPadEndless(self.lkTarget, num - 20)) {
-	self.lkRaw = self[\lkRaw] ? (); (self.lkRaw[num] ?? { self.lkRaw[num] = 64; 64 }) / 127 } { self.lkKnobValue(num) } };
-~ce.lkPadTurn = { |self, k, v| var note = self.lkTarget, num = k + 20, raw = (v * 127).round, last;
-	self.lkRaw = self[\lkRaw] ? ();
-	if(self.lkPadEndless(note, k)) { last = self.lkRaw[num] ? raw; self.lkRaw[num] = raw;
-		v = self.endlessNext(self.lkPadValue(note, k), raw - last);
-		if(self.endlessEdge(raw)) { self.lkRaw[num] = 64 } };
+~ce.lkPadTurn = { |self, k, v| var note = self.lkTarget, num = k + 20;
 	self.lkPadSet[note] = (self.lkPadSet[note] ? ()).put(k, v);
 	// a frame may act on the turn at once (padTurn), not only at the pad's next note
 	self.track !? { |t| t[\frame] !? { |f| f[\padTurn] !? { f.padTurn(t, note, k, v, { |msg| self.server.sendMsg(*msg) }) } } };
 	self.status("Pad " ++ self.lkPadName(note), self.lkPadKnobName(note, k).asString ++ " " ++ (v * 100).round.asInteger);
-	self.lkKnobOut(num, self.lkKnobPos(num));
+	self.lkKnobOut(num, v);
 	self.uiSend('/ce/lkcc', num, v) };
 // the knobs' target: a pad (36-51) or nil (the keys); every knob moves to the new target's value
 ~ce.lkTargetSet = { |self, note|

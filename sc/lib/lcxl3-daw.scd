@@ -188,9 +188,11 @@
 			r.notEmpty and: { col >= r[1][1].asInteger } and: { col <= r[2][1].asInteger } }) };
 	tag !? { tag.asString.split($|)[0].stripWhiteSpace } };
 ~ce.dawValue = { |self, uid, k|
-	var st = self.lcDaw[uid], page = self.surfKnobInfo(st, k), text = if(page.notNil) { page[\text] ?? {
+	var st = self.lcDaw[uid], page = self.surfKnobInfo(st, k), cc = k + (48 * (st.mode - 1)), sk = self.shiftKnob(uid, cc);
+	var text = if(sk != cc) { (self.track[\shiftNames] !? { |n| n[sk] } ? "") ++ " " ++ (self.val(sk) * 127).round.asInteger.asString } {
+		if(page.notNil) { page[\text] ?? {
 		(page[\k] !? { |kn| kn[\label] } ? "-") ++ " " ++ (page[\v] * 127).round.asInteger.asString } } {
-		(st.names !? { st.names[k] } ? "") ++ " " ++ (self.val(k + (48 * (st.mode - 1))) * 127).round.asInteger.asString };
+		(st.names !? { st.names[k] } ? "") ++ " " ++ (self.val(cc) * 127).round.asInteger.asString } };
 	st.shown = st.shown ? ();
 	if(st.shown[k] != text and: { (self[\surfKeepScreen].notNil and: { self.surfKeepScreen(st, k) }).not }) { st.shown[k] = text;
 		self.dawSysexSoon(st, (\text ++ k).asSymbol, self.dawTextBytes(k, 1, text)) } };

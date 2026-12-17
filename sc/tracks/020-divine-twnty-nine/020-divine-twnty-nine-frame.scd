@@ -4,8 +4,10 @@
 // (bottom: Pluck, Saws, Bell), synths the frame plays (padSynth) with an endless Genre knob (techno, trance, house);
 // column 4 the pump pad (2:1) and the JX strings (2:2), Mode 2 columns a pad drives (padSync); columns 5-8 019's FX.
 // The LC never needs Mode 2; the other Mode 2 columns (2:3-2:6) stay for the keys.
-// Columns 7 and 8 are global in both modes (Mode 2's CCs are aliases): column 7 Wumms, Echo, Tune, Tension (fader),
-// Tempo reset, Riser; column 8 Fog, Space, BPM, Thin (fader), Chapter, Break.
+// Columns 7 and 8 are global in both modes (Mode 2's CCs are aliases): column 7 Wumms, Echo, Complexity, Tension
+// (fader), Tempo reset, Riser; column 8 Fog, Space, Gate, Thin (fader), Chapter, Break. Held Shift turns their knobs
+// into the Shift page (shiftKnobs, CC 105-110), the knobs that must not move by accident: column 7 Tune, Genre, Swing;
+// column 8 BPM, Chords, Master trim.
 // The track starts in F Tight (phrygian). Every column plays degrees of the chord root (progressions, button 1 of the
 // pump pad, one chord per 2 bars) in the mood's scale, moved by the bass synth's Tune: frame.degMidi, rootAt.
 // Format: sc/lib/stemtrack.scd.
@@ -18,8 +20,8 @@
 // @ctl 2:7.k1 Wumms | more low end, punch and drive.
 // @ctl 16:7.k2 Echo | dry ↔ dotted-8th echo on everything.
 // @ctl 2:7.k2 Echo | dry ↔ dotted-8th echo on everything.
-// @ctl 16:7.k3 Tune | the root F: 4 semitones down ↔ 4 up.
-// @ctl 2:7.k3 Tune | the root F: 4 semitones down ↔ 4 up.
+// @ctl 16:7.k3 Complexity | every column busier: knobs, pads, cplx steps.
+// @ctl 2:7.k3 Complexity | every column busier: knobs, pads, cplx steps.
 // @ctl 16:7.fader Tension | density: strings up, echo, reverb, a snare roll.
 // @ctl 2:7.fader Tension | density: strings up, echo, reverb, a snare roll.
 // @ctl 16:7.b1 Tempo reset | BPM and Tune back to the start.
@@ -28,7 +30,7 @@
 // @ctl 2:7.b2 Riser | a riser that peaks on the next 8-bar phrase.
 // @ctl g.k1 Fog | clear ↔ muffled (all low-passes down).
 // @ctl g.k2 Space | as it is ↔ a big hall on everything.
-// @ctl g.k3 BPM | 114 ↔ 154; the middle is 134.
+// @ctl g.k3 Gate | off ↔ 8th chop ↔ 16th chop on everything.
 // @ctl g.fader Thin | full ↔ thin (all high-passes up).
 // @ctl g.b1 Chapter | mood: dark → tense → warm, at the next bar.
 // @ctl g.b2 Break | 1st: low end out. 2nd: all back on the one.
@@ -37,7 +39,10 @@
 // @lk k2 Key Tone | keys: darker ↔ brighter, on top of the column's Brightness.
 // @lk k8 Key Pan | keys: all in the middle ↔ low keys left, high keys right Starts at 100 %.
 (
-var ce = ~ce, bpm = 134, beat = 60 / bpm, fogCC = 20, tensionCC = 11, bpmCC = 36, tuneCC = 35;
+var ce = ~ce, bpm = 134, beat = 60 / bpm, fogCC = 20, tensionCC = 11, bpmCC = 106, tuneCC = 105;
+// the Shift page (held Shift on an LC): device CC of columns 7 and 8 (Mode 1, Mode 2) → the page's CC
+var genreCC = 107, chordsCC = 108, swingCC = 109, trimCC = 110, cxCC = 35, gateCC = 36, gateWas = 0;
+var shiftKnobs = (19: 105, 20: 106, 27: 107, 28: 108, 35: 109, 36: 110, 67: 105, 68: 106, 75: 107, 76: 108, 83: 109, 84: 110);
 // the drum pads: notes by FX column (top row, bottom row; 019's columns 1-8, set one pad to the right: the first pad
 // column holds the bass and lead pads), when each running pad started, the note kit, each FX's level (dB, by id)
 var padTop = [41, 42, 43, 48, 49, 50, 51, 40], padBottom = [37, 38, 39, 44, 45, 46, 47, 36], padStarts = (), padLater = (), padKit;
@@ -75,8 +80,11 @@ var anyChord = ~ce.chordOf("Fm7", "f1", "c4 eb4 f4 ab4", "f g ab bb c db eb");
 (
 chapterBars: 1,
 masterless: true,
-global: (fog: fogCC, thin: 12, tension: tensionCC, wumms: 19, delay: 27, space: 28, tune: tuneCC, bpm: bpmCC),
-aliases: (67: 19, 75: 27, 83: tuneCC, 59: tensionCC, 91: 43),
+global: (fog: fogCC, thin: 12, tension: tensionCC, wumms: 19, delay: 27, space: 28, tune: tuneCC, bpm: bpmCC,
+	complexity: cxCC, swing: swingCC),
+aliases: (67: 19, 75: 27, 83: cxCC, 59: tensionCC, 91: 43),
+shiftKnobs: shiftKnobs,
+shiftNames: (105: "Tune", 106: "BPM", 107: "Genre", 108: "Chords", 109: "Swing", 110: "Master trim"),
 padColours: padColours,
 build: { |frame, track, ce|
 	frame[\track] = track;
@@ -87,6 +95,13 @@ build: { |frame, track, ce|
 	track.colour = ce.latch(1, 0, { |i| ce.status("Colour", padColours[i][0]); ce.uiPush });
 	ce.cycleButton(93, padColours.size, { |s| track.colour.pending = s });
 	riser.on = false; riser.start = nil;
+	// Genre goes round: techno → trance → house → techno (~ce.knobTurn)
+	ce.endless.add(genreCC);
+	ce.onCC(genreCC, { |v| ce.status("Genre", genreNames[(v * 3).floor.asInteger.min(2)]) });
+	ce.onCC(chordsCC, { |v| var i = (v * progs.size).floor.asInteger.min(progs.size - 1);
+		if(track.prog.pending != i) { track.prog.pending = i; ce.status("Chords (next)", progNames[i]) } });
+	// Master trim: the output level before the limiter, as the engine has it at 75 %: 0 = 18 dB down, 100 % = 6 dB up
+	ce.onCC(trimCC, { |v, send| send.([\n_set, ce.masterNode, \trimDb, ce.trimDb + ((v - 0.75) * 24)]) });
 	ce.onPress(51, { riser.on = riser.on.not; riser.start = nil; ce.status("Riser", if(riser.on) { "next phrase" } { "off" }) });
 },
 // the degree in the mood's scale from F<oct>, moved by the bass synth's Tune; octaves wrap, also below
@@ -140,6 +155,11 @@ stems: [
 					{ out.add(x) } };
 			padKit = padKit ?? { ce.grooveKit };
 			tr[\frame].padSync(tr, send);
+			// Gate (column 8 knob 3): up to half a chop of 8ths, past half of 16ths, deeper as it turns
+			ce.val(gateCC) !? { |gv| var six = gv > 0.5, depth = (gv * 2).min(1);
+				if(gv > 0 or: { gateWas > 0 }) { if(six or: { k.even }) { out.add((msg: [\n_set, ce.masterNode, \gate, depth,
+					\t_step, 1, \gateLen, (if(six) { 0.5 } { 1 }) * 15 / tr.bpm])) } };
+				gateWas = gv };
 			if(riser.on and: { riser.start.isNil } and: { k % 16 == 0 }) {
 				riser.start = ((((k / 16) + 4) / 8).ceil * 8 - 4) * 16 };
 			if(riser.on and: { riser.start == k }) { tr[\frame].padShot(tr, 2, 0, k, 0.5, 64).do { |x|
@@ -181,15 +201,13 @@ lkCtl: { |ce, num, v, send|
 // buttons beside the knobs step the target (lkPadToggle, sc/lib/controls.scd).
 lkPadToggle: true,
 padKnobName: { |frame, n, k| var col = stemPads[n] !? { |s| ce.track[\columns][s] }, lab = { |kk| col[\stem][\controls][kk][\label] };
-	if(synthPads[n].notNil) { ["Level", "Complexity", "Genre", "Brightness", "Decay", "Drive", "Echo", "Space"][k - 1] } {
+	if(synthPads[n].notNil) { ["Level", "Complexity", "Octave", "Brightness", "Decay", "Drive", "Echo", "Space"][k - 1] } {
 	if(col.isNil) { ["Level", "Complexity", "Variant", "Burst", "Crush", "Echo", "Space", "Resonance"][k - 1] } {
-		["Level", lab.(\k3), if(stemPads[n] == '2:1') { "Chords" } { "Variant" }, lab.(\k1), lab.(\k2),
+		["Level", lab.(\k3), "Variant", lab.(\k1), lab.(\k2),
 			if(stemPads[n] == '2:1') { "Colour" } { "–" }, "–", "–"][k - 1] } } },
-// a bass or lead pad's Genre goes round: techno → trance → house → techno (~ce.lkPadEndless)
-padEndless: { |frame, n, k| synthPads[n].notNil and: { k == 3 } },
 // the latches a stem pad's knobs pick: [latch, choices, knob]
 padLatches: { |frame, track, slot| var col = track[\columns][slot];
-	if(slot == '2:1') { [[track.prog, progs.size, 3], [track.colour, padColours.size, 6]] } {
+	if(slot == '2:1') { [[col[\patLatch], col[\pats].size, 3], [track.colour, padColours.size, 6]] } {
 		col !? { [[col[\patLatch], col[\pats].size, 3]] } ? [] } },
 // a knob turned on a pad acts at once: a stem pad's column follows it, an FX pad's Crush, Echo and Space (knobs 5-7)
 // move its lane
@@ -211,7 +229,7 @@ padSync: { |frame, track, send|
 				if(x[0].pending != idx) { x[0].pending = idx } } } } },
 // a pad's knob values until turned: a stem pad's from its column now, an FX pad's Space by its kind
 lkPadDefaults: { |frame, n| var slot = stemPads[n], track = ce.track, out = [0, 0.5, 0, 0, 0, 0, 0.3, 0], ccs;
-	if(synthPads[n].notNil) { out = [0, 0.5, 1 / 6, 0.5, 0.4, 0, 0, 0.2] };
+	if(synthPads[n].notNil) { out = [0, 0.5, 0.5, 0.5, 0.4, 0, 0, 0.2] };
 	if(slot.notNil and: { track.notNil }) { ccs = ce.slotCCs(slot);
 		out = [0, ce.val(ccs[\k3]), 0, ce.val(ccs[\k1]), ce.val(ccs[\k2]), 0, 0, 0];
 		frame.padLatches(track, slot).do { |x| out[x[2] - 1] = (x[0].pending + 0.5) / x[1] } };
@@ -227,7 +245,7 @@ lkPadColours: [[15, 13], [15, 13], [15, 13], [23, 21], [7, 5], [7, 5], [7, 5], [
 // notes go to the pad column's lane
 padNotes: { |frame, track, n, rel, k| if(synthPads[n].notNil) { frame.padSynth(track, n, k) } {
 	var variants = fxPads[n], c = padTop.indexOf(n) ?? { padBottom.indexOf(n) }, knob = { |i| ce.lkPadValue(n, i) };
-	var gain = (knob.(1) / 0.8).squared, cx = knob.(2), burst = 1 + (knob.(4) * 7).round.asInteger, crush = knob.(5);
+	var gain = (knob.(1) / 0.8).squared, cx = ce.complexityLift(knob.(2)), burst = 1 + (knob.(4) * 7).round.asInteger, crush = knob.(5);
 	var echo = knob.(6), space = knob.(7), res = knob.(8), cut = 300 * (20 ** ce.sine(k / 32));
 	var lane = ("c" ++ (c + 1)).asSymbol, msgs = List[], notes = List[], ids;
 	if(variants.notNil) {
@@ -249,12 +267,14 @@ padNotes: { |frame, track, n, rel, k| if(synthPads[n].notNil) { frame.padSynth(t
 				if(res > 0) { x.putAll((lpOn: 1, bright: 0, lo: (x[\lo] ? cut).min(cut), hi: (x[\lo] ? cut).min(cut), lpq: 1 + (14 * res))) } } };
 			notes.addAll(these) } } };
 	notes ++ msgs } },
-// a bass or lead pad at 16th k: Genre (knob 3, endless) picks techno, trance or house figures and leans the sound
-// (techno darker and shorter, trance brighter and longer, house rounder), Complexity (knob 2) sparse, as written or
-// busy; Brightness, Decay and Drive shape the synth, Echo and Space the pad's lane
+// a bass or lead pad at 16th k: the global Genre (Shift page, endless) picks techno, trance or house figures and leans
+// the sound (techno darker and shorter, trance brighter and longer, house rounder), Complexity (knob 2, lifted by the
+// global one) sparse, as written or busy, Octave (knob 3) down, as is, up; Brightness, Decay and Drive shape the
+// synth, Echo and Space the pad's lane
 padSynth: { |frame, track, n, k|
 	var p = synthPads[n], knob = { |i| ce.lkPadValue(n, i) }, b = (k / 16).floor, s = k % 16, i = p[\i], kit = padKit ?? { padKit = ce.grooveKit; padKit };
-	var gain = (knob.(1) / 0.8).squared, cx = (knob.(2) * 3).floor.asInteger.min(2), g = (knob.(3) * 3).floor.asInteger.min(2);
+	var gain = (knob.(1) / 0.8).squared, cx = (ce.complexityLift(knob.(2)) * 3).floor.asInteger.min(2);
+	var g = (ce.val(genreCC) * 3).floor.asInteger.min(2), oct = p[\oct] + (knob.(3) * 3).floor.asInteger.min(2) - 1;
 	var bright = knob.(4), dec = knob.(5), drive = knob.(6), lane = ("s" ++ (i + 1)).asSymbol, out = List[];
 	var c = (if(p[\bass]) { bassFigs } { leadFigs })[g][cx][s], mood = track.chapterAt(b);
 	var lean = [0.75, 1.25, 1][g], len = if(p[\bass]) { [0.8, 0.9, 2][g] } { [1, 1.5, 2][g] };
@@ -263,7 +283,7 @@ padSynth: { |frame, track, n, k|
 		if(ce.stateVal[st] != x[1]) { ce.stateVal[st] = x[1]; out.add((msg: [\c_set, ce.stateBus[st], x[1]])) } };
 	if(gain > 0 and: { c != $. }) {
 		(if(c == $+) { [0, 2, 4] } { [c.digit] }).do { |d|
-			var m = frame.degMidi(d + frame.rootAt(track, b), p[\oct], mood), amp = gain * acc;
+			var m = frame.degMidi(d + frame.rootAt(track, b), oct, mood), amp = gain * acc;
 			var base = (lpOn: 1, bright: bright, tone: kit[\tone], hold: len, lane: lane, shape: 0.7 * drive);
 			var syn = { |wave, mm, gg, args, env| out.add(kit[\syn].(wave, mm, gg * amp, base ++ args ++ kit[\adsr].(*env))) };
 			switch(i,

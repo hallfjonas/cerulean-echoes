@@ -13,7 +13,7 @@ var closed = Env([0, 1, 0.5, 0, 0], [0.25, 0.25, 0.25, 0.25]), opened = Env([0, 
 strip: (roomR: 0.18),
 notes: { |col, k|
 	var ce = col[\ce], kit = ce.kitOf(col), b = (k / 16).floor, q = k % 4, s = k % 16, out = List[];
-	var v = col[\patLatch].atBar(b), cx = col[\b2Latch] !? { |l| l.atBar(b) } ? 1;
+	var v = col[\patLatch].atBar(b), cx = col[\ce].cplxLift(col[\b2Latch] !? { |l| l.atBar(b) } ? 1);
 	var mix = col.knob(\k1), lvC = closed.at(mix), lvO = opened.at(mix), lvShaker = col.knob(\k2), lvClap = col.knob(\k3);
 	var hit = { |rel, tag, g, args| kit[\smp].(rel, tag, g, args, \clap909) };
 	var open = { |g, len = 1, dec = 0.2, rel = 0.06, at = 0|
