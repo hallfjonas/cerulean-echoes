@@ -652,10 +652,12 @@ const draw = () => {
     const now = performance.now(), lit = k => now - (S.lkLit.get(k) ?? -1e9) < 200
     lk.classList.toggle('live', now - S.lkLive < 4000)
     const bankB = S.lkBank === 'b', tagOf = key => (tags()['lk.' + key] ?? '').split(' | ')
+    // the target pad's knob names: one list for every pad, or a list per pad (36-51)
+    const padKnobs = n => { const pk = S.layout?.lkPadKnobs; return Array.isArray(pk?.[0]) ? pk[n - 36] : pk }
     // the knob that picks the keys' column (lkKeys) shows that column's name
     const ks = S.state?.keys
     for (const el of lk.querySelectorAll('[data-kn]')) {
-      const kn = el.dataset.kn, padKnob = !bankB && S.state?.lkTarget != null ? S.layout?.lkPadKnobs?.[kn - 1] : null
+      const kn = el.dataset.kn, padKnob = !bankB && S.state?.lkTarget != null ? padKnobs(S.state.lkTarget)?.[kn - 1] : null
       const [tagName, desc] = padKnob ? [padKnob, padName(S.state.lkTarget)] : tagOf((bankB ? 'pad.k' : 'k') + kn)
       el.dataset.lk = (bankB ? 30 : 20) + +kn
       const name = !padKnob && ks && +el.dataset.lk === ks.cc ? ks.label : tagName

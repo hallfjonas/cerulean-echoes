@@ -48,8 +48,12 @@
 	};
 	tags
 };
+// the pads' knob names for the UI: the track's one list, or a list per pad (36-51) when the frame names them per pad
+~ce.uiPadKnobs = { |self| var t = self.track;
+	if(t[\frame] !? { |f| f[\padKnobName] }.notNil) { (36..51).collect { |n| (1..8).collect { |k| self.lkPadKnobName(n, k) } } }
+		{ t[\lkPadKnobNames] } };
 ~ce.uiLayout = { |self| self.uiSend('/ce/layout', self.toJSON((name: self.track.name, bpm: self.track.bpm, tags: self.uiTags,
-	lkPads: self.track[\lkPadNames], lkPadKnobs: self.track[\lkPadKnobNames], aliases: self.track[\aliases] ? ()))) };
+	lkPads: self.track[\lkPadNames], lkPadKnobs: self.uiPadKnobs, aliases: self.track[\aliases] ? ()))) };
 
 // State: what each pattern button has chosen (now, next) per column, plus the track's head line (chapter, chords,
 // break). ce.change registers the column rows; the track adds its head with uiHead.
