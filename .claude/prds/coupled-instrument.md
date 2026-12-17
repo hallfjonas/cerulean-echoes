@@ -59,7 +59,8 @@ complexity to grow from interaction, raised and lowered with a few knobs, the wa
 - Texture layers produce events as point processes: density (base rate), clustering (how much an event raises the
   chance of the next ones, a Hawkes process with branching ratio below 1), regularity (from random to clock-bound).
   Cross-excitation between layers is a coupling matrix kept stable (spectral radius below 1).
-- Each texture layer has up to 4 variants (e.g. different birds); one is active, the others can play as guest impulses.
+- Each layer has up to 6 variants (e.g. different birds); several can play at once, and any of them can get an
+  impulse (decided 2026-12-18).
 - Melody voices: bass, lead 1, lead 2; tone pool from the LC buttons or the Launchkey keys; parameters per voice from
   the earlier discussion: voices, fullness, complexity, ratio, mutation, density, range, timbre, glide.
 - A shared harmony bus: the tonal centre changes rarely; pads and textures follow it.
@@ -139,68 +140,96 @@ stages 1-2 are proposals to try, not decisions.
 - LC = drum machine; Launchkey + Launchpad = texture plus pads, leads and basslines.
 - Learn the instrument with gear we have; no coupling engine needed yet.
 
-### Stage 1: LC XL 3 + Launchpad X as texture machine plus pads, leads, basslines (this PRD builds it)
-Column = layer on every device, same 8 columns on LC and Launchpad; no page switching. Every device has one fixed
-role, and the layout adapts to which devices are connected (every controller optional, as in our tracks).
-Columns: 1 Click (Ticks), 2 Metal (built as a resonator: rings from its own impulses and when other layers strike
-it, e.g. Ticks), 3 Calls (Birds), 4 Surface (Warm, Shimmer, Drone), 5 Noise (Wave, Wind, Hiss), 6 bass, 7 lead,
-8 pads. First version: a virtual Launchpad in the player UI (clickable, same notes as the hardware), since the
-Launchpad X is not here yet.
+### Stage 1: LC XL 3 + Launchpad X, solo (this PRD builds it)
+Column = layer on every device, the same 8 columns on LC and Launchpad; no page switching. Every controller is
+optional. Hardware now: **one LC XL 3**; the Launchpad X is not here yet, so stage 1 starts with a **virtual Launchpad
+X** in the player (decided 2026-12-18, see step A).
 
-**LC, the same three knobs in all 8 columns (decided 2026-12-14):** knob 1 colour, knob 2 density, knob 3
-complexity, fader level; buttons open. Each layer realises the row in its own way, and its `@ctl` text says how:
+**Columns, solo layout (decided 2026-12-18):**
 
-| | Density | Complexity |
+| Column | Layer | Variants (Launchpad rows 1-6), from our tracks |
 |---|---|---|
-| Click, Metal, Calls | events per time | clustering and variety of the events |
-| Surface, Noise | fullness (voices, partials) | movement and variation |
-| Bass | notes per bar | groove, syncopation, more different notes |
-| Lead, pads | notes per bar | variation, ornaments, more notes |
+| 1 | Low | kick, rumble, sub (019) |
+| 2 | Tops | congas / bongos / agogo, hat / shaker / clap, Accents, Ticks (019) |
+| 3 | Bass | chord-root bass (019) |
+| 4 | Lead | FM-mallet lead loop, answer blips (019) |
+| 5 | Stabs | pump pads, strings, saw stab, acid stab (019) |
+| 6 | Events | Birds, Dove (019's "Wind" pad, it sounds like a dove), Metal, Clank, Morse, Glitch (019) |
+| 7 | Atmosphere (surface + air) | Drone, Shimmer, Hiss, Riser (019), sea-wind, swirl (007) |
+| 8 | Global | — |
 
-Length / decay is a fixed property of the variant or the scene. Colour stays: it places a layer forward or back in
-the mix.
+Sounds are reused as they are (copies of the 019 / 007 stems and pad voices); redesign comes later, by ear.
 
-**Launchpad X, per column:**
+**Roles belong to devices; the layout adapts to what is connected (decided 2026-12-18).** Planned, designed for now,
+none of it built in stage 1:
+- a second LC takes the drums: columns 1-2 move there, the solo LC's columns 1-2 are freed;
+- a globals knob box takes column 8: column 8 is freed, and Atmosphere splits again into surface and air;
+- a sources box replaces Shift (texture sources on their own knobs);
+- a T-1-like generator drives lead and bass.
+So the engine keeps a table "role → device + column" instead of fixed CCs per layer.
 
-| Row | Texture columns | Melodic columns |
-|---|---|---|
-| 1-4 | variants (tap selects) | patterns / variations (pads: held pads or stabs) |
-| 5 | open (freed by the Impulse button) | open |
-| 6 | open (freed by the Impulse button) | open |
-| 7 | freeze pattern on / off (the layer repeats its last events instead of new ones) | same |
-| 8 | coupling on / off (tap); hold = this layer leads, the others follow | same |
+**LC, per column (decided):** knob 1 Colour, knob 2 Density, knob 3 Complexity, fader Level.
+- Colour → the variants' own brightness / space (forward or back in the mix).
+- Density → generic, in the engine, for every stem: thins notes out below the middle, adds notes above it (repeats on
+  the next 16ths, ghost notes), so a stem needs no code of its own for it. Events / Atmosphere: events per time,
+  fullness.
+- Complexity → the variant's own third knob where it fits (019 stems have one: complexity, grooves, motion …);
+  otherwise the generic clustering and variety of events.
+- Variant level: hold a variant pad and turn the column's top knob; level = variant gain × column fader. The pad's
+  brightness shows the variant gain.
+- **LC buttons (proposal, to confirm):** top button = mute the column; bottom button = the focused or the column's
+  stems' pattern / action button.
+- **Column 8, global as in our tracks:** Fog, Space, Thin, Master, Chapter, Break.
 
-Gestures are behaviour of the layers, not own sounds or buttons: swell on Noise = riser (and crash reverse), swell or
-a strong impulse on Surface = braaam / hit, stabs = a pads pattern.
+**Launchpad X, per column (decided):**
 
-- **Top row:** Shift (held: the LC knobs become the texture source controls: coupling total, evolution, breath /
-  LFO rate, sync, and as needed spread, correlation, mutation, smoothness, regularity; endless encoders, no jumps),
-  Dice, further buttons for all columns.
-- **Side buttons:** scenes (2-3 base wirings), freeze wiring, store as scene, back to base wiring.
-- **Impulse button (decided 2026-12-16):** one global button. While it is held, a tap on any pad is an impulse on
-  exactly that variant (velocity = strength; it need not be the active variant), a held pad is a swell (pressure
-  shapes it). Without the button the pads do their normal jobs. Short tap (under about 0.25 s) latches the mode on
-  or off, a hold is momentary; while latched, holding changes nothing, only a tap unlatches. Lit while latched.
-- **Hold button, edit latch:** long-press a stem pad and tap Hold; the pad flashes and the LC knobs stay assigned to
-  that stem with both hands free. Long-press another pad to move the focus; tap the flashing pad or Hold to exit. A
-  tap on the flashing pad only exits, it never switches the stem off. No timeout.
-- **Variant level:** hold a variant pad and turn the column's top knob; the variant's level is variant gain × column
-  fader. The pad's brightness can show the variant gain. Variant levels are mostly set in sound design.
-- **Hold-then-press grammar:** hold a variant, then press an action, and the action applies to that variant only:
-  variant + Dice = re-roll only that variant. Dice tapped alone = re-roll all
-  layers; Dice held + a pad in a column = re-roll that layer. Dice tapped twice quickly = undo the last roll.
-- **Tone pool:** the Launchpad X note mode, or the Launchkey keys when connected.
+| Row | Job |
+|---|---|
+| 1-6 | variants, as many as the layer has (unused rows dark); several can play at once; tap toggles |
+| 7 | freeze pattern on / off (the layer repeats its last events instead of new ones) |
+| 8 | coupling on / off (tap); hold = this layer leads. Visible but inactive until couplings exist |
+
+Rows are counted from the top (row 1 = the top row of the grid). Gestures are behaviour of the layers, not own sounds or
+buttons: swell on Riser = riser (and crash reverse), swell or a strong impulse on Drone / Shimmer = braaam / hit.
+
+- **Edit focus:** on the hardware: long-press a pad + Hold (as below); in the virtual Launchpad: right-click. The pad
+  flashes and the column's LC knobs become that stem's own three knobs (with their own names); a tap on the flashing
+  pad exits (it never switches the stem off). No timeout.
+- **Impulse button (top row; decided 2026-12-16, refined 2026-12-18):** tap latches, hold is momentary; while latched,
+  holding changes nothing, only a tap unlatches; lit while latched. While active, a pad press is an impulse on exactly
+  that variant (it need not be playing): strength = velocity (virtual: the click height in the pad, low = soft); a held
+  pad is a swell (pressure shapes it). Without the button the pads do their normal jobs.
+- **Dice (top row):** tap = re-roll all layers; Dice held + a pad of a column = re-roll that layer; variant held +
+  Dice = re-roll that variant; double tap = undo the last roll.
+- **Hold-then-press grammar:** hold a variant, then press an action: the action applies to that variant only.
+- **Shift (top row):** the texture sources (coupling total, evolution, breath / LFO rate, sync …) on the LC knobs;
+  later, not in step A.
+- **Side buttons:** scenes (2-3 base wirings), freeze wiring, store as scene, back to base wiring; later.
+- **Computer keyboard (proposal, to confirm):** Launchpad rows 1-4 = keys `1`-`8`, `Q`-`I`, `A`-`K`, `Y`-`,`
+  (German layout); space = the Impulse button.
+- **Tone pool:** the Launchpad X note mode, or the Launchkey keys when connected; later.
 - **27-knob box = global only (master bus):** drive, character, filter frequency and resonance, envelope follower on
   the filter, bass, treble, mix, delay amount and feedback, reverb amount and size, bitcrush, BPM, transpose in
   semitones from the next bar, master. Nothing for single stations, layers or texture sources; spare knobs stay free.
-- **First coupling sketch inside stage 1:** start with 3 texture layers and three couplings (Wave's level → Birds'
+- **First coupling sketch inside stage 1 (step B):** 3 layers and three couplings (Atmosphere's level → Events'
   density; a Ticks event sets off a Metal hit with a probability; one shared LFO with spread); play, record, listen,
-  change one thing; expect 2-3 rounds before the remaining layers follow.
-- **Open:** what rows 5 and 6 get now that the Impulse button replaces them; the LC buttons; where drums go (with two people: the second LC?); which Launchpad button is Shift;
-  from track 019: Tension (changes the instruments, so not master bus), Chapter, Break and Tempo reset (buttons;
-  the 27-knob box has none).
+  change one thing; expect 2-3 rounds.
+
+#### Step A: the texture machine's view and basic functions (planned 2026-12-18)
+- It loads like a live track (Live page, recording, takes, auto-perform keep working) but has its **own view**: the
+  8 columns, the virtual Launchpad X (8 × 8 grid, top row, side buttons) and the LC.
+- **Virtual Launchpad X:** clickable, sends the same MIDI as the hardware in programmer mode (pad notes, velocity,
+  top-row and side-button CCs; numbers checked against Novation's programmer's reference before building), so the
+  real Launchpad drops in later without changes. Its lights come back from SC, the same messages a real one would get.
+- In step A: the columns and their variants, toggling (several at once), Colour / Density / Complexity / Level,
+  variant level, edit focus, freeze pattern, mute, the stems' buttons, column 8, Impulse, Dice with undo, the
+  computer keyboard.
+- **Not in step A:** couplings (row 8 only drawn), leader, Shift and the texture sources, scenes, knob boxes, the
+  melody generator, the second LC, the hardware Launchpad (beyond the same notes).
+- **Open:** the LC buttons and the keyboard mapping (proposals above); what Freeze does on a held pad (Stabs); whether
+  Density's "add notes" may go beyond the stem's own pattern grid; the name of the instrument.
 - Learn: how many controls do we really touch? Is Shift for the sources fast enough?
-- Exit: a 30-minute set runs stably, and we have a list of what is missing or too much.
+- Exit (stage 1): a 30-minute set runs stably, and we have a list of what is missing or too much.
 
 ### Stage 2 (optional): more texture controls
 - Only if needed: a small knob box for the texture sources (no Shift), or a bigger texture controller (e.g. Mixer
@@ -237,13 +266,15 @@ a strong impulse on Surface = braaam / hit, stabs = a pads pattern.
 - **Repo rules may change:** this is a redesign; where a convention below gets in the way, it is changed with the
   user, not worked around.
 - **Several LCs share every value today** (every LC gets the full layout, the last move wins). This instrument needs
-  per-device roles (LC 1 groove, LC 2 texture / melody). The engine needs a way to give a device its own role.
+  per-device roles (LC 1 groove, LC 2 texture / melody). The engine needs a way to give a device its own role: a table
+  role → device + column, so the layout adapts to what is connected (stage 1).
 - **Labels:** like `alt-rebuild`, this instrument probably needs its own names instead of Brightness / Space / Level /
   Pattern. To be agreed.
 - **"All knobs at 0 must sound good":** may not hold for coupling or level knobs; a start state sent to the encoders
   on load, as in `alt-rebuild`.
 - Custom modes are deprecated: the LCs run in DAW mode only.
-- **Launchpad:** a Launchpad X (velocity and pressure), decided 2026-12-14.
+- **Launchpad:** a Launchpad X (velocity and pressure), decided 2026-12-14; until it is here, a virtual one in the
+  player that sends the same notes (2026-12-18).
 - Hardware facts to check: whether the Mixer Buddy XL and the MC-24 have pots or endless encoders (ask the makers); the MC-24 ships
   from the USA (import VAT).
 
@@ -252,12 +283,11 @@ a strong impulse on Surface = braaam / hit, stabs = a pads pattern.
 - One track, or a new kind of thing next to the tracks (an instrument with its own folder)?
 - Texture layer knobs: which 2 of clustering, space, modulation, coupling get the two free places?
 - Knobs absolute and scenes change only the wiring: confirm.
-- Variants only as guest impulses, or also playing in parallel?
 - Morph only timed, or with its own fader?
 - One shared tone pool, or one per voice?
-- Column split of the stations.
+- Column split with two players (solo is decided: stage 1).
 - Which source parameters are on the Shift layer, and which Launchpad button is Shift?
-- Solo with one LC: where do groove and melody go? Together: which LC plays which station?
+- Together: which LC plays which station? (Solo: decided, stage 1.)
 - Which coupling kinds come first (from stage 0).
 
 ## Hardware and Budget (prices as found on 2026-12-14, rough)
