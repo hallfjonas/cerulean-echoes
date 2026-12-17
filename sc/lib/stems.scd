@@ -166,6 +166,9 @@
 			var names = col[\pats].collect { |p| p[\label] };
 			col[\patLatch] = ce.latch(1, 0, { |i| ce.status(col[\slot], names[i]); ce.uiPush });
 			if(col[\addonMode] == \step) { col[\b2Latch] = ce.latch(1, 0) };
+			// an endless knob ("endless": true) wraps round instead of stopping at 0 or 100 % (~ce.knobTurn)
+			[\k1, \k2, \k3].do { |kk| var cc = col[\ccs][kk]; ce.endless.remove(cc);
+				if((col[\stem][\controls][kk] !? { |c| c[\endless] }).asString == "true") { ce.endless.add(cc) } };
 			col[\layers].do { |l|
 				l[\toneArg] = if(col[\fog] and: { l[\inputs].includes(\tone) }) {
 					("c" ++ if(col[\tension] and: { col[\tensionFilter] }) { ce.toneBus } { ce.fogBus }).asSymbol };

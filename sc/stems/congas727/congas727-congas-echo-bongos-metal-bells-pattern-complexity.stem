@@ -36,13 +36,13 @@
   },
   "patterns": [
     {
-      "label": "grve i"
+      "label": "grve 1"
     },
     {
-      "label": "grve ii"
+      "label": "grve 2"
     },
     {
-      "label": "grve iii"
+      "label": "grve 3"
     }
   ],
   "controls": {
@@ -82,19 +82,19 @@
     },
     "b1": {
       "label": "Pattern",
-      "about": "the groove: grve i → ii → iii, each voice moved."
+      "about": "the groove: grve 1 → 2 → 3, each voice moved."
     },
     "b2": {
       "label": "Complexity",
-      "about": "cplx i → iv: sparse, groove, busy, a conga run.",
+      "about": "cplx 1 → 4: sparse, groove, busy, a conga run.",
       "mode": "step",
       "args": {
         "states": 4,
         "names": [
-          "cplx i",
-          "cplx ii",
-          "cplx iii",
-          "cplx iv"
+          "cplx 1",
+          "cplx 2",
+          "cplx 3",
+          "cplx 4"
         ]
       }
     }

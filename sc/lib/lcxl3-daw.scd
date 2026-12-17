@@ -111,7 +111,8 @@
 	var st = self.lcDaw[uid], raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
 	(13..36).do { |k| var num = k + (48 * (st.mode - 1)), page = self.surfKnobInfo(st, k);
 		var b = ((page !? { |p| p[\v] } ?? { self.val(num) }) * 127).round.asInteger.clip(0, 127);
-		raw[num] = b; self.dawKnobSend(st, k, b) } };
+		if(page.isNil and: { self.isEndless(num) }) { raw[num] = 64; self.dawSend(st, { st.out.control(15, k, 64) });
+			self.dawLed(st, k, b) } { raw[num] = b; self.dawKnobSend(st, k, b) } } };
 ~ce.dawKnobSend = { |self, st, k, b| self.dawSend(st, { st.out.control(15, k, b) }); self.dawLed(st, k, b) };
 // the knob LED's brightness, sent when it changes (also to the LC that turned the knob: it gets no knob feedback)
 // (the colour: ~ce.knobLook, lcxl3-surface.scd; a pulse is a palette colour on ch 3)
@@ -275,8 +276,12 @@
 		if(st.notNil and: { st.state == \on }) {
 			var raw = ce.lcRaw[uid] ?? { var e = (); ce.lcRaw[uid] = e; e }, plus = 48 * (st.mode - 1);
 			([c] ++ ce.ccAlias.keys.asArray.select { |k| ce.ccAlias[k] == c }).do { |num| var k = num - plus;
-				if(k >= 13 and: { k <= 36 } and: { raw[num] != b } and: { ce.surfKnobInfo(st, k).isNil }) {
-					raw[num] = b; ce.dawKnobSend(st, k, b) } } } }
+				if(k >= 13 and: { k <= 36 } and: { ce.surfKnobInfo(st, k).isNil }) {
+					if(ce.isEndless(num)) { ce.dawLed(st, k, b) } { if(raw[num] != b) { raw[num] = b; ce.dawKnobSend(st, k, b) } } } } } },
+	// an endless knob near one of its ends: back to the middle (~ce.knobTurn)
+	centreKnob: { |d, ce, uid, num| var st = ce.lcDaw[uid];
+		if(st.notNil and: { st.state == \on }) { var k = num - (48 * (st.mode - 1));
+			(ce.lcRaw[uid] ? ())[num] = 64; ce.dawSend(st, { st.out.control(15, k, 64) }) } }
 ));
 ~ceDawShutDown ?? { ~ceDawShutDown = { topEnvironment[\ce] !? { |c| c[\dawLeave] !? { c.dawLeave } } };
 	ShutDown.add(~ceDawShutDown) };

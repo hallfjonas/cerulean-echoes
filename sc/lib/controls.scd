@@ -175,7 +175,16 @@
 	var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, last = raw[num];
 	raw[num] = val;
 	if(last.notNil and: { val != last }) {
-		self.setCC(num, self.knobNext(last, val, self.val(num)), { |msg| self.server.sendMsg(*msg) }) } };
+		if(self.isEndless(num)) {
+			self.setCC(num, self.endlessNext(self.val(num), val - last), { |msg| self.server.sendMsg(*msg) });
+			if(self.endlessEdge(val)) { self.driverFor(uid) !? { |d| d[\centreKnob] !? { d.centreKnob(self, uid, num) } } } } {
+		self.setCC(num, self.knobNext(last, val, self.val(num)), { |msg| self.server.sendMsg(*msg) }) } } };
+// An endless knob (a stem's "endless": true, a pad knob the frame names in padEndless) goes round: the value moves by
+// the device's steps modulo 127 (0 and 100 % are the same point), and near either end the device's knob is put back
+// in the middle so that it never stops (the devices take over a position sent to them)
+~ce.isEndless = { |self, num| (self[\endless] ? Set[]).includes(num) };
+~ce.endlessNext = { |self, cur, steps| (((cur * 127).round + steps) % 127) / 127 };
+~ce.endlessEdge = { |self, raw| (raw <= 8) or: { raw >= 119 } };
 // the shared value cur after a device's knob went from last to val (0..127)
 ~ce.knobNext = { |self, last, val, cur|
 	(if(val > last) { cur + ((val - last) * max((1 - cur) / (127 - last), 1 / 127)) } {
@@ -232,12 +241,21 @@
 	(t !? { t[\frame] !? { |f| f[\padKnobName] !? { f.padKnobName(note, k) } } }) ?? { t !? { t[\lkPadKnobNames] !? { |kn| kn[k - 1] } } } ? k };
 // the value knob num (21-28) acts on: the target pad's knob, else the keys'
 ~ce.lkKnobValue = { |self, num| if(self.lkTarget.notNil) { self.lkPadValue(self.lkTarget, num - 20) } { self.lkCC[num] ? 0 } };
-~ce.lkPadTurn = { |self, k, v| var note = self.lkTarget, num = k + 20;
+// a pad knob that goes round (the frame's padEndless): the device's knob sits where lkRaw says, not at the value
+~ce.lkPadEndless = { |self, note, k| note.notNil and: { self.track !? { |t| t[\frame] !? { |f| f[\padEndless] !? {
+	f.padEndless(note, k) } } } == true } };
+~ce.lkKnobPos = { |self, num| if(self.lkPadEndless(self.lkTarget, num - 20)) {
+	self.lkRaw = self[\lkRaw] ? (); (self.lkRaw[num] ?? { self.lkRaw[num] = 64; 64 }) / 127 } { self.lkKnobValue(num) } };
+~ce.lkPadTurn = { |self, k, v| var note = self.lkTarget, num = k + 20, raw = (v * 127).round, last;
+	self.lkRaw = self[\lkRaw] ? ();
+	if(self.lkPadEndless(note, k)) { last = self.lkRaw[num] ? raw; self.lkRaw[num] = raw;
+		v = self.endlessNext(self.lkPadValue(note, k), raw - last);
+		if(self.endlessEdge(raw)) { self.lkRaw[num] = 64 } };
 	self.lkPadSet[note] = (self.lkPadSet[note] ? ()).put(k, v);
 	// a frame may act on the turn at once (padTurn), not only at the pad's next note
 	self.track !? { |t| t[\frame] !? { |f| f[\padTurn] !? { f.padTurn(t, note, k, v, { |msg| self.server.sendMsg(*msg) }) } } };
 	self.status("Pad " ++ self.lkPadName(note), self.lkPadKnobName(note, k).asString ++ " " ++ (v * 100).round.asInteger);
-	self.lkKnobOut(num, v);
+	self.lkKnobOut(num, self.lkKnobPos(num));
 	self.uiSend('/ce/lkcc', num, v) };
 // the knobs' target: a pad (36-51) or nil (the keys); every knob moves to the new target's value
 ~ce.lkTargetSet = { |self, note|

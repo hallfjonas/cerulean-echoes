@@ -2,9 +2,10 @@
 // knob is one voice's level (0 = out), each voice its own fixed sound and groove, all on degrees of the chord root in
 // the mood's scale (frame.degMidi, rootAt; in a frame without them, the chord's own scale): every sample is played at the rate that puts it on its note (base: the
 // sample's own pitch, by ear). Congas: a warm tumbao. Echo bongos: answers deep in echo and room. Metal bells: agogo
-// and cowbell with an FM bell on top, a clave. Button 1 (grve i-iii): the groove, every voice's figure moved its own way
-// (congas 0, 3, 6 sixteenths; bongos 0, 2, 5; bells 0, 4, 2). Button 2 (cplx i-iv, step mode, at the next bar): i the
-// sparse figures, ii the groove figures, iii the busy ones, iv busy and a conga run down over the last beat.
+// and cowbell with an FM bell on top, a clave. Button 1 (grve 1-3): the groove, every voice's figure moved its own way
+// (congas 0, 3, 6 sixteenths; bongos 0, 2, 5; bells 0, 4, 2). Button 2 (cplx 1-4, step mode, at the next bar): 1 the
+// sparse figures, 2 the groove figures, 3 the busy ones, 4 busy and a conga run down over the last beat; each part
+// only while its voice's knob is up.
 // A figure is 16 steps, a digit the scale degree, "." a rest.
 (
 var voices = [

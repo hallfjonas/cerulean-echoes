@@ -48,7 +48,7 @@
 // they send), so each turn continues from the value of the knobs' target (~ce.lkKnobValue)
 ~ce.lkKnobOut = { |self, num, v|
 	self.lkDaw.do { |st| st.out !? { |o| { o.control(15, num, (v * 127).round.asInteger) }.try } } };
-~ce.syncLkKnobs = { |self| (21..28).do { |num| self.lkKnobOut(num, self.lkKnobValue(num)) } };
+~ce.syncLkKnobs = { |self| (21..28).do { |num| self.lkKnobOut(num, self.lkKnobPos(num)) } };
 // A knob's temporary display on every Launchkey in DAW mode: the knob's name (the target pad's lkPadKnobNames, else the
 // track's @lk line) above its value 0-127 (config 61h: name + value, shown by the device on every change). The text
 // goes out at most every 30 ms, the latest only (as on the LC: the device lags behind a stream of sysex).

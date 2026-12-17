@@ -1,8 +1,9 @@
 // Frame of the 020 divine twnty nine stem track (020-divine-twnty-nine.track), a prototype: 019-lsd-opus for one Launch
 // Control and the Launchkey. Mode 1 (the LC): kick, rumble, sub (one bass synth, ~ce.bassSynth), soft toms, congas,
-// tops. The colours sit in Mode 2 columns that the Launchkey pads play (padSync): the groove bass (2:3) and the acid
-// stab (2:4), the FM loop (2:5) and the blips (2:6), the pump pad (2:1) and the JX strings (2:2). A pad sets its
-// column's fader, knobs and pattern; the LC never needs Mode 2.
+// tops. The colours are on the Launchkey pads: pad columns 1-3 the bass pads (top: Sub, Acid, Reese) and the lead pads
+// (bottom: Pluck, Saws, Bell), synths the frame plays (padSynth) with an endless Genre knob (techno, trance, house);
+// column 4 the pump pad (2:1) and the JX strings (2:2), Mode 2 columns a pad drives (padSync); columns 5-8 019's FX.
+// The LC never needs Mode 2; the other Mode 2 columns (2:3-2:6) stay for the keys.
 // Columns 7 and 8 are global in both modes (Mode 2's CCs are aliases): column 7 Wumms, Echo, Tune, Tension (fader),
 // Tempo reset, Riser; column 8 Fog, Space, BPM, Thin (fader), Chapter, Break.
 // The track starts in F Tight (phrygian). Every column plays degrees of the chord root (progressions, button 1 of the
@@ -37,18 +38,31 @@
 // @lk k8 Key Pan | keys: all in the middle ↔ low keys left, high keys right Starts at 100 %.
 (
 var ce = ~ce, bpm = 134, beat = 60 / bpm, fogCC = 20, tensionCC = 11, bpmCC = 36, tuneCC = 35;
-// the drum pads: notes by pad column (top row, bottom row), when each running pad started, the note kit, levels (dB)
-var padTop = [40, 41, 42, 43, 48, 49, 50, 51], padBottom = [36, 37, 38, 39, 44, 45, 46, 47], padStarts = (), padLater = (), padKit;
-var padDb = [18, 23.5, -3.5, 7, 9, 10, 15, 10, 23.5, 8, 4.5, 6.5, -3.5, -2.5, 11.5, 14.5];
+// the drum pads: notes by FX column (top row, bottom row; 019's columns 1-8, set one pad to the right: the first pad
+// column holds the bass and lead pads), when each running pad started, the note kit, each FX's level (dB, by id)
+var padTop = [41, 42, 43, 48, 49, 50, 51, 40], padBottom = [37, 38, 39, 44, 45, 46, 47, 36], padStarts = (), padLater = (), padKit;
+var idDb = [9, 18, 10, 23.5, 15, -3.5, 10, 7, -3.5, 23.5, -2.5, 8, 11.5, 4.5, 14.5, 6.5];
 // a stem pad plays a Mode 2 column; an FX pad plays one of its variants, each a list of 019's FX (ids: pad column × 2
 // + row: 0 Ticks, 1 Glitch, 2 Metal, 3 Hiss, 4 Riser, 6 Clank, 7 Accents, 9 Morse, 11 Drone, 12 Static, 13 Shimmer,
 // 14 Birds, 15 Rumble)
-var stemPads = (40: '2:3', 36: '2:4', 41: '2:5', 37: '2:6', 42: '2:1', 38: '2:2');
-var fxPads = (43: [[0], [1], [0, 1]], 39: [[2], [6], [2, 6]], 48: [[3], [7], [3, 7]], 44: [[9], [14], [9, 14]],
-	49: [[12]], 45: [[13]], 50: [[15]], 46: [[11]]);
-var fxPadVariants = (43: ["Ticks", "Glitch", "Both"], 39: ["Metal", "Clank", "Both"], 48: ["Hiss", "Accents", "Both"],
-	44: ["Morse", "Birds", "Both"]);
-var idNote = { |id| if(id.even) { padTop[id div: 2] } { padBottom[id div: 2] } };
+var stemPads = (43: '2:1', 39: '2:2');
+var fxPads = (48: [[0], [1], [0, 1]], 44: [[2], [6], [2, 6]], 49: [[3], [7], [3, 7]], 45: [[9], [14], [9, 14]],
+	50: [[12]], 46: [[13]], 51: [[15]], 47: [[11]]);
+var fxPadVariants = (48: ["Ticks", "Glitch", "Both"], 44: ["Metal", "Clank", "Both"], 49: ["Hiss", "Accents", "Both"],
+	45: ["Morse", "Birds", "Both"]);
+// the bass pads (top row) and the lead pads (bottom row) of pad columns 1-3: a synth each, on its own lane (s1-s6), in
+// its octave
+var synthPads = (40: (i: 0, bass: true, oct: 1), 41: (i: 1, bass: true, oct: 2), 42: (i: 2, bass: true, oct: 1),
+	36: (i: 3, bass: false, oct: 4), 37: (i: 4, bass: false, oct: 4), 38: (i: 5, bass: false, oct: 5));
+// their figures by genre (techno, trance, house), then Complexity (sparse, as written, busy): 16 steps, a digit the
+// degree of the chord root, "." a rest, "+" the chord (degrees 0, 2, 4)
+var bassFigs = [[".0...0...0...0..", ".00..00..00..00.", ".000.000.000.070"],
+	["..0...0...0...0.", "..07..07..07..07", ".707.707.707.707"],
+	["0.....0.....0...", "0..0..4...0.0.2.", "0.40..4.0.40.24."]];
+var leadFigs = [["0.....0.........", "0..0..0...0..0..", "0.30..0.3.0.30.5"],
+	["0...2...4...2...", "0247024702470247", "0247742002477420"],
+	["..+.......+.....", "..+...+...+..+..", ".++..+.+..+..+.+"]];
+var genreNames = ["Techno", "Trance", "House"];
 // the knobs of a stem pad: knob → the column's control (knob 1 = its fader, knob 3 = Variant: its pattern)
 var stemKnobs = (2: \k3, 4: \k1, 5: \k2), riser = (on: false, start: nil, bars: 0);
 var moods = [(name: "Dark", steps: [0, 2, 3, 5, 7, 8, 10]), (name: "Tight", steps: [0, 1, 3, 5, 7, 8, 10]),
@@ -103,6 +117,7 @@ globalOrbit: 4,
 states: { var e = (lkLevel: 0, lkBright: 0.5);
 	[0.27, 0.27, 0.44, 0.44, 0.44, 0.7, 0.7, 0.7].do { |r, i| e[("lkRoom" ++ (i + 1)).asSymbol] = r; e[("lkEcho" ++ (i + 1)).asSymbol] = 0;
 		e[("lkCrush" ++ (i + 1)).asSymbol] = 0 };
+	6.do { |i| e[("synRoom" ++ (i + 1)).asSymbol] = 0.27; e[("synEcho" ++ (i + 1)).asSymbol] = 0; e[("synCrush" ++ (i + 1)).asSymbol] = 0 };
 	e }.value,
 samples: ["tr909/bd-01.wav", "tr909/oh-00.wav", "tr909/hh-00.wav", "tr909/rim-00.wav",
 	// the Launchkey's drum pads: metal, the crash and wind (017-lsd-fx-2's)
@@ -112,7 +127,9 @@ stems: [
 	// the drum pads' FX: one lane per pad column, its room and echo from the Space of the pad that plays (padNotes)
 	(name: \lk, sounds: [\sdSampleMod, \sdSynthMod, \sdNoise], tensionEcho: false, thin: false,
 		lanes: (1..8).collect { |c| (name: ("c" ++ c).asSymbol, orbit: 1, level: 1.0, roomR: ("lkRoom" ++ c).asSymbol,
-			echoSend: ("lkEcho" ++ c).asSymbol, crush: ("lkCrush" ++ c).asSymbol) },
+			echoSend: ("lkEcho" ++ c).asSymbol, crush: ("lkCrush" ++ c).asSymbol) }
+			++ (1..6).collect { |i| (name: ("s" ++ i).asSymbol, orbit: 1, level: 1.0, roomR: ("synRoom" ++ i).asSymbol,
+				echoSend: ("synEcho" ++ i).asSymbol, crush: ("synCrush" ++ i).asSymbol) },
 		// a note a whole 16th or more ahead (a riser's sweep, a burst) waits here for its own 16th (padLater): sent at
 		// once, a few long risers fill the server's queue of timed messages and every later note is dropped
 		// The Riser (column 7 button 2, CC 51) rides here too: its 4-bar sweep starts so that it peaks on the next 8-bar
@@ -126,7 +143,7 @@ stems: [
 			if(riser.on and: { riser.start.isNil } and: { k % 16 == 0 }) {
 				riser.start = ((((k / 16) + 4) / 8).ceil * 8 - 4) * 16 };
 			if(riser.on and: { riser.start == k }) { tr[\frame].padShot(tr, 2, 0, k, 0.5, 64).do { |x|
-				if(x[\instrument].notNil) { x[\lane] = \c3; x[\post] = (x[\post] ? 1) * 0.56 * padDb[idNote.(4) - 36].dbamp
+				if(x[\instrument].notNil) { x[\lane] = \c3; x[\post] = (x[\post] ? 1) * 0.56 * idDb[4].dbamp
 					* (1 + ce.val(tensionCC)) };
 				later.(\riser, x) } };
 			if(riser.on and: { riser.start.notNil } and: { k >= (riser.start + 64) }) {
@@ -164,9 +181,12 @@ lkCtl: { |ce, num, v, send|
 // buttons beside the knobs step the target (lkPadToggle, sc/lib/controls.scd).
 lkPadToggle: true,
 padKnobName: { |frame, n, k| var col = stemPads[n] !? { |s| ce.track[\columns][s] }, lab = { |kk| col[\stem][\controls][kk][\label] };
+	if(synthPads[n].notNil) { ["Level", "Complexity", "Genre", "Brightness", "Decay", "Drive", "Echo", "Space"][k - 1] } {
 	if(col.isNil) { ["Level", "Complexity", "Variant", "Burst", "Crush", "Echo", "Space", "Resonance"][k - 1] } {
 		["Level", lab.(\k3), if(stemPads[n] == '2:1') { "Chords" } { "Variant" }, lab.(\k1), lab.(\k2),
-			if(stemPads[n] == '2:1') { "Colour" } { "–" }, "–", "–"][k - 1] } },
+			if(stemPads[n] == '2:1') { "Colour" } { "–" }, "–", "–"][k - 1] } } },
+// a bass or lead pad's Genre goes round: techno → trance → house → techno (~ce.lkPadEndless)
+padEndless: { |frame, n, k| synthPads[n].notNil and: { k == 3 } },
 // the latches a stem pad's knobs pick: [latch, choices, knob]
 padLatches: { |frame, track, slot| var col = track[\columns][slot];
 	if(slot == '2:1') { [[track.prog, progs.size, 3], [track.colour, padColours.size, 6]] } {
@@ -174,10 +194,12 @@ padLatches: { |frame, track, slot| var col = track[\columns][slot];
 // a knob turned on a pad acts at once: a stem pad's column follows it, an FX pad's Crush, Echo and Space (knobs 5-7)
 // move its lane
 padTurn: { |frame, track, n, k, v, send|
+	if(synthPads[n].notNil) { if(k >= 7) { var st = ((if(k == 7) { "synEcho" } { "synRoom" }) ++ (synthPads[n][\i] + 1)).asSymbol;
+		var x = if(k == 7) { 0.85 * v } { 0.1 + (0.85 * v) }; ce.stateVal[st] = x; send.([\c_set, ce.stateBus[st], x]) } } {
 	if(stemPads[n].notNil) { frame.padSync(track, send) } {
 		if([5, 6, 7].includes(k) and: { fxPads[n].notNil }) { var c = (padTop.indexOf(n) ?? { padBottom.indexOf(n) }) + 1;
 			var st = (["lkCrush", "lkEcho", "lkRoom"][k - 5] ++ c).asSymbol, x = [v, 0.85 * v, 0.1 + (0.85 * v)][k - 5];
-			ce.stateVal[st] = x; send.([\c_set, ce.stateBus[st], x]) } } },
+			ce.stateVal[st] = x; send.([\c_set, ce.stateBus[st], x]) } } } },
 // every 16th: each stem pad's column follows its pad (fader at 0 while the pad is off)
 padSync: { |frame, track, send|
 	stemPads.keysValuesDo { |n, slot| var ccs = ce.slotCCs(slot), on = ce.lkOn[n].notNil;
@@ -189,20 +211,21 @@ padSync: { |frame, track, send|
 				if(x[0].pending != idx) { x[0].pending = idx } } } } },
 // a pad's knob values until turned: a stem pad's from its column now, an FX pad's Space by its kind
 lkPadDefaults: { |frame, n| var slot = stemPads[n], track = ce.track, out = [0, 0.5, 0, 0, 0, 0, 0.3, 0], ccs;
+	if(synthPads[n].notNil) { out = [0, 0.5, 1 / 6, 0.5, 0.4, 0, 0, 0.2] };
 	if(slot.notNil and: { track.notNil }) { ccs = ce.slotCCs(slot);
 		out = [0, ce.val(ccs[\k3]), 0, ce.val(ccs[\k1]), ce.val(ccs[\k2]), 0, 0, 0];
 		frame.padLatches(track, slot).do { |x| out[x[2] - 1] = (x[0].pending + 0.5) / x[1] } };
-	if([45, 46, 49, 50].includes(n)) { out[6] = 0.7 };
+	if([46, 47, 50, 51].includes(n)) { out[6] = 0.7 };
 	out },
 // by note (36-51): bottom row 36-39 + 44-47, top row 40-43 + 48-51
-lkPadNames: ["Acid", "Blips", "Strings", "Metal", "Bass", "FM loop", "Pump pad", "Clicks",
-	"Signals", "Shimmer", "Drone", "–", "Noise", "Static", "Thunder", "–"],
-// bass red, leads yellow, chords green, FX orange, textures blue, empty off
-lkPadColours: [[7, 5], [15, 13], [23, 21], [11, 9], [7, 5], [15, 13], [23, 21], [11, 9],
-	[11, 9], [47, 45], [47, 45], [0, 0], [11, 9], [47, 45], [47, 45], [0, 0]],
+lkPadNames: ["Pluck", "Saws", "Bell", "Strings", "Sub", "Acid", "Reese", "Pump pad",
+	"Metal", "Signals", "Shimmer", "Drone", "Clicks", "Noise", "Static", "Thunder"],
+// bass red, leads yellow, chords green, FX orange, textures blue
+lkPadColours: [[15, 13], [15, 13], [15, 13], [23, 21], [7, 5], [7, 5], [7, 5], [23, 21],
+	[11, 9], [11, 9], [47, 45], [47, 45], [11, 9], [11, 9], [47, 45], [47, 45]],
 // what a running FX pad plays at 16th k (rel: 16ths since it started): its variant's FX, each on its 019 grid; the
 // notes go to the pad column's lane
-padNotes: { |frame, track, n, rel, k|
+padNotes: { |frame, track, n, rel, k| if(synthPads[n].notNil) { frame.padSynth(track, n, k) } {
 	var variants = fxPads[n], c = padTop.indexOf(n) ?? { padBottom.indexOf(n) }, knob = { |i| ce.lkPadValue(n, i) };
 	var gain = (knob.(1) / 0.8).squared, cx = knob.(2), burst = 1 + (knob.(4) * 7).round.asInteger, crush = knob.(5);
 	var echo = knob.(6), space = knob.(7), res = knob.(8), cut = 300 * (20 ** ce.sine(k / 32));
@@ -222,11 +245,43 @@ padNotes: { |frame, track, n, rel, k|
 			if(fire and: { cat < 2 }) { these = these ++ (burst.min(period) - 1).collect { |j|
 				these.select { |x| x[\instrument].notNil }.collect { |x| x.copy.put(\at, (x[\at] ? 0) + j + 1) } }.flatten };
 			these.do { |x| if(x[\instrument].notNil) {
-				x[\lane] = lane; x[\post] = (x[\post] ? 1) * padDb[idNote.(id) - 36].dbamp * gain;
+				x[\lane] = lane; x[\post] = (x[\post] ? 1) * idDb[id].dbamp * gain;
 				if(res > 0) { x.putAll((lpOn: 1, bright: 0, lo: (x[\lo] ? cut).min(cut), hi: (x[\lo] ? cut).min(cut), lpq: 1 + (14 * res))) } } };
 			notes.addAll(these) } } };
-	notes ++ msgs
-},
+	notes ++ msgs } },
+// a bass or lead pad at 16th k: Genre (knob 3, endless) picks techno, trance or house figures and leans the sound
+// (techno darker and shorter, trance brighter and longer, house rounder), Complexity (knob 2) sparse, as written or
+// busy; Brightness, Decay and Drive shape the synth, Echo and Space the pad's lane
+padSynth: { |frame, track, n, k|
+	var p = synthPads[n], knob = { |i| ce.lkPadValue(n, i) }, b = (k / 16).floor, s = k % 16, i = p[\i], kit = padKit ?? { padKit = ce.grooveKit; padKit };
+	var gain = (knob.(1) / 0.8).squared, cx = (knob.(2) * 3).floor.asInteger.min(2), g = (knob.(3) * 3).floor.asInteger.min(2);
+	var bright = knob.(4), dec = knob.(5), drive = knob.(6), lane = ("s" ++ (i + 1)).asSymbol, out = List[];
+	var c = (if(p[\bass]) { bassFigs } { leadFigs })[g][cx][s], mood = track.chapterAt(b);
+	var lean = [0.75, 1.25, 1][g], len = if(p[\bass]) { [0.8, 0.9, 2][g] } { [1, 1.5, 2][g] };
+	var acc = if(s % 4 == 2) { 1 } { 0.8 };
+	[["synEcho", 0.85 * knob.(7)], ["synRoom", 0.1 + (0.85 * knob.(8))]].do { |x| var st = (x[0] ++ (i + 1)).asSymbol;
+		if(ce.stateVal[st] != x[1]) { ce.stateVal[st] = x[1]; out.add((msg: [\c_set, ce.stateBus[st], x[1]])) } };
+	if(gain > 0 and: { c != $. }) {
+		(if(c == $+) { [0, 2, 4] } { [c.digit] }).do { |d|
+			var m = frame.degMidi(d + frame.rootAt(track, b), p[\oct], mood), amp = gain * acc;
+			var base = (lpOn: 1, bright: bright, tone: kit[\tone], hold: len, lane: lane, shape: 0.7 * drive);
+			var syn = { |wave, mm, gg, args, env| out.add(kit[\syn].(wave, mm, gg * amp, base ++ args ++ kit[\adsr].(*env))) };
+			switch(i,
+				0, { syn.(\sine, m, 0.9, (lo: 120, hi: 1500 * lean), [0.003, 0.1 + (0.5 * dec), 0.6, 0.05]);
+					syn.(\triangle, m, [0.15, 0.2, 0.35][g], (lo: 120, hi: 1500 * lean), [0.003, 0.1 + (0.5 * dec), 0.6, 0.05]) },
+				1, { syn.(\sawtooth, m, 0.55, (lo: 140, hi: 2400 * lean, lpq: 7, lpenv: 3 * acc, la: 0.002, ld: 0.05 + (0.3 * dec),
+					ls: 0, lr: 0.05), [0.002, 0.2, 0.8, 0.03]) },
+				2, { [-0.12, 0.12].do { |dt, j| syn.(\sawtooth, m + dt, 0.3, (lo: 200, hi: (2500 + (800 * ce.sine(k / 32))) * lean,
+						pan: 0.4 + (0.2 * j)), [0.01, 0.3 + dec, 0.7, 0.08]) };
+					syn.(\sine, m - 12, 0.5, (lo: 200, hi: 800), [0.01, 0.3 + dec, 0.7, 0.08]) },
+				3, { syn.(\square, m, 0.25, (lo: 400, hi: 6000 * lean, lpenv: 3, la: 0.001, ld: 0.04 + (0.3 * dec), ls: 0, lr: 0.05,
+						pan: 0.42), [0.001, 0.1 + (0.4 * dec), 0, 0.05]);
+					syn.(\sawtooth, m + 12, 0.1, (lo: 400, hi: 6000 * lean, pan: 0.58), [0.001, 0.08 + (0.3 * dec), 0, 0.05]) },
+				4, { [-0.15, 0, 0.15].do { |dt, j| syn.(\sawtooth, m + dt, 0.16, (lo: 800, hi: 9000 * lean, pan: 0.3 + (0.2 * j)),
+					[0.005, 0.2 + (0.6 * dec), 0.5, 0.1]) } },
+				5, { syn.(\sine, m, 0.3, (lo: 2000, hi: 12000 * lean, fmi: 1 + (2 * bright), fmh: [3.5, 3.5, 2][g], pan: 0.55),
+					[0.001, 0.3 + (0.8 * dec), 0, 0.2]) }) } };
+	out },
 // a rhythmic FX or a one-shot, fired on its grid (cx: complexity, fixed at 0.3; period: its grid in 16ths)
 padShot: { |frame, track, c, row, k, cx, period|
 	var kit = padKit, root = frame.degMidi(0, 3, track.chapter !? { |l| l.now } ? 0), r = { |x| ce.rand((k * 0.71) + x) };

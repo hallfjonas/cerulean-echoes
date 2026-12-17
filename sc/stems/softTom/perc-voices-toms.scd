@@ -3,9 +3,10 @@
 // mood's scale (frame.degMidi, rootAt; in a frame without them, the chord's own scale), so the global Tune moves them
 // too. Low toms: deep root and fifth. Gong toms: metal, long, in echo and room. Space bongos: 008's soft tuned sine
 // bongos and 909 rimshot (techno-perc.scd), their notes now degrees of the chord, panning slowly, in some room.
-// Button 1 (grve i-iii): the groove, the bongos' Pillow, Gallop and 3-3-2, the toms' figures shifted. Button 2
-// (cplx i-iv, the stem's step mode, at the next bar): i the figures as written; ii the toms one step busier and the bongos' fingertip ghost
-// notes; iii the toms busiest and the bongos' little rolls; iv as iii and a bongo run down over the last beat.
+// Button 1 (grve 1-3): the groove, the bongos' Pillow, Gallop and 3-3-2, the toms' figures shifted. Button 2 (cplx 1-4,
+// the stem's step mode, at the next bar): 1 the figures as written; 2 the toms one step busier and the bongos'
+// fingertip ghost notes; 3 the toms busiest and the bongos' little rolls; 4 as 3 and a bongo run down over the last
+// beat; each part only while its voice's knob is up.
 // A tom figure is 16 steps, a digit the scale degree, "." a rest; a bongo note [degree, octave].
 (
 var voices = [
