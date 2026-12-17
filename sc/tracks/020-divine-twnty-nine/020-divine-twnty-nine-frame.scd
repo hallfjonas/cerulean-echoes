@@ -36,9 +36,14 @@
 // @ctl g.b1 Chapter | mood: dark → tense → warm, at the next bar.
 // @ctl g.b2 Break | 1st: low end out. 2nd: all back on the one.
 // @lk level Keys Level | mod wheel: volume of the keys, apart from the column's fader.
-// @lk k1 Keys Stem | keys: which pad's sound they play.
-// @lk k2 Key Tone | keys: darker ↔ brighter, on top of the column's Brightness.
-// @lk k8 Key Pan | keys: all in the middle ↔ low keys left, high keys right Starts at 100 %.
+// @lk k1 Pads Level | every pad: silent ↔ as hit ↔ twice as loud.
+// @lk k2 Pads Complexity | every pad: as set ↔ busiest.
+// @lk k3 Pads Brightness | every pad: darker ↔ brighter.
+// @lk k4 Pads Decay | bass and lead synths: shorter ↔ longer.
+// @lk k5 Pads Drive | synths drive, FX crush: less ↔ more.
+// @lk k6 Pads Echo | synths and FX: less ↔ more echo.
+// @lk k7 Pads Space | every pad: drier ↔ more room.
+// @lk k8 Pads Octave | bass and lead synths: an octave down ↔ up.
 (
 var ce = ~ce, bpm = 134, beat = 60 / bpm, fogCC = 20, tensionCC = 11, bpmCC = 106, tuneCC = 105;
 // critical knob mode (the Novation Button): device CC of columns 7 and 8 (Mode 1, Mode 2) → its critical CC
@@ -189,21 +194,52 @@ stems: [
 			out }),
 ],
 // the Launchkey's start values: the mod wheel at a third, the key tone neutral
-lkStart: (1: 0.34, 22: 0.5, 28: 1),
+// the Launchkey's start values: the mod wheel at a third, the pad knobs neutral (Complexity as set)
+lkStart: (1: 0.34, 21: 0.5, 22: 0, 23: 0.5, 24: 0.5, 25: 0.5, 26: 0.5, 27: 0.5, 28: 0.5),
 // LAUNCHKEY MK4 25 (optional; live: sc/lib/controls.scd calls these). The keys play one Mode 2 column (lkKeys,
 // sc/lib/stemtrack.scd; every one has a keys hook in its code, the FM mallets loop, 2:5, at the start): a second player on the
 // keys, the first one shaping the column on the Launch Control. Its knobs and buttons reach the keys, its fader does
-// not (it keeps playing its own hits). Knob 1 (CC 21) picks the column, the mod wheel (CC 1) is the keys' level,
-// knob 2 (CC 22) their tone (the filter range × 0.25 … 4, neutral at half), knob 8 (CC 28) the key pan spread; while
-// a drum pad is the knobs' target, knobs 1-8 shape that pad instead (padNotes).
-lkKeys: (slots: ['2:1', '2:2', '2:3', '2:4', '2:5', '2:6'], start: '2:5', cc: 21,
+// not (it keeps playing its own hits). The keys play the FM loop, the mod wheel (CC 1) is their level. The knobs
+// 1-8 act on every pad at once (lkPadTarget: false; padKnob): Level, Complexity, Brightness, Decay, Drive, Echo,
+// Space, Octave; a pad's own knob values come from the tap (Level) and its defaults.
+lkKeys: (slots: ['2:1', '2:2', '2:3', '2:4', '2:5', '2:6'], start: '2:5', pan: false,
 	level: \lkLevel, tone: \lkBright),
+lkPadTarget: false,
 lkCtl: { |ce, num, v, send|
 	switch(num,
 		// the keys as loud as the lead pads with the mod wheel up (three times the wheel)
-		1, { ce.setState(\lkLevel, 3 * v, send) },
-		22, { ce.setState(\lkBright, v, send) })
+		1, { ce.setState(\lkLevel, 3 * v, send) });
+	if((21..28).includes(num)) { ~ce.track !? { |t| t[\frame].padGlobal(t, send) } }
 },
+// a pad's knob i as it plays: its own value with the Launchkey knob of the same job on top (knob 1 Level: × 0 … 2,
+// knob 2 Complexity: lifted towards busiest, knobs 3-7 Brightness, Decay, Drive, Echo, Space: ± half, on the pad
+// knobs that do that job)
+padKnob: { |frame, n, i| var v = ce.lkPadValue(n, i), lk = { |j, d| ce.lkCC[20 + j] ? d }, job;
+	job = case
+		{ synthPads[n].notNil } { (4: 3, 5: 4, 6: 5, 7: 6, 8: 7)[i] }
+		{ fxPads[n].notNil } { (5: 5, 6: 6, 7: 7)[i] }
+		{ stemPads[n].notNil } { var c = ce.track[\columns][stemPads[n]][\stem][\controls];
+			if(i == 4 and: { c[\k1][\label] == "Brightness" }) { 3 } { if(i == 5 and: { c[\k2][\label] == "Space" }) { 7 } } };
+	case
+		{ i == 1 } { v * 2 * lk.(1, 0.5) }
+		{ i == 2 } { var g = lk.(2, 0); v + (g * (1 - v)) }
+		{ job.notNil } { (v + lk.(job, 0.5) - 0.5).clip(0, 1) }
+		{ v } },
+// a Launchkey knob turned: every stem pad's column and every playing pad's lane follow at once
+padGlobal: { |frame, track, send|
+	// not before the columns started (the start values come in first)
+	if(track[\prog].notNil and: { track[\columns].every { |c| c[\patLatch].notNil } }) { frame.padSync(track, send) };
+	ce.lkOn.keysDo { |n| frame.padStates(n).do { |x| if(ce.stateVal[x[0]] != x[1]) { ce.stateVal[x[0]] = x[1];
+		send.([\c_set, ce.stateBus[x[0]], x[1]]) } } } },
+// the lane states of a synth or FX pad: [state, value] (Echo, Space; an FX pad's Crush)
+padStates: { |frame, n| var knob = { |i| frame.padKnob(n, i) };
+	case
+		{ synthPads[n].notNil } { var i = synthPads[n][\i] + 1;
+			[[("synEcho" ++ i).asSymbol, 0.85 * knob.(7)], [("synRoom" ++ i).asSymbol, 0.1 + (0.85 * knob.(8))]] }
+		{ fxPads[n].notNil } { var c = (padTop.indexOf(n) ?? { padBottom.indexOf(n) }) + 1;
+			[[("lkRoom" ++ c).asSymbol, 0.1 + (0.85 * knob.(7))], [("lkEcho" ++ c).asSymbol, 0.85 * knob.(6)],
+				[("lkCrush" ++ c).asSymbol, knob.(5)]] }
+		{ [] } },
 // The drum pads. Stem pads (stemPads) play a Mode 2 column: a tap turns it on, its Level (knob 1, set by how hard the
 // tap hits: 0-100 %, lkPadVelocity; on every pad) is the column's fader, knob 2 its row 3,
 // knob 4 / 5 its rows 1 / 2, knob 3 (Variant) its pattern at the next bar; on the pump pad knob 6 is the chord colour
@@ -235,10 +271,10 @@ padTurn: { |frame, track, n, k, v, send|
 // every 16th: each stem pad's column follows its pad (fader at 0 while the pad is off)
 padSync: { |frame, track, send|
 	stemPads.keysValuesDo { |n, slot| var ccs = ce.slotCCs(slot), on = ce.lkOn[n].notNil;
-		var lv = if(on) { (ce.lkPadValue(n, 1) / 0.8).min(1) } { 0 };
+		var lv = if(on) { (frame.padKnob(n, 1) / 0.8).min(1) } { 0 };
 		if(track[\columns][slot].notNil) {
 			if(ce.val(ccs[\fader]) != lv) { ce.setCC(ccs[\fader], lv, send) };
-			stemKnobs.keysValuesDo { |i, kk| var v = ce.lkPadValue(n, i); if(ce.val(ccs[kk]) != v) { ce.setCC(ccs[kk], v, send) } };
+			stemKnobs.keysValuesDo { |i, kk| var v = frame.padKnob(n, i); if(ce.val(ccs[kk]) != v) { ce.setCC(ccs[kk], v, send) } };
 			frame.padLatches(track, slot).do { |x| var idx = (ce.lkPadValue(n, x[2]) * x[1]).floor.asInteger.min(x[1] - 1);
 				if(x[0].pending != idx) { x[0].pending = idx } } } } },
 // a pad's knob values until turned: a stem pad's from its column now, an FX pad's Space by its kind
@@ -258,14 +294,13 @@ lkPadColours: [[15, 13], [15, 13], [15, 13], [23, 21], [7, 5], [7, 5], [7, 5], [
 // what a running FX pad plays at 16th k (rel: 16ths since it started): its variant's FX, each on its 019 grid; the
 // notes go to the pad column's lane
 padNotes: { |frame, track, n, rel, k| if(synthPads[n].notNil) { frame.padSynth(track, n, k) } {
-	var variants = fxPads[n], c = padTop.indexOf(n) ?? { padBottom.indexOf(n) }, knob = { |i| ce.lkPadValue(n, i) };
+	var variants = fxPads[n], c = padTop.indexOf(n) ?? { padBottom.indexOf(n) }, knob = { |i| frame.padKnob(n, i) };
 	var gain = (knob.(1) / 0.8).squared, cx = ce.complexityLift(knob.(2)), burst = 1 + (knob.(4) * 7).round.asInteger, crush = knob.(5);
 	var echo = knob.(6), space = knob.(7), res = knob.(8), cut = 300 * (20 ** ce.sine(k / 32));
 	var lane = ("c" ++ (c + 1)).asSymbol, msgs = List[], notes = List[], ids;
 	if(variants.notNil) {
 		ids = variants[(knob.(3) * variants.size).floor.asInteger.min(variants.size - 1)];
-		[["lkRoom", 0.1 + (0.85 * space)], ["lkEcho", 0.85 * echo], ["lkCrush", crush]].do { |x|
-			var st = (x[0] ++ (c + 1)).asSymbol;
+		frame.padStates(n).do { |x| var st = x[0];
 			if(ce.stateVal[st] != x[1]) { ce.stateVal[st] = x[1]; msgs.add((msg: [\c_set, ce.stateBus[st], x[1]])) } };
 		if(gain > 0) { ids.do { |id| var oc = id div: 2, row = id % 2, cat = [0, 0, 1, 1, 1, 2, 2, 2][oc];
 			var period = [4, 32, 1][cat], fire = (rel % period) == 0, these;
@@ -286,15 +321,16 @@ padNotes: { |frame, track, n, rel, k| if(synthPads[n].notNil) { frame.padSynth(t
 // global one; high until turned) busy, as written or sparse, Octave (knob 3) down, as is, up; Brightness, Decay and
 // Drive shape the synth, Echo and Space the pad's lane
 padSynth: { |frame, track, n, k|
-	var p = synthPads[n], knob = { |i| ce.lkPadValue(n, i) }, b = (k / 16).floor, s = k % 16, i = p[\i], kit = padKit ?? { padKit = ce.grooveKit; padKit };
+	var p = synthPads[n], knob = { |i| frame.padKnob(n, i) }, b = (k / 16).floor, s = k % 16, i = p[\i], kit = padKit ?? { padKit = ce.grooveKit; padKit };
 	var gain = (knob.(1) / 0.8).squared, cx = (ce.complexityLift(knob.(2)) * 3).floor.asInteger.min(2);
-	var g = (ce.val(genreCC) * 3).floor.asInteger.min(2), oct = p[\oct] + (knob.(3) * 3).floor.asInteger.min(2) - 1;
+	var g = (ce.val(genreCC) * 3).floor.asInteger.min(2), oct = p[\oct] + (knob.(3) * 3).floor.asInteger.min(2) - 1
+		+ ((ce.lkCC[28] ? 0.5) * 3).floor.asInteger.min(2) - 1;
 	var bright = knob.(4), dec = knob.(5), drive = knob.(6), lane = ("s" ++ (i + 1)).asSymbol, out = List[];
 	var hit = phraseAt.((if(p[\bass]) { bassFigs } { leadFigs })[g][b % 4], s, cx), mood = track.chapterAt(b);
 	var c = hit !? { hit[0] } ? $., lean = [0.75, 1.25, 1][g];
 	var len = if(hit.notNil and: { hit[1] > 1 }) { hit[1] - 0.2 } { if(p[\bass]) { [0.8, 0.9, 2][g] } { [1, 1.5, 2][g] } };
 	var acc = if(s % 4 == 2) { 1 } { 0.8 };
-	[["synEcho", 0.85 * knob.(7)], ["synRoom", 0.1 + (0.85 * knob.(8))]].do { |x| var st = (x[0] ++ (i + 1)).asSymbol;
+	frame.padStates(n).do { |x| var st = x[0];
 		if(ce.stateVal[st] != x[1]) { ce.stateVal[st] = x[1]; out.add((msg: [\c_set, ce.stateBus[st], x[1]])) } };
 	if(gain > 0 and: { c != $. }) {
 		(if(c == $+) { [0, 2, 4] } { [c.digit] }).do { |d|

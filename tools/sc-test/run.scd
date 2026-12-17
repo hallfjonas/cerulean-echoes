@@ -762,10 +762,13 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		// the Launchkey's knob 1 sends CC 21 (its default): it must reach the track (brightness of the keys)
 		// (on a stem track whose keys play a column, lkKeys, the knob picks that column)
 		check.("% Launchkey knob 1 (CC 21) reaches the track".format(name), {
-			var ce = ~lastCe, keys = ce.track[\lkKeys];
+			var ce = ~lastCe, keys = ce.track[\lkKeys], padKnobs = (ce.track[\frame] !? { |f| f[\lkPadTarget] }) == false;
 			ce.setLkCC(21, 0.7, {});
-			if(keys.notNil and: { keys[\cc] == 21 }) { ce.lkColumnChoices.includes(ce.track[\lkKeysSlot]) } {
-				ce.stateVal[\lkBright] == 0.7 } });
+			// a frame without a pad target (lkPadTarget: false) gives the knobs to every pad: knob 1 is the pads' level
+			case
+				{ padKnobs } { ce.lkCC[21] == 0.7 }
+				{ keys.notNil and: { keys[\cc] == 21 } } { ce.lkColumnChoices.includes(ce.track[\lkKeysSlot]) }
+				{ ce.stateVal[\lkBright] == 0.7 } });
 		if((~lastCe !? { |c| c.track !? { |t| t[\lkKeys] } }).notNil) {
 			check.("% Launchkey keys play the chosen column into its strip, silent at level 0".format(name), {
 				var ce = ~lastCe, t = ce.track, lv = t[\lkKeys][\level], was = ce.stateVal[lv], r, silent;
@@ -781,7 +784,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				t[\lkKeysSlot] = was;
 				ok });
 		};
-		check.("% key pan (CC 28) starts at its maximum".format(name), { ~lastCe.lkCC[28] == 1 });
+		if((~lastCe !? { |c| c.track !? { |t| t[\lkKeys] !? { |k| k[\pan] } } }) != false) {
+			check.("% key pan (CC 28) starts at its maximum".format(name), { ~lastCe.lkCC[28] == 1 }) };
 		// the pad bank and the key pan at full: the pads still play, every key is panned
 		check.("% pad bank knobs (CC 31-38) and key pan (CC 28) turned up still play pads and keys".format(name), {
 			var ce = ~lastCe, f = ce.track[\lkNote], pads, keys;

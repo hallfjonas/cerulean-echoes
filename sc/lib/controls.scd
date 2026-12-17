@@ -269,7 +269,8 @@
 	self.uiSend('/ce/lkcc', num, v) };
 // the knobs' target: a pad (36-51) or nil (the keys); every knob moves to the new target's value
 ~ce.lkTargetSet = { |self, note|
-	self.lkTarget = note;
+	// a frame with lkPadTarget: false has no target: the knobs act on every pad at once (the frame reads lkCC)
+	self.lkTarget = if((self.track !? { |t| t[\frame] !? { |f| f[\lkPadTarget] } }) != false) { note };
 	self.syncLkKnobs;
 	(21..28).do { |n| self.uiSend('/ce/lkcc', n, self.lkKnobValue(n)) };
 	self.status("Knobs", if(note.isNil) { "keys" } { "pad " ++ self.lkPadName(note) });
@@ -341,7 +342,8 @@
 	0.5 + (0.5 * self.lkCC[28] * ((2 * ((note - self.lkBase) / 24)) - 1))
 };
 // the pan for a key as a note arg: nothing at spread 0 (the voice keeps its own sound), else (pan: …)
-~ce.lkKeyPanArgs = { |self, note| var p = self.lkKeyPan(note); if(self.lkCC[28] > 0) { (pan: p) } { () } };
+~ce.lkKeyPanArgs = { |self, note| var p = self.lkKeyPan(note);
+	if((self.lkCC[28] > 0) and: { (self.track !? { |t| t[\lkKeys] !? { |k| k[\pan] } }) != false }) { (pan: p) } { () } };
 // The drum pad bank of the Launchkey (knobs 1-8 send CC 31-38 there): what a pad hit takes from the knobs, all neutral at 0.
 // Knob 1 pitch down (up to an octave), 2 brightness (the low-pass, read by the track), 3 thin (high-pass up), 4 drive,
 // 5 pad spread (pad 1 left … pad 16 right), 6 boost (gain up to × 1.5). Returns (rate: factor, hp: Hz, gain: factor, base: the
