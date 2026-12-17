@@ -8,12 +8,12 @@
 // The WAV header and the sidecar are rewritten after every chunk, so a crash or a closed tab leaves a valid file.
 // The recordings folder is set in Settings (recordings-folder.mjs); each recording keeps the folder it started in.
 // Refused (507) below 2 GB free on the recordings disk.
-// SuperCollider tracks: the same three routes, but SC writes the WAV itself (DiskOut, sc/engine.scd, started and stopped
-// over OSC by sc-link.mjs) at the same path; the POST body says engine: 'sc' (no sampleRate: SC's own is used, the
-// sidecar says engine: 'sc', and mic: { input, gainDb, mute, solo } at the start when the audience mic was in it,
-// else null), there are no PUT chunks. When SC closes the file (finish, a track load, Stop, SC ending)
-// the server checks the WAV header against the file size (repairs it if needed) and writes the sidecar's length.
-// The disk is watched every 5 s while SC records; below 2 GB free the recording is stopped.
+// SuperCollider tracks: the same three routes, but SC writes the WAV itself (DiskOut, sc/engine.scd, started and
+// stopped over OSC by sc-link.mjs) at the same path; the POST body says engine: 'sc' (no sampleRate: SC's own is used,
+// the sidecar says engine: 'sc', and mic: { input, gainDb, mute, solo, monitor } at the start when the audience mic was
+// in it, else null), there are no PUT chunks. When SC closes the file (finish, a track load, Stop, SC ending) the
+// server checks the WAV header against the file size (repairs it if needed) and writes the sidecar's length. The disk
+// is watched every 5 s while SC records; below 2 GB free the recording is stopped.
 import fs from 'fs'
 import path from 'path'
 import crypto from 'crypto'
@@ -167,7 +167,8 @@ const startSc = async (track, entry, body) => {
     channels: CHANNELS,
     bitDepth: 16,
     mic: scLink.host.mic
-      ? { input: scLink.host.mic, gainDb: scLink.host.micGain, mute: scLink.host.micMute, solo: scLink.host.micSolo }
+      ? { input: scLink.host.mic, gainDb: scLink.host.micGain, mute: scLink.host.micMute, solo: scLink.host.micSolo,
+        monitor: scLink.host.micMonitor }
       : null,
     startedAt: startedAt.toISOString(),
     seconds: 0,

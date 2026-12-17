@@ -25,12 +25,12 @@
 //                                             rate) to that file with DiskOut; /ce/record stop closes it. With an
 //                                             audience mic: master + mic, through a limiter (see micSignal below)
 //                /ce/inputs                   ask for the audio inputs (answer: /ce/inputs)
-//                /ce/mic <name>               the audience mic: that input ("" = none) goes into the recording,
-//                                             never to the speakers; restarts the sound server (the player only
-//                                             asks while no track plays)
+//                /ce/mic <name>               the audience mic: that input ("" = none) goes into the recording, to the
+//                                             output only with monitor; restarts the sound server (the player only asks
+//                                             while no track plays)
 //                /ce/micgain <dB>             the audience mic's level in the recording, at once
-//                /ce/micmix <mute> <solo>     1/0, at once, the recording only: mute = no mic in it, solo = only
-//                                             the mic
+//                /ce/micmix <mute> <solo> <monitor>  1/0, at once; mute and solo the recording only: mute = no
+//                                             mic in it, solo = only the mic; monitor = the mic to the output too
 //   SC → player: /ce/ready                    booted, waiting for a track
 //                /ce/loaded <name>            the track plays (bar 0 starts now)
 //                /ce/snapshot <json> <same>   the state to keep: { slots, start } (lib/pause.scd), on pause and again whenever it
@@ -60,8 +60,8 @@ var here = thisProcess.nowExecutingPath.dirname, port = (thisProcess.argv[0] ? "
 var serverPort = (thisProcess.argv[1] ? "57140").asInteger;
 var faderMode = \pickup, mute = "CE_SC_MUTE".getenv == "1", toPlayer = NetAddr("127.0.0.1", port), stopTrack, loadTrack, setInit, current, currentSlots, playedPattern, pausedAt, sendSnapshot, pauseWatch, baselineJSON, recorder, recStart, recStop, addRecorder, outputs, bootOn, switchDevice;
 var quitEngine, playerPid = "CE_PLAYER_PID".getenv, playerGone = false, menuSense = 1.3;
-var micDevice, micGain = -6, micMeterNode = 2000000000, micSignal, micMeterStart, inputs, useInput, quietInput;
-var switchMic, micMute = false, micSolo = false, micAmp, sendMicMix;
+var micDevice, micGain = -20, micMeterNode = 2000000000, micSignal, micMeterStart, inputs, useInput, quietInput;
+var switchMic, micMute = false, micSolo = false, micMonitor = false, micAmp, sendMicMix;
 // its own sound server on its own port: never the IDE's default server (localhost:57110), so the engine and a
 // SuperCollider IDE session (live.scd) can run side by side without taking over each other's server
 s = Server(\ceEngine, NetAddr("127.0.0.1", serverPort));
@@ -108,10 +108,11 @@ s.latency = 0.2;
 // With an audience mic (the room: cheers, claps, the crowd) the recording is master + mic: the mic's inputs summed to
 // mono in the middle, high-passed at 200 Hz (the room's boom and the PA's own kick, which reach the mic late and would
 // smear the kick), at its level (micGain dB); the sum through a limiter at -1 dBFS (the mic adds to a master that may
-// already reach full scale). The mic never reaches the speakers: no feedback. The meter (/ce/miclevel) runs on its
-// own node while the mic is on, also between recordings, to set the level.
-// Mute and solo (the player's mic strip) act on the recording only: mute = amp 0, solo = music 0; the meter
-// follows amp.
+// already reach full scale). The meter (/ce/miclevel) runs on its own node while the mic is on, also between
+// recordings, to set the level. Mute and solo (the player's mic strip) act on the recording only: mute = amp 0, solo =
+// music 0; the meter follows amp. Monitor (off by default: on speakers the mic can howl) adds the mic to the output
+// from the meter's node, at its level and mute; that node is kept after the recorder (moved to the tail of the root
+// group when a recording starts), so the recording has the mic once, not twice.
 micSignal = { |amp| HPF.ar(Mix(SoundIn.ar([0, 1])), 200) * Lag.kr(amp, 0.1) };
 micAmp = { if(micMute) { 0 } { micGain.dbamp } };
 addRecorder = {
@@ -119,20 +120,21 @@ addRecorder = {
 	SynthDef(\ceRecordMic, { |buf, amp = 0.5, music = 1|
 		DiskOut.ar(buf, Limiter.ar(In.ar(0, 2) * Lag.kr(music, 0.1) + micSignal.(amp), -1.dbamp, 0.01))
 	}).add;
-	SynthDef(\ceMicMeter, { |amp = 0.5|
-		var tick = Impulse.kr(10);
-		SendReply.kr(tick, '/ce/miclvl', Peak.kr(micSignal.(amp), Delay1.kr(tick)));
+	SynthDef(\ceMicMeter, { |amp = 0.5, monitor = 0|
+		var tick = Impulse.kr(10), mic = micSignal.(amp);
+		SendReply.kr(tick, '/ce/miclvl', Peak.kr(mic, Delay1.kr(tick)));
+		Out.ar(0, (mic * Lag.kr(monitor, 0.05)) ! 2);
 	}).add;
 };
 addRecorder.value;
 // a fixed node far above the ids the allocator hands out: every load resets the allocator (s.newAllocators)
 micMeterStart = {
 	if(micDevice.notNil and: { s.serverRunning }) {
-		s.sendMsg('/s_new', \ceMicMeter, micMeterNode, 1, 0, \amp, micAmp.value)
+		s.sendMsg('/s_new', \ceMicMeter, micMeterNode, 1, 0, \amp, micAmp.value, \monitor, micMonitor.binaryValue)
 	}
 };
 sendMicMix = {
-	if(micDevice.notNil) { s.sendMsg('/n_set', micMeterNode, \amp, micAmp.value) };
+	if(micDevice.notNil) { s.sendMsg('/n_set', micMeterNode, \amp, micAmp.value, \monitor, micMonitor.binaryValue) };
 	recorder !? { |r| if(r[\mic]) { s.sendMsg('/n_set', r[\node], \amp, micAmp.value, \music, micSolo.not.binaryValue) } };
 };
 OSCdef(\ce_host_miclvl, { |msg| toPlayer.sendMsg('/ce/miclevel', msg[3]) }, '/ce/miclvl').permanent_(true);
@@ -161,6 +163,7 @@ recStart = { |path|
 					s.sendMsg('/s_new', \ceRecordMic, recorder[\node], 1, 0, \buf, buf.bufnum, \amp, micAmp.value,
 						\music, micSolo.not.binaryValue)
 				} { s.sendMsg('/s_new', \ceRecord, recorder[\node], 1, 0, \buf, buf.bufnum) };
+				if(micDevice.notNil) { s.sendMsg('/n_order', 1, 0, micMeterNode) };
 				toPlayer.sendMsg('/ce/recording', path, s.actualSampleRate.round.asInteger);
 				~ce !? { |c| c.transport.recording = true; c.dawTransportLeds };
 			}.try { |e|
@@ -402,12 +405,13 @@ OSCdef(\ce_host_mic, { |msg|
 	}.fork(SystemClock)
 }, '/ce/mic').permanent_(true);
 OSCdef(\ce_host_micgain, { |msg|
-	micGain = msg[1].asFloat.clip(-40, 24);
+	micGain = msg[1].asFloat.clip(-60, 0);
 	sendMicMix.value;
 }, '/ce/micgain').permanent_(true);
 OSCdef(\ce_host_micmix, { |msg|
 	micMute = msg[1].asInteger == 1;
 	micSolo = msg[2].asInteger == 1;
+	micMonitor = msg[3].asInteger == 1;
 	sendMicMix.value;
 }, '/ce/micmix').permanent_(true);
 quitEngine = { fork { ~ce !? { |c| c.dawLeave }; stopTrack.value; s.sync; s.quit; 0.exit } };

@@ -65,10 +65,10 @@ Mode 1 is the foundation (beat and bass). Mode 2 is the colour (chords and melod
 
 - **Play** starts or resumes the track, or stops it while it plays. It is green while the track plays.
 - **Record** saves what you play as a sound file (it pulses red while it records). Recordings go to `recordings/`.
-- **Audience mic** (Settings): pick a mic and the recording also catches the room (the crowd, the cheers), mixed
-  with the music. The mic is never heard through the speakers. Set its Level so the meter moves but stays out of
-  the red. While a mic is chosen, the sidebar shows it under Record: Level, **M** (mute: no mic in the recording),
-  **S** (solo: only the mic in the recording) and its meter.
+- **Audience mic** (Settings): pick a mic and the recording also catches the room (the crowd, the cheers), mixed with
+  the music. You don't hear it unless you press **Mon** (use headphones: on speakers it can howl). Set its Level so the
+  meter moves but stays out of the red. While a mic is chosen, the sidebar shows it under Record: Level, **M** (mute: no
+  mic in the recording), **S** (solo: only the mic in the recording), **Mon** and its meter.
 - Everything starts quiet. Raise the master fader in column 8 first.
 
 ## Column buttons: Pattern, solo and mute

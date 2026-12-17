@@ -212,15 +212,16 @@ plays is written as a WAV file of the master output. White = off; steady red = o
 - Audience mic (Settings, prototype): an input (a room mic, the laptop's mic, an audio interface) that records the room
   (the crowd, cheers, claps) into every recording. Off by default: then no mic is opened at all. With a mic the WAV is
   master + mic, through a limiter at -1 dBFS: the mic's inputs summed to mono in the middle, high-passed at 200 Hz (the
-  room's boom and the PA's kick, which reach the mic late), at its Level (-40..+24 dB, default -6, acts at once, also
-  during a recording). The mic never reaches the speakers. The meter under Level shows the mic after its level while
-  Settings is open. Choosing a mic (`GET /sc/inputs`, `POST /sc/mic`) restarts SC's sound server with that input, so
-  only while no track plays; the level is `POST /sc/mic-gain`. Both last for the session of the player.
-  While a mic is chosen, the Live sidebar shows the mic strip under the transport: Level, **M** (Mute: no mic in the
-  recording) and **S** (Solo: only the mic in the recording, no music), and the meter; recording only, the speakers
-  play as always (`POST /sc/mic-mix { mute, solo }`, kept for the session like the level). An input that
-  cannot be opened (gone, or another sample rate than the output) leaves no mic. A Bluetooth headset's mic switches the
-  headset to call quality (16 kHz): use another input. The sidecar says `mic: { input, gainDb, mute, solo }` (at the
+  room's boom and the PA's kick, which reach the mic late), at its Level (-60..0 dB, default -20, acts at once, also
+  during a recording). The mic reaches the output only with Mon (below). The meter under Level shows the mic after its
+  level while Settings is open. Choosing a mic (`GET /sc/inputs`, `POST /sc/mic`) restarts SC's sound server with that
+  input, so only while no track plays; the level is `POST /sc/mic-gain`. Both last for the session of the player. While
+  a mic is chosen, the Live sidebar shows the mic strip under the transport: Level, **M** (Mute: no mic in the
+  recording) and **S** (Solo: only the mic in the recording, no music), which act on the recording only, **Mon**
+  (Monitor: the mic to the output too, at its Level and Mute; off by default, use headphones: on speakers it can howl),
+  and the meter (`POST /sc/mic-mix { mute, solo, monitor }`, kept for the session like the level). An input that cannot
+  be opened (gone, or another sample rate than the output) leaves no mic. A Bluetooth headset's mic switches the headset
+  to call quality (16 kHz): use another input. The sidecar says `mic: { input, gainDb, mute, solo, monitor }` (at the
   start), or `null`. macOS asks once for microphone access (for Cerulean Echoes.app, or the Terminal the server runs
   in).
 - `node trajectory/check-recording.mjs` tests the endpoints with a WAV roundtrip.

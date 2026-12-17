@@ -36,13 +36,14 @@
 //   GET  /sc/inputs   the audio inputs → { current, inputs } (current = the audience mic, '' = none; SC is started
 //                     first if needed)
 //   POST /sc/mic      { name } the audience mic: that input ('' = none) goes into recordings (master + mic, limited),
-//                     never to the speakers; SC restarts its sound server, 409 while a track plays → { mic } (own
-//                     pages only)
-//   POST /sc/mic-gain { db } the audience mic's level in the recording (-40..24 dB), at once; kept and sent on every
+//                     to the output only with monitor; SC restarts its sound server, 409 while a track plays → { mic }
+//                     (own pages only)
+//   POST /sc/mic-gain { db } the audience mic's level in the recording (-60..0 dB), at once; kept and sent on every
 //                     SC start; host.mic and host.micGain tell every page; SSE miclevel (0..1, 10 a second) while a
 //                     mic is on
-//   POST /sc/mic-mix  { mute, solo } the recording only: mute = no mic in it, solo = only the mic; at once, kept
-//                     and sent on every SC start (host.micMute, host.micSolo)
+//   POST /sc/mic-mix  { mute, solo, monitor } mute and solo the recording only: mute = no mic in it (nor in the
+//                     monitor), solo = only the mic; monitor = the mic to the output too; at once, kept and sent on
+//                     every SC start (host.micMute, host.micSolo, host.micMonitor)
 // load(id, slots) also takes a stem track's slots in place of its file's ({ '1:4': stem }); swap(slot, stem) puts a stem
 // on a slot of the stem track that plays → { live: true } (from the next bar) or { live: false, reason } (load it
 // instead). onLoaded(id, slots) is called after every load SC answers.
@@ -180,7 +181,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   let child = null, bound = false, bindError = null
   const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null, pages: null, surface: null }
   const host = { running: false, ready: false, track: null, paused: false, snapshot: false, snapshotSame: false, error: null, device: process.env.CE_SC_OUT_DEVICE ?? '', switching: false,
-    mic: '', micGain: MIC_GAIN_DEFAULT, micMute: false, micSolo: false }
+    mic: '', micGain: MIC_GAIN_DEFAULT, micMute: false, micSolo: false, micMonitor: false }
   let lastMidi = null
   // the state SC reported on the last pause or stop, with the catalogue id that was loaded then (for the export)
   let snapshot = null, loadedId = null
@@ -429,12 +430,13 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       setHost({ switching: false })
     }
   }
-  const sendMicMix = () => toSc('/ce/micmix', { i: host.micMute ? 1 : 0 }, { i: host.micSolo ? 1 : 0 })
-  const setMicMix = ({ mute, solo }) => {
-    if (typeof mute !== 'boolean' || typeof solo !== 'boolean') {
-      throw Object.assign(new Error('mic mix: { mute, solo } as true or false'), { status: 400 })
+  const sendMicMix = () =>
+    toSc('/ce/micmix', ...[host.micMute, host.micSolo, host.micMonitor].map(on => ({ i: on ? 1 : 0 })))
+  const setMicMix = ({ mute, solo, monitor }) => {
+    if (![mute, solo, monitor].every(value => typeof value === 'boolean')) {
+      throw Object.assign(new Error('mic mix: { mute, solo, monitor } as true or false'), { status: 400 })
     }
-    setHost({ micMute: mute, micSolo: solo })
+    setHost({ micMute: mute, micSolo: solo, micMonitor: monitor })
     if (host.ready) sendMicMix()
   }
   const setMicGain = db => {
