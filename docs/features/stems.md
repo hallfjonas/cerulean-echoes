@@ -441,8 +441,8 @@ A stem track is `sc/tracks/<id>/<id>.track`, JSON, schema `sc/stems/track.schema
   it on or off. While a pad is the target the Launchkey knobs (CC 21-28) set its own values (`~ce.lkPadValue(note,
   knob)`, kept until the next load, `lkPadDefaults` until turned, named by `lkPadKnobNames`) instead of the track's
   knobs. In DAW mode the engine moves the Launchkey's endless knobs to the values of whatever they act on, so a turn
-  continues from there; the Live page shows the target's knob names and values. `lkPadColours` ([r, g, b] 0-127 per pad)
-  light the pads of a Launchkey in DAW mode: full when on, a faint glow when off, pulsing white on the target
+  continues from there; the Live page shows the target's knob names and values. `lkPadColours` ([dim, bright] palette
+  numbers per pad) light the pads of a Launchkey in DAW mode: bright when on, dim when off, the target pulsing white
   (`sc/lib/launchkey-mk4.scd`). Example: `sc/tracks/019-lsd-opus/019-lsd-opus-frame.scd` (16 FX: rhythmic, one-shots,
   soundscapes).
 - Fog, Thin, Tension, Master and Break are the same in every stem track (CC 20, 28, 36, 12, 52; Mode 2 + 48).

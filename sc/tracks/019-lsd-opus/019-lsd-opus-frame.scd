@@ -145,8 +145,8 @@ lkPadDefaults: { |frame, n| var c = padTop.indexOf(n) ?? { padBottom.indexOf(n) 
 // by note (36-51): bottom row 36-39 + 44-47, top row 40-43 + 48-51
 lkPadNames: ["Glitch", "Hiss", "Braaam", "Accents", "Ticks", "Metal", "Riser", "Clank",
 	"Morse", "Drone", "Shimmer", "Rumble", "Crash rev", "Wind", "Static", "Birds"],
-// red: rhythmic FX, orange: one-shots, blue: soundscapes
-lkPadColours: [0, 0, 1, 1, 0, 0, 1, 1, 1, 2, 2, 2, 1, 2, 2, 2].collect([[127, 0, 0], [127, 40, 0], [0, 0, 127]][_]),
+lkPadColours: [[7, 5], [7, 5], [11, 9], [11, 9], [7, 5], [7, 5], [11, 9], [11, 9],
+	[11, 9], [47, 45], [47, 45], [47, 45], [11, 9], [47, 45], [47, 45], [47, 45]],
 // what a running pad plays at 16th k (rel: 16ths since it started), with its knobs; the notes go to its column's lane
 padNotes: { |frame, track, n, rel, k|
 	var top = padTop.indexOf(n), c = top ?? { padBottom.indexOf(n) }, row = if(top.notNil) { 0 } { 1 };

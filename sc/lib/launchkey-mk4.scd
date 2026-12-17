@@ -33,17 +33,14 @@
 	inNote: { |d, ce, uid, note, vel, chan|
 		if((chan == 9) and: { vel > 0 }) { ce.lkPlay(note, vel / 127, chan) } { [] } }
 ));
-// The pad LEDs of every Launchkey in DAW mode: a pad that is on (~ce.lkOn) shines in its colour at full strength, the
-// others barely glow in it (the track's lkPadColours: [r, g, b] 0-127 per pad, default green); the knobs' target
-// (~ce.lkTarget) pulses white, playing or not. The note on channel 10 goes first: it ends a pad's pulsing.
+// The pad LEDs of every Launchkey in DAW mode: a pad that is on (~ce.lkOn) shines in its bright colour, the others in
+// their dim one (the track's lkPadColours: [dim, bright] palette numbers per pad; default grey / green); the knobs'
+// target (~ce.lkTarget) pulses white over its colour. Palette notes only: in drum mode the pads ignore the RGB sysex.
 ~ce.lkLeds = { |self|
 	var cols = self.track !? { |t| t[\lkPadColours] };
 	self.lkDaw.do { |st| st.out !? { |o| (36..51).do { |n|
-		var colour = cols !? { |cs| cs[n - 36] } ? [0, 127, 0];
-		var rgb = if(self.lkOn[n].notNil) { colour } { (colour * 0.06).ceil.asInteger };
-		{ o.noteOn(9, n, 0);
-			if(n == self.lkTarget) { o.noteOn(11, n, 3) }
-				{ o.sysex(Int8Array.newFrom([0xF0, 0, 0x20, 0x29, 2, 0x14, 1, 0x43, n] ++ rgb ++ [0xF7])) } }.try } } } };
+		var c = cols !? { |cs| cs[n - 36] } ? [1, 21], colour = if(self.lkOn[n].notNil) { c[1] } { c[0] };
+		{ o.noteOn(9, n, colour); if(n == self.lkTarget) { o.noteOn(11, n, 3) } }.try } } } };
 // The knobs of every Launchkey in DAW mode are endless encoders that take over a position sent to them (ch 16, the CC
 // they send), so each turn continues from the value of the knobs' target (~ce.lkKnobValue)
 ~ce.lkKnobOut = { |self, num, v|
