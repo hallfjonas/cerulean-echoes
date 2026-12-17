@@ -209,6 +209,17 @@ plays is written as a WAV file of the master output. White = off; steady red = o
   the track id and the source. Recording is refused below 2 GB of free disk.
 - How: SC writes the WAV itself (DiskOut, `sc/engine.scd`), started and stopped over OSC; the page only starts and
   finishes it (`recorder-sc.mjs`) and takes the level meter from SC.
+- Audience mic (Settings, prototype): an input (a room mic, the laptop's mic, an audio interface) that records the room
+  (the crowd, cheers, claps) into every recording. Off by default: then no mic is opened at all. With a mic the WAV is
+  master + mic, through a limiter at -1 dBFS: the mic's inputs summed to mono in the middle, high-passed at 200 Hz (the
+  room's boom and the PA's kick, which reach the mic late), at its Level (-40..+24 dB, default -6, acts at once, also
+  during a recording). The mic never reaches the speakers. The meter under Level shows the mic after its level while
+  Settings is open. Choosing a mic (`GET /sc/inputs`, `POST /sc/mic`) restarts SC's sound server with that input, so
+  only while no track plays; the level is `POST /sc/mic-gain`. Both last for the session of the player. An input that
+  cannot be opened (gone, or another sample rate than the output) leaves no mic. A Bluetooth headset's mic switches the
+  headset to call quality (16 kHz): use another input. The sidecar says `mic: { input, gainDb }` (the level at the
+  start), or `null`. macOS asks once for microphone access (for Cerulean Echoes.app, or the Terminal the server runs
+  in).
 - `node trajectory/check-recording.mjs` tests the endpoints with a WAV roundtrip.
 
 ### Takes and replay
@@ -332,6 +343,7 @@ it was retired on 2026-11-20):
 | `check-recording.mjs` | end-to-end test of the recording endpoints |
 | `settings.mjs` | every general setting as data, in groups; builds the Settings sections and the keys |
 | `output-device.mjs` | the Sound output section of Settings: the audio output SuperCollider plays through (list and switch over `/sc/devices`, `/sc/device`) |
+| `audience-mic.mjs` | the Audience mic section of Settings: the input mixed into recordings, its level and meter (`/sc/inputs`, `/sc/mic`, `/sc/mic-gain`; range in `mic-gain.mjs`) |
 | `catalogue.mjs` | scans the SuperCollider live tracks and the lab projects (field `engine`), their auto-perform scripts |
 | `sc-source.mjs` | SuperCollider notes (SSE `notes`, sent by `sc/lib/steps.scd` when each note sounds) → lines |
 | `engine-sc.mjs` | the SuperCollider engine in the page: load / stop over `/sc/…`, `cycle()` from SC's beats, no audio output in the page |

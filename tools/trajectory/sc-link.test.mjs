@@ -216,6 +216,57 @@ test('fader behaviour and knob menus: kept by the server, sent to SC on change a
   }
 })
 
+test('audience mic: the level is kept and sent on every start, inputs and mic from SC', { timeout: 30e3 }, async () => {
+  const port = 8798, osc = 57193
+  const server = spawn(process.execPath, [path.join(here, 'server.mjs'), String(port)],
+    { env: { ...process.env, CE_SC_PORT: String(osc), CE_SC_SERVER_PORT: '57194', SCLANG: 'none' }, stdio: 'ignore' })
+  const base = `http://localhost:${port}`
+  const fakeSc = (await import('dgram')).default.createSocket('udp4')
+  const gains = [], mics = []
+  const reply = (address, args) => fakeSc.send(encode(address, args), osc, '127.0.0.1')
+  fakeSc.on('message', buf => {
+    const m = decode(buf)
+    if (m.address === '/ce/micgain') gains.push(m.args[0])
+    if (m.address === '/ce/inputs') reply('/ce/inputs', ['', 'MacBook Air Microphone', 'Scarlett 2i2'])
+    if (m.address === '/ce/mic') {
+      mics.push(m.args[0])
+      if (m.args[0] === 'Gone') reply('/ce/micError', ['Gone', 'cannot open this input'])
+      else reply('/ce/mic', [m.args[0]])
+    }
+  })
+  await new Promise(resolve => fakeSc.bind(0, '127.0.0.1', resolve))
+  const until = async (test, ms = 5000) => {
+    for (const end = Date.now() + ms; Date.now() < end; await new Promise(resolve => setTimeout(resolve, 50))) if (test()) return true
+    return false
+  }
+  const post = (route, body) => fetch(`${base}/sc/${route}`, { method: 'POST', body: JSON.stringify(body) })
+  try {
+    for (let i = 0; i < 50; i++) {
+      try { if ((await fetch(base + '/catalogue')).ok) break } catch {}
+      await new Promise(resolve => setTimeout(resolve, 100))
+    }
+    assert.equal((await post('mic-gain', { db: 3 })).status, 204, 'kept while SC is not running')
+    assert.equal((await post('mic-gain', { db: 99 })).status, 400, 'a level out of range is refused')
+    await new Promise(resolve => fakeSc.send(encode('/ce/ready', []), osc, '127.0.0.1', resolve))
+    assert.ok(await until(() => gains.some(db => Math.abs(db - 3) < 1e-4)), 'SC gets the level when it is ready')
+    assert.deepEqual(await (await fetch(base + '/sc/inputs')).json(),
+      { current: '', inputs: ['MacBook Air Microphone', 'Scarlett 2i2'] })
+    const chosen = await post('mic', { name: 'Scarlett 2i2' })
+    assert.deepEqual([chosen.status, await chosen.json()], [200, { mic: 'Scarlett 2i2' }])
+    const failed = await post('mic', { name: 'Gone' })
+    assert.equal(failed.status, 500)
+    assert.match((await failed.json()).error, /cannot open this input/)
+    assert.deepEqual(mics, ['Scarlett 2i2', 'Gone'])
+    const foreign = await fetch(base + '/sc/mic', { method: 'POST', headers: { Origin: 'http://example.test' }, body: '{}' })
+    assert.equal(foreign.status, 403, 'only own pages choose the mic')
+  } finally {
+    fakeSc.close()
+    const exited = new Promise(resolve => server.once('exit', resolve))
+    server.kill('SIGINT')
+    await exited
+  }
+})
+
 // a few ports away from a player that may be running (8766, 57131, 57140)
 const PORT = +(process.env.CE_TEST_HTTP ?? 8790), OSC = +(process.env.CE_TEST_OSC ?? 57151), SERVER = +(process.env.CE_TEST_SERVER ?? 57152)
 const engineProcesses = () => {
