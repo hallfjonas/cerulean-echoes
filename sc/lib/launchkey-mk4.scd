@@ -53,7 +53,7 @@
 // track's @lk line) above its value 0-127 (config 61h: name + value, shown by the device on every change). The text
 // goes out at most every 30 ms, the latest only (as on the LC: the device lags behind a stream of sysex).
 ~ce.lkScreen = { |self, num, val|
-	var t = self.track, k = num - 20, name = if(self.lkTarget.notNil) { t !? { t[\lkPadKnobNames] !? { |kn| kn[k - 1] } } } {
+	var t = self.track, k = num - 20, name = if(self.lkTarget.notNil) { self.lkPadKnobName(self.lkTarget, k) } {
 		self.tagOf(self.uiTags, "lk.k" ++ k) !? { |tag| tag.asString.split($|)[0].stripWhiteSpace } } ? ("Knob " ++ k);
 	var sx = { |o, bytes| { o.sysex(Int8Array.newFrom([0xF0, 0, 0x20, 0x29, 2, 0x14] ++ bytes ++ [0xF7])) }.try };
 	var txt = { |s| s.asString.ascii.asArray.select { |b| b >= 32 and: { b <= 126 } } };
