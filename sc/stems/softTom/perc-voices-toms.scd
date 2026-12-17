@@ -1,7 +1,8 @@
 // Column code of three preset tom voices of the perc synth (020; the congas' three are perc-voices-congas.scd): each
 // knob is one voice's level (0 = out), each voice its own fixed sound and groove, all on degrees of the chord root in
 // the mood's scale (frame.degMidi, rootAt), so the global Tune moves them too. Low toms: deep root and fifth. Gong toms:
-// metal, long, in echo and room. Grind toms: short, driven ghost notes. Three patterns (Sparse, Groove, Busy); button 2
+// metal, long, in echo and room. Space bongos: the 727 bongos deep in a hall and long echo, their
+// degree moving from bar to bar, a Visco space drum every fourth bar. Three patterns (Sparse, Groove, Busy); button 2
 // held: every voice plays its busy figure. A figure is 16 steps, a digit the scale degree, "." a rest.
 (
 var voices = [
@@ -9,16 +10,24 @@ var voices = [
 		figs: ["0.....4.....0...", "0..0..4...0..2..", "0.00..4.0..4.2.0"]),
 	(knob: \k2, lane: \gong, oct: 3, decay: 0.9, metal: 0.8, grit: 0, gain: 0.7,
 		figs: ["........4.......", "......7.......4.", "..4...7...2...4."]),
-	(knob: \k3, lane: \grind, oct: 3, decay: 0.25, metal: 0.1, grit: 0.8, gain: 0.75,
-		figs: ["..0.......0.....", "..0.2...0..2.4..", ".20.2.40.2.0.42."])];
+	(knob: \k3, lane: \space, oct: 4, gain: 0.3, bongo: true, files: [["tr727/perc-03.wav", 67], ["tr727/perc-02.wav", 72]],
+		figs: ["...4.......2....", "......44......2.", "..2...42...4..24"])];
 (
 strip: (lanes: [(name: \low, orbit: 1, roomR: 0.12, echoSend: 0), (name: \gong, orbit: 2, roomR: 0.6, echoSend: 0.4),
-	(name: \grind, orbit: 1, roomR: 0.2, echoSend: 0.1)]),
+	(name: \space, orbit: 2, roomR: 0.65, echoSend: 0.55)]),
 notes: { |col, k|
 	var ce = col[\ce], kit = ce.kitOf(col), tr = col[\track], fr = tr[\frame], b = (k / 16).floor, s = k % 16, out = List[];
 	var pat = if(col.held(\b2)) { 2 } { col[\patLatch].atBar(b) }, root = fr.rootAt(tr, b), mood = tr.chapterAt(b);
 	voices.do { |v| var lv = col.knob(v[\knob]), c = v[\figs][pat][s];
-		if(lv > 0 and: { c != $. }) {
+		if(v[\bongo] == true and: { lv > 0 } and: { (b % 4) == 3 } and: { s == 12 }) {
+			out.add(kit[\smp].("viscospacedrum/misc-00.wav", "space drum", 0.25 * lv, (lpOn: 1, bright: 0.5, lo: 2000, hi: 12000,
+				tone: kit[\fog], pan: 0.5), \sdSampleMod).put(\lane, v[\lane])) };
+		if(v[\bongo] == true and: { lv > 0 } and: { c != $. }) {
+			var m = fr.degMidi(c.digit + [0, 2, -1, 4][b % 4] + root, v[\oct], mood), f = v[\files].wrapAt(s div: 4);
+			var g = lv * v[\gain] * (0.9 + (0.2 * ce.rand((k * 0.37) + v[\oct])));
+			out.add(kit[\smp].(f[0], "bongo", g, (lpOn: 1, bright: 0.6, lo: 1500, hi: 14000, tone: kit[\fog],
+				pan: if(s % 8 < 4) { 0.25 } { 0.75 }, rate: 2 ** ((m - f[1]) / 12)), \sdSampleMod).put(\lane, v[\lane])) };
+		if(v[\bongo] != true and: { lv > 0 } and: { c != $. }) {
 			var m = fr.degMidi(c.digit + root, v[\oct], mood), p = ((m.midicps / 25).log / 64.log).clip(0, 1);
 			var g = lv * v[\gain] * (if(s % 4 == 0) { 1 } { 0.7 }) * (0.9 + (0.2 * ce.rand((k * 0.37) + v[\oct])));
 			out.add(ce.note(\softTom, (tonePitch: p, envDecay: 0.35 + (0.55 * v[\decay]), amp: g * (1 - (0.3 * v[\grit])), g: g,

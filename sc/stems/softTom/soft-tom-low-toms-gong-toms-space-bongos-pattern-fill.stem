@@ -1,8 +1,8 @@
 {
   "format": 2,
-  "name": "soft-tom-low-toms-gong-toms-grind-toms-pattern-fill",
+  "name": "soft-tom-low-toms-gong-toms-space-bongos-pattern-fill",
   "parent": "softTom/soft-tom-tune-decay-metal-pattern-fill.stem",
-  "about": "Perc synth: three tom voices in harmony, a level knob each.",
+  "about": "Perc synth: low toms, gong toms, space bongos; a level each.",
   "meta": {
     "displayName": "Tom voices",
     "displayVersion": "Perc synth",
@@ -14,7 +14,7 @@
     "tags": [
       "tom",
       "metal",
-      "grit",
+      "bongos",
       "voices"
     ],
     "harmony": "scale"
@@ -22,7 +22,9 @@
   "sample": {
     "name": "softTom",
     "extra": [
-      "sdSynthMod"
+      "sdSynthMod",
+      "sdSampleMod",
+      "congas727"
     ]
   },
   "gain": 1,
@@ -65,18 +67,18 @@
       "default": 0.3
     },
     "k3": {
-      "label": "Grind toms",
-      "about": "short driven ghost toms: out ↔ full.",
+      "label": "Space bongos",
+      "about": "bongos in a big hall and long echo: out ↔ full.",
       "param": "amp",
       "range": [
         0,
         1
       ],
-      "default": 0
+      "default": 0.3
     },
     "fader": {
       "label": "Level",
-      "about": "the three tom voices together."
+      "about": "toms and space bongos together."
     },
     "b1": {
       "label": "Pattern",
