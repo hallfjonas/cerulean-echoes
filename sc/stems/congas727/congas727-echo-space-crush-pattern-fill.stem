@@ -1,0 +1,82 @@
+{
+  "format": 2,
+  "name": "congas727-echo-space-crush-pattern-fill",
+  "parent": "congas727/congas727-congas-space-bongos-agogo-pattern-fill.stem",
+  "about": "Perc synth congas: echo, space, crush for congas and toms.",
+  "meta": {
+    "displayName": "Perc trio",
+    "displayVersion": "Perc synth",
+    "role": "perc",
+    "genres": [
+      "groove-techno"
+    ],
+    "energy": 2,
+    "tags": [
+      "727",
+      "latin",
+      "bongos",
+      "perc-synth"
+    ],
+    "harmony": "none"
+  },
+  "sample": {
+    "name": "congas727",
+    "extra": [
+      "sdSynthMod"
+    ]
+  },
+  "gain": 1.5,
+  "pitch": "none",
+  "orbit": 1,
+  "code": "perc-synth-congas.scd",
+  "frame": {
+    "break": "stay",
+    "swing": false
+  },
+  "patterns": [
+    {
+      "label": "Rolling"
+    },
+    {
+      "label": "Latin"
+    },
+    {
+      "label": "Pillow"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Echo",
+      "about": "congas and toms: dry ↔ long echo.",
+      "default": 0,
+      "param": "echo",
+      "range": [
+        0,
+        0.8
+      ]
+    },
+    "k2": {
+      "label": "Space",
+      "about": "congas and toms: dry ↔ room.",
+      "default": 0
+    },
+    "k3": {
+      "label": "Crush",
+      "about": "congas and toms: clean ↔ bit-crushed.",
+      "default": 0
+    },
+    "fader": {
+      "label": "Level",
+      "about": "congas, bongos and bells together."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "rolling → latin → pillow."
+    },
+    "b2": {
+      "label": "Fill",
+      "about": "conga run while held.",
+      "mode": "hold"
+    }
+  }
+}
