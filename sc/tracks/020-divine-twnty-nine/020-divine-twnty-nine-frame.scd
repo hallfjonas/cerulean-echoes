@@ -171,6 +171,13 @@ padKnobName: { |frame, n, k| var col = stemPads[n] !? { |s| ce.track[\columns][s
 padLatches: { |frame, track, slot| var col = track[\columns][slot];
 	if(slot == '2:1') { [[track.prog, progs.size, 3], [track.colour, padColours.size, 6]] } {
 		col !? { [[col[\patLatch], col[\pats].size, 3]] } ? [] } },
+// a knob turned on a pad acts at once: a stem pad's column follows it, an FX pad's Crush, Echo and Space (knobs 5-7)
+// move its lane
+padTurn: { |frame, track, n, k, v, send|
+	if(stemPads[n].notNil) { frame.padSync(track, send) } {
+		if([5, 6, 7].includes(k) and: { fxPads[n].notNil }) { var c = (padTop.indexOf(n) ?? { padBottom.indexOf(n) }) + 1;
+			var st = (["lkCrush", "lkEcho", "lkRoom"][k - 5] ++ c).asSymbol, x = [v, 0.85 * v, 0.1 + (0.85 * v)][k - 5];
+			ce.stateVal[st] = x; send.([\c_set, ce.stateBus[st], x]) } } },
 // every 16th: each stem pad's column follows its pad (fader at 0 while the pad is off)
 padSync: { |frame, track, send|
 	stemPads.keysValuesDo { |n, slot| var ccs = ce.slotCCs(slot), on = ce.lkOn[n].notNil;
@@ -202,9 +209,9 @@ padNotes: { |frame, track, n, rel, k|
 	var lane = ("c" ++ (c + 1)).asSymbol, msgs = List[], notes = List[], ids;
 	if(variants.notNil) {
 		ids = variants[(knob.(3) * variants.size).floor.asInteger.min(variants.size - 1)];
-		if(rel % 16 == 0) { [["lkRoom", 0.1 + (0.85 * space)], ["lkEcho", 0.85 * echo], ["lkCrush", crush]].do { |x|
+		[["lkRoom", 0.1 + (0.85 * space)], ["lkEcho", 0.85 * echo], ["lkCrush", crush]].do { |x|
 			var st = (x[0] ++ (c + 1)).asSymbol;
-			if(ce.stateVal[st] != x[1]) { ce.stateVal[st] = x[1]; msgs.add((msg: [\c_set, ce.stateBus[st], x[1]])) } } };
+			if(ce.stateVal[st] != x[1]) { ce.stateVal[st] = x[1]; msgs.add((msg: [\c_set, ce.stateBus[st], x[1]])) } };
 		if(gain > 0) { ids.do { |id| var oc = id div: 2, row = id % 2, cat = [0, 0, 1, 1, 1, 2, 2, 2][oc];
 			var period = [4, 32, 1][cat], fire = (rel % period) == 0, these;
 			these = case

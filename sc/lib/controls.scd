@@ -234,6 +234,8 @@
 ~ce.lkKnobValue = { |self, num| if(self.lkTarget.notNil) { self.lkPadValue(self.lkTarget, num - 20) } { self.lkCC[num] ? 0 } };
 ~ce.lkPadTurn = { |self, k, v| var note = self.lkTarget, num = k + 20;
 	self.lkPadSet[note] = (self.lkPadSet[note] ? ()).put(k, v);
+	// a frame may act on the turn at once (padTurn), not only at the pad's next note
+	self.track !? { |t| t[\frame] !? { |f| f[\padTurn] !? { f.padTurn(t, note, k, v, { |msg| self.server.sendMsg(*msg) }) } } };
 	self.status("Pad " ++ self.lkPadName(note), self.lkPadKnobName(note, k).asString ++ " " ++ (v * 100).round.asInteger);
 	self.lkKnobOut(num, v);
 	self.uiSend('/ce/lkcc', num, v) };
