@@ -218,7 +218,7 @@
 	'lead-synth': (brightness: 0, space: 0, complexity: 0, fm: 0, decay: 0.5, drive: 0),
 	'pad-synth': (brightness: 0, space: 0, pump: 0, swell: 0, width: 0.5, release: 0.5),
 	'stab-synth': (brightness: 0, space: 0, vanish: 0, decay: 0.5, resonance: 0.5, drive: 0),
-	'perc-synth': (tune: 0.5, decay: 0.5, metal: 0, echo: 0, space: 0, crush: 0));
+	'perc-synth': (tune: 0.5, decay: 0.5, metal: 0, echo: 0, space: 0, grit: 0));
 ~ce.inSynth = { |self, col, tag| col.notNil and: { (col[\stem][\meta][\tags] ? []).any { |t| t == tag } } };
 ~ce.synthKnobs = { |self, track, tag|
 	var out = self.synthJobs[tag.asSymbol].copy;

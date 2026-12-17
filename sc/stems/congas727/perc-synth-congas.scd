@@ -1,26 +1,28 @@
 // Column code of the perc trio as one half of the perc synth (020; perc-trio.scd with shared knobs, the six perc-synth
-// jobs as in perc-synth-toms.scd: Tune, Decay, Metal, Echo, Space, Crush): congas, space bongos and agogo at fixed levels.
+// jobs as in perc-synth-toms.scd: Tune, Decay, Metal, Echo, Space, Grit): congas, space bongos and agogo at fixed levels.
 // Tune moves every sample's pitch (7 semitones down or up, plus the global Tune), Decay cuts the hits short or lets them
-// ring, Metal adds an FM bell on every conga hit, Echo, Space and Crush act on both lanes. Three patterns: Rolling,
+// ring, Metal adds an FM bell on every conga hit, Echo and Space act on both lanes, Grit drives every hit through a
+// waveshaper, darker and quieter as it grows, so it stays soft. Three patterns: Rolling,
 // Latin, Pillow. Button 2 held: a conga run on every 16th.
 (
-states: (room: 0.2, echo: 0, crush: 0, spaceRoom: 0.65, spaceEcho: 0.55),
-strip: (lanes: [(name: \main, orbit: 1, roomR: \room, echoSend: \echo, crush: \crush),
-	(name: \space, orbit: 2, roomR: \spaceRoom, echoSend: \spaceEcho, crush: \crush)]),
+states: (room: 0.2, echo: 0, spaceRoom: 0.65, spaceEcho: 0.55),
+strip: (lanes: [(name: \main, orbit: 1, roomR: \room, echoSend: \echo),
+	(name: \space, orbit: 2, roomR: \spaceRoom, echoSend: \spaceEcho)]),
 start: { |col, ce| ce.synthStart(col, "perc-synth") },
 update: { |col, send| var j = col[\ce].synthKnobs(col[\track], "perc-synth");
 	col.setState(\room, 0.1 + (0.75 * j[\space]), send); col.setState(\echo, 0.8 * j[\echo], send);
-	col.setState(\crush, 0.85 * j[\crush], send); col.setState(\spaceRoom, 0.65 + (0.3 * j[\space]), send);
+	col.setState(\spaceRoom, 0.65 + (0.3 * j[\space]), send);
 	col.setState(\spaceEcho, 0.55 + (0.35 * j[\echo]), send) },
 notes: { |col, k|
 	var ce = col[\ce], kit = ce.kitOf(col), b = (k / 16).floor, s = k % 16, out = List[];
 	var j = ce.synthKnobs(col[\track], "perc-synth"), tune = 2 ** ((((j[\tune] - 0.5) * 14).round + ce.globalTune(col[\track])) / 12);
-	var metal = j[\metal], dec = j[\decay], cut = (hold: 0.5 + (3.5 * dec)) ++ kit[\adsr].(0.001, nil, 1, 0.02 + (0.2 * dec));
+	var metal = j[\metal], dec = j[\decay], grit = j[\grit], cut = (hold: 0.5 + (3.5 * dec)) ++ kit[\adsr].(0.001, nil, 1, 0.02 + (0.2 * dec));
 	var v = col[\patLatch].atBar(b), lvConga = 0.7, lvBongo = 0.4, lvBell = 0.3;
-	var hit = { |rel, tag, g, args, lane = \main| var x = kit[\smp].(rel, tag, g, args ++ cut, \congas727).put(\lane, lane);
-		x[\rate] = (x[\rate] ? 1) * tune; out.add(x);
+	var hit = { |rel, tag, g, args, lane = \main| var x = kit[\smp].(rel, tag, g * (1 - (0.35 * grit)), args ++ cut, \sdSampleMod).put(\lane, lane);
+		x[\rate] = (x[\rate] ? 1) * tune; x[\shape] = 0.6 * grit;
+		x[\lo] !? { x[\lo] = x[\lo] * (1 - (0.5 * grit)) }; x[\hi] !? { x[\hi] = x[\hi] * (1 - (0.5 * grit)) }; out.add(x);
 		if(metal > 0.05 and: { lane == \main }) { out.add(kit[\syn].(\sine, 79 + (12 * (x[\rate].log2)), 0.25 * metal * g,
-			(fmi: 1 + (3 * metal), fmh: 1.41, hold: 1, lane: lane, pan: x[\pan] ? 0.5) ++ kit[\adsr].(0.001, 0.06 + (0.4 * dec), 0, 0.04))) } };
+			(fmi: 1 + (3 * metal), fmh: 1.41, hold: 1, lane: lane, pan: x[\pan] ? 0.5, shape: 0.5 * grit) ++ kit[\adsr].(0.001, 0.06 + (0.4 * dec), 0, 0.04))) } };
 	var tone = (lpOn: 1, bright: 0.5, lo: 1000, hi: 12000, tone: kit[\fog]);
 	var conga = { |c, g| if(lvConga > 0) { var x = (l: [0.85, 0], m: [1, 0], h: [1.3, 0], s: [1.15, 1])[c];
 		hit.("tr727/perc-04.wav", "RolandTR727_perc:4", g * lvConga * if(x[1] > 0) { 1.15 } { 1 },
