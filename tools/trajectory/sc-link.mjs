@@ -33,6 +33,14 @@
 //   POST /sc/device   { name } play through that output ('' = the system default): SC restarts its sound server on it;
 //                     409 while a track plays (stop it first) → { device } (own pages only); host.device tells every
 //                     page which output is in use
+//   GET  /sc/inputs   the audio inputs → { current, inputs } (current = the audience mic, '' = none; SC is started
+//                     first if needed)
+//   POST /sc/mic      { name } the audience mic: that input ('' = none) is recorded into its own file next to the music
+//                     (<name>.mic.wav), never played; SC restarts its sound server, 409 while a track plays → { mic }
+//                     (own pages only)
+//   POST /sc/mic-gain { db } the audience mic's level in its file (-60..0 dB), at once; kept and sent on every SC
+//                     start; host.mic and host.micGain tell every page; SSE miclevel (0..1, 10 a second) while a mic
+//                     is on
 // load(id, slots) also takes a stem track's slots in place of its file's ({ '1:4': stem }); swap(slot, stem) puts a stem
 // on a slot of the stem track that plays → { live: true } (from the next bar) or { live: false, reason } (load it
 // instead). onLoaded(id, slots) is called after every load SC answers.
@@ -46,6 +54,7 @@ import os from 'os'
 import path from 'path'
 import { encode, decode } from './osc.mjs'
 import { exportTrack } from './track-export.mjs'
+import { MIC_GAIN_RANGE, MIC_GAIN_DEFAULT } from './mic-gain.mjs'
 
 // SC's own events (/ce/log kind text k) as an event of the log: { text, k }
 export const scLogEvent = ([kind, text, k]) => ({ kind: String(kind), data: { text: String(text), k } })
@@ -168,7 +177,8 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   let sc = { address: '127.0.0.1', port: 57120 }   // learnt from SC's first message
   let child = null, bound = false, bindError = null
   const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null, pages: null, surface: null }
-  const host = { running: false, ready: false, track: null, paused: false, snapshot: false, snapshotSame: false, error: null, device: process.env.CE_SC_OUT_DEVICE ?? '', switching: false }
+  const host = { running: false, ready: false, track: null, paused: false, snapshot: false, snapshotSame: false, error: null, device: process.env.CE_SC_OUT_DEVICE ?? '', switching: false,
+    mic: '', micGain: MIC_GAIN_DEFAULT }
   let lastMidi = null
   // the state SC reported on the last pause or stop, with the catalogue id that was loaded then (for the export)
   let snapshot = null, loadedId = null
@@ -235,7 +245,8 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     if (m.address === '/ce/midi' && m.args[0] !== lastMidi) { lastMidi = m.args[0]; events.log('sc', 'midi', { devices: lastMidi }) }
     switch (m.address) {
       case '/ce/ready': setHost({ running: true, ready: true, error: null }); if (faderMode) toSc('/ce/fadermode', faderMode)
-        if (menuSense) toSc('/ce/menusense', { f: menuSense }); break
+        if (menuSense) toSc('/ce/menusense', { f: menuSense })
+        toSc('/ce/micgain', { f: host.micGain }); break
       case '/ce/loaded': snapshot = null; setHost({ track: m.args[0], paused: false, snapshot: false, snapshotSame: false, error: null }); break
       case '/ce/paused': setHost({ paused: true }); break
       case '/ce/resumed': setHost({ paused: false }); break
@@ -261,6 +272,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       case '/ce/lknote': broadcast('lknote', [m.args[0], m.args[1]]); break
       case '/ce/press': broadcast('press', [String(m.args[0]), m.args[1]]); break
       case '/ce/level': broadcast('level', Math.round(m.args[0] * 1000) / 1000); break
+      case '/ce/miclevel': broadcast('miclevel', Math.round(m.args[0] * 1000) / 1000); break
       case '/ce/recorded': recordEnded(); break
       // a column whose code failed and went quiet (sc/lib/stemtrack.scd): [slot, stem, error]; not kept
       case '/ce/stemerror': broadcast('stemerror', m.args.map(String)); break
@@ -307,7 +319,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     }
     if (!PORTS_PINNED) serverPort = await firstFreePort(SERVER_PORT, [oscPort])
     const out = fs.openSync(logFile, 'w')
-    child = spawn(sclang, [engineFile, String(oscPort), String(serverPort), ...host.device ? [host.device] : []], {
+    child = spawn(sclang, [engineFile, String(oscPort), String(serverPort), ...host.device || host.mic ? [host.device, host.mic] : []], {
       cwd: path.dirname(engineFile), stdio: ['ignore', out, out], env: { ...process.env, CE_PLAYER_PID: String(process.pid) } })
     fs.closeSync(out)
     setHost({ running: true, ready: false, track: null, error: null })
@@ -388,6 +400,41 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     }
   }
 
+  const inputs = async () => {
+    await start()
+    const answer = waitFor(m => m.address === '/ce/inputs', 10e3, 'list of inputs')
+    toSc('/ce/inputs')
+    const [current, ...listed] = (await answer).args
+    return { current, inputs: listed }
+  }
+  const setMic = async (name = '') => {
+    notWhileSwitching()
+    if (host.track) throw Object.assign(new Error('Stop the track to change the audience mic'), { status: 409 })
+    if (!host.ready) { setHost({ mic: name }); return name }
+    setHost({ switching: true })
+    try {
+      const answered = waitFor(m => m.address === '/ce/mic' || m.address === '/ce/micError', SWITCH_TIMEOUT,
+        'answer to the audience mic change')
+      toSc('/ce/mic', name)
+      const answer = await answered
+      if (answer.address === '/ce/micError') {
+        setHost({ mic: '' })
+        throw new Error(`SuperCollider: ${answer.args[0]}: ${answer.args[1]}`)
+      }
+      setHost({ mic: name })
+      return name
+    } finally {
+      setHost({ switching: false })
+    }
+  }
+  const setMicGain = db => {
+    if (!Number.isFinite(db) || db < MIC_GAIN_RANGE[0] || db > MIC_GAIN_RANGE[1]) {
+      throw Object.assign(new Error(`mic gain: ${MIC_GAIN_RANGE.join('..')} dB`), { status: 400 })
+    }
+    setHost({ micGain: db })
+    if (host.ready) toSc('/ce/micgain', { f: db })
+  }
+
   // the WAV is written by SC itself (DiskOut), at the path given
   const record = {
     // resolves with the sample rate SC records at; rejects when SC is not running or cannot start
@@ -452,6 +499,14 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
         return response.writeHead(500, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: error.message }))
       }
     }
+    if (request.method === 'GET' && route === '/inputs') {
+      try {
+        const listed = await inputs()
+        return response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(listed))
+      } catch (error) {
+        return response.writeHead(500, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: error.message }))
+      }
+    }
     if (request.method !== 'POST' || !fromOwnPage(request)) return response.writeHead(403).end('forbidden')
     const json = (status, body) => response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body))
     try {
@@ -488,6 +543,11 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
         return response.writeHead(204).end()
       }
       if (route === '/device') { dropSettle(); return json(200, { device: await setDevice(String(JSON.parse(body).name ?? '')) }) }
+      if (route === '/mic') {
+        dropSettle()
+        return json(200, { mic: await setMic(String(JSON.parse(body).name ?? '')) })
+      }
+      if (route === '/mic-gain') { setMicGain(Number(JSON.parse(body).db)); return response.writeHead(204).end() }
       if (route === '/stop') { stop(); return json(200, { stopped: true }) }
       if (route === '/pause') { pause(); return json(200, { paused: true }) }
       if (route === '/resume') { resume(); return json(200, { paused: false }) }

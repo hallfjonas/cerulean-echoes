@@ -8,11 +8,13 @@
 // The WAV header and the sidecar are rewritten after every chunk, so a crash or a closed tab leaves a valid file.
 // The recordings folder is set in Settings (recordings-folder.mjs); each recording keeps the folder it started in.
 // Refused (507) below 2 GB free on the recordings disk.
-// SuperCollider tracks: the same three routes, but SC writes the WAV itself (DiskOut, sc/engine.scd, started and stopped
-// over OSC by sc-link.mjs) at the same path; the POST body says engine: 'sc' (no sampleRate: SC's own is used, the
-// sidecar says engine: 'sc'), there are no PUT chunks. When SC closes the file (finish, a track load, Stop, SC ending)
-// the server checks the WAV header against the file size (repairs it if needed) and writes the sidecar's length.
-// The disk is watched every 5 s while SC records; below 2 GB free the recording is stopped.
+// SuperCollider tracks: the same three routes, but SC writes the WAV itself (DiskOut, sc/engine.scd, started and
+// stopped over OSC by sc-link.mjs) at the same path; the POST body says engine: 'sc' (no sampleRate: SC's own is used,
+// the sidecar says engine: 'sc'), there are no PUT chunks. With the audience mic SC also writes <name>.mic.wav (the mic
+// alone, same format, equally long); the sidecar says mic: { input, gainDb, file, seconds }, else null. When SC closes
+// the files (finish, a track load, Stop, SC ending) the server checks the WAV headers against the file sizes (repairs
+// them if needed) and writes the lengths into the sidecar. The disk
+// is watched every 5 s while SC records; below 2 GB free the recording is stopped.
 import fs from 'fs'
 import path from 'path'
 import crypto from 'crypto'
@@ -128,6 +130,8 @@ const finishSc = (key, endedBy = 'stop') => {
   clearInterval(recording.watch)
   const info = fs.existsSync(recording.wav) ? checkWav(recording.wav) : null
   if (info) recording.meta.seconds = Math.round(info.frames / info.sampleRate * 1000) / 1000
+  const micInfo = recording.micWav && fs.existsSync(recording.micWav) ? checkWav(recording.micWav) : null
+  if (micInfo) recording.meta.mic.seconds = Math.round(micInfo.frames / micInfo.sampleRate * 1000) / 1000
   recording.meta.endedBy = ENDINGS.includes(recording.endedBy ?? endedBy) ? recording.endedBy ?? endedBy : 'stop'
   fs.writeFileSync(recording.sidecar, JSON.stringify(recording.meta, null, 2) + '\n')
   open.delete(key)
@@ -165,12 +169,14 @@ const startSc = async (track, entry, body) => {
     sampleRate,
     channels: CHANNELS,
     bitDepth: 16,
+    mic: scLink.host.mic ? { input: scLink.host.mic, gainDb: scLink.host.micGain, file: name + '.mic.wav' } : null,
     startedAt: startedAt.toISOString(),
     seconds: 0,
     endedBy: null,
   }
   const key = `${track}/${name}`
-  const recording = { track, meta, sc: true, wav, sidecar: path.join(folder, name + '.json') }
+  const recording = { track, meta, sc: true, wav, micWav: meta.mic && path.join(folder, meta.mic.file),
+    sidecar: path.join(folder, name + '.json') }
   recording.watch = setInterval(() => {
     if (freeBytes(folder) < MIN_FREE) { scLink.record.stop().then(() => finishSc(key)) }
   }, 5000)
