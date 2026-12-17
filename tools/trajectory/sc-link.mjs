@@ -41,6 +41,8 @@
 //   POST /sc/mic-gain { db } the audience mic's level in the recording (-40..24 dB), at once; kept and sent on every
 //                     SC start; host.mic and host.micGain tell every page; SSE miclevel (0..1, 10 a second) while a
 //                     mic is on
+//   POST /sc/mic-mix  { mute, solo } the recording only: mute = no mic in it, solo = only the mic; at once, kept
+//                     and sent on every SC start (host.micMute, host.micSolo)
 // load(id, slots) also takes a stem track's slots in place of its file's ({ '1:4': stem }); swap(slot, stem) puts a stem
 // on a slot of the stem track that plays → { live: true } (from the next bar) or { live: false, reason } (load it
 // instead). onLoaded(id, slots) is called after every load SC answers.
@@ -178,7 +180,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   let child = null, bound = false, bindError = null
   const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null, pages: null, surface: null }
   const host = { running: false, ready: false, track: null, paused: false, snapshot: false, snapshotSame: false, error: null, device: process.env.CE_SC_OUT_DEVICE ?? '', switching: false,
-    mic: '', micGain: MIC_GAIN_DEFAULT }
+    mic: '', micGain: MIC_GAIN_DEFAULT, micMute: false, micSolo: false }
   let lastMidi = null
   // the state SC reported on the last pause or stop, with the catalogue id that was loaded then (for the export)
   let snapshot = null, loadedId = null
@@ -246,7 +248,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     switch (m.address) {
       case '/ce/ready': setHost({ running: true, ready: true, error: null }); if (faderMode) toSc('/ce/fadermode', faderMode)
         if (menuSense) toSc('/ce/menusense', { f: menuSense })
-        toSc('/ce/micgain', { f: host.micGain }); break
+        toSc('/ce/micgain', { f: host.micGain }); sendMicMix(); break
       case '/ce/loaded': snapshot = null; setHost({ track: m.args[0], paused: false, snapshot: false, snapshotSame: false, error: null }); break
       case '/ce/paused': setHost({ paused: true }); break
       case '/ce/resumed': setHost({ paused: false }); break
@@ -427,6 +429,14 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       setHost({ switching: false })
     }
   }
+  const sendMicMix = () => toSc('/ce/micmix', { i: host.micMute ? 1 : 0 }, { i: host.micSolo ? 1 : 0 })
+  const setMicMix = ({ mute, solo }) => {
+    if (typeof mute !== 'boolean' || typeof solo !== 'boolean') {
+      throw Object.assign(new Error('mic mix: { mute, solo } as true or false'), { status: 400 })
+    }
+    setHost({ micMute: mute, micSolo: solo })
+    if (host.ready) sendMicMix()
+  }
   const setMicGain = db => {
     if (!Number.isFinite(db) || db < MIC_GAIN_RANGE[0] || db > MIC_GAIN_RANGE[1]) {
       throw Object.assign(new Error(`mic gain: ${MIC_GAIN_RANGE.join('..')} dB`), { status: 400 })
@@ -547,6 +557,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
         dropSettle()
         return json(200, { mic: await setMic(String(JSON.parse(body).name ?? '')) })
       }
+      if (route === '/mic-mix') { setMicMix(JSON.parse(body)); return response.writeHead(204).end() }
       if (route === '/mic-gain') { setMicGain(Number(JSON.parse(body).db)); return response.writeHead(204).end() }
       if (route === '/stop') { stop(); return json(200, { stopped: true }) }
       if (route === '/pause') { pause(); return json(200, { paused: true }) }

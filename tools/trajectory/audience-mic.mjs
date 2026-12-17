@@ -3,6 +3,9 @@
 // SC (engine.inputs), a change restarts SC's sound server with the input (engine.setMic, sc-link.mjs) and is only
 // possible while no track plays; the level acts at once, also during a recording (engine.setMicGain). The meter shows
 // the mic's peak after its level, 10 times a second, while a mic is on.
+// The mic strip (Live sidebar, mountMicStrip) shows while a mic is chosen: its level, Mute and Solo (the recording
+// only: Mute = no mic in it, Solo = only the mic, engine.setMicMix) and its meter; it follows host.mic, host.micGain,
+// host.micMute and host.micSolo, so it and Settings always agree.
 import { MIC_GAIN_RANGE, MIC_GAIN_DEFAULT } from './mic-gain.mjs'
 
 export const micOptions = ({ current, inputs }) => {
@@ -85,4 +88,53 @@ export const mountAudienceMic = (container, engine) => {
     if (document.activeElement !== select && document.activeElement !== gain) refresh()
   }, 3000)
   return { refresh }
+}
+
+export const mountMicStrip = (container, engine) => {
+  const name = document.createElement('span')
+  const gain = Object.assign(document.createElement('input'), { type: 'range', min: MIC_GAIN_RANGE[0],
+    max: MIC_GAIN_RANGE[1], step: 1, value: MIC_GAIN_DEFAULT, title: 'The mic in the recording, against the music' })
+  const gainText = document.createElement('output')
+  const button = (text, title) => Object.assign(document.createElement('button'),
+    { type: 'button', textContent: text, title })
+  const mute = button('M', 'Mute: no mic in the recording')
+  const solo = button('S', 'Solo: only the mic in the recording, no music')
+  const toggles = Object.assign(document.createElement('div'), { className: 'seg' })
+  toggles.append(mute, solo)
+  const meter = Object.assign(document.createElement('meter'),
+    { min: 0, max: 1, low: 0.5, high: 0.9, optimum: 0.3, value: 0 })
+  const head = Object.assign(document.createElement('div'), { className: 'row' })
+  head.append(name, gainText)
+  container.replaceChildren(head, gain, toggles, meter)
+  let host = {}
+
+  const show = () => {
+    container.hidden = !host.mic
+    name.textContent = `Mic · ${host.mic ?? ''}`
+    if (document.activeElement !== gain) gain.value = host.micGain ?? MIC_GAIN_DEFAULT
+    const db = Number(gain.value)
+    gainText.textContent = `${db > 0 ? '+' : ''}${db} dB`
+    mute.setAttribute('aria-pressed', String(Boolean(host.micMute)))
+    solo.setAttribute('aria-pressed', String(Boolean(host.micSolo)))
+    if (!host.mic) meter.value = 0
+  }
+  const mix = changes => {
+    host = { ...host, ...changes }
+    show()
+    engine.setMicMix({ mute: Boolean(host.micMute), solo: Boolean(host.micSolo) }).catch(() => {})
+  }
+  mute.onclick = () => mix({ micMute: !host.micMute })
+  solo.onclick = () => mix({ micSolo: !host.micSolo })
+  gain.oninput = () => {
+    host = { ...host, micGain: Number(gain.value) }
+    show()
+    engine.setMicGain(Number(gain.value)).catch(() => {})
+  }
+  const events = new EventSource('sc/events')
+  events.onmessage = event => {
+    const { type, data } = JSON.parse(event.data)
+    if (type === 'host') { host = data; show() }
+    else if (type === 'miclevel') meter.value = data
+  }
+  show()
 }

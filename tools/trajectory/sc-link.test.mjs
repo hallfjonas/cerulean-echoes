@@ -222,11 +222,12 @@ test('audience mic: the level is kept and sent on every start, inputs and mic fr
     { env: { ...process.env, CE_SC_PORT: String(osc), CE_SC_SERVER_PORT: '57194', SCLANG: 'none' }, stdio: 'ignore' })
   const base = `http://localhost:${port}`
   const fakeSc = (await import('dgram')).default.createSocket('udp4')
-  const gains = [], mics = []
+  const gains = [], mics = [], mixes = []
   const reply = (address, args) => fakeSc.send(encode(address, args), osc, '127.0.0.1')
   fakeSc.on('message', buf => {
     const m = decode(buf)
     if (m.address === '/ce/micgain') gains.push(m.args[0])
+    if (m.address === '/ce/micmix') mixes.push(m.args.join(' '))
     if (m.address === '/ce/inputs') reply('/ce/inputs', ['', 'MacBook Air Microphone', 'Scarlett 2i2'])
     if (m.address === '/ce/mic') {
       mics.push(m.args[0])
@@ -247,8 +248,13 @@ test('audience mic: the level is kept and sent on every start, inputs and mic fr
     }
     assert.equal((await post('mic-gain', { db: 3 })).status, 204, 'kept while SC is not running')
     assert.equal((await post('mic-gain', { db: 99 })).status, 400, 'a level out of range is refused')
+    assert.equal((await post('mic-mix', { mute: true, solo: false })).status, 204, 'mute kept while SC is not running')
+    assert.equal((await post('mic-mix', { mute: 1 })).status, 400, 'mute and solo are true or false')
     await new Promise(resolve => fakeSc.send(encode('/ce/ready', []), osc, '127.0.0.1', resolve))
     assert.ok(await until(() => gains.some(db => Math.abs(db - 3) < 1e-4)), 'SC gets the level when it is ready')
+    assert.ok(await until(() => mixes.includes('1 0')), 'SC gets mute and solo when it is ready')
+    assert.equal((await post('mic-mix', { mute: false, solo: true })).status, 204)
+    assert.ok(await until(() => mixes.at(-1) === '0 1'), 'a change reaches a running SC')
     assert.deepEqual(await (await fetch(base + '/sc/inputs')).json(),
       { current: '', inputs: ['MacBook Air Microphone', 'Scarlett 2i2'] })
     const chosen = await post('mic', { name: 'Scarlett 2i2' })
