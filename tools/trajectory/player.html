@@ -44,6 +44,17 @@
   #sidebar label output, #settingsPage label output { grid-row: 1; grid-column: 2; margin: 0; font-size: 12px; color: var(--dim) }
   #sidebar label input[type=checkbox], #settingsPage label input[type=checkbox] { grid-row: 1; grid-column: 2; justify-self: end }
   #sidebar label select, #settingsPage label select { grid-column: 1 / 3 }
+  #audienceMic meter { grid-column: 1 / 3; width: 100% }
+  #micPanel, #micPanel > div { display: grid; gap: 4px }
+  #micPanel { margin: 8px 0 }
+  #micPanel[hidden], #micPanel > div[hidden] { display: none }
+  #micPanel .row { gap: 6px; font-size: 12px; color: var(--dim); margin-top: 4px }
+  #micPanel .row span { flex: 1 }
+  #micPanel select, #micPanel input, #micPanel meter { width: 100% }
+  #micPanel output { font-size: 12px; color: var(--dim) }
+  #micToggle.mic-on { color: var(--accent) }
+  #micPanel .mic-warning { color: var(--rec) }
+  #micToggle[aria-expanded=true] { background: var(--control-hi) }
   #sidebar label.inline { display: inline-flex; margin: 0 0 0 10px }
   #autoPerform label output { color: var(--fg) }
   .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 2px; background: var(--control);
@@ -204,6 +215,10 @@
       <button id="record" class="icon transport" title="Record (key R)" aria-label="Record" data-pages="live">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg>
       </button>
+      <button id="micToggle" class="icon transport" type="button" title="Audience mic and recording levels"
+        aria-label="Audience mic" aria-expanded="false" aria-controls="micPanel" data-pages="live">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
     </div>
     <div id="exportState" data-pages="live" hidden>
       <div class="row"><input id="exportName" type="text" spellcheck="false" aria-label="Name of the new track">
@@ -212,6 +227,7 @@
         <button id="exportOverwrite" type="button">Overwrite</button><button id="exportCancel" type="button">Cancel</button></div>
       <output id="exportResult"></output>
     </div>
+    <div id="micPanel" data-pages="live" hidden></div>
     <span id="recInfo" hidden><span id="recTime">0:00</span><span id="recMeter"><span></span></span></span>
     <div data-pages="live">
       <output id="recFile"></output>
@@ -266,6 +282,15 @@
         <p>The audio output SuperCollider plays through. Changing it restarts the sound, so Stop the track first.</p>
         <div id="outputDevice"></div>
       </section>
+      <section id="settings-audience-mic">
+        <h2>Audience mic</h2>
+        <p>A mic that records the room (the crowd, the cheers) into its own file next to the music: every recording
+          gets <code>&lt;name&gt;.mic.wav</code> beside <code>&lt;name&gt;.wav</code>, equally long. It is never played.
+          A Bluetooth headset's mic drops the sound to call quality: use another input. Changing the mic restarts the
+          sound, so Stop the track first. The mic button in the Live sidebar opens the same choice with the recording
+          levels.</p>
+        <div id="audienceMic"></div>
+      </section>
       <section id="settings-recordings-folder">
         <h2>Recordings folder</h2>
         <p>Where Record writes the WAVs, one folder per track, for every copy of the player. Choose opens the folder dialog.</p>
@@ -293,6 +318,7 @@ import * as midi from './midi.mjs'
 import { createScEngine } from './engine-sc.mjs'
 import { mountSettings, SETTINGS } from './settings.mjs'
 import { mountOutputDevice } from './output-device.mjs'
+import { mountAudienceMic, mountMicPanel } from './audience-mic.mjs'
 import { mountRecordingsFolder } from './recordings-folder-ui.mjs'
 import { mountHelp } from './help.mjs'
 import { helpFor } from './page-help.mjs'
@@ -587,6 +613,8 @@ const startScript = async id => {
 
 const settings = mountSettings($('settings'), { renderer, smoother, engine })
 const outputDevice = mountOutputDevice($('outputDevice'), engine)
+const audienceMic = mountAudienceMic($('audienceMic'), engine)
+mountMicPanel($('micPanel'), $('micToggle'), engine)
 const recordingsFolder = mountRecordingsFolder($('recordingsFolder'))
 const theme = mountTheme($('theme'), { panel: () => $('scPanel') })
 $('scPanel').addEventListener('load', theme.sendTheme)
@@ -706,7 +734,7 @@ const showSettings = open => {
   document.body.classList.toggle('visuals', currentView === 'visuals' && !open)
   document.body.classList.toggle('settings-view', open)
   $('settingsPage').hidden = !open
-  if (open) outputDevice.refresh()
+  if (open) { outputDevice.refresh(); audienceMic.refresh() }
   if (open) recordingsFolder.refresh()
   renderer.setPaused(open || currentView !== 'visuals')
   document.querySelector('[data-view=settings]').classList.toggle('here', open)

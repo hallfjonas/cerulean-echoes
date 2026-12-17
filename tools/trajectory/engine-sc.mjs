@@ -57,6 +57,16 @@ export const createScEngine = ({ onEvent = () => {} } = {}) => {
       return result
     },
     setDevice: async name => { connect(); return (await post('device', { name })).device },
+    inputs: async () => {
+      connect()
+      const response = await fetch('sc/inputs', { cache: 'no-store' })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(result.error ?? `inputs: ${response.status}`)
+      return result
+    },
+    // the audience mic: an input recorded into its own file next to the music; '' = none
+    setMic: async name => { connect(); return (await post('mic', { name })).mic },
+    setMicGain: db => post('mic-gain', { db }),
     // the Faders setting: the server keeps it and hands it to SC now and on every SC start
     setFaderMode: mode => post('fader-mode', { mode }).catch(() => {}),
     // the Knob menus setting, kept the same way
