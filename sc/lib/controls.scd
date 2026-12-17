@@ -216,13 +216,12 @@
 // A track with lkPadToggle (docs/features/stems.md, "Launchkey pads"): a tap on a drum pad that is off starts it (its
 // loop from the next bar: the frame's stem reads ~ce.lkOn) at a level from the tap's velocity (the frame's
 // lkPadVelocity) and makes it the knobs' target; a tap on a pad that plays stops it, and a target that stops hands the
-// knobs back to the keys. Shift + tap makes a pad the target (on the target: the keys again) without starting or
-// stopping it. While a pad is the target, the Launchkey knobs (CC 21-28) set its own values (knob 1-8,
+// knobs back to the keys. The buttons beside the knobs step the target through the keys and the playing pads
+// (~ce.lkTargetStep); Shift + click on the Live page targets any pad without starting or stopping it. While a pad is the target, the Launchkey knobs (CC 21-28) set its own values (knob 1-8,
 // ~ce.lkPadValue; kept until the next load) and leave the keys' alone. The web UI and auto-perform send a pad as a tap.
 ~ce.lkOn = ();
 ~ce.lkPadSet = ();
 ~ce.lkTarget = nil;
-~ce.lkShift = false;
 ~ce.lkPadToggles = { |self, chan| (chan == 9) and: { self.track !? { |t| t[\lkPadToggle] } ? false } };
 // knob k (1-8) of a pad: as turned, else the frame's lkPadDefaults
 ~ce.lkPadValue = { |self, note, k| (self.lkPadSet[note] ? ())[k] ?? {
@@ -242,8 +241,12 @@
 	(21..28).do { |n| self.uiSend('/ce/lkcc', n, self.lkKnobValue(n)) };
 	self.status("Knobs", if(note.isNil) { "keys" } { "pad " ++ self.lkPadName(note) });
 	self.lkLeds; self.uiPush };
-// Shift + tap: the pad becomes the target, or the keys again when it was
+// Shift + click on the Live page: the pad becomes the target, or the keys again when it was
 ~ce.lkTargetToggle = { |self, note| if(self.lkPadToggles(9)) { self.lkTargetSet(if(self.lkTarget == note) { nil } { note }) } };
+// dir -1 / 1: the previous / next of the keys and the playing pads, round and round
+~ce.lkTargetStep = { |self, dir|
+	var ring = [nil] ++ self.lkOn.keys.asArray.sort;
+	if(self.lkPadToggles(9)) { self.lkTargetSet(ring.wrapAt((ring.indexOf(self.lkTarget) ? 0) + dir)) } };
 ~ce.lkToggle = { |self, note, on|
 	note = note.asInteger;
 	if(on) { self.lkOn[note] = true } { self.lkOn.removeAt(note) };
@@ -253,12 +256,27 @@
 ~ce.lkPadTap = { |self, note, vel|
 	note = note.asInteger;
 	case
-	{ self.lkShift } { self.lkTargetToggle(note) }
 	{ self.lkOn[note].notNil } { self.lkToggle(note, false); if(self.lkTarget == note) { self.lkTargetSet(nil) } }
 	{ self.track[\frame] !? { |f| f[\lkPadVelocity] } !? { |pv|
 			self.lkPadSet[note] = (self.lkPadSet[note] ? ()).put(pv[\knob], pv[\from] + ((pv[\to] - pv[\from]) * vel.clip(0, 1))) };
 		self.lkToggle(note, true);
 		self.lkTargetSet(note) } };
+// A toggling pad on a device: a short press is a tap, acting on release; one held for ~ce.lkHoldSeconds moves the knobs'
+// target to it (on the target: the keys again) and leaves it playing or stopped as it is
+~ce.lkHoldSeconds = 0.4;
+~ce.lkHeld = ();   // note → (vel) of a pad that is down and has neither tapped nor held yet
+~ce.lkPadPress = { |self, note, vel|
+	var press = (vel: vel);
+	self.lkHeld[note] = press;
+	SystemClock.sched(self.lkHoldSeconds, { if(self.lkHeld[note] === press) { self.lkPadHold(note) }; nil }) };
+~ce.lkPadHold = { |self, note| if(self.lkHeld.removeAt(note).notNil) { self.lkTargetToggle(note) } };
+~ce.lkPadRelease = { |self, note| self.lkHeld.removeAt(note) !? { |press| self.lkPadTap(note, press[\vel]) } };
+// a note of a Launchkey (vel 0: released)
+~ce.lkDeviceNote = { |self, note, vel, chan|
+	case
+	{ self.lkPadToggles(chan) } { if(vel > 0) { self.lkPadPress(note, vel) } { self.lkPadRelease(note) }; [] }
+	{ vel > 0 } { self.lkPlay(note, vel, chan) }
+	{ [] } };
 ~ce.lkPlay = { |self, note, vel, chan|
 	if(self.lkPadToggles(chan)) { self.lkPadTap(note, vel); [] } { self.lkFire(note, vel, chan) } };
 // A Launchkey key / pad from the device or the web UI: the track's notes at once; the UI lights the key / pad
@@ -351,6 +369,7 @@
 	MIDIClient.initialized.not.if { MIDIClient.init(verbose: false) };
 	MIDIdef.cc(\ce_midi, { |val, num, chan, src| self.midiCC(val, num, src, chan) }).permanent_(true);
 	MIDIdef.noteOn(\ce_midi_notes, { |vel, note, chan, src| self.midiNote(note, vel, chan, src) }).permanent_(true);
+	MIDIdef.noteOff(\ce_midi_noteoffs, { |vel, note, chan, src| self.midiNote(note, 0, chan, src) }).permanent_(true);
 	self.scanMidi;
 	if(self.midiPorts.values.any { |p| p.kind == \lc }.not) {
 		"No Launch Control XL 3 found: plug one in, it is picked up within 2 s".warn };

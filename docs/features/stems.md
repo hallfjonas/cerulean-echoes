@@ -434,15 +434,17 @@ A stem track is `sc/tracks/<id>/<id>.track`, JSON, schema `sc/stems/track.schema
   neutral at 0.5). `lkNote` then gets only the drum pads. Example: `sc/tracks/017-lsd-fx-2/017-lsd-fx-2-frame.scd`.
 - `fx: { "f:1": "<stem ref>", … }` (in the track file): columns no controller reaches (fader at 0, no patterns). The
   frame plays their column code's `keys` with `~ce.fxPad(slot, figure, note, vel)`, which returns `(notes, lanes, stem,
-  col)`; an `lkNote` may return such an Event instead of notes. `lkPadToggle: true` in the frame: a tap on a drum pad that is off turns it on (`~ce.lkOn`; the frame's own stem
-  plays what is on, from the next bar), sets its level knob from the tap's velocity (`lkPadVelocity: (knob, from, to)`)
-  and makes it the knobs' target; a tap on a pad that plays turns it off, and a target that stops hands the knobs back
-  to the keys. Shift + tap (Shift + click on the Live page) makes a pad the target, or the keys again, without turning
-  it on or off. While a pad is the target the Launchkey knobs (CC 21-28) set its own values (`~ce.lkPadValue(note,
-  knob)`, kept until the next load, `lkPadDefaults` until turned, named by `lkPadKnobNames`) instead of the track's
-  knobs. In DAW mode the engine moves the Launchkey's endless knobs to the values of whatever they act on, so a turn
-  continues from there; the Live page shows the target's knob names and values. `lkPadColours` ([dim, bright] palette
-  numbers per pad) light the pads of a Launchkey in DAW mode: bright when on, dim when off, the target pulsing white
+  col)`; an `lkNote` may return such an Event instead of notes. `lkPadToggle: true` in the frame: a tap on a drum pad
+  that is off turns it on (`~ce.lkOn`; the frame's own stem plays what is on, from the next bar), sets its level knob
+  from the tap's velocity (`lkPadVelocity: (knob, from, to)`) and makes it the knobs' target; a tap on a pad that plays
+  turns it off, and a target that stops hands the knobs back to the keys. The two buttons beside the knobs step the
+  target through the keys and the playing pads; a long press on a pad (0.4 s, or Shift + click on the Live page) makes
+  it the target, or the keys again, without turning it on or off; on the Launchkey a short press acts on release. While
+  a pad is the target the Launchkey knobs (CC 21-28) set its own values (`~ce.lkPadValue(note, knob)`, kept until the
+  next load, `lkPadDefaults` until turned, named by `lkPadKnobNames`) instead of the track's knobs. In DAW mode the
+  engine moves the Launchkey's endless knobs to the values of whatever they act on, so a turn continues from there; the
+  Live page shows the target's knob names and values. `lkPadColours` ([dim, bright] palette numbers per pad) light the
+  pads of a Launchkey in DAW mode: pulsing bright when on, steady dim when off, the target pulsing white
   (`sc/lib/launchkey-mk4.scd`). Example: `sc/tracks/019-lsd-opus/019-lsd-opus-frame.scd` (16 FX: rhythmic, one-shots,
   soundscapes).
 - Fog, Thin, Tension, Master and Break are the same in every stem track (CC 20, 28, 36, 12, 52; Mode 2 + 48).
