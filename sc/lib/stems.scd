@@ -72,10 +72,15 @@
 	var mini = { |str| str !? { self.mini(str.asString) } };
 	var code = stem[\code] !? { |c| (stem[\dir] +/+ c).load }, colCode = if(code.isKindOf(Event)) { code };
 	var extra = (stem[\sample][\extra] ? []).collect(_.asSymbol);
-	var ccs = self.slotCCs(slot), maps = (), gain = self.numOf(stem[\gain] ? 1), layers, busParams;
-	// a column's map named trim is its strip trim: the stem's gain multiplies it
+	// the stem's gain, times the frame's trim for this slot (slotGains, a factor: a track's mix of library stems)
+	var ccs = self.slotCCs(slot), maps = (), layers, busParams, gain = self.numOf(stem[\gain] ? 1)
+		* (track !? { track[\frame] !? { |f| f[\slotGains] !? { |g| g[slot] } } } ? 1);
+	// a column's map named trim is its strip trim: the stem's gain multiplies it. A map on the stem tracks' Tension CC
+	// (36) reads the track's own Tension when its frame says so (mapsFollowTension: 020 has Tension on a fader)
+	var tension = if((track !? { track[\frame] !? { |f| f[\mapsFollowTension] } }) == true) { track[\global][\tension] };
 	(colCode !? { |c| c[\maps] } ? ()).keysValuesDo { |name, m|
-		maps[(stemName ++ "_" ++ name).asSymbol] = (ccs: m[\ccs].collect { |c| ccs[c] ? c },
+		maps[(stemName ++ "_" ++ name).asSymbol] = (ccs: m[\ccs].collect { |c|
+			ccs[c] ?? { if(tension.notNil and: { c == self.stemGlobal[\tension] }) { tension } } ? c },
 			fn: if(name == \trim) { { |...in| m[\fn].valueArray(in) * gain } } { m[\fn] }) };
 	(extra ++ (addon[\sounds] ? [])).do { |name| if(self.sounds[name].isNil) { self.loadSound(name) } };
 	(stem[\sample][\preset] ? ()).keysValuesDo { |k, v| preset[k] = self.numOf(v) };
