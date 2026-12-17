@@ -1,0 +1,37 @@
+// Column code of three preset conga voices of the perc synth (020; the toms' three are perc-voices-toms.scd): each
+// knob is one voice's level (0 = out), each voice its own fixed sound and groove, all on degrees of the chord root in
+// the mood's scale (frame.degMidi, rootAt): every sample is played at the rate that puts it on its note (base: the
+// sample's own pitch, by ear). Congas: a warm tumbao. Echo bongos: answers deep in echo and room. Metal bells: agogo
+// and cowbell with an FM bell on top, a clave. Three patterns (Sparse, Groove, Busy); button 2 held: every voice plays
+// its busy figure. A figure is 16 steps, a digit the scale degree, "." a rest.
+(
+var voices = [
+	(knob: \k1, lane: \congas, oct: 3, decay: 0.5, metal: 0, grit: 0.15, gain: 0.24, files: [["tr727/perc-04.wav", 60]],
+		figs: ["0.......0..2....", "..2.0..4..2.0...", "0.20.4.20.20.4.2"]),
+	(knob: \k2, lane: \bongos, oct: 4, decay: 0.3, metal: 0, grit: 0, gain: 0.3,
+		files: [["tr727/perc-03.wav", 67], ["tr727/perc-02.wav", 72]],
+		figs: ["...........4....", "...4.......2..0.", ".4..2..4..0..2.4"]),
+	(knob: \k3, lane: \bells, oct: 5, decay: 0.4, metal: 0.9, grit: 0.1, gain: 0.2,
+		files: [["tr727/perc-00.wav", 84], ["tr727/perc-01.wav", 79], ["tr808/cb-00.wav", 79]],
+		figs: ["0...............", "0..2..4...4.2...", "0.2.4..2.4.0.2.7"])];
+(
+strip: (lanes: [(name: \congas, orbit: 1, roomR: 0.2, echoSend: 0), (name: \bongos, orbit: 2, roomR: 0.65, echoSend: 0.6),
+	(name: \bells, orbit: 1, roomR: 0.35, echoSend: 0.15)]),
+notes: { |col, k|
+	var ce = col[\ce], kit = ce.kitOf(col), tr = col[\track], fr = tr[\frame], b = (k / 16).floor, s = k % 16, out = List[];
+	var pat = if(col.held(\b2)) { 2 } { col[\patLatch].atBar(b) }, root = fr.rootAt(tr, b), mood = tr.chapterAt(b);
+	voices.do { |v| var lv = col.knob(v[\knob]), c = v[\figs][pat][s];
+		if(lv > 0 and: { c != $. }) {
+			var m = fr.degMidi(c.digit + root, v[\oct], mood), f = v[\files].wrapAt(c.digit + (s div: 4));
+			var g = lv * v[\gain] * (if(s % 4 == 0) { 1 } { 0.7 }) * (0.9 + (0.2 * ce.rand((k * 0.41) + v[\oct])));
+			var x = kit[\smp].(f[0], "perc", g * (1 - (0.35 * v[\grit])), (lpOn: 1, bright: 0.5, lo: 1000 * (1 - (0.5 * v[\grit])),
+				hi: 12000 * (1 - (0.5 * v[\grit])), tone: kit[\fog], rate: 2 ** ((m - f[1]) / 12), shape: 0.6 * v[\grit],
+				pan: 0.5 + (0.3 * (ce.rand((k * 0.13) + v[\oct]) - 0.5)), hold: 0.5 + (3.5 * v[\decay]))
+				++ kit[\adsr].(0.001, nil, 1, 0.02 + (0.2 * v[\decay])), \sdSampleMod).put(\lane, v[\lane]);
+			out.add(x);
+			if(v[\metal] > 0.05) { out.add(kit[\syn].(\sine, m + 12, 0.25 * v[\metal] * g, (fmi: 1 + (3 * v[\metal]), fmh: 1.41,
+				hold: 1, lane: v[\lane], pan: x[\pan], shape: 0.5 * v[\grit]) ++ kit[\adsr].(0.001, 0.06 + (0.4 * v[\decay]), 0, 0.04))) } } };
+	out
+}
+)
+)

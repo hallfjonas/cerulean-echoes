@@ -1,0 +1,93 @@
+{
+  "format": 2,
+  "name": "congas727-congas-echo-bongos-metal-bells-pattern-fill",
+  "parent": "congas727/congas727-echo-space-grit-pattern-fill.stem",
+  "about": "Perc synth: three conga voices in harmony, a level each.",
+  "meta": {
+    "displayName": "Conga voices",
+    "displayVersion": "Perc synth",
+    "role": "perc",
+    "genres": [
+      "groove-techno"
+    ],
+    "energy": 2,
+    "tags": [
+      "727",
+      "bongos",
+      "bells",
+      "voices"
+    ],
+    "harmony": "scale"
+  },
+  "sample": {
+    "name": "congas727",
+    "extra": [
+      "sdSynthMod",
+      "sdSampleMod"
+    ]
+  },
+  "gain": 1.5,
+  "pitch": "none",
+  "orbit": 1,
+  "code": "perc-voices-congas.scd",
+  "frame": {
+    "break": "stay",
+    "swing": false
+  },
+  "patterns": [
+    {
+      "label": "Sparse"
+    },
+    {
+      "label": "Groove"
+    },
+    {
+      "label": "Busy"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Congas",
+      "about": "warm tuned tumbao: out ↔ full.",
+      "param": "amp",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.6
+    },
+    "k2": {
+      "label": "Echo bongos",
+      "about": "bongo answers in echo and room: out ↔ full.",
+      "param": "amp",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.3
+    },
+    "k3": {
+      "label": "Metal bells",
+      "about": "agogo, cowbell and bell clave: out ↔ full.",
+      "param": "amp",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0
+    },
+    "fader": {
+      "label": "Level",
+      "about": "the three conga voices together."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "sparse → groove → busy."
+    },
+    "b2": {
+      "label": "Fill",
+      "about": "every voice busy while held.",
+      "mode": "hold"
+    }
+  }
+}

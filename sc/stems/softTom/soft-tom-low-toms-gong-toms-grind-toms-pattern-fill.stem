@@ -1,0 +1,91 @@
+{
+  "format": 2,
+  "name": "soft-tom-low-toms-gong-toms-grind-toms-pattern-fill",
+  "parent": "softTom/soft-tom-tune-decay-metal-pattern-fill.stem",
+  "about": "Perc synth: three tom voices in harmony, a level knob each.",
+  "meta": {
+    "displayName": "Tom voices",
+    "displayVersion": "Perc synth",
+    "role": "perc",
+    "genres": [
+      "groove-techno"
+    ],
+    "energy": 2,
+    "tags": [
+      "tom",
+      "metal",
+      "grit",
+      "voices"
+    ],
+    "harmony": "scale"
+  },
+  "sample": {
+    "name": "softTom",
+    "extra": [
+      "sdSynthMod"
+    ]
+  },
+  "gain": 1,
+  "pitch": "none",
+  "orbit": 1,
+  "code": "perc-voices-toms.scd",
+  "frame": {
+    "break": "stay"
+  },
+  "patterns": [
+    {
+      "label": "Sparse"
+    },
+    {
+      "label": "Groove"
+    },
+    {
+      "label": "Busy"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Low toms",
+      "about": "deep toms on root and fifth: out ↔ full.",
+      "param": "amp",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.7
+    },
+    "k2": {
+      "label": "Gong toms",
+      "about": "metal gongs in echo and room: out ↔ full.",
+      "param": "amp",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.3
+    },
+    "k3": {
+      "label": "Grind toms",
+      "about": "short driven ghost toms: out ↔ full.",
+      "param": "amp",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0
+    },
+    "fader": {
+      "label": "Level",
+      "about": "the three tom voices together."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "sparse → groove → busy."
+    },
+    "b2": {
+      "label": "Fill",
+      "about": "every voice busy while held.",
+      "mode": "hold"
+    }
+  }
+}
