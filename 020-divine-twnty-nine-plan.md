@@ -21,7 +21,7 @@ pickup, knob focus by long press and playing lights.
 | 4 | **Low toms** (new, replaces the groove bass) | Deep tom / Mid tom / Rim tom level | Pattern | Fill (held) |
 | 5 | Congas | as 019 | as 019 | Fill |
 | 6 | Tops | as 019 | as 019 | Roll |
-| 7 | global | Wumms / Delay / Tune, Tension fader | Tempo reset | **Riser** (new) |
+| 7 | global | Wumms / Echo / Tune, Tension fader | Tempo reset | **Riser** (new) |
 | 8 | global | Fog / Space / BPM, Thin fader | Chapter | Break |
 
 - **Low toms** behave like Congas and Tops: one column, a level knob per sound, button 1 switches the pattern variant.
@@ -37,7 +37,7 @@ Riser is the first energy button; Downlifter and Drop can follow on the same mod
 - **Riser** (column 7 button 2): a press starts a riser in F that peaks on the next phrase (8 bars; at most 4 bars
   away it waits for the phrase after). A second press cancels it. The LED blinks while it runs.
 - The riser lands on the one: Break, if pending, switches there.
-- Its sound is 019's riser (`f:1` + the noise sweep), tuned to Tune. Tension raises its level, Space and Delay apply.
+- Its sound is 019's riser (`f:1` + the noise sweep), tuned to Tune. Tension raises its level, Space and Echo apply.
 - It replaces the Riser button on the Rumble column (column 2 button 2), which gets a new job: **Swell**, the rumble
   grows over the bar while held.
 

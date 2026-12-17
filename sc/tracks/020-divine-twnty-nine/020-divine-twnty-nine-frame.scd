@@ -3,7 +3,7 @@
 // tops. The colours sit in Mode 2 columns that the Launchkey pads play (padSync): the groove bass (2:3) and the acid
 // stab (2:4), the FM loop (2:5) and the blips (2:6), the pump pad (2:1) and the JX strings (2:2). A pad sets its
 // column's fader, knobs and pattern; the LC never needs Mode 2.
-// Columns 7 and 8 are global in both modes (Mode 2's CCs are aliases): column 7 Wumms, Delay, Tune, Tension (fader),
+// Columns 7 and 8 are global in both modes (Mode 2's CCs are aliases): column 7 Wumms, Echo, Tune, Tension (fader),
 // Tempo reset, Riser; column 8 Fog, Space, BPM, Thin (fader), Chapter, Break.
 // The track starts in F Tight (phrygian). Every column plays degrees of the chord root (progressions, button 1 of the
 // pump pad, one chord per 2 bars) in the mood's scale, moved by the bass synth's Tune: frame.degMidi, rootAt.
@@ -15,8 +15,8 @@
 // @col 2:8 8 Global
 // @ctl 16:7.k1 Wumms | more low end, punch and drive.
 // @ctl 2:7.k1 Wumms | more low end, punch and drive.
-// @ctl 16:7.k2 Delay | dry ↔ dotted-8th echo on everything.
-// @ctl 2:7.k2 Delay | dry ↔ dotted-8th echo on everything.
+// @ctl 16:7.k2 Echo | dry ↔ dotted-8th echo on everything.
+// @ctl 2:7.k2 Echo | dry ↔ dotted-8th echo on everything.
 // @ctl 16:7.k3 Tune | the root F: 4 semitones down ↔ 4 up.
 // @ctl 2:7.k3 Tune | the root F: 4 semitones down ↔ 4 up.
 // @ctl 16:7.fader Tension | density: strings up, echo, reverb, a snare roll.
@@ -96,7 +96,7 @@ uiGlobal: { |frame, track, ce| (b1: ["F " ++ moods[track.chapter.now].name, "F "
 	b2: [beatNames[track.breakL.now], beatNames[track.breakL.pending]], b2on: track.breakL.pending == 1) },
 orbits: (1: (ir: "ir/orbit-1.6.wav", delay: [0.75 * beat, 0.3]), 2: (ir: "ir/orbit-4.wav", delay: [0.75 * beat, 0.58]),
 	3: (ir: "ir/orbit-2.6.wav", delay: [0.25 * beat, 0.45]), 4: (ir: "ir/orbit-6.5.wav", delay: [0.75 * beat, 0.55])),
-// the global Space (column 8 knob 2) and Delay (column 7 knob 2): every column into orbit 4, a 6.5 s hall and a dotted
+// the global Space (column 8 knob 2) and Echo (column 7 knob 2): every column into orbit 4, a 6.5 s hall and a dotted
 // 8th echo of its own, whatever the column's own room and echo
 globalOrbit: 4,
 // state buses: room and echo amounts the language derives from knobs (columns whose Space is scaled, echo throws)
