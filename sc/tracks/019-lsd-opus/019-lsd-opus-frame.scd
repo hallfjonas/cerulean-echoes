@@ -130,12 +130,14 @@ lkCtl: { |ce, num, v, send|
 // one-shots (riser, Braaam, lsd-fx-2's metal, accents and radio through their keys hooks, ~ce.fxPad; the crash), 6-8
 // soundscapes that run continuously. A tap turns a pad on (it loops from the next bar) at a Level from the tap's
 // velocity (lkPadVelocity: 40-80 %) and makes it the knobs' target; the next tap turns it off and hands the knobs back
-// to the keys; Shift + tap targets a pad without turning it on or off (lkPadToggle, sc/lib/controls.scd). While a pad
-// is the target, the Launchkey knobs set its own Level (silent at 0; unity at 80 %), Frequency (how often it plays; a soundscape: how fast it moves), Offset
-// (where in the bar), Burst (each hit of a rhythmic FX or one-shot repeated on the next 16ths: 1 ... 8 hits, at most
-// its grid), Crush (bit and rate reduction), Echo, Space (room), Resonance (a resonant low-pass sweeping over 2 bars);
-// Crush, Echo and Space act on its pad column's lane, so both pads of a column share them (~ce.lkPadValue, kept until
-// the next load; lkPadDefaults until turned). The pads light up on a Launchkey in DAW mode (lkPadColours).
+// to the keys; a long press targets a pad without turning it on or off, and the buttons beside the knobs step the
+// target through the keys and the playing pads (lkPadToggle, sc/lib/controls.scd). While a pad is the target, the
+// Launchkey knobs set its own Level (silent at 0; unity at 80 %), Frequency (how often it plays; a soundscape: how fast
+// it moves), Offset (where in the bar), Burst (each hit of a rhythmic FX or one-shot repeated on the next 16ths: 1 ...
+// 8 hits, at most its grid), Crush (bit and rate reduction), Echo, Space (room), Resonance (a resonant low-pass
+// sweeping over 2 bars); Crush, Echo and Space act on its pad column's lane, so both pads of a column share them
+// (~ce.lkPadValue, kept until the next load; lkPadDefaults until turned). The pads light up on a Launchkey in DAW mode
+// (lkPadColours).
 lkPadToggle: true,
 lkPadKnobNames: ["Level", "Frequency", "Offset", "Burst", "Crush", "Echo", "Space", "Resonance"],
 lkPadVelocity: (knob: 1, from: 0.4, to: 0.8),
