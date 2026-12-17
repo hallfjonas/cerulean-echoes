@@ -255,7 +255,7 @@ test('audience mic: the level is kept and sent on every start, inputs and mic fr
     assert.ok(await until(() => mixes.includes('1 0 0')), 'SC gets mute and solo when it is ready')
     assert.equal((await post('mic-mix', { mute: false, solo: true, monitor: true })).status, 204)
     assert.ok(await until(() => mixes.at(-1) === '0 1 1'), 'a change reaches a running SC')
-    reply('/ce/michowl', [])
+    reply('/ce/michowl', [{ f: 2400 }, { i: 1 }, { i: 0 }])
     const hostNow = async () => {
       const controller = new AbortController()
       const reader = (await fetch(base + '/sc/events', { signal: controller.signal })).body.getReader()
@@ -265,8 +265,11 @@ test('audience mic: the level is kept and sent on every start, inputs and mic fr
       return JSON.parse(text.split('\n').find(line => line.includes('"type":"host"')).slice('data: '.length)).data
     }
     let after = null
+    assert.ok(await until(async () => (after = await hostNow()).micNotches === 1), 'a notched howl is counted')
+    assert.equal(after.micMonitor, true, 'a notched howl leaves Mon on')
+    reply('/ce/michowl', [{ f: 2400 }, { i: 6 }, { i: 1 }])
     const monitorOff = async () => (after = await hostNow()).micMonitor === false
-    assert.ok(await until(monitorOff), 'a howl switches Mon off')
+    assert.ok(await until(monitorOff), 'a howl the notches cannot stop switches Mon off')
     assert.equal(after.micSolo, true, 'the rest of the mix stays')
     assert.deepEqual(await (await fetch(base + '/sc/inputs')).json(),
       { current: '', inputs: ['MacBook Air Microphone', 'Scarlett 2i2'] })

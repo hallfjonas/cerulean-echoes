@@ -4,8 +4,8 @@
 // - the Audience mic section of Settings (mountAudienceMic): the mic and its level;
 // - the mic panel of the Live sidebar (mountMicPanel), opened by the mic button: the mic, its level, Mute and Solo (the
 //   recording only: Mute = no mic in it, Solo = only the mic), Mon (the mic to the output too, at its level; off by
-//   default: on speakers it can howl; SC's feedback guard switches it off on a howl and the panel says so) and the
-//   meter. The button is lit while a mic is chosen.
+//   default: on speakers it can howl; SC's feedback guard notches each howl out and switches Mon off only when it
+//   cannot, the panel says which) and the meter. The button is lit while a mic is chosen.
 // The inputs come from SC (engine.inputs, which starts SC), a change restarts SC's sound server with the input
 // (engine.setMic, sc-link.mjs) and is only possible while no track plays; level, mute, solo and monitor act at once,
 // also during a recording (engine.setMicGain, engine.setMicMix). The meter shows the mic's peak after its level, 10
@@ -107,6 +107,12 @@ export const mountAudienceMic = (container, engine) => {
 
 const OPEN_KEY = 'ce.micPanel'
 
+export const howlText = ({ freq, notches, off }) => {
+  const at = freq >= 1000 ? `${(freq / 1000).toFixed(1)} kHz` : `${freq} Hz`
+  return off ? `Feedback at ${at} would not stop: Mon switched off. Turn down or use headphones.`
+    : `Feedback at ${at} notched out (${notches} of 6 notches in use)`
+}
+
 export const mountMicPanel = (container, toggle, engine) => {
   const chooser = micChooser(engine)
   const gain = Object.assign(document.createElement('input'), { type: 'range', min: MIC_GAIN_RANGE[0],
@@ -176,7 +182,7 @@ export const mountMicPanel = (container, toggle, engine) => {
       show()
       if (open && changed && host.ready) chooser.refresh()
     } else if (type === 'miclevel') meter.value = data
-    else if (type === 'michowl') warning.textContent = 'Feedback: Mon switched off. Turn down or use headphones.'
+    else if (type === 'michowl') warning.textContent = howlText(data)
   }
   // the list is read again every few seconds while the panel is open and SC runs (opening the panel starts SC)
   setInterval(() => { if (open && host.ready && container.offsetParent !== null) chooser.refresh() }, 3000)

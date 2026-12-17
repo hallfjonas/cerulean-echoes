@@ -43,8 +43,9 @@
 //                     mic is on
 //   POST /sc/mic-mix  { mute, solo, monitor } mute and solo the recording only: mute = no mic in it (nor in the
 //                     monitor), solo = only the mic; monitor = the mic to the output too; at once, kept and sent on
-//                     every SC start (host.micMute, host.micSolo, host.micMonitor); a howl (SC's feedback guard)
-//                     switches monitor off by itself: host.micMonitor false and SSE michowl
+//                     every SC start (host.micMute, host.micSolo, host.micMonitor); a howl on the monitor (SC's
+//                     feedback guard) gets a notch (host.micNotches, up to 6), else the monitor goes off by itself
+//                     (host.micMonitor false); SSE michowl { freq, notches, off } either way
 // load(id, slots) also takes a stem track's slots in place of its file's ({ '1:4': stem }); swap(slot, stem) puts a stem
 // on a slot of the stem track that plays → { live: true } (from the next bar) or { live: false, reason } (load it
 // instead). onLoaded(id, slots) is called after every load SC answers.
@@ -182,7 +183,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   let child = null, bound = false, bindError = null
   const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null, pages: null, surface: null }
   const host = { running: false, ready: false, track: null, paused: false, snapshot: false, snapshotSame: false, error: null, device: process.env.CE_SC_OUT_DEVICE ?? '', switching: false,
-    mic: '', micGain: MIC_GAIN_DEFAULT, micMute: false, micSolo: false, micMonitor: false }
+    mic: '', micGain: MIC_GAIN_DEFAULT, micMute: false, micSolo: false, micMonitor: false, micNotches: 0 }
   let lastMidi = null
   // the state SC reported on the last pause or stop, with the catalogue id that was loaded then (for the export)
   let snapshot = null, loadedId = null
@@ -277,12 +278,14 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       case '/ce/press': broadcast('press', [String(m.args[0]), m.args[1]]); break
       case '/ce/level': broadcast('level', Math.round(m.args[0] * 1000) / 1000); break
       case '/ce/miclevel': broadcast('miclevel', Math.round(m.args[0] * 1000) / 1000); break
-      // the feedback guard (sc/engine.scd) switched the monitor off: SC has it off already
-      case '/ce/michowl':
-        events.log('sc', 'mic-howl')
-        setHost({ micMonitor: false })
-        broadcast('michowl', Date.now())
+      // the feedback guard (sc/engine.scd) notched a howl, or (off 1) switched the monitor off: SC has done it already
+      case '/ce/michowl': {
+        const howl = { freq: Math.round(m.args[0]), notches: m.args[1], off: m.args[2] === 1 }
+        events.log('sc', 'mic-howl', howl)
+        setHost({ micNotches: howl.notches, ...howl.off ? { micMonitor: false } : {} })
+        broadcast('michowl', howl)
         break
+      }
       case '/ce/recorded': recordEnded(); break
       // a column whose code failed and went quiet (sc/lib/stemtrack.scd): [slot, stem, error]; not kept
       case '/ce/stemerror': broadcast('stemerror', m.args.map(String)); break
@@ -431,7 +434,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
         setHost({ mic: '' })
         throw new Error(`SuperCollider: ${answer.args[0]}: ${answer.args[1]}`)
       }
-      setHost({ mic: name })
+      setHost({ mic: name, micNotches: 0 })
       return name
     } finally {
       setHost({ switching: false })

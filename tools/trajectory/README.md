@@ -220,13 +220,16 @@ plays is written as a WAV file of the master output. White = off; steady red = o
   mic Level, **M** (Mute: no mic in the recording) and **S** (Solo: only the mic in the recording, no music), which act
   on the recording only, **Mon** (Monitor: the mic to the output too, at its Level and Mute; off by default, use
   headphones: on speakers it can howl), and the meter (`POST /sc/mic-mix { mute, solo, monitor }`, kept for the session
-  like the level). Feedback guard: SC watches the monitored mic for a howl (loud, one ringing frequency, about half a
-  second); it cuts the monitor at once, switches Mon off and the panel says so (SSE `michowl`, event `mic-howl`). The
-  monitor is limited to -6 dBFS. Set the input gain on the interface so the mic peaks well below full scale (Scarlett:
-  the gain ring green, never red, or Auto Gain), then fine-tune with Level. An input that cannot be opened (gone, or
-  another sample rate than the output) leaves no mic. A Bluetooth headset's mic switches the headset to call quality (16
-  kHz): use another input. The sidecar says `mic: { input, gainDb, mute, solo, monitor }` (at the start), or `null`.
-  macOS asks once for microphone access (for Cerulean Echoes.app, or the Terminal the server runs in).
+  like the level). Feedback guard: SC watches the monitored mic for a howl (loud, one ringing frequency, about a quarter
+  second); the monitor dips 12 dB and a narrow notch (1/7 octave, -18 dB) goes at that frequency, deeper by 6 dB if it
+  still howls, up to 6 notches for the mic; only when that cannot stop it (all 6 used, or a notch at -36 dB) Mon goes
+  off. The panel says which (SSE `michowl { freq, notches, off }`, `host.micNotches`, event `mic-howl`). The notches act
+  on the monitor only, never on the recording; a new mic starts without. The monitor is limited to -6 dBFS. Set the
+  input gain on the interface so the mic peaks well below full scale (Scarlett: the gain ring green, never red, or Auto
+  Gain), then fine-tune with Level. An input that cannot be opened (gone, or another sample rate than the output) leaves
+  no mic. A Bluetooth headset's mic switches the headset to call quality (16 kHz): use another input. The sidecar says
+  `mic: { input, gainDb, mute, solo, monitor }` (at the start), or `null`. macOS asks once for microphone access (for
+  Cerulean Echoes.app, or the Terminal the server runs in).
 - `node trajectory/check-recording.mjs` tests the endpoints with a WAV roundtrip.
 
 ### Takes and replay

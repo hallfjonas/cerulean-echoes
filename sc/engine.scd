@@ -48,7 +48,8 @@
 //                /ce/inputs <current> <name> …  the audience mic ("" = none), then every input
 //                /ce/mic <name>               the sound server runs with that audience mic (answer to /ce/mic)
 //                /ce/micError <name> <text>   that input could not be opened: no audience mic
-//                /ce/michowl                  the feedback guard heard a howl and switched the mic's monitor off
+//                /ce/michowl <Hz> <notches> <off>  the feedback guard notched a howl at <Hz> (<notches> in use);
+//                                             <off> 1 = it could not and switched the monitor off
 //                /ce/miclevel <peak>          the audience mic's peak 0..1 after its level, 10 times a second
 //                                             (while a mic is on)
 //                /ce/swapped <slot> <ref>     the swap waits for the next bar line
@@ -62,7 +63,7 @@ var serverPort = (thisProcess.argv[1] ? "57140").asInteger;
 var faderMode = \pickup, mute = "CE_SC_MUTE".getenv == "1", toPlayer = NetAddr("127.0.0.1", port), stopTrack, loadTrack, setInit, current, currentSlots, playedPattern, pausedAt, sendSnapshot, pauseWatch, baselineJSON, recorder, recStart, recStop, addRecorder, outputs, bootOn, switchDevice;
 var quitEngine, playerPid = "CE_PLAYER_PID".getenv, playerGone = false, menuSense = 1.3;
 var micDevice, micGain = -20, micMeterNode = 2000000000, micSignal, micMeterStart, inputs, useInput, quietInput;
-var switchMic, micMute = false, micSolo = false, micMonitor = false, micAmp, sendMicMix;
+var switchMic, micMute = false, micSolo = false, micMonitor = false, micAmp, sendMicMix, micNotches = [], sendNotches;
 // its own sound server on its own port: never the IDE's default server (localhost:57110), so the engine and a
 // SuperCollider IDE session (live.scd) can run side by side without taking over each other's server
 s = Server(\ceEngine, NetAddr("127.0.0.1", serverPort));
@@ -112,8 +113,8 @@ s.latency = 0.2;
 // already reach full scale). The meter (/ce/miclevel) runs on its own node while the mic is on, also between
 // recordings, to set the level. Mute and solo (the player's mic strip) act on the recording only: mute = amp 0, solo =
 // music 0; the meter follows amp. Monitor (off by default: on speakers the mic can howl) adds the mic to the output
-// from the meter's node, at its level and mute; that node is kept after the recorder (moved to the tail of the root
-// group when a recording starts), so the recording has the mic once, not twice.
+// from the meter's node, at its level and mute, through the feedback guard's notches; that node is kept after the
+// recorder (moved to the tail of the root group when a recording starts), so the recording has the mic once, not twice.
 micSignal = { |amp| HPF.ar(Mix(SoundIn.ar([0, 1])), 200) * Lag.kr(amp, 0.1) };
 micAmp = { if(micMute) { 0 } { micGain.dbamp } };
 addRecorder = {
@@ -122,26 +123,37 @@ addRecorder = {
 		DiskOut.ar(buf, Limiter.ar(In.ar(0, 2) * Lag.kr(music, 0.1) + micSignal.(amp), -1.dbamp, 0.01))
 	}).add;
 	SynthDef(\ceMicMeter, { |amp = 0.5, monitor = 0|
-		var tick = Impulse.kr(10), mic = micSignal.(amp), flat, loud, howl, cut;
+		var tick = Impulse.kr(10), mic = micSignal.(amp), heard, pitch, level, rest, howl, duck;
+		var freqs = \nf.kr(1000 ! 6), dbs = \ndb.kr(0 ! 6);
 		SendReply.kr(tick, '/ce/miclvl', Peak.kr(mic, Delay1.kr(tick)));
-		// feedback guard: a howl is loud (above -30 dBFS after the level), tonal (spectral flatness below 0.1: one
-		// ringing frequency, not crowd noise, claps or music) and lasts (about 0.5 s; the first 0.5 s after a start are
-		// skipped, the analysis starts empty). It cuts the monitor at once (cut, until Mon is switched on again) and tells
-		// the language (/ce/howl), which switches Mon off. A sustained pure tone in the room trips it too: Mon off is the
-		// safe side. The monitor is limited to -6 dBFS.
-		flat = SpecFlatness.kr(FFT(LocalBuf(2048), mic));
-		loud = Amplitude.kr(mic, 0.01, 0.2) > -30.dbamp;
-		howl = LagUD.kr((flat < 0.1) * loud * (monitor > 0) * (Line.kr(0, 1, 0.5) >= 1), 2, 0.1) > 0.8;
-		SendReply.kr(howl, '/ce/howl');
-		cut = SetResetFF.kr(howl, monitor);
-		Out.ar(0, Limiter.ar(mic * Lag.kr(monitor * (1 - cut), 0.02), -6.dbamp, 0.005) ! 2);
+		// feedback guard: the monitor passes 6 notches (narrow cuts, 1/7 octave; 0 dB = none) the language sets where
+		// the monitor howled. A howl is loud (above -30 dBFS after the level), one frequency (a narrow cut at the tracked
+		// pitch removes over 60% of the level: not crowd noise, claps or music) and lasts (about 0.25 s; the first 0.5 s
+		// after a start are skipped). While it lasts the monitor dips by 12 dB and SC hears /ce/howl <Hz> twice a second.
+		heard = freqs.inject(mic, { |sig, freq, i| BPeakEQ.ar(sig, freq, 0.1, dbs[i]) });
+		pitch = Pitch.kr(heard, 1000, 150, 10000, 100, 16, 7, 0.01, 0.5, 1, 0)[0];
+		level = Amplitude.kr(heard, 0.01, 0.2);
+		rest = Amplitude.kr(BRF.ar(heard, pitch.clip(150, 10000), 0.1), 0.01, 0.2);
+		howl = LagUD.kr((rest / level.max(1e-6) < 0.4) * (level > -30.dbamp) * (monitor > 0) * (Line.kr(0, 1, 0.5) >= 1),
+			1, 0.1) > 0.8;
+		SendReply.kr(howl * Impulse.kr(2), '/ce/howl', pitch);
+		duck = LagUD.kr(howl, 0.005, 0.3);
+		Out.ar(0, Limiter.ar(heard * Lag.kr(monitor, 0.02) * (1 - (0.75 * duck)), -6.dbamp, 0.005) ! 2);
 	}).add;
 };
 addRecorder.value;
 // a fixed node far above the ids the allocator hands out: every load resets the allocator (s.newAllocators)
 micMeterStart = {
 	if(micDevice.notNil and: { s.serverRunning }) {
-		s.sendMsg('/s_new', \ceMicMeter, micMeterNode, 1, 0, \amp, micAmp.value, \monitor, micMonitor.binaryValue)
+		s.sendMsg('/s_new', \ceMicMeter, micMeterNode, 1, 0, \amp, micAmp.value, \monitor, micMonitor.binaryValue);
+		sendNotches.value;
+	}
+};
+sendNotches = {
+	var notches = micNotches ++ ((freq: 1000, db: 0) ! (6 - micNotches.size));
+	if(micDevice.notNil) {
+		s.sendMsg('/n_setn', micMeterNode, \nf, 6, *notches.collect(_.freq));
+		s.sendMsg('/n_setn', micMeterNode, \ndb, 6, *notches.collect(_.db));
 	}
 };
 sendMicMix = {
@@ -149,12 +161,21 @@ sendMicMix = {
 	recorder !? { |r| if(r[\mic]) { s.sendMsg('/n_set', r[\node], \amp, micAmp.value, \music, micSolo.not.binaryValue) } };
 };
 OSCdef(\ce_host_miclvl, { |msg| toPlayer.sendMsg('/ce/miclevel', msg[3]) }, '/ce/miclvl').permanent_(true);
-OSCdef(\ce_host_howl, {
-	if(micMonitor) {
-		micMonitor = false;
-		sendMicMix.value;
-		"audience mic: feedback, monitor off".postln;
-		toPlayer.sendMsg('/ce/michowl');
+// A howl at <Hz>: a new notch there (-18 dB), or the notch near it (within 1/6 octave) 6 dB deeper; all 6 used, or the
+// notch at -36 dB and it still howls: the monitor goes off (Mon off), as the last resort. The notches stay for this
+// mic (a new mic starts without); the recording never has them.
+OSCdef(\ce_host_howl, { |msg|
+	var freq = msg[3], near;
+	if(micMonitor and: { freq > 0 }) {
+		near = micNotches.detect { |notch| (notch.freq / freq).log2.abs < (1 / 6) };
+		case
+		{ near.notNil and: { near.db > -36 } } { near.db = near.db - 6 }
+		{ near.isNil and: { micNotches.size < 6 } } { micNotches = micNotches.add((freq: freq, db: -18)) }
+		{ micMonitor = false; sendMicMix.value };
+		sendNotches.value;
+		"audience mic: feedback at % Hz, % notch(es)%".format(freq.round, micNotches.size,
+			if(micMonitor) { "" } { ", monitor off" }).postln;
+		toPlayer.sendMsg('/ce/michowl', freq, micNotches.size, micMonitor.not.binaryValue);
 	}
 }, '/ce/howl').permanent_(true);
 recStop = {
@@ -399,6 +420,7 @@ switchMic = { |name|
 	50.do { if(s.serverRunning) { 0.1.wait } };
 	0.3.wait;
 	useInput.(if(wanted.isNil or: { inputs.value.includesEqual(wanted) }) { wanted });
+	micNotches = [];
 	if(micDevice != wanted or: { bootOn.(s.options.outDevice).not }) {
 		useInput.(nil);
 		if(s.serverRunning.not and: { bootOn.(s.options.outDevice).not } and: { bootOn.(nil).not }) {
