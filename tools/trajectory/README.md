@@ -210,26 +210,21 @@ plays is written as a WAV file of the master output. White = off; steady red = o
 - How: SC writes the WAV itself (DiskOut, `sc/engine.scd`), started and stopped over OSC; the page only starts and
   finishes it (`recorder-sc.mjs`) and takes the level meter from SC.
 - Audience mic (Settings, prototype): an input (a room mic, the laptop's mic, an audio interface) that records the room
-  (the crowd, cheers, claps) into every recording. Off by default: then no mic is opened at all. With a mic the WAV is
-  master + mic, through a limiter at -1 dBFS: the mic's inputs summed to mono in the middle, high-passed at 200 Hz (the
-  room's boom and the PA's kick, which reach the mic late), at its Level (-60..0 dB, default -20, acts at once, also
-  during a recording). The mic reaches the output only with Mon (below). The meter under Level shows the mic after its
-  level while Settings is open. Choosing a mic (`GET /sc/inputs`, `POST /sc/mic`) restarts SC's sound server with that
-  input, so only while no track plays; the level is `POST /sc/mic-gain`. Both last for the session of the player. The
-  mic button in the Live sidebar (next to Record, lit while a mic is chosen) opens the mic panel: the mic, and with a
-  mic Level, **M** (Mute: no mic in the recording) and **S** (Solo: only the mic in the recording, no music), which act
-  on the recording only, **Mon** (Monitor: the mic to the output too, at its Level and Mute; off by default, use
-  headphones: on speakers it can howl), and the meter (`POST /sc/mic-mix { mute, solo, monitor }`, kept for the session
-  like the level). Feedback guard: SC watches the monitored mic for a howl (loud, one ringing frequency, about a quarter
-  second); the monitor dips 12 dB and a narrow notch (1/7 octave, -18 dB) goes at that frequency, deeper by 6 dB if it
-  still howls, up to 6 notches for the mic; only when that cannot stop it (all 6 used, or a notch at -36 dB) Mon goes
-  off. The panel says which (SSE `michowl { freq, notches, off }`, `host.micNotches`, event `mic-howl`). The notches act
-  on the monitor only, never on the recording; a new mic starts without. The monitor is limited to -6 dBFS. Set the
-  input gain on the interface so the mic peaks well below full scale (Scarlett: the gain ring green, never red, or Auto
-  Gain), then fine-tune with Level. An input that cannot be opened (gone, or another sample rate than the output) leaves
-  no mic. A Bluetooth headset's mic switches the headset to call quality (16 kHz): use another input. The sidecar says
-  `mic: { input, gainDb, mute, solo, monitor }` (at the start), or `null`. macOS asks once for microphone access (for
-  Cerulean Echoes.app, or the Terminal the server runs in).
+  (the crowd, cheers, claps) into its own file. Off by default: then no mic is opened at all. With a mic every recording
+  is two equally long WAVs that start on the same sample: `<name>.wav`, the music exactly as without a mic, and
+  `<name>.mic.wav`, the mic alone (its inputs summed to mono on both channels, high-passed at 200 Hz against the room's
+  boom and the PA's late kick, at its Level, through a limiter at -1 dBFS; 16-bit stereo like the music). Mix them later
+  in any editor. The mic is never played. Level: -60..0 dB, default -20, acts at once, also during a recording (`POST
+  /sc/mic-gain`). Choosing a mic (`GET /sc/inputs`, `POST /sc/mic`) restarts SC's sound server with that input, so only
+  while no track plays; mic and level last for the session of the player. The mic button in the Live sidebar (next to
+  Record, lit while a mic is chosen) opens the mic panel: the mic, its level and the recording levels, Music (the
+  master, SSE `level`) and Mic (SSE `miclevel`), each with its peak in dB and a mark held 2 s when it reaches full scale
+  (Music: CLIP; Mic: LIMIT, the limiter acts). Settings has the mic and its level too. Set the input gain on the
+  interface so the mic peaks well below full scale (Scarlett: the gain ring green, never red, or Auto Gain), then
+  fine-tune with Level. An input that cannot be opened (gone, or another sample rate than the output) leaves no mic. A
+  Bluetooth headset's mic switches the headset to call quality (16 kHz): use another input. The sidecar says `mic: {
+  input, gainDb, file, seconds }`, or `null`. macOS asks once for microphone access (for Cerulean Echoes.app, or the
+  Terminal the server runs in).
 - `node trajectory/check-recording.mjs` tests the endpoints with a WAV roundtrip.
 
 ### Takes and replay
@@ -353,7 +348,7 @@ it was retired on 2026-11-20):
 | `check-recording.mjs` | end-to-end test of the recording endpoints |
 | `settings.mjs` | every general setting as data, in groups; builds the Settings sections and the keys |
 | `output-device.mjs` | the Sound output section of Settings: the audio output SuperCollider plays through (list and switch over `/sc/devices`, `/sc/device`) |
-| `audience-mic.mjs` | the Audience mic section of Settings: the input mixed into recordings, its level and meter; the Live sidebar's mic button and panel (mic, level, Mute, Solo, Mon) (`/sc/inputs`, `/sc/mic`, `/sc/mic-gain`, `/sc/mic-mix`; range in `mic-gain.mjs`) |
+| `audience-mic.mjs` | the Audience mic section of Settings: the input recorded into its own file, its level and meter; the Live sidebar's mic button and panel (mic, level, Music and Mic recording levels) (`/sc/inputs`, `/sc/mic`, `/sc/mic-gain`; range in `mic-gain.mjs`) |
 | `catalogue.mjs` | scans the SuperCollider live tracks and the lab projects (field `engine`), their auto-perform scripts |
 | `sc-source.mjs` | SuperCollider notes (SSE `notes`, sent by `sc/lib/steps.scd` when each note sounds) → lines |
 | `engine-sc.mjs` | the SuperCollider engine in the page: load / stop over `/sc/…`, `cycle()` from SC's beats, no audio output in the page |

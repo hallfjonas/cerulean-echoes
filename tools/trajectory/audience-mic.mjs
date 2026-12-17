@@ -1,15 +1,14 @@
-// The audience mic: an input (a room mic, the laptop's mic, an interface) whose sound goes into every recording with
-// the master: the crowd, the cheers, the room. It reaches the output only with Mon. Two places, which always agree
-// (both follow SC's host state):
+// The audience mic: an input (a room mic, the laptop's mic, an interface) recorded into its own file next to the music:
+// <name>.mic.wav beside <name>.wav, equally long (the crowd, the cheers, the room). It is never played. Two places,
+// which always agree (both follow SC's host state):
 // - the Audience mic section of Settings (mountAudienceMic): the mic and its level;
-// - the mic panel of the Live sidebar (mountMicPanel), opened by the mic button: the mic, its level, Mute and Solo (the
-//   recording only: Mute = no mic in it, Solo = only the mic), Mon (the mic to the output too, at its level; off by
-//   default: on speakers it can howl; SC's feedback guard notches each howl out and switches Mon off only when it
-//   cannot, the panel says which) and the meter. The button is lit while a mic is chosen.
+// - the mic panel of the Live sidebar (mountMicPanel), opened by the mic button (lit while a mic is chosen): the mic,
+//   its level, and the recording levels: Music (the master, what <name>.wav gets) and Mic (what <name>.mic.wav gets),
+//   each with its peak in dB and a mark when it reaches full scale (Music: clips; Mic: the limiter at -1 dBFS acts).
 // The inputs come from SC (engine.inputs, which starts SC), a change restarts SC's sound server with the input
-// (engine.setMic, sc-link.mjs) and is only possible while no track plays; level, mute, solo and monitor act at once,
-// also during a recording (engine.setMicGain, engine.setMicMix). The meter shows the mic's peak after its level, 10
-// times a second, while a mic is on.
+// (engine.setMic, sc-link.mjs) and is only possible while no track plays; the level acts at once, also during a
+// recording (engine.setMicGain). The peaks come from SC 10 times a second (SSE level while a track plays, miclevel
+// while a mic is on).
 import { MIC_GAIN_RANGE, MIC_GAIN_DEFAULT } from './mic-gain.mjs'
 
 export const micOptions = ({ current, inputs }) => {
@@ -88,8 +87,8 @@ export const mountAudienceMic = (container, engine) => {
   })
   const { select, status, refresh } = chooser
   container.replaceChildren(
-    row('Mic', 'The input that records the room: into recordings; to the output only with Mon', select, status),
-    row('Level', 'The mic in the recording, against the music; the meter shows it after this level',
+    row('Mic', 'The input that records the room into its own file, never played', select, status),
+    row('Level', 'The mic in its file; the meter shows it after this level',
       gain, gainText, meter))
 
   gain.oninput = () => {
@@ -106,33 +105,43 @@ export const mountAudienceMic = (container, engine) => {
 }
 
 const OPEN_KEY = 'ce.micPanel'
+const MARK_HOLD = 2000
 
-export const howlText = ({ freq, notches, off }) => {
-  const at = freq >= 1000 ? `${(freq / 1000).toFixed(1)} kHz` : `${freq} Hz`
-  return off ? `Feedback at ${at} would not stop: Mon switched off. Turn down or use headphones.`
-    : `Feedback at ${at} notched out (${notches} of 6 notches in use)`
+// peak 0..1 → '-12.3 dB', '-∞ dB' for silence
+export const peakDb = peak => peak > 0 ? `${(20 * Math.log10(peak)).toFixed(1)} dB` : '-∞ dB'
+
+// a level meter of a recorded file: name, peak in dB, a bar, and the mark (held 2 s) once the peak reaches full
+const levelMeter = (text, full, mark, title) => {
+  const row = Object.assign(document.createElement('div'), { className: 'row', title })
+  const db = document.createElement('output')
+  const flag = Object.assign(document.createElement('output'), { className: 'mic-warning' })
+  row.append(Object.assign(document.createElement('span'), { textContent: text }), flag, db)
+  const bar = Object.assign(document.createElement('meter'),
+    { min: 0, max: 1, low: 0.5, high: full, optimum: 0.25, value: 0 })
+  let markedAt = 0
+  const set = peak => {
+    bar.value = peak
+    db.textContent = peakDb(peak)
+    if (peak >= full) markedAt = performance.now()
+    flag.textContent = performance.now() - markedAt < MARK_HOLD ? mark : ''
+  }
+  set(0)
+  return { parts: [row, bar], set }
 }
 
 export const mountMicPanel = (container, toggle, engine) => {
   const chooser = micChooser(engine)
   const gain = Object.assign(document.createElement('input'), { type: 'range', min: MIC_GAIN_RANGE[0],
-    max: MIC_GAIN_RANGE[1], step: 1, value: MIC_GAIN_DEFAULT, title: 'The mic in the recording, against the music' })
+    max: MIC_GAIN_RANGE[1], step: 1, value: MIC_GAIN_DEFAULT, title: 'The mic in its file' })
   const gainText = document.createElement('output')
-  const button = (text, title) => Object.assign(document.createElement('button'),
-    { type: 'button', textContent: text, title })
-  const mute = button('M', 'Mute: no mic in the recording')
-  const solo = button('S', 'Solo: only the mic in the recording, no music')
-  const monitor = button('Mon', 'Monitor: hear the mic on the output too (headphones: on speakers it can howl)')
-  const toggles = Object.assign(document.createElement('div'), { className: 'seg' })
-  toggles.append(mute, solo, monitor)
-  const meter = Object.assign(document.createElement('meter'),
-    { min: 0, max: 1, low: 0.5, high: 0.9, optimum: 0.3, value: 0 })
   const levelRow = Object.assign(document.createElement('div'), { className: 'row' })
-  levelRow.append(Object.assign(document.createElement('span'), { textContent: 'Level' }), gainText)
-  const warning = Object.assign(document.createElement('output'), { className: 'mic-warning' })
-  const mix = document.createElement('div')
-  mix.append(levelRow, gain, toggles, meter, warning)
-  container.replaceChildren(chooser.select, chooser.status, mix)
+  levelRow.append(Object.assign(document.createElement('span'), { textContent: 'Mic level' }), gainText)
+  const music = levelMeter('Music', 0.99, 'CLIP', 'The recording of the music (<name>.wav): its peak')
+  const micMeter = levelMeter('Mic', 10 ** (-1 / 20), 'LIMIT',
+    'The mic file (<name>.mic.wav): its peak before the limiter at -1 dBFS')
+  const mic = document.createElement('div')
+  mic.append(levelRow, gain, ...micMeter.parts)
+  container.replaceChildren(chooser.select, chooser.status, mic, ...music.parts)
   let host = {}
   let open = false
   try { open = localStorage.getItem(OPEN_KEY) === '1' } catch {}
@@ -141,26 +150,12 @@ export const mountMicPanel = (container, toggle, engine) => {
     container.hidden = !open
     toggle.setAttribute('aria-expanded', String(open))
     toggle.classList.toggle('mic-on', Boolean(host.mic))
-    mix.hidden = !host.mic
+    mic.hidden = !host.mic
     if (document.activeElement !== gain) gain.value = host.micGain ?? MIC_GAIN_DEFAULT
     const db = Number(gain.value)
     gainText.textContent = `${db > 0 ? '+' : ''}${db} dB`
-    mute.setAttribute('aria-pressed', String(Boolean(host.micMute)))
-    solo.setAttribute('aria-pressed', String(Boolean(host.micSolo)))
-    monitor.setAttribute('aria-pressed', String(Boolean(host.micMonitor)))
-    if (!host.mic) meter.value = 0
-  }
-  const setMix = changes => {
-    host = { ...host, ...changes }
-    show()
-    engine.setMicMix({ mute: Boolean(host.micMute), solo: Boolean(host.micSolo), monitor: Boolean(host.micMonitor) })
-      .catch(() => {})
-  }
-  mute.onclick = () => setMix({ micMute: !host.micMute })
-  solo.onclick = () => setMix({ micSolo: !host.micSolo })
-  monitor.onclick = () => {
-    warning.textContent = ''
-    setMix({ micMonitor: !host.micMonitor })
+    if (!host.mic) micMeter.set(0)
+    if (!host.track) music.set(0)
   }
   gain.oninput = () => {
     host = { ...host, micGain: Number(gain.value) }
@@ -181,8 +176,8 @@ export const mountMicPanel = (container, toggle, engine) => {
       host = data
       show()
       if (open && changed && host.ready) chooser.refresh()
-    } else if (type === 'miclevel') meter.value = data
-    else if (type === 'michowl') warning.textContent = howlText(data)
+    } else if (type === 'miclevel') micMeter.set(data)
+    else if (type === 'level') music.set(data)
   }
   // the list is read again every few seconds while the panel is open and SC runs (opening the panel starts SC)
   setInterval(() => { if (open && host.ready && container.offsetParent !== null) chooser.refresh() }, 3000)

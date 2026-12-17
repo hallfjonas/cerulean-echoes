@@ -35,17 +35,12 @@
 //                     page which output is in use
 //   GET  /sc/inputs   the audio inputs → { current, inputs } (current = the audience mic, '' = none; SC is started
 //                     first if needed)
-//   POST /sc/mic      { name } the audience mic: that input ('' = none) goes into recordings (master + mic, limited),
-//                     to the output only with monitor; SC restarts its sound server, 409 while a track plays → { mic }
+//   POST /sc/mic      { name } the audience mic: that input ('' = none) is recorded into its own file next to the music
+//                     (<name>.mic.wav), never played; SC restarts its sound server, 409 while a track plays → { mic }
 //                     (own pages only)
-//   POST /sc/mic-gain { db } the audience mic's level in the recording (-60..0 dB), at once; kept and sent on every
-//                     SC start; host.mic and host.micGain tell every page; SSE miclevel (0..1, 10 a second) while a
-//                     mic is on
-//   POST /sc/mic-mix  { mute, solo, monitor } mute and solo the recording only: mute = no mic in it (nor in the
-//                     monitor), solo = only the mic; monitor = the mic to the output too; at once, kept and sent on
-//                     every SC start (host.micMute, host.micSolo, host.micMonitor); a howl on the monitor (SC's
-//                     feedback guard) gets a notch (host.micNotches, up to 6), else the monitor goes off by itself
-//                     (host.micMonitor false); SSE michowl { freq, notches, off } either way
+//   POST /sc/mic-gain { db } the audience mic's level in its file (-60..0 dB), at once; kept and sent on every SC
+//                     start; host.mic and host.micGain tell every page; SSE miclevel (0..1, 10 a second) while a mic
+//                     is on
 // load(id, slots) also takes a stem track's slots in place of its file's ({ '1:4': stem }); swap(slot, stem) puts a stem
 // on a slot of the stem track that plays → { live: true } (from the next bar) or { live: false, reason } (load it
 // instead). onLoaded(id, slots) is called after every load SC answers.
@@ -183,7 +178,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   let child = null, bound = false, bindError = null
   const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null, pages: null, surface: null }
   const host = { running: false, ready: false, track: null, paused: false, snapshot: false, snapshotSame: false, error: null, device: process.env.CE_SC_OUT_DEVICE ?? '', switching: false,
-    mic: '', micGain: MIC_GAIN_DEFAULT, micMute: false, micSolo: false, micMonitor: false, micNotches: 0 }
+    mic: '', micGain: MIC_GAIN_DEFAULT }
   let lastMidi = null
   // the state SC reported on the last pause or stop, with the catalogue id that was loaded then (for the export)
   let snapshot = null, loadedId = null
@@ -251,7 +246,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     switch (m.address) {
       case '/ce/ready': setHost({ running: true, ready: true, error: null }); if (faderMode) toSc('/ce/fadermode', faderMode)
         if (menuSense) toSc('/ce/menusense', { f: menuSense })
-        toSc('/ce/micgain', { f: host.micGain }); sendMicMix(); break
+        toSc('/ce/micgain', { f: host.micGain }); break
       case '/ce/loaded': snapshot = null; setHost({ track: m.args[0], paused: false, snapshot: false, snapshotSame: false, error: null }); break
       case '/ce/paused': setHost({ paused: true }); break
       case '/ce/resumed': setHost({ paused: false }); break
@@ -278,14 +273,6 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       case '/ce/press': broadcast('press', [String(m.args[0]), m.args[1]]); break
       case '/ce/level': broadcast('level', Math.round(m.args[0] * 1000) / 1000); break
       case '/ce/miclevel': broadcast('miclevel', Math.round(m.args[0] * 1000) / 1000); break
-      // the feedback guard (sc/engine.scd) notched a howl, or (off 1) switched the monitor off: SC has done it already
-      case '/ce/michowl': {
-        const howl = { freq: Math.round(m.args[0]), notches: m.args[1], off: m.args[2] === 1 }
-        events.log('sc', 'mic-howl', howl)
-        setHost({ micNotches: howl.notches, ...howl.off ? { micMonitor: false } : {} })
-        broadcast('michowl', howl)
-        break
-      }
       case '/ce/recorded': recordEnded(); break
       // a column whose code failed and went quiet (sc/lib/stemtrack.scd): [slot, stem, error]; not kept
       case '/ce/stemerror': broadcast('stemerror', m.args.map(String)); break
@@ -434,20 +421,11 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
         setHost({ mic: '' })
         throw new Error(`SuperCollider: ${answer.args[0]}: ${answer.args[1]}`)
       }
-      setHost({ mic: name, micNotches: 0 })
+      setHost({ mic: name })
       return name
     } finally {
       setHost({ switching: false })
     }
-  }
-  const sendMicMix = () =>
-    toSc('/ce/micmix', ...[host.micMute, host.micSolo, host.micMonitor].map(on => ({ i: on ? 1 : 0 })))
-  const setMicMix = ({ mute, solo, monitor }) => {
-    if (![mute, solo, monitor].every(value => typeof value === 'boolean')) {
-      throw Object.assign(new Error('mic mix: { mute, solo, monitor } as true or false'), { status: 400 })
-    }
-    setHost({ micMute: mute, micSolo: solo, micMonitor: monitor })
-    if (host.ready) sendMicMix()
   }
   const setMicGain = db => {
     if (!Number.isFinite(db) || db < MIC_GAIN_RANGE[0] || db > MIC_GAIN_RANGE[1]) {
@@ -569,7 +547,6 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
         dropSettle()
         return json(200, { mic: await setMic(String(JSON.parse(body).name ?? '')) })
       }
-      if (route === '/mic-mix') { setMicMix(JSON.parse(body)); return response.writeHead(204).end() }
       if (route === '/mic-gain') { setMicGain(Number(JSON.parse(body).db)); return response.writeHead(204).end() }
       if (route === '/stop') { stop(); return json(200, { stopped: true }) }
       if (route === '/pause') { pause(); return json(200, { paused: true }) }

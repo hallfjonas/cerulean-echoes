@@ -222,12 +222,11 @@ test('audience mic: the level is kept and sent on every start, inputs and mic fr
     { env: { ...process.env, CE_SC_PORT: String(osc), CE_SC_SERVER_PORT: '57194', SCLANG: 'none' }, stdio: 'ignore' })
   const base = `http://localhost:${port}`
   const fakeSc = (await import('dgram')).default.createSocket('udp4')
-  const gains = [], mics = [], mixes = []
+  const gains = [], mics = []
   const reply = (address, args) => fakeSc.send(encode(address, args), osc, '127.0.0.1')
   fakeSc.on('message', buf => {
     const m = decode(buf)
     if (m.address === '/ce/micgain') gains.push(m.args[0])
-    if (m.address === '/ce/micmix') mixes.push(m.args.join(' '))
     if (m.address === '/ce/inputs') reply('/ce/inputs', ['', 'MacBook Air Microphone', 'Scarlett 2i2'])
     if (m.address === '/ce/mic') {
       mics.push(m.args[0])
@@ -248,29 +247,8 @@ test('audience mic: the level is kept and sent on every start, inputs and mic fr
     }
     assert.equal((await post('mic-gain', { db: -3 })).status, 204, 'kept while SC is not running')
     assert.equal((await post('mic-gain', { db: 6 })).status, 400, 'a level out of range is refused')
-    assert.equal((await post('mic-mix', { mute: true, solo: false, monitor: false })).status, 204, 'mute kept while SC is not running')
-    assert.equal((await post('mic-mix', { mute: true, solo: false })).status, 400, 'mute, solo and monitor are each true or false')
     await new Promise(resolve => fakeSc.send(encode('/ce/ready', []), osc, '127.0.0.1', resolve))
     assert.ok(await until(() => gains.some(db => Math.abs(db + 3) < 1e-4)), 'SC gets the level when it is ready')
-    assert.ok(await until(() => mixes.includes('1 0 0')), 'SC gets mute and solo when it is ready')
-    assert.equal((await post('mic-mix', { mute: false, solo: true, monitor: true })).status, 204)
-    assert.ok(await until(() => mixes.at(-1) === '0 1 1'), 'a change reaches a running SC')
-    reply('/ce/michowl', [{ f: 2400 }, { i: 1 }, { i: 0 }])
-    const hostNow = async () => {
-      const controller = new AbortController()
-      const reader = (await fetch(base + '/sc/events', { signal: controller.signal })).body.getReader()
-      let text = ''
-      while (!/"type":"host"/.test(text)) text += new TextDecoder().decode((await reader.read()).value)
-      controller.abort()
-      return JSON.parse(text.split('\n').find(line => line.includes('"type":"host"')).slice('data: '.length)).data
-    }
-    let after = null
-    assert.ok(await until(async () => (after = await hostNow()).micNotches === 1), 'a notched howl is counted')
-    assert.equal(after.micMonitor, true, 'a notched howl leaves Mon on')
-    reply('/ce/michowl', [{ f: 2400 }, { i: 6 }, { i: 1 }])
-    const monitorOff = async () => (after = await hostNow()).micMonitor === false
-    assert.ok(await until(monitorOff), 'a howl the notches cannot stop switches Mon off')
-    assert.equal(after.micSolo, true, 'the rest of the mix stays')
     assert.deepEqual(await (await fetch(base + '/sc/inputs')).json(),
       { current: '', inputs: ['MacBook Air Microphone', 'Scarlett 2i2'] })
     const chosen = await post('mic', { name: 'Scarlett 2i2' })
@@ -388,6 +366,7 @@ test('SuperCollider in the player: start, play, click, switch, stop, quit', { sk
     assert.equal(response.status, 200)
     assert.equal(meta.engine, 'sc')
     assert.equal(meta.endedBy, 'stop')
+    assert.equal(meta.mic, null, 'no audience mic: no mic file')
     assert.ok(meta.sampleRate >= 8000 && meta.seconds > 1 && meta.seconds < 6, `length ${meta.seconds} s`)
     const file = path.join(folder, '008-groove-techno', name)
     const wav = fs.readFileSync(file + '.wav')

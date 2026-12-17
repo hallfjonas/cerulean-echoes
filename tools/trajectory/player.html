@@ -48,7 +48,8 @@
   #micPanel, #micPanel > div { display: grid; gap: 4px }
   #micPanel { margin: 8px 0 }
   #micPanel[hidden], #micPanel > div[hidden] { display: none }
-  #micPanel .row { justify-content: space-between; font-size: 12px; color: var(--dim); margin-top: 4px }
+  #micPanel .row { gap: 6px; font-size: 12px; color: var(--dim); margin-top: 4px }
+  #micPanel .row span { flex: 1 }
   #micPanel select, #micPanel input, #micPanel meter { width: 100% }
   #micPanel output { font-size: 12px; color: var(--dim) }
   #micToggle.mic-on { color: var(--accent) }
@@ -214,7 +215,7 @@
       <button id="record" class="icon transport" title="Record (key R)" aria-label="Record" data-pages="live">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg>
       </button>
-      <button id="micToggle" class="icon transport" type="button" title="Audience mic: the mic, level, mute, solo, monitor"
+      <button id="micToggle" class="icon transport" type="button" title="Audience mic and recording levels"
         aria-label="Audience mic" aria-expanded="false" aria-controls="micPanel" data-pages="live">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
       </button>
@@ -283,10 +284,11 @@
       </section>
       <section id="settings-audience-mic">
         <h2>Audience mic</h2>
-        <p>A mic that records the room (the crowd, the cheers) into every recording, mixed with the music and limited.
-          You hear it only with Mon. The mic button in the Live sidebar opens the same choice, with Level, Mute,
-          Solo and Mon. A Bluetooth headset's mic drops the sound to call quality: use another
-          input. Changing the mic restarts the sound, so Stop the track first.</p>
+        <p>A mic that records the room (the crowd, the cheers) into its own file next to the music: every recording
+          gets <code>&lt;name&gt;.mic.wav</code> beside <code>&lt;name&gt;.wav</code>, equally long. It is never played.
+          A Bluetooth headset's mic drops the sound to call quality: use another input. Changing the mic restarts the
+          sound, so Stop the track first. The mic button in the Live sidebar opens the same choice with the recording
+          levels.</p>
         <div id="audienceMic"></div>
       </section>
       <section id="settings-recordings-folder">
