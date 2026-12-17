@@ -205,14 +205,15 @@ lkCtl: { |ce, num, v, send|
 		22, { ce.setState(\lkBright, v, send) })
 },
 // The drum pads. Stem pads (stemPads) play a Mode 2 column: a tap turns it on, its Level (knob 1, set by how hard the
-// tap hits: 40-80 %, lkPadVelocity; on every pad) is the column's fader, knob 2 its row 3, knob 4 / 5 its rows 1 / 2,
-// knob 3 (Variant) its pattern at the next bar; on the pump pad knob 6 is the chord colour (padSync). FX pads
+// tap hits: 15-80 %, middle hits spread apart, lkPadVelocity; on every pad) is the column's fader, knob 2 its row 3,
+// knob 4 / 5 its rows 1 / 2, knob 3 (Variant) its pattern at the next bar; on the pump pad knob 6 is the chord colour
+// (padSync). FX pads
 // (fxPads) play 019's FX: knob 2 Complexity (more layers and hits), knob 3 Variant (which FX, or two together), then
 // Burst, Crush, Echo, Space, Resonance as in 019; Crush, Echo and Space act on the pad column's lane. A tap turns a
 // pad on and makes it the knobs' target, the next tap turns it off; a long press targets it without starting it, the
 // buttons beside the knobs step the target (lkPadToggle, sc/lib/controls.scd).
 lkPadToggle: true,
-lkPadVelocity: (knob: 1, from: 0.4, to: 0.8),
+lkPadVelocity: (knob: 1, from: 0.15, to: 0.8, spread: 0.6),
 padKnobName: { |frame, n, k| var col = stemPads[n] !? { |s| ce.track[\columns][s] }, lab = { |kk| col[\stem][\controls][kk][\label] };
 	if(synthPads[n].notNil) { ["Level", "Complexity", "Octave", "Brightness", "Decay", "Drive", "Echo", "Space"][k - 1] } {
 	if(col.isNil) { ["Level", "Complexity", "Variant", "Burst", "Crush", "Echo", "Space", "Resonance"][k - 1] } {

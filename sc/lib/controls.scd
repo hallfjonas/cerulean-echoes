@@ -283,8 +283,10 @@
 	note = note.asInteger;
 	case
 	{ self.lkOn[note].notNil } { self.lkToggle(note, false); if(self.lkTarget == note) { self.lkTargetSet(nil) } }
-	{ self.track[\frame] !? { |f| f[\lkPadVelocity] } !? { |pv|
-			self.lkPadSet[note] = (self.lkPadSet[note] ? ()).put(pv[\knob], pv[\from] + ((pv[\to] - pv[\from]) * vel.clip(0, 1))) };
+	{ self.track[\frame] !? { |f| f[\lkPadVelocity] } !? { |pv| var x = (2 * vel.clip(0, 1)) - 1;
+			// spread (below 1): hits around the middle move apart, so soft and hard taps reach the ends
+			var v = 0.5 + (0.5 * x.sign * (x.abs ** (pv[\spread] ? 1)));
+			self.lkPadSet[note] = (self.lkPadSet[note] ? ()).put(pv[\knob], pv[\from] + ((pv[\to] - pv[\from]) * v)) };
 		self.lkToggle(note, true);
 		self.lkTargetSet(note) } };
 // A toggling pad on a device: a short press is a tap, acting on release; one held for ~ce.lkHoldSeconds moves the knobs'
