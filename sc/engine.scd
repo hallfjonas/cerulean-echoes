@@ -175,7 +175,7 @@ loadTrack = { |path, slots, init|
 	playedPattern = pattern;
 	track[\start] !? { |start| ce.applyStart(start, { |m| s.sendMsg(*m) }) };
 	setInit.(ce, init ? []);
-	ce.syncKnobs;   // every Launch Control's knobs to this load's values (0, or a script's bar 0)
+	ce.syncKnobs; ce.syncLkKnobs;   // every controller's knobs to this load's values (0, or a script's bar 0)
 	ce.transport = (playing: true, recording: false);   // for the Play and Record LEDs (a load ends a recording)
 	ce.repaint;     // LEDs, screen (this track's name and control names) and knobs of every LC in DAW mode
 	ce.player = pattern.play(~ceClock, quant: 1);

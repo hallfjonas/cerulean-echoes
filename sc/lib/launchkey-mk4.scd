@@ -25,7 +25,7 @@
 			to = to !? { { var o = MIDIOut.newByName(to.device, to.name); o.latency = 0; o }.try { nil } };
 			ce.lkDaw[src.uid] = (name: src.device ++ " / " ++ src.name, out: to);
 			to !? { { to.noteOn(15, 12, 127); to.control(6, 84, 1); to.control(6, 29, 1) }.try { |e|
-				"Launchkey DAW: %".format(e.errorString).warn }; ce.lkLeds } } },
+				"Launchkey DAW: %".format(e.errorString).warn }; ce.lkLeds; ce.syncLkKnobs } } },
 	inCC: { |d, ce, uid, val, num, chan|
 		case
 		{ (chan == 15) and: { num >= 21 } and: { num <= 28 } } { ce.lkKnob(uid, num, val) }
@@ -33,16 +33,24 @@
 	inNote: { |d, ce, uid, note, vel, chan|
 		if((chan == 9) and: { vel > 0 }) { ce.lkPlay(note, vel / 127, chan) } { [] } }
 ));
-// The pad LEDs of every Launchkey in DAW mode: a pad that is on (~ce.lkOn) shines in its bright colour, the others in
-// their dim one; the knobs' target (~ce.lkTarget) pulses in its colour (the track's lkPadColours: [dim, bright]
-// palette numbers per pad; default grey / green)
+// The pad LEDs of every Launchkey in DAW mode: a pad that is on (~ce.lkOn) shines in its colour at full strength, the
+// others barely glow in it (the track's lkPadColours: [r, g, b] 0-127 per pad, default green); the knobs' target
+// (~ce.lkTarget) pulses white, playing or not. The note on channel 10 goes first: it ends a pad's pulsing.
 ~ce.lkLeds = { |self|
 	var cols = self.track !? { |t| t[\lkPadColours] };
 	self.lkDaw.do { |st| st.out !? { |o| (36..51).do { |n|
-		var c = cols !? { |cs| cs[n - 36] } ? [1, 21], colour = if(self.lkOn[n].notNil) { c[1] } { c[0] };
-		{ o.noteOn(9, n, colour); if(n == self.lkTarget) { o.noteOn(11, n, colour) } }.try } } } };
+		var colour = cols !? { |cs| cs[n - 36] } ? [0, 127, 0];
+		var rgb = if(self.lkOn[n].notNil) { colour } { (colour * 0.06).ceil.asInteger };
+		{ o.noteOn(9, n, 0);
+			if(n == self.lkTarget) { o.noteOn(11, n, 3) }
+				{ o.sysex(Int8Array.newFrom([0xF0, 0, 0x20, 0x29, 2, 0x14, 1, 0x43, n] ++ rgb ++ [0xF7])) } }.try } } } };
+// The knobs of every Launchkey in DAW mode are endless encoders that take over a position sent to them (ch 16, the CC
+// they send), so each turn continues from the value of the knobs' target (~ce.lkKnobValue)
+~ce.lkKnobOut = { |self, num, v|
+	self.lkDaw.do { |st| st.out !? { |o| { o.control(15, num, (v * 127).round.asInteger) }.try } } };
+~ce.syncLkKnobs = { |self| (21..28).do { |num| self.lkKnobOut(num, self.lkKnobValue(num)) } };
 // A knob's temporary display on every Launchkey in DAW mode: the knob's name (the target pad's lkPadKnobNames, else the
-// track's @lk line) above its value 0-127 (or a text: "40 > 90" while it has not picked up) (config 61h: name + value, shown by the device on every change). The text
+// track's @lk line) above its value 0-127 (config 61h: name + value, shown by the device on every change). The text
 // goes out at most every 30 ms, the latest only (as on the LC: the device lags behind a stream of sysex).
 ~ce.lkScreen = { |self, num, val|
 	var t = self.track, k = num - 20, name = if(self.lkTarget.notNil) { t !? { t[\lkPadKnobNames] !? { |kn| kn[k - 1] } } } {

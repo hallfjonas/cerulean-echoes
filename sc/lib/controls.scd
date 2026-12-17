@@ -197,20 +197,18 @@
 // A Launchkey control: kept in lkCC; the track may turn it into state buses (lkCtl: level, room, echo)
 ~ce.setLkCC = { |self, num, v, send|
 	if(self.lkTarget.notNil and: { (21..28).includes(num) }) { self.lkPadTurn(num - 20, v) } {
-		if((num == 1 or: { (21..28).includes(num) }) and: { v != self.lkCC[num] }) { self.releasePickup(("lk" ++ num).asSymbol) };
+		if(num == 1 and: { v != self.lkCC[num] }) { self.releasePickup(\lk1) };
 		self.lkCC[num] = v;
 		self.track !? { |t|
 			t[\lkKeys] !? { |k| if(k[\cc] == num) { self.lkColumnSelect(v) } };
 			t[\lkCtl] !? { |f| f.(self, num, v, send) } };
+		if((21..28).includes(num)) { self.lkKnobOut(num, v) };
 		self.uiSend('/ce/lkcc', num, v) } };
-// A Launchkey knob (CC 21-28) from a device. On a track with lkPadToggle it acts only once it meets the value of the
-// knobs' target (pickup): the Launchkey's screen shows the knob's position and the target's value until then
+// A Launchkey knob (CC 21-28) turned on a device: it acts at once (the engine keeps the device's knobs at the values of
+// their target, ~ce.lkKnobOut)
 ~ce.lkKnob = { |self, uid, num, val|
-	var key = ("lk" ++ num).asSymbol, v = val / 127, cur = self.lkKnobValue(num), set = { self.setLkCC(num, v, { |msg| self.server.sendMsg(*msg) }) };
-	if(self.lkPadToggles(9).not) { set.value; self.lkScreen(num, val) } {
-		self.pickup(uid, key, v, cur, set);
-		self.lkScreen(num, if((self.caught[uid] ? ())[key] == true) { val } {
-			"% > %".format(val, (self.lkKnobValue(num) * 127).round.asInteger) }) } };
+	self.setLkCC(num, val / 127, { |msg| self.server.sendMsg(*msg) });
+	self.lkScreen(num, val) };
 // A Launchkey key or pad (chan 0-based: 9 = MIDI channel 10, the drum pads): the track's notes, played at once —
 // sent without a time stamp, so the server starts them on arrival (a few ms: audio buffer + MIDI), not with the
 // patterns' look-ahead (s.latency). Offline renders play them as \ceLk events.
@@ -233,15 +231,15 @@
 // the value knob num (21-28) acts on: the target pad's knob, else the keys'
 ~ce.lkKnobValue = { |self, num| if(self.lkTarget.notNil) { self.lkPadValue(self.lkTarget, num - 20) } { self.lkCC[num] ? 0 } };
 ~ce.lkPadTurn = { |self, k, v| var note = self.lkTarget, num = k + 20;
-	if(v != self.lkPadValue(note, k)) { self.releasePickup(("lk" ++ num).asSymbol) };
 	self.lkPadSet[note] = (self.lkPadSet[note] ? ()).put(k, v);
 	self.status("Pad " ++ self.lkPadName(note), (self.track[\lkPadKnobNames] !? { |kn| kn[k - 1] } ? k).asString ++ " " ++ (v * 100).round.asInteger);
+	self.lkKnobOut(num, v);
 	self.uiSend('/ce/lkcc', num, v) };
-// the knobs' target: a pad (36-51) or nil (the keys); every knob picks up the new target's value
+// the knobs' target: a pad (36-51) or nil (the keys); every knob moves to the new target's value
 ~ce.lkTargetSet = { |self, note|
 	self.lkTarget = note;
-	self.caught.do { |cg| (21..28).do { |n| cg.removeAt(("lk" ++ n).asSymbol) } };
-	(21..28).do { |n| self.uiSend('/ce/phys', ("lk" ++ n).asSymbol, -1); self.uiSend('/ce/lkcc', n, self.lkKnobValue(n)) };
+	self.syncLkKnobs;
+	(21..28).do { |n| self.uiSend('/ce/lkcc', n, self.lkKnobValue(n)) };
 	self.status("Knobs", if(note.isNil) { "keys" } { "pad " ++ self.lkPadName(note) });
 	self.lkLeds; self.uiPush };
 // Shift + tap: the pad becomes the target, or the keys again when it was

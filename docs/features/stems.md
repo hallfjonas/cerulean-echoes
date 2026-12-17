@@ -440,10 +440,11 @@ A stem track is `sc/tracks/<id>/<id>.track`, JSON, schema `sc/stems/track.schema
   to the keys. Shift + tap (Shift + click on the Live page) makes a pad the target, or the keys again, without turning
   it on or off. While a pad is the target the Launchkey knobs (CC 21-28) set its own values (`~ce.lkPadValue(note,
   knob)`, kept until the next load, `lkPadDefaults` until turned, named by `lkPadKnobNames`) instead of the track's
-  knobs; a knob takes over only once it meets the target's value (pickup), the Launchkey's screen shows "40 > 90"
-  until then, and the Live page shows the target's knob names and values. `lkPadColours` ([dim, bright] palette numbers per pad) light the pads of a Launchkey in
-  DAW mode (`sc/lib/launchkey-mk4.scd`). Example: `sc/tracks/019-lsd-opus/019-lsd-opus-frame.scd` (16 FX: rhythmic,
-  one-shots, soundscapes).
+  knobs. In DAW mode the engine moves the Launchkey's endless knobs to the values of whatever they act on, so a turn
+  continues from there; the Live page shows the target's knob names and values. `lkPadColours` ([r, g, b] 0-127 per pad)
+  light the pads of a Launchkey in DAW mode: full when on, a faint glow when off, pulsing white on the target
+  (`sc/lib/launchkey-mk4.scd`). Example: `sc/tracks/019-lsd-opus/019-lsd-opus-frame.scd` (16 FX: rhythmic, one-shots,
+  soundscapes).
 - Fog, Thin, Tension, Master and Break are the same in every stem track (CC 20, 28, 36, 12, 52; Mode 2 + 48).
   `swing` is how far the off 16ths come late, as a fraction of a 16th.
 - `start`: the state the track starts in, set before the first note (see "Start state" below).
