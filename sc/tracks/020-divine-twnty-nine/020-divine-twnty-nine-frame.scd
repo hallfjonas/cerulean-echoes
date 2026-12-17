@@ -104,7 +104,7 @@ states: { var e = (lkLevel: 0, lkBright: 0.5);
 	[0.27, 0.27, 0.44, 0.44, 0.44, 0.7, 0.7, 0.7].do { |r, i| e[("lkRoom" ++ (i + 1)).asSymbol] = r; e[("lkEcho" ++ (i + 1)).asSymbol] = 0;
 		e[("lkCrush" ++ (i + 1)).asSymbol] = 0 };
 	e }.value,
-samples: ["tr909/bd-01.wav", "tr909/oh-00.wav", "tr909/hh-00.wav",
+samples: ["tr909/bd-01.wav", "tr909/oh-00.wav", "tr909/hh-00.wav", "tr909/rim-00.wav",
 	// the Launchkey's drum pads: metal, the crash and wind (017-lsd-fx-2's)
 	"dirt/metal-00.wav", "tr909/cr-00.wav", "dirt/wind-00.wav"],
 

@@ -1,8 +1,8 @@
 {
   "format": 2,
-  "name": "soft-tom-low-toms-gong-toms-space-bongos-pattern-fill",
+  "name": "soft-tom-low-toms-gong-toms-space-bongos-pattern-complexity",
   "parent": "softTom/soft-tom-tune-decay-metal-pattern-fill.stem",
-  "about": "Perc synth: low toms, gong toms, space bongos; a level each.",
+  "about": "Perc synth: low toms, gong toms, 008 bongos; a level each.",
   "meta": {
     "displayName": "Tom voices",
     "displayVersion": "Perc synth",
@@ -23,8 +23,7 @@
     "name": "softTom",
     "extra": [
       "sdSynthMod",
-      "sdSampleMod",
-      "congas727"
+      "sdSampleMod"
     ]
   },
   "gain": 1,
@@ -36,13 +35,13 @@
   },
   "patterns": [
     {
-      "label": "Sparse"
+      "label": "grve i"
     },
     {
-      "label": "Groove"
+      "label": "grve ii"
     },
     {
-      "label": "Busy"
+      "label": "grve iii"
     }
   ],
   "controls": {
@@ -68,7 +67,7 @@
     },
     "k3": {
       "label": "Space bongos",
-      "about": "bongos in a big hall and long echo: out ↔ full.",
+      "about": "soft sine bongos and rimshot from 008: out ↔ full.",
       "param": "amp",
       "range": [
         0,
@@ -82,12 +81,15 @@
     },
     "b1": {
       "label": "Pattern",
-      "about": "sparse → groove → busy."
+      "about": "the groove: grve i → ii → iii."
     },
     "b2": {
-      "label": "Fill",
-      "about": "every voice busy while held.",
-      "mode": "hold"
+      "label": "Complexity",
+      "about": "cplx i → ii → iii → iv: ghosts, rolls, a run.",
+      "mode": "step",
+      "args": {
+        "states": 4
+      }
     }
   }
 }
