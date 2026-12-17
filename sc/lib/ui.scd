@@ -58,6 +58,11 @@
 // State: what each pattern button has chosen (now, next) per column, plus the track's head line (chapter, chords,
 // break). ce.change registers the column rows; the track adds its head with uiHead.
 ~ce.uiRows = ();
+// button 2 of a stem in step mode with names in its args ("names": ["cplx i", …]): the step it is on, as its text
+~ce.uiStepNames = { |self| var labels = ();
+	(self.track[\columns] ? ()).do { |col| col[\b2Latch] !? { |l| col[\addonState][\args][\names] !? { |ns|
+		labels[col[\ccs][\b2]] = ns.wrapAt(l.now).asString } } };
+	if(labels.isEmpty) { () } { (labels: labels) } };
 ~ce.uiState = { |self|
 	var rows = (), head = self.track[\uiHead] !? { |f| f.(self.track, self) } ? [];
 	self.uiRows.keysValuesDo { |key, r|
@@ -67,6 +72,7 @@
 	// cols: what a lab column really uses (its start values until a control moves), button texts: track.uiCols;
 	// keys: the column the Launchkey keys play (a stem track's lkKeys) and the knob that picks it
 	(rows: rows, head: head, global: self.track[\uiGlobal] !? { |f| f.(self.track, self) })
+		++ self.uiStepNames
 		++ (self.track[\uiCols] !? { |f| f.(self.track, self) } ? ())
 		++ (self.track[\lkKeys] !? { |k| (keys: (slot: self.track[\lkKeysSlot].asString, label: self.lkColumnLabel,
 			cc: k[\cc])) } ? ())

@@ -88,7 +88,13 @@
       "about": "cplx i → ii → iii → iv: ghosts, rolls, a run.",
       "mode": "step",
       "args": {
-        "states": 4
+        "states": 4,
+        "names": [
+          "cplx i",
+          "cplx ii",
+          "cplx iii",
+          "cplx iv"
+        ]
       }
     }
   }
