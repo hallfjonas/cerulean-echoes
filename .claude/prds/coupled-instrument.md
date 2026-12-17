@@ -177,9 +177,12 @@ So the engine keeps a table "role → device + column" instead of fixed CCs per 
   otherwise the generic clustering and variety of events.
 - Variant level: hold a variant pad and turn the column's top knob; level = variant gain × column fader. The pad's
   brightness shows the variant gain.
-- **LC buttons (proposal, to confirm):** top button = mute the column; bottom button = the focused or the column's
+- **LC buttons (default for step A):** top button = mute the column; bottom button = the focused or the column's
   stems' pattern / action button.
-- **Column 8, global as in our tracks:** Fog, Space, Thin, Master, Chapter, Break.
+- **Column 8, global (decided 2026-12-18):** knobs Fog, Space, Tension; fader Thin; buttons Chapter, Break; Master
+  through column 8's edit focus. Thin and Tension are the drop controls, as 019's faders 7 and 8 were. Tension as in
+  019: echo and reverb up, the strings rise, a snare roll.
+- **Density keeps its name** here (decided 2026-12-18), although in the other tracks "Density" is Tension.
 
 **Launchpad X, per column (decided):**
 
@@ -205,7 +208,8 @@ buttons: swell on Riser = riser (and crash reverse), swell or a strong impulse o
 - **Shift (top row):** the texture sources (coupling total, evolution, breath / LFO rate, sync …) on the LC knobs;
   later, not in step A.
 - **Side buttons:** scenes (2-3 base wirings), freeze wiring, store as scene, back to base wiring; later.
-- **Computer keyboard (proposal, to confirm):** Launchpad rows 1-4 = keys `1`-`8`, `Q`-`I`, `A`-`K`, `Y`-`,`
+- **Computer keyboard (default for step A; active only while the instrument view has focus, as several of these keys
+  are player shortcuts):** Launchpad rows 1-4 = keys `1`-`8`, `Q`-`I`, `A`-`K`, `Y`-`,`
   (German layout); space = the Impulse button.
 - **Tone pool:** the Launchpad X note mode, or the Launchkey keys when connected; later.
 - **27-knob box = global only (master bus):** drive, character, filter frequency and resonance, envelope follower on
@@ -226,8 +230,13 @@ buttons: swell on Riser = riser (and crash reverse), swell or a strong impulse o
   computer keyboard.
 - **Not in step A:** couplings (row 8 only drawn), leader, Shift and the texture sources, scenes, knob boxes, the
   melody generator, the second LC, the hardware Launchpad (beyond the same notes).
-- **Open:** the LC buttons and the keyboard mapping (proposals above); what Freeze does on a held pad (Stabs); whether
-  Density's "add notes" may go beyond the stem's own pattern grid; the name of the instrument.
+- **Defaults for step A (2026-12-18):** it lives in `sc/tracks/030-texture-machine/` (a new `.instrument` file, so
+  takes, recording and auto-perform work by id); 019's pad voices are copied into it (019 stays untouched); small
+  additions to the engine, stems, catalogue, player and server code, no change to other tracks.
+- **Build order:** A1 skeleton (loads, own view, virtual Launchpad, variants toggle) → A2 LC (Colour, Density,
+  Complexity, Level, variant level, edit focus, mute, column 8) → A3 gestures (Impulse, swell, Freeze, Dice, keyboard)
+  → A4 takes, auto-perform, docs. One draft PR each.
+- **Open:** the name of the instrument.
 - Learn: how many controls do we really touch? Is Shift for the sources fast enough?
 - Exit (stage 1): a 30-minute set runs stably, and we have a list of what is missing or too much.
 
