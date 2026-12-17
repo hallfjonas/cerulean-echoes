@@ -237,7 +237,7 @@ test('audience mic: the level is kept and sent on every start, inputs and mic fr
   })
   await new Promise(resolve => fakeSc.bind(0, '127.0.0.1', resolve))
   const until = async (test, ms = 5000) => {
-    for (const end = Date.now() + ms; Date.now() < end; await new Promise(resolve => setTimeout(resolve, 50))) if (test()) return true
+    for (const end = Date.now() + ms; Date.now() < end; await new Promise(resolve => setTimeout(resolve, 50))) if (await test()) return true
     return false
   }
   const post = (route, body) => fetch(`${base}/sc/${route}`, { method: 'POST', body: JSON.stringify(body) })
@@ -255,6 +255,19 @@ test('audience mic: the level is kept and sent on every start, inputs and mic fr
     assert.ok(await until(() => mixes.includes('1 0 0')), 'SC gets mute and solo when it is ready')
     assert.equal((await post('mic-mix', { mute: false, solo: true, monitor: true })).status, 204)
     assert.ok(await until(() => mixes.at(-1) === '0 1 1'), 'a change reaches a running SC')
+    reply('/ce/michowl', [])
+    const hostNow = async () => {
+      const controller = new AbortController()
+      const reader = (await fetch(base + '/sc/events', { signal: controller.signal })).body.getReader()
+      let text = ''
+      while (!/"type":"host"/.test(text)) text += new TextDecoder().decode((await reader.read()).value)
+      controller.abort()
+      return JSON.parse(text.split('\n').find(line => line.includes('"type":"host"')).slice('data: '.length)).data
+    }
+    let after = null
+    const monitorOff = async () => (after = await hostNow()).micMonitor === false
+    assert.ok(await until(monitorOff), 'a howl switches Mon off')
+    assert.equal(after.micSolo, true, 'the rest of the mix stays')
     assert.deepEqual(await (await fetch(base + '/sc/inputs')).json(),
       { current: '', inputs: ['MacBook Air Microphone', 'Scarlett 2i2'] })
     const chosen = await post('mic', { name: 'Scarlett 2i2' })

@@ -43,7 +43,8 @@
 //                     mic is on
 //   POST /sc/mic-mix  { mute, solo, monitor } mute and solo the recording only: mute = no mic in it (nor in the
 //                     monitor), solo = only the mic; monitor = the mic to the output too; at once, kept and sent on
-//                     every SC start (host.micMute, host.micSolo, host.micMonitor)
+//                     every SC start (host.micMute, host.micSolo, host.micMonitor); a howl (SC's feedback guard)
+//                     switches monitor off by itself: host.micMonitor false and SSE michowl
 // load(id, slots) also takes a stem track's slots in place of its file's ({ '1:4': stem }); swap(slot, stem) puts a stem
 // on a slot of the stem track that plays → { live: true } (from the next bar) or { live: false, reason } (load it
 // instead). onLoaded(id, slots) is called after every load SC answers.
@@ -276,6 +277,12 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       case '/ce/press': broadcast('press', [String(m.args[0]), m.args[1]]); break
       case '/ce/level': broadcast('level', Math.round(m.args[0] * 1000) / 1000); break
       case '/ce/miclevel': broadcast('miclevel', Math.round(m.args[0] * 1000) / 1000); break
+      // the feedback guard (sc/engine.scd) switched the monitor off: SC has it off already
+      case '/ce/michowl':
+        events.log('sc', 'mic-howl')
+        setHost({ micMonitor: false })
+        broadcast('michowl', Date.now())
+        break
       case '/ce/recorded': recordEnded(); break
       // a column whose code failed and went quiet (sc/lib/stemtrack.scd): [slot, stem, error]; not kept
       case '/ce/stemerror': broadcast('stemerror', m.args.map(String)); break

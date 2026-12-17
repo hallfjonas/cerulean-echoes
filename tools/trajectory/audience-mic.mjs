@@ -4,7 +4,8 @@
 // - the Audience mic section of Settings (mountAudienceMic): the mic and its level;
 // - the mic panel of the Live sidebar (mountMicPanel), opened by the mic button: the mic, its level, Mute and Solo (the
 //   recording only: Mute = no mic in it, Solo = only the mic), Mon (the mic to the output too, at its level; off by
-//   default: on speakers it can howl) and the meter. The button is lit while a mic is chosen.
+//   default: on speakers it can howl; SC's feedback guard switches it off on a howl and the panel says so) and the
+//   meter. The button is lit while a mic is chosen.
 // The inputs come from SC (engine.inputs, which starts SC), a change restarts SC's sound server with the input
 // (engine.setMic, sc-link.mjs) and is only possible while no track plays; level, mute, solo and monitor act at once,
 // also during a recording (engine.setMicGain, engine.setMicMix). The meter shows the mic's peak after its level, 10
@@ -122,8 +123,9 @@ export const mountMicPanel = (container, toggle, engine) => {
     { min: 0, max: 1, low: 0.5, high: 0.9, optimum: 0.3, value: 0 })
   const levelRow = Object.assign(document.createElement('div'), { className: 'row' })
   levelRow.append(Object.assign(document.createElement('span'), { textContent: 'Level' }), gainText)
+  const warning = Object.assign(document.createElement('output'), { className: 'mic-warning' })
   const mix = document.createElement('div')
-  mix.append(levelRow, gain, toggles, meter)
+  mix.append(levelRow, gain, toggles, meter, warning)
   container.replaceChildren(chooser.select, chooser.status, mix)
   let host = {}
   let open = false
@@ -150,7 +152,10 @@ export const mountMicPanel = (container, toggle, engine) => {
   }
   mute.onclick = () => setMix({ micMute: !host.micMute })
   solo.onclick = () => setMix({ micSolo: !host.micSolo })
-  monitor.onclick = () => setMix({ micMonitor: !host.micMonitor })
+  monitor.onclick = () => {
+    warning.textContent = ''
+    setMix({ micMonitor: !host.micMonitor })
+  }
   gain.oninput = () => {
     host = { ...host, micGain: Number(gain.value) }
     show()
@@ -171,6 +176,7 @@ export const mountMicPanel = (container, toggle, engine) => {
       show()
       if (open && changed && host.ready) chooser.refresh()
     } else if (type === 'miclevel') meter.value = data
+    else if (type === 'michowl') warning.textContent = 'Feedback: Mon switched off. Turn down or use headphones.'
   }
   // the list is read again every few seconds while the panel is open and SC runs (opening the panel starts SC)
   setInterval(() => { if (open && host.ready && container.offsetParent !== null) chooser.refresh() }, 3000)

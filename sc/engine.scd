@@ -48,6 +48,7 @@
 //                /ce/inputs <current> <name> …  the audience mic ("" = none), then every input
 //                /ce/mic <name>               the sound server runs with that audience mic (answer to /ce/mic)
 //                /ce/micError <name> <text>   that input could not be opened: no audience mic
+//                /ce/michowl                  the feedback guard heard a howl and switched the mic's monitor off
 //                /ce/miclevel <peak>          the audience mic's peak 0..1 after its level, 10 times a second
 //                                             (while a mic is on)
 //                /ce/swapped <slot> <ref>     the swap waits for the next bar line
@@ -121,9 +122,19 @@ addRecorder = {
 		DiskOut.ar(buf, Limiter.ar(In.ar(0, 2) * Lag.kr(music, 0.1) + micSignal.(amp), -1.dbamp, 0.01))
 	}).add;
 	SynthDef(\ceMicMeter, { |amp = 0.5, monitor = 0|
-		var tick = Impulse.kr(10), mic = micSignal.(amp);
+		var tick = Impulse.kr(10), mic = micSignal.(amp), flat, loud, howl, cut;
 		SendReply.kr(tick, '/ce/miclvl', Peak.kr(mic, Delay1.kr(tick)));
-		Out.ar(0, (mic * Lag.kr(monitor, 0.05)) ! 2);
+		// feedback guard: a howl is loud (above -30 dBFS after the level), tonal (spectral flatness below 0.1: one
+		// ringing frequency, not crowd noise, claps or music) and lasts (about 0.5 s; the first 0.5 s after a start are
+		// skipped, the analysis starts empty). It cuts the monitor at once (cut, until Mon is switched on again) and tells
+		// the language (/ce/howl), which switches Mon off. A sustained pure tone in the room trips it too: Mon off is the
+		// safe side. The monitor is limited to -6 dBFS.
+		flat = SpecFlatness.kr(FFT(LocalBuf(2048), mic));
+		loud = Amplitude.kr(mic, 0.01, 0.2) > -30.dbamp;
+		howl = LagUD.kr((flat < 0.1) * loud * (monitor > 0) * (Line.kr(0, 1, 0.5) >= 1), 2, 0.1) > 0.8;
+		SendReply.kr(howl, '/ce/howl');
+		cut = SetResetFF.kr(howl, monitor);
+		Out.ar(0, Limiter.ar(mic * Lag.kr(monitor * (1 - cut), 0.02), -6.dbamp, 0.005) ! 2);
 	}).add;
 };
 addRecorder.value;
@@ -138,6 +149,14 @@ sendMicMix = {
 	recorder !? { |r| if(r[\mic]) { s.sendMsg('/n_set', r[\node], \amp, micAmp.value, \music, micSolo.not.binaryValue) } };
 };
 OSCdef(\ce_host_miclvl, { |msg| toPlayer.sendMsg('/ce/miclevel', msg[3]) }, '/ce/miclvl').permanent_(true);
+OSCdef(\ce_host_howl, {
+	if(micMonitor) {
+		micMonitor = false;
+		sendMicMix.value;
+		"audience mic: feedback, monitor off".postln;
+		toPlayer.sendMsg('/ce/michowl');
+	}
+}, '/ce/howl').permanent_(true);
 recStop = {
 	var r = recorder;
 	recorder = nil;
