@@ -110,8 +110,8 @@
 ~ce.dawKnobs = { |self, uid|
 	var st = self.lcDaw[uid], raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
 	(13..36).do { |k| var num = k + (48 * (st.mode - 1)), page = self.surfKnobInfo(st, k);
-		var b = ((page !? { |p| p[\v] } ?? { self.val(num) }) * 127).round.asInteger.clip(0, 127);
-		if(page.isNil and: { self.isEndless(num) }) { raw[num] = 64; self.dawSend(st, { st.out.control(15, k, 64) });
+		var b = ((page !? { |p| p[\v] } ?? { self.val(self.criticalKnob(uid, num)) }) * 127).round.asInteger.clip(0, 127);
+		if(page.isNil and: { self.isEndless(self.criticalKnob(uid, num)) }) { raw[num] = 64; self.dawSend(st, { st.out.control(15, k, 64) });
 			self.dawLed(st, k, b) } { raw[num] = b; self.dawKnobSend(st, k, b) } } };
 ~ce.dawKnobSend = { |self, st, k, b| self.dawSend(st, { st.out.control(15, k, b) }); self.dawLed(st, k, b) };
 // the knob LED's brightness, sent when it changes (also to the LC that turned the knob: it gets no knob feedback)
@@ -188,8 +188,8 @@
 			r.notEmpty and: { col >= r[1][1].asInteger } and: { col <= r[2][1].asInteger } }) };
 	tag !? { tag.asString.split($|)[0].stripWhiteSpace } };
 ~ce.dawValue = { |self, uid, k|
-	var st = self.lcDaw[uid], page = self.surfKnobInfo(st, k), cc = k + (48 * (st.mode - 1)), sk = self.shiftKnob(uid, cc);
-	var text = if(sk != cc) { (self.track[\shiftNames] !? { |n| n[sk] } ? "") ++ " " ++ (self.val(sk) * 127).round.asInteger.asString } {
+	var st = self.lcDaw[uid], page = self.surfKnobInfo(st, k), cc = k + (48 * (st.mode - 1)), sk = self.criticalKnob(uid, cc);
+	var text = if(sk != cc) { (self.track[\criticalNames] !? { |n| n[sk] } ? "") ++ " " ++ (self.val(sk) * 127).round.asInteger.asString } {
 		if(page.notNil) { page[\text] ?? {
 		(page[\k] !? { |kn| kn[\label] } ? "-") ++ " " ++ (page[\v] * 127).round.asInteger.asString } } {
 		(st.names !? { st.names[k] } ? "") ++ " " ++ (self.val(cc) * 127).round.asInteger.asString } };
@@ -236,6 +236,7 @@
 ~ce.dawButton = { |self, uid, num, val|
 	var st = self.lcDaw[uid];
 	self.uiPress(self.dawButtons[num], (val > 0).binaryValue);
+	if(num == 104 and: { val > 0 }) { self.criticalToggle(uid) };
 	if(self.surfButton(uid, num, val).not and: { val > 0 } and: { num == 106 or: { num == 107 } }) {
 		self.dawMode(uid, (st.mode - 1 + if(num == 106) { 1 } { -1 }) % self.dawModes + 1) } };
 ~ce.dawShift = { |self, uid, down| self.uiPress('shift', down.binaryValue); self.surfShift(uid, down) };

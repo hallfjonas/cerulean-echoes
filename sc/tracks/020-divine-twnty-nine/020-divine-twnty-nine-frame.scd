@@ -2,13 +2,13 @@
 // Control and the Launchkey. Mode 1 (the LC): kick, rumble, sub (one bass synth, ~ce.bassSynth), soft toms, congas,
 // tops. The colours are on the Launchkey pads: pad columns 1-3 the bass pads (top: Sub, Acid, 019's groove bass) and
 // the lead pads (bottom: Pluck, Saws, 019's FM loop); Sub, Acid, Pluck and Saws are synths the frame plays (padSynth,
-// Genre on the Shift page: techno, trance, house); column 4 the pump pad (2:1) and the JX strings (2:2). The groove
+// Genre a critical knob: techno, trance, house); column 4 the pump pad (2:1) and the JX strings (2:2). The groove
 // bass (2:3), the FM loop (2:5) and column 4 are Mode 2 columns a pad drives (padSync); columns 5-8 019's FX. The LC
 // never needs Mode 2; the acid stab (2:4) and the blips (2:6) stay for the keys.
 // Columns 7 and 8 are global in both modes (Mode 2's CCs are aliases): column 7 Wumms, Echo, Complexity, Tension
-// (fader), Tempo reset, Riser; column 8 Fog, Space, Gate, Thin (fader), Chapter, Break. Held Shift turns their knobs
-// into the Shift page (shiftKnobs, CC 105-110), the knobs that must not move by accident: column 7 Tune, Genre, Swing;
-// column 8 BPM, Chords, Master trim.
+// (fader), Tempo reset, Riser; column 8 Fog, Space, Gate, Thin (fader), Chapter, Break. The Novation Button (next to
+// Solo/Arm) toggles critical knob mode (criticalKnobs, CC 105-110), the knobs that must not move by accident: column 7
+// Tune, Genre, Swing; column 8 BPM, Chords, Master trim.
 // The track starts in F Tight (phrygian). Every column plays degrees of the chord root (progressions, button 1 of the
 // pump pad, one chord per 2 bars) in the mood's scale, moved by the bass synth's Tune: frame.degMidi, rootAt.
 // Format: sc/lib/stemtrack.scd.
@@ -41,9 +41,9 @@
 // @lk k8 Key Pan | keys: all in the middle ↔ low keys left, high keys right Starts at 100 %.
 (
 var ce = ~ce, bpm = 134, beat = 60 / bpm, fogCC = 20, tensionCC = 11, bpmCC = 106, tuneCC = 105;
-// the Shift page (held Shift on an LC): device CC of columns 7 and 8 (Mode 1, Mode 2) → the page's CC
+// critical knob mode (the Novation Button): device CC of columns 7 and 8 (Mode 1, Mode 2) → its critical CC
 var genreCC = 107, chordsCC = 108, swingCC = 109, trimCC = 110, cxCC = 35, gateCC = 36, gateWas = 0;
-var shiftKnobs = (19: 105, 20: 106, 27: 107, 28: 108, 35: 109, 36: 110, 67: 105, 68: 106, 75: 107, 76: 108, 83: 109, 84: 110);
+var criticalKnobs = (19: 105, 20: 106, 27: 107, 28: 108, 35: 109, 36: 110, 67: 105, 68: 106, 75: 107, 76: 108, 83: 109, 84: 110);
 // the drum pads: notes by FX column (top row, bottom row; 019's columns 1-8, set one pad to the right: the first pad
 // column holds the bass and lead pads), when each running pad started, the note kit, each FX's level (dB, by id)
 var padTop = [41, 42, 43, 48, 49, 50, 51, 40], padBottom = [37, 38, 39, 44, 45, 46, 47, 36], padStarts = (), padLater = (), padKit;
@@ -89,14 +89,14 @@ masterless: true,
 global: (fog: fogCC, thin: 12, tension: tensionCC, wumms: 19, delay: 27, space: 28, tune: tuneCC, bpm: bpmCC,
 	complexity: cxCC, swing: swingCC),
 aliases: (67: 19, 75: 27, 83: cxCC, 59: tensionCC, 91: 43),
-shiftKnobs: shiftKnobs,
+criticalKnobs: criticalKnobs,
 // the pump pad's and the strings' Tension maps read Tension (CC 11), not CC 36 (Gate here)
 mapsFollowTension: true,
 // the pads' mix against the LC and the keys (offline renders, loudness of each pad alone at a full hit): bass pads
 // as loud as the LC's sub, leads a dB under, chords and strings (Tension up) a little lower, FX lower, textures lowest;
 // the stem pads by slot trim (slotGains), the synth pads by db, the FX by idDb
 slotGains: ('2:3': 9.dbamp, '2:5': -1.5.dbamp, '2:1': 6.dbamp, '2:2': 3.5.dbamp),
-shiftNames: (105: "Tune", 106: "BPM", 107: "Genre", 108: "Chords", 109: "Swing", 110: "Master trim"),
+criticalNames: (105: "Tune", 106: "BPM", 107: "Genre", 108: "Chords", 109: "Swing", 110: "Master trim"),
 padColours: padColours,
 build: { |frame, track, ce|
 	frame[\track] = track;
@@ -205,7 +205,7 @@ lkCtl: { |ce, num, v, send|
 		22, { ce.setState(\lkBright, v, send) })
 },
 // The drum pads. Stem pads (stemPads) play a Mode 2 column: a tap turns it on, its Level (knob 1, set by how hard the
-// tap hits: 15-80 %, middle hits spread apart, lkPadVelocity; on every pad) is the column's fader, knob 2 its row 3,
+// tap hits: 0-100 %, lkPadVelocity; on every pad) is the column's fader, knob 2 its row 3,
 // knob 4 / 5 its rows 1 / 2, knob 3 (Variant) its pattern at the next bar; on the pump pad knob 6 is the chord colour
 // (padSync). FX pads
 // (fxPads) play 019's FX: knob 2 Complexity (more layers and hits), knob 3 Variant (which FX, or two together), then
@@ -213,7 +213,7 @@ lkCtl: { |ce, num, v, send|
 // pad on and makes it the knobs' target, the next tap turns it off; a long press targets it without starting it, the
 // buttons beside the knobs step the target (lkPadToggle, sc/lib/controls.scd).
 lkPadToggle: true,
-lkPadVelocity: (knob: 1, from: 0.15, to: 0.8, spread: 0.6),
+lkPadVelocity: (knob: 1, from: 0, to: 1),
 padKnobName: { |frame, n, k| var col = stemPads[n] !? { |s| ce.track[\columns][s] }, lab = { |kk| col[\stem][\controls][kk][\label] };
 	if(synthPads[n].notNil) { ["Level", "Complexity", "Octave", "Brightness", "Decay", "Drive", "Echo", "Space"][k - 1] } {
 	if(col.isNil) { ["Level", "Complexity", "Variant", "Burst", "Crush", "Echo", "Space", "Resonance"][k - 1] } {
@@ -281,7 +281,7 @@ padNotes: { |frame, track, n, rel, k| if(synthPads[n].notNil) { frame.padSynth(t
 				if(res > 0) { x.putAll((lpOn: 1, bright: 0, lo: (x[\lo] ? cut).min(cut), hi: (x[\lo] ? cut).min(cut), lpq: 1 + (14 * res))) } } };
 			notes.addAll(these) } } };
 	notes ++ msgs } },
-// a bass or lead pad at 16th k: the global Genre (Shift page, endless) picks techno, trance or house figures and leans
+// a bass or lead pad at 16th k: the global Genre (a critical knob, endless) picks techno, trance or house figures and leans
 // the sound (techno darker and shorter, trance brighter and longer, house rounder), Complexity (knob 2, lifted by the
 // global one; high until turned) busy, as written or sparse, Octave (knob 3) down, as is, up; Brightness, Decay and
 // Drive shape the synth, Echo and Space the pad's lane

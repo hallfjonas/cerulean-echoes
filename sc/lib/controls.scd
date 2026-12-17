@@ -172,21 +172,28 @@
 // A knob message from a Launch Control as a move (value scaling, above): at least 1:1 per step (the short side never
 // feels dead), faster where the shared value must catch up
 ~ce.knobTurn = { |self, uid, num, val|
-	var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, last = raw[num];
+	var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, last = raw[num], device = num;
 	raw[num] = val;
-	num = self.shiftKnob(uid, num);
+	num = self.criticalKnob(uid, num);
 	if(last.notNil and: { val != last }) {
 		if(self.isEndless(num)) {
 			self.setCC(num, self.endlessNext(self.val(num), val - last), { |msg| self.server.sendMsg(*msg) });
-			if(self.endlessEdge(val)) { self.driverFor(uid) !? { |d| d[\centreKnob] !? { d.centreKnob(self, uid, num) } } } } {
+			if(self.endlessEdge(val)) { self.driverFor(uid) !? { |d| d[\centreKnob] !? { d.centreKnob(self, uid, device) } } } } {
 		self.setCC(num, self.knobNext(last, val, self.val(num)), { |msg| self.server.sendMsg(*msg) }) } } };
 // An endless knob (a stem's "endless": true, a CC a track adds to ~ce.endless) goes round: the value moves by
 // the device's steps modulo 127 (0 and 100 % are the same point), and near either end the device's knob is put back
 // in the middle so that it never stops (the devices take over a position sent to them)
-// The Shift page: while Shift is held on an LC, a knob the track lists in shiftKnobs (device CC → the page's CC) turns
-// that CC instead, the knobs that should never move by accident (020: Tune, BPM, Genre, Chords, Swing, Master trim)
-~ce.shiftKnob = { |self, uid, num| var map = self.track !? { |t| t[\shiftKnobs] };
-	if(map.notNil and: { (self.lcDaw[uid] !? { |st| st[\surf] !? { |s| s.shift } }) == true }) { map[num] ? num } { num } };
+// Critical knob mode: the Novation Button (CC 104, next to Solo/Arm) turns it on and off per LC; while on, a knob the
+// track lists in criticalKnobs (device CC → its CC) turns that CC instead, the knobs that should never move by accident
+// (020: Tune, BPM, Genre, Chords, Swing, Master trim)
+~ce.criticalKnob = { |self, uid, num| var map = self.track !? { |t| t[\criticalKnobs] };
+	if(map.notNil and: { (self.lcDaw[uid] !? { |st| st[\critical] }) == true }) { map[num] ? num } { num } };
+~ce.criticalToggle = { |self, uid| self.lcDaw[uid] !? { |st|
+	if(self.track !? { |t| t[\criticalKnobs] } !? { true } ? false) {
+		st.critical = (st[\critical] ? false).not;
+		self.status("Critical knobs", if(st.critical) { "on" } { "off" });
+		self.surfTell(st, if(st.critical) { "Critical knobs" } { "Critical off" });
+		self.dawKnobs(uid) } } };
 // The track's global Complexity (its global complexity CC, 0 without): a column's Complexity v reads v lifted towards
 // 1, a step of cplx steps up to top more steps
 ~ce.globalCx = { |self| self.track !? { |t| t[\global] !? { |g| g[\complexity] !? { |c| self.val(c) } } } ? 0 };
@@ -283,10 +290,8 @@
 	note = note.asInteger;
 	case
 	{ self.lkOn[note].notNil } { self.lkToggle(note, false); if(self.lkTarget == note) { self.lkTargetSet(nil) } }
-	{ self.track[\frame] !? { |f| f[\lkPadVelocity] } !? { |pv| var x = (2 * vel.clip(0, 1)) - 1;
-			// spread (below 1): hits around the middle move apart, so soft and hard taps reach the ends
-			var v = 0.5 + (0.5 * x.sign * (x.abs ** (pv[\spread] ? 1)));
-			self.lkPadSet[note] = (self.lkPadSet[note] ? ()).put(pv[\knob], pv[\from] + ((pv[\to] - pv[\from]) * v)) };
+	{ self.track[\frame] !? { |f| f[\lkPadVelocity] } !? { |pv|
+			self.lkPadSet[note] = (self.lkPadSet[note] ? ()).put(pv[\knob], pv[\from] + ((pv[\to] - pv[\from]) * vel.clip(0, 1))) };
 		self.lkToggle(note, true);
 		self.lkTargetSet(note) } };
 // A toggling pad on a device: a short press is a tap, acting on release; one held for ~ce.lkHoldSeconds moves the knobs'
