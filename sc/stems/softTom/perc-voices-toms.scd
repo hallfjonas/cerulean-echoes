@@ -1,8 +1,10 @@
 // Column code of three preset tom voices of the perc synth (020; the congas' three are perc-voices-congas.scd): each
 // knob is one voice's level (0 = out), each voice its own fixed sound and groove, all on degrees of the chord root in
 // the mood's scale (frame.degMidi, rootAt), so the global Tune moves them too. Low toms: deep root and fifth. Gong toms:
-// metal, long, in echo and room. Space bongos: the 727 bongos deep in a hall and long echo, their
-// degree moving from bar to bar, a Visco space drum every fourth bar. Three patterns (Sparse, Groove, Busy); button 2
+// metal, long, in echo and room. Space bongos: cosmic bongos, the 727 bongos with a sci-fi synth on
+// every hit (a zap that falls, every other one rising, an inharmonic FM ring), drifting across the stereo field deep in
+// a hall and long echo, their degree moving from bar to bar; every fourth bar a long glide from above and a Visco space
+// drum. Three patterns (Sparse, Groove, Busy); button 2
 // held: every voice plays its busy figure. A figure is 16 steps, a digit the scale degree, "." a rest.
 (
 var voices = [
@@ -25,8 +27,14 @@ notes: { |col, k|
 		if(v[\bongo] == true and: { lv > 0 } and: { c != $. }) {
 			var m = fr.degMidi(c.digit + [0, 2, -1, 4][b % 4] + root, v[\oct], mood), f = v[\files].wrapAt(s div: 4);
 			var g = lv * v[\gain] * (0.9 + (0.2 * ce.rand((k * 0.37) + v[\oct])));
+			var pan = 0.5 + (0.4 * sin(2pi * k / 24)), up = (s div: 2).odd;
 			out.add(kit[\smp].(f[0], "bongo", g, (lpOn: 1, bright: 0.6, lo: 1500, hi: 14000, tone: kit[\fog],
-				pan: if(s % 8 < 4) { 0.25 } { 0.75 }, rate: 2 ** ((m - f[1]) / 12)), \sdSampleMod).put(\lane, v[\lane])) };
+				pan: pan, rate: 2 ** ((m - f[1]) / 12)), \sdSampleMod).put(\lane, v[\lane]));
+			out.add(kit[\syn].(\sine, m, 0.35 * g, (penv: if(up) { -7 } { 12 }, pa: 0.001, pd: 0.06 + (0.12 * ce.rand(k * 0.23)),
+				ps: 0.001, pr: 0.01, fmi: 0.6, fmh: 1.37, hold: 1, lane: v[\lane], pan: 1 - pan) ++ kit[\adsr].(0.001, 0.25, 0, 0.1))) };
+		if(v[\bongo] == true and: { lv > 0 } and: { (b % 4) == 3 } and: { s == 0 }) {
+			out.add(kit[\syn].(\sine, fr.degMidi(4 + root, v[\oct] + 1, mood), 0.1 * lv, (penv: 24, pa: 0.001, pd: 2.5, ps: 0.001,
+				pr: 0.01, fmi: 0.3, fmh: 1.37, hold: 12, lane: v[\lane], pan: 0.5) ++ kit[\adsr].(0.05, 2.5, 0, 0.5))) };
 		if(v[\bongo] != true and: { lv > 0 } and: { c != $. }) {
 			var m = fr.degMidi(c.digit + root, v[\oct], mood), p = ((m.midicps / 25).log / 64.log).clip(0, 1);
 			var g = lv * v[\gain] * (if(s % 4 == 0) { 1 } { 0.7 }) * (0.9 + (0.2 * ce.rand((k * 0.37) + v[\oct])));
