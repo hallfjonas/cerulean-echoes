@@ -28,7 +28,10 @@ test('SuperCollider: building blocks and every live track', { skip: sclang ? fal
   const summary = lines.find(line => /passed, \d+ failed$/.test(line)) ?? 'no summary (sclang crashed?)'
   const scTags = lines.filter(line => line.startsWith('TAG ')).map(line => line.slice(4))
   assert.deepEqual(scTags, trackTags(demoTrack).split('\n'), 'SC and stem-tags.mjs make the same @ctl lines')
-  assert.equal(run.status, 0, `${summary}\n${failed.join('\n')}`)
+  const tail = lines.filter(line => line && !line.startsWith('TAG ')).slice(-40)
+  const errors = lines.filter(line => /^ERROR/.test(line)).slice(-20)
+  assert.equal(run.status, 0,
+    [summary, ...failed, '--- sclang errors ---', ...errors, '--- sclang output, last lines ---', ...tail].join('\n'))
 })
 
 // Sample Designer (sample-designer.scd), after an export of the drum project: the export renders a WAV with
@@ -76,8 +79,8 @@ const runSclang = (file, args) => new Promise(resolve => {
   child.on('close', status => { clearTimeout(timer); resolve({ status, output }) })
 })
 
-// one sclang per track, a few at a time (STEM_FRAMES_JOBS, default 3); CE_SC_LIGHT=1 skips the check (the CI pull
-// request job runs it only when stems, sounds, the SC library or tracks changed)
+// one sclang per track, a few at a time (STEM_FRAMES_JOBS, default 3); CE_SC_LIGHT=1 skips the check (CI runs it
+// nightly and on pull requests that change stems, sounds, the SC library or tracks)
 const stemJobs = Number(process.env.STEM_FRAMES_JOBS) || Math.max(1, Math.min(3, os.cpus().length >> 1))
 test('Stems in every frame: only the known failures',
   { skip: !sclang ? 'sclang not installed' : process.env.CE_SC_LIGHT === '1' ? 'light run' : false }, async () => {

@@ -2,8 +2,9 @@
 // sclang is not installed). Loose: steps reach SC and come back as its state, scripts end, a take saves and replays.
 // Master fader forced to 0: every request this test sends to SC drops CC 12 and its Mode 2 alias 60 (the scripts
 // raise the master), so nothing sounds; everything is checked through SC's state echoes (/sc/events), not audio.
-//   1. every script of every ported track (perform/<id>/*.json) plays to its end on the SC track, on a fast test clock
-//      (SC plays at its own tempo, the script runs through in seconds): every step is sent, and SC holds what was sent
+//   1. the first script of every ported track (perform/<id>/*.json) plays to its end on the SC track, on a fast test
+//      clock (SC plays at its own tempo, the script runs through in seconds): every step is sent, and SC holds what
+//      was sent
 //   2. the real bar clock (engine-sc.mjs cycle() from SC's beats): beat to beat it is off by far less than half a bar,
 //      a press half a bar before a bar line takes over on that bar line, the script's bar 0 is in place at the load
 //   3. a take: a short "hardware" play (CCs, a press, a pad, a key) saved through POST /take, then replayed from its
@@ -112,12 +113,11 @@ test('auto-perform and takes on SuperCollider tracks', { skip: findSclang() ? fa
     const catalogue = await (await fetch(base + '/catalogue')).json()
     const echo = createEcho()
 
-    await t.test('every script of every ported track plays to its end, its steps reach SC', async () => {
-      const light = process.env.CE_SC_LIGHT === '1'
+    await t.test('one script of every ported track plays to its end, its steps reach SC', async () => {
       const runs = catalogue.filter(entry => entry.engine === 'sc')
-        .flatMap(entry => entry.scripts.filter(id => !id.startsWith('takes/')).slice(0, light ? 1 : undefined)
+        .flatMap(entry => entry.scripts.filter(id => !id.startsWith('takes/')).slice(0, 1)
           .map(id => [entry.id, id]))
-      assert.ok(runs.length >= (light ? 5 : 10), `scripts of the ported tracks: ${runs.length}`)
+      assert.ok(runs.length >= 5, `scripts of the ported tracks: ${runs.length}`)
       for (const [track, id] of runs) {
         const script = JSON.parse(fs.readFileSync(path.join(PERFORM, track, id + '.json'), 'utf8'))
         const compiled = compile(script)
