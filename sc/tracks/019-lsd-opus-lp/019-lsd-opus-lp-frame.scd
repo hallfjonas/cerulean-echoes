@@ -184,6 +184,8 @@ lpPress: { |frame, track, row, col, vel| var slot = lpSlots[col - 1];
 			if(l.notNil and: { (row - 2) < names.size }) { l.pending = row - 2;
 				ce.status(slot.asString ++ " (next)", names[row - 2]) } };
 		lpActivate.(track, slot);
+		// a Launchpad press hands the Launchkey knobs back from a drum pad (its target) to the active stem; the pad plays on
+		if(ce.lkTarget.notNil) { ce.lkTargetSet(nil); lkSync.(track) };
 		ce.lpRepaint } } },
 // row 1: on bright, off dim, waiting for the bar flashing, the active one pulsing; rows 2-8: the patterns dim, the one
 // that plays bright, the next one flashing

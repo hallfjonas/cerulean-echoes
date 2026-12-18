@@ -811,7 +811,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			(~sig.(log, 8) != ~sig.(pressed, 8)) and: { ~sig.(log, 0).keep(~sig.(log, 0).count { |s| s.split($ )[0].asFloat < 6 }) == ~sig.(pressed, 0).keep(~sig.(pressed, 0).count { |s| s.split($ )[0].asFloat < 6 }) } });
 		// a stem track whose Launchpad plays its stems and whose Launchkey knobs follow the active one (019-lsd-opus-lp):
 		// row 1 of a column unmutes its stem at the next bar and makes it active (keys, knob names, knob 1 = its k1,
-		// knob 4 = its fader); a row below picks its pattern at the next bar; the lights and the view's names are there
+		// knob 4 = its fader); a row below picks its pattern at the next bar; a press takes the knobs back from a drum pad;
+		// the lights and the view's names are there
 		if((~lastCe !? { |c| c.track !? { |t| t[\lkKnobNames] !? { t[\lpPress] } } }).notNil) {
 			check.("% Launchpad starts a stem at the next bar, picks patterns; Launchkey knobs on the active stem".format(name), {
 				var ce = loadCe.value, t = ce.loadTrack(file), send = { |m| }, steps = List[], slot, col, l, names, leds;
@@ -832,6 +833,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					ce.tickLatches(2); steps.add(l.now == 1) };
 				tap.(1, 4); steps.add(t[\lkKeysSlot] == if(ce.lkColumnPlayable(t.columns['2:4'])) { '2:4' } { '2:5' });
 				tap.(1, 3); steps.add(ce.lkCC[21] == ce.val(t.columns['2:3'][\ccs][\k1]));
+				// a drum pad that has the knobs gives them back to the active stem on a Launchpad press
+				ce.lkTarget = 36; tap.(2, 3); steps.add(ce.lkTarget.isNil);
+				ce.setLkCC(21, 0.3, send); steps.add((ce.val(t.columns['2:3'][\ccs][\k1]) - 0.3).abs < 1e-6);
 				steps.add(t[\lpView].(t)[\columns][1][\variants].size >= 2);
 				steps.every(_.value) or: { "  steps: %".format(steps).postln; false } });
 		};
