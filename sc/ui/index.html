@@ -251,10 +251,20 @@ const arc = (a0, a1) => { const [x0, y0] = polar(12, 9, a0), [x1, y1] = polar(12
 const knobSvg = () => retro()
   ? '<svg class=knob viewBox="0 0 26 26" aria-hidden="true"><circle class=kb-disc cx=13 cy=13 r=12 /><line class=kb-ptr x1=13 y1=13 x2=13 y2=13 /></svg>'
   : '<svg class=knob viewBox="0 0 24 24" aria-hidden="true"><path class=kb-track d="' + arc(135, 405) + '"/><path class=kb-val d=""/></svg>'
-const setKnob = (el, v) => {
+const RING = 'M12 3A9 9 0 1 1 12 21A9 9 0 1 1 12 3'
+// an endless knob (state.endless) is a full ring with a marker: 0 and 127 are the same point at the top
+const setKnob = (el, v, endless = false) => {
   v = Math.min(1, Math.max(0, +v || 0))
-  if (el._v === v) return
-  el._v = v
+  if (el._v === v && el._e === endless) return
+  el._v = v; el._e = endless
+  if (endless) {
+    const a = -90 + 360 * v, tr = el.querySelector('.kb-track'), mk = el.querySelector('.kb-val'), ptr = el.querySelector('.kb-ptr')
+    if (tr) tr.setAttribute('d', RING)
+    if (mk) mk.setAttribute('d', arc(a - 14, a + 14))
+    if (ptr) { const [x1, y1] = polar(13, 4, a), [x2, y2] = polar(13, 10, a); ptr.setAttribute('x1', x1); ptr.setAttribute('y1', y1); ptr.setAttribute('x2', x2); ptr.setAttribute('y2', y2) }
+    return
+  }
+  const tr0 = el.querySelector('.kb-track'); if (tr0) tr0.setAttribute('d', arc(135, 405))
   const a = 135 + 270 * v, val = el.querySelector('.kb-val'), ptr = el.querySelector('.kb-ptr')
   if (val) val.setAttribute('d', v > 0.001 ? arc(135, a) : '')
   if (ptr) { const [x1, y1] = polar(13, 4, a), [x2, y2] = polar(13, 10, a); ptr.setAttribute('x1', x1); ptr.setAttribute('y1', y1); ptr.setAttribute('x2', x2); ptr.setAttribute('y2', y2) }
@@ -543,15 +553,18 @@ const attach = (c, kind) => {
     let y0 = 0, v0 = 0
     // a knob on page 2-3 (pageKnobOf) moves that page's knob; an unused one does nothing
     const value = () => { const pk = pageKnobOf(c); return pk ? S.pages[pk.id] ?? 0 : shownOf(critOf(c.cc)) }
-    const set = v => { const pk = pageKnobOf(c); if (!pk) send(critOf(c.cc), v); else if (pk.name) sendPage(pk.id, v) }
+    const endless = () => !pageKnobOf(c) && !!S.state?.endless?.includes(critOf(c.cc))
+    // an endless knob goes round (127 steps, 127 is 0); any other stops at its ends
+    const fit = v => endless() ? ((Math.round(v * 127) % 127) + 127) % 127 / 127 : Math.min(1, Math.max(0, v))
+    const set = v => { const pk = pageKnobOf(c); if (!pk) send(critOf(c.cc), fit(v)); else if (pk.name) sendPage(pk.id, Math.min(1, Math.max(0, v))) }
     el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = value() })
     el.addEventListener('pointermove', e => {
       if (!el.hasPointerCapture(e.pointerId)) return
       const range = e.shiftKey ? 800 : 200   // pixels for the whole knob travel
-      set(Math.min(1, Math.max(0, v0 + (y0 - e.clientY) / range)))
+      set(v0 + (y0 - e.clientY) / range)
     })
     el.addEventListener('dblclick', () => set(0))
-    el.addEventListener('wheel', e => { e.preventDefault(); set(Math.min(1, Math.max(0, value() - Math.sign(e.deltaY) * (e.shiftKey ? 0.005 : 0.02)))) }, { passive: false })
+    el.addEventListener('wheel', e => { e.preventDefault(); set(value() - Math.sign(e.deltaY) * (e.shiftKey ? 0.005 : 0.02)) }, { passive: false })
     return
   }
   el.addEventListener('wheel', e => { e.preventDefault(); send(c.cc, Math.min(1, Math.max(0, shownOf(c.cc) - Math.sign(e.deltaY) * (e.shiftKey ? 0.005 : 0.02)))) }, { passive: false })
@@ -634,7 +647,7 @@ const draw = () => {
         c.el.title = pk.name ? pk.name + (pk.desc ? ': ' + pk.desc : '') + ' (page ' + pk.page + ')' : '' }
       else { const crit = critOf(c.cc) !== c.cc
         c.el.classList.toggle('critical', crit)
-        setKnob(c.el, sv); setText(c.el.querySelector('.kl'), (crit && S.state.criticalNames?.[critOf(c.cc)]) || name || c.name) }
+        setKnob(c.el, sv, !!S.state?.endless?.includes(critOf(c.cc))); setText(c.el.querySelector('.kl'), (crit && S.state.criticalNames?.[critOf(c.cc)]) || name || c.name) }
     }
   }
   // stem tracks: each column's page, the LCs' edited and armed columns, mutes and solos (colours as on the LC)

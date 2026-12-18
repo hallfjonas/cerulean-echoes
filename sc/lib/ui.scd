@@ -78,6 +78,7 @@
 			cc: k[\cc])) } ? ())
 		++ (self.track[\mix] !? { |m| self.mixUi(m) } ? ())
 		++ (self.track[\lcPages] !? { |n| (lcPages: n) } ? ())
+		++ (if(self[\endless].notNil and: { self.endless.notEmpty }) { (endless: self.endless.asArray.sort) } { () })
 		++ (if(self.criticalOn) { (critical: true, criticalKnobs: self.track[\criticalKnobs], criticalNames: self.track[\criticalNames]) } { () })
 		++ (if(self.track[\lkPadToggle] ? false) { (lkOn: self.lkOn.keys.asArray.sort) ++ (self.lkTarget !? { |n| (lkTarget: n) } ? ()) } { () })
 };

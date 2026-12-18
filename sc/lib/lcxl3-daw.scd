@@ -114,7 +114,7 @@
 	(13..36).do { |k| var num = k + (48 * (st.mode - 1)), page = self.surfKnobInfo(st, k);
 		var b = ((page !? { |p| p[\v] } ?? { self.val(self.criticalKnob(uid, num)) }) * 127).round.asInteger.clip(0, 127);
 		if(page.isNil and: { self.isEndless(self.criticalKnob(uid, num)) }) { raw[num] = 64; self.dawSend(st, { st.out.control(15, k, 64) });
-			self.dawLed(st, k, b) } { raw[num] = b; self.dawKnobSend(st, k, b) } } };
+			self.dawLed(st, k, self.ledBrightness(self.criticalKnob(uid, num), b)) } { raw[num] = b; self.dawKnobSend(st, k, b) } } };
 ~ce.dawKnobSend = { |self, st, k, b| self.dawSend(st, { st.out.control(15, k, b) }); self.dawLed(st, k, b) };
 // the knob LED's brightness, sent when it changes (also to the LC that turned the knob: it gets no knob feedback)
 // (the colour: ~ce.knobLook, lcxl3-surface.scd; a pulse is a palette colour on ch 3)
@@ -263,7 +263,8 @@
 		{ chan == 15 and: { num >= 13 } and: { num <= 36 } and: { ce.surfKnob(uid, num, val) } } { ce.dawValue(uid, num);
 			ce.surfKnobInfo(st, num) !? { |p| ce.dawLed(st, num, (p[\v] * 127).round.asInteger.clip(0, 127)) } }
 		{ chan == 15 and: { num >= 5 } and: { num <= 36 } } { ce.lcControl(uid, val, num + plus); ce.dawValue(uid, num);
-			if(num >= 13) { ce.dawLed(st, num, (ce.val(ce.criticalKnob(uid, num + plus)) * 127).round.asInteger.clip(0, 127)) } }
+			if(num >= 13) { var cc = ce.criticalKnob(uid, num + plus);
+				ce.dawLed(st, num, ce.ledBrightness(cc, (ce.val(cc) * 127).round.asInteger.clip(0, 127))) } }
 		{ chan == 0 and: { num >= 37 } and: { num <= 52 } } {
 			if(ce.surfColumnButton(uid, num, val).not) { ce.lcControl(uid, val, num + plus) } }
 		{ chan == 0 and: { ce.dawButtons[num].notNil } } { ce.dawButton(uid, num, val) }
@@ -283,7 +284,7 @@
 			(([c] ++ ce.ccAlias.keys.asArray.select { |k| ce.ccAlias[k] == c }).select { |num| ce.criticalKnob(uid, num) == num }
 				++ ce.criticalDevices(uid, c)).do { |num| var k = num - plus;
 				if(k >= 13 and: { k <= 36 } and: { ce.surfKnobInfo(st, k).isNil }) {
-					if(ce.isEndless(ce.criticalKnob(uid, num))) { ce.dawLed(st, k, b) } { if(raw[num] != b) { raw[num] = b; ce.dawKnobSend(st, k, b) } } } } } },
+					if(ce.isEndless(ce.criticalKnob(uid, num))) { ce.dawLed(st, k, ce.ledBrightness(ce.criticalKnob(uid, num), b)) } { if(raw[num] != b) { raw[num] = b; ce.dawKnobSend(st, k, b) } } } } } },
 	// an endless knob near one of its ends: back to the middle (~ce.knobTurn)
 	centreKnob: { |d, ce, uid, num| var st = ce.lcDaw[uid];
 		if(st.notNil and: { st.state == \on }) { var k = num - (48 * (st.mode - 1));

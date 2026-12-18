@@ -115,7 +115,7 @@ build: { |frame, track, ce|
 	riser.on = false; riser.start = nil;
 	// Genre goes round: techno → trance → house → techno (~ce.knobTurn)
 	ce.endless.add(genreCC);
-	ce.onCC(genreCC, { |v| ce.status("Genre", genreNames[(v * 3).floor.asInteger.min(2)]) });
+	ce.onCC(genreCC, { |v| ce.status("Genre", genreNames[(((v * 127).round % 127) / 127 * 3).floor.asInteger.min(2)]) });
 	ce.onCC(chordsCC, { |v| var i = (v * progs.size).floor.asInteger.min(progs.size - 1);
 		if(track.prog.pending != i) { track.prog.pending = i; ce.status("Chords (next)", progNames[i]) } });
 	// Master trim: the output level before the limiter, as the engine has it at 75 %: 0 = 18 dB down, 100 % = 6 dB up
@@ -325,7 +325,7 @@ padNotes: { |frame, track, n, rel, k| if(synthPads[n].notNil) { frame.padSynth(t
 padSynth: { |frame, track, n, k|
 	var p = synthPads[n], knob = { |i| frame.padKnob(n, i) }, b = (k / 16).floor, s = k % 16, i = p[\i], kit = padKit ?? { padKit = ce.grooveKit; padKit };
 	var gain = (knob.(1) / 0.8).squared, cx = (ce.complexityLift(knob.(2)) * 3).floor.asInteger.min(2);
-	var g = (ce.val(genreCC) * 3).floor.asInteger.min(2), oct = p[\oct] + (knob.(3) * 3).floor.asInteger.min(2) - 1
+	var g = (((ce.val(genreCC) * 127).round % 127) / 127 * 3).floor.asInteger.min(2), oct = p[\oct] + (knob.(3) * 3).floor.asInteger.min(2) - 1
 		+ ((ce.lkCC[28] ? 0.5) * 3).floor.asInteger.min(2) - 1;
 	var bright = knob.(4), dec = knob.(5), drive = knob.(6), lane = ("s" ++ (i + 1)).asSymbol, out = List[];
 	var hit = phraseAt.((if(p[\bass]) { bassFigs } { leadFigs })[g][b % 4], s, cx), mood = track.chapterAt(b);

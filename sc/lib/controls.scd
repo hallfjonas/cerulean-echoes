@@ -207,6 +207,8 @@
 ~ce.globalSwing = { |self| self.track !? { |t| t[\global] !? { |g| g[\swing] !? { |c| 0.33 * self.val(c) } } } ? 0 };
 ~ce.isEndless = { |self, num| (self[\endless] ? Set[]).includes(num) };
 ~ce.endlessNext = { |self, cur, steps| (((cur * 127).round + steps) % 127) / 127 };
+// the LED of an endless knob lights as a circle: dark at 0 and 127 (the same point), brightest opposite
+~ce.ledBrightness = { |self, cc, b| if(self.isEndless(cc)) { ((0.5 - (0.5 * cos(2pi * b / 127))) * 127).round.asInteger } { b } };
 ~ce.endlessEdge = { |self, raw| (raw <= 8) or: { raw >= 119 } };
 // the shared value cur after a device's knob went from last to val (0..127)
 ~ce.knobNext = { |self, last, val, cur|
