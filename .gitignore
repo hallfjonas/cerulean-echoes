@@ -7,6 +7,7 @@ node_modules/
 !.claude/skills/
 !.claude/epics/
 !.claude/prds/
+!.claude/overnight/
 !.claude/settings.json
 !.claude/launch.json
 !.gitattributes
