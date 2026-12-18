@@ -109,10 +109,11 @@
   .script-sections { margin: 8px 0 0; padding-left: 20px; color: var(--dim) }
   .script-sections li.now { color: var(--fg) }
   #sideHandle { position: fixed; top: 60px; transform: translateY(-50%); left: calc(var(--side) - 1px); z-index: 3;
-    display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-left: 0;
-    border-radius: 0 6px 6px 0; overflow: hidden }
+    display: flex; flex-direction: column; gap: 2px; background: none; border: 0; overflow: visible }
   .handle-btn { flex: none; width: 28px; height: 28px; padding: 0; display: grid; place-items: center; background: none;
-    color: var(--dim); border-radius: 0; font-size: 16px; line-height: 1 }
+    color: var(--dim); border: 0; border-radius: 6px; font-size: 16px; line-height: 1 }
+  /* the three handle icons: line icons, one size (16 px) and one stroke (1.8) */
+  .handle-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
   .handle-btn:hover, .handle-btn.here, .handle-btn.on { color: var(--fg); background: var(--control) }
   body.side-closed #sideHandle { left: 0 }
   #stage { position: fixed; top: 0; left: var(--side); right: 0; bottom: 0; background: var(--bg) }
@@ -248,9 +249,9 @@
   <section id="placeholderNote" data-pages="labs/sets"></section>
 </aside>
 <div id="sideHandle">
-  <button id="sideToggle" class="handle-btn" title="Hide the sidebar (key S)" aria-label="Hide the sidebar">‹</button>
+  <button id="sideToggle" class="handle-btn" title="Hide the sidebar (key S)" aria-label="Hide the sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
   <button class="handle-btn" data-view="settings" title="Settings" aria-label="Settings">
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6a.5.5 0 0 0 .1-.6l-1.9-3.3a.5.5 0 0 0-.6-.2l-2.4 1a7.4 7.4 0 0 0-1.7-1l-.4-2.5a.5.5 0 0 0-.5-.4h-3.8a.5.5 0 0 0-.5.4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1a.5.5 0 0 0-.6.2L2.5 8.8a.5.5 0 0 0 .1.6l2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6a.5.5 0 0 0-.1.6l1.9 3.3c.1.2.4.3.6.2l2.4-1c.5.4 1.1.7 1.7 1l.4 2.5c0 .2.3.4.5.4h3.8c.3 0 .5-.2.5-.4l.4-2.5c.6-.3 1.2-.6 1.7-1l2.4 1c.2.1.5 0 .6-.2l1.9-3.3a.5.5 0 0 0-.1-.6zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6a.5.5 0 0 0 .1-.6l-1.9-3.3a.5.5 0 0 0-.6-.2l-2.4 1a7.4 7.4 0 0 0-1.7-1l-.4-2.5a.5.5 0 0 0-.5-.4h-3.8a.5.5 0 0 0-.5.4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1a.5.5 0 0 0-.6.2L2.5 8.8a.5.5 0 0 0 .1.6l2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6a.5.5 0 0 0-.1.6l1.9 3.3c.1.2.4.3.6.2l2.4-1c.5.4 1.1.7 1.7 1l.4 2.5c0 .2.3.4.5.4h3.8c.3 0 .5-.2.5-.4l.4-2.5c.6-.3 1.2-.6 1.7-1l2.4 1c.2.1.5 0 .6-.2l1.9-3.3a.5.5 0 0 0-.1-.6zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>
   </button>
 </div>
 <main id="stage">
@@ -342,6 +343,7 @@ watchPageErrors()
 
 const $ = id => document.getElementById(id)
 const help = mountHelp(helpFor(pageKey(parseHash(location.hash))), { title: 'About this page', button: '?', startOpen: false, parent: $('sideHandle'), className: 'handle-btn' })
+$('helpToggle').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.6-3 4.6"/><path d="M12 18.2v.1"/></svg>'
 const renderer = createRenderer($('view'))
 const smoother = createSmoother(renderer.push)
 let label = 'ready', autoLabel = ''
@@ -824,7 +826,7 @@ new ResizeObserver(markSettingsSection).observe($('settingsPage'))
 const toggleSidebar = () => {
   const closed = document.body.classList.toggle('side-closed')
   const handle = $('sideToggle')
-  handle.textContent = closed ? '›' : '‹'
+  handle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (closed ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6') + '"/></svg>'
   handle.title = closed ? 'Show the sidebar (key S)' : 'Hide the sidebar (key S)'
   handle.setAttribute('aria-label', closed ? 'Show the sidebar' : 'Hide the sidebar')
 }
@@ -837,12 +839,12 @@ $('scPanel').addEventListener('load', () => { sendLcFrame(); sendPick(); sendSha
 // the panel's section names (setting "Section names", key N), sent on every (re)load
 const sendPanelNames = () => $('scPanel').contentWindow?.postMessage({ panelNames: settings.get('panelNames') }, location.origin)
 // the MIDI devices SuperCollider sees (the panel sends the list on every change; the panel itself only warns when one
-// goes missing): one line per device, in the sidebar; a Launch Control with its mode ('mode 1 · foundation') and, in
+// goes missing): one line per device, in the sidebar; a Launch Control with its page ('foundation') and, in
 // its custom mode, 'custom mode'
 const KIND_NAMES = { lc: 'Launch Control', launchkey: 'Launchkey' }
 let scPorts = []
 const deviceLine = ({ name, kind, mode, modeName, via, note }) =>
-  [KIND_NAMES[kind] ?? kind, name, mode && ['mode ' + mode, modeName].filter(Boolean).join(' · '),
+  [KIND_NAMES[kind] ?? kind, name, mode && (modeName || ['foundation', 'colour'][mode - 1]),
     via === 'custom' ? 'custom mode' : '', note].filter(Boolean).join(' · ')
 const showDevices = () => {
   const lines = !onSc() ? [] : scPorts.length ? scPorts.map(deviceLine)

@@ -278,11 +278,11 @@ const ccOf = (page, n, row) => { const cc = CC_ROW[row] + n + (page === 'colour'
 const tagOf = (page, n, row) => tags()[isGlobal(n) ? 'g.' + row : PREFIX[page] + ':' + n + '.' + row]
 const ported = (page, n) => isGlobal(n) || ROWS.some(r => tagOf(page, n, r))
 const pageOfCc = cc => cc > 52 ? 'colour' : (cc - 4) % 8 === 0 ? S.page : 'foundation'
-// panel label from the @mode tag: 'Mode 1 — Foundation (beat + bass) · …' → 'mode 1 · foundation'
+// panel label from the @mode tag: 'Mode 1 — Foundation (beat + bass) · …' → 'foundation' (no mode numbers in the player)
 const modeLabel = page => {
-  const t = tags()[PREFIX[page]] ?? '', n = page === 'foundation' ? 1 : 2
-  const m = t.match(/^Mode\s*(\d+)\s*—\s*(?:[^:]*:\s*)?([^(·]+)/)
-  return m ? 'mode ' + m[1] + ' · ' + m[2].trim() : 'mode ' + n
+  const t = tags()[PREFIX[page]] ?? ''
+  const m = t.match(/^Mode\s*\d*\s*—\s*(?:[^:]*:\s*)?([^(·]+)/)
+  return m ? m[1].trim().toLowerCase() : page
 }
 // a pattern without a name (SC sends its number) shows as 'pat N' (UI-REDESIGN.md "One LC column")
 const patName = s => /^\d+$/.test(String(s ?? '')) ? 'pat ' + s : s
@@ -1061,7 +1061,10 @@ const connect = () => {
     else if (type === 'phys') { const [k, v] = data; if (v < 0) delete S.phys[k]; else S.phys[k] = v }
     else if (type === 'state') { S.state = data; dispatchEvent(new CustomEvent('ce-state', { detail: data })) }
     else if (type === 'beat') S.beat = data
-    else if (type === 'midi') S.midi = data
+    else if (type === 'midi') {   // the LC's Track / Page buttons switched its mode: the page highlight follows at once
+      const was = S.midi, lcs = data.filter(d => d.kind === 'lc'); S.midi = data
+      if (lcs.length === 1 && lcs[0].mode && was.find(d => d.name === lcs[0].name)?.mode !== lcs[0].mode)
+        S.page = lcs[0].mode === 2 ? 'colour' : 'foundation' }
     else if (type === 'press') { if (parent !== window) parent.postMessage({ press: data }, location.origin) }
     else if (type === 'sc') S.sc = data
     else if (type === 'lk') { for (const [k, v] of Object.entries(data)) if (!(performance.now() - (lkMine[k] ?? -1e9) < 300)) S.lk[k] = v }
