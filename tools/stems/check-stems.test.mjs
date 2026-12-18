@@ -8,6 +8,7 @@ import { checkFiles, groupLibraryErrors, kebab, libraryFiles, readGroups, repoRo
 
 const KICK = 'kick909/kick909-brightness-space-punch-pattern-drop-out.stem'
 const BASS = 'bassWarm/bass-warm-brightness-space-length-pattern-octave.stem'
+const DRONE = 'sdSynthMod/sd-synth-mod-brightness-space-beating-pattern-spare.stem'   // needs fr.moodAt/2, fr.moods
 
 const sandboxes = []
 test.after(() => sandboxes.forEach(root => fs.rmSync(root, { recursive: true, force: true })))
@@ -37,11 +38,11 @@ function brokenStem(change, ref = KICK, rename = name => name) {
   return checkFiles([file], root)[0].errors.join('\n')
 }
 
-function track(change = () => {}) {
+function track(change = () => {}, frame = '// offers: none\n()\n') {
   const root = sandbox()
   const dir = path.join(root, 'sc', 'tracks', '099-test')
   fs.mkdirSync(dir, { recursive: true })
-  fs.writeFileSync(path.join(dir, '099-test-frame.scd'), '()\n')
+  fs.writeFileSync(path.join(dir, '099-test-frame.scd'), frame)
   const data = { format: 1, name: '099-test', about: 'Test track.', tempo: 124, genre: 'house',
     frame: '099-test-frame.scd', chapters: ['Vamp'], slots: { '1:1': KICK, '1:4': BASS } }
   change(data, root)
@@ -134,6 +135,19 @@ test('stem tracks point at existing stems and frames', () => {
     stem.patterns.push({ label: 'fourth', rhythm: 'x' })
     fs.writeFileSync(file, JSON.stringify(stem))
   }), '', 'button 1 cycles any number of patterns, on Mode 1 too')
+})
+
+test('needs: a stem lists what its code calls of the frame; a track\'s frame offers what its slots need', () => {
+  assert.equal(brokenStem(() => {}, DRONE), '')
+  assert.match(brokenStem(stem => { delete stem.needs }, DRONE), /needs: the code calls "fr.moodAt\/2"/)
+  assert.match(brokenStem(stem => { stem.needs.push('tr.colour') }, DRONE), /needs: the code does not call "tr.colour"/)
+  assert.match(brokenStem(stem => { stem.needs = ['moodAt'] }, DRONE), /needs\[0\]/)
+  const moodFrame = '// offers: fr.moodAt/2 fr.moods\n(\nmoods: [],\nmoodAt: { |frame, track, b| 0 },\nchordAt: { |frame, track, bar| nil }\n)\n'
+  assert.equal(track(data => { data.slots['2:1'] = DRONE }, moodFrame), '')
+  assert.match(track(data => { data.slots['2:1'] = DRONE }), /slot 2:1: .* cannot play in this frame: the frame has no moodAt, moods/)
+  assert.match(track(() => {}, '()\n'), /no "\/\/ offers:" line/)
+  assert.match(track(() => {}, moodFrame.replace(' fr.moods', '')), /offers: "fr.moods" is missing/)
+  assert.match(track(() => {}, moodFrame.replace('fr.moods', 'fr.moods tr.colour')), /offers: "tr.colour" is not defined/)
 })
 
 test('the schemas list the genres of docs/reference/genres.md', () => {

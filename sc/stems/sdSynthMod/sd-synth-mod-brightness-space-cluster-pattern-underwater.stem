@@ -25,6 +25,9 @@
   "pitch": "none",
   "orbit": 1,
   "code": "lsd-drops.scd",
+  "needs": [
+    "fr.degMidi/3"
+  ],
   "frame": {
     "thin": false
   },

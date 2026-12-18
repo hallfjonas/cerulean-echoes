@@ -7,6 +7,7 @@ import os from 'os'
 import path from 'path'
 import { checkFiles, kebab, repoRoot, stemBaseName, validate } from '../stems/check-stems.mjs'
 import { withKnob } from '../stems/knob.mjs'
+import { stemNeeds } from '../stems/stem-needs.mjs'
 import { pretty } from './sample-project.mjs'
 
 export { repoRoot }
@@ -38,8 +39,9 @@ const draftErrors = (id, draft, root) => {
       }
     }
     fs.writeFileSync(file, JSON.stringify(stem))
+    // a draft's needs are written when it is promoted
     return checkFiles([file], root)[0].errors
-      .filter(e => !/ label |^meta: (missing "display|role \/ displayName)/.test(e)).map(e => `draft "${id}": ${e}`)
+      .filter(e => !/ label |^meta: (missing "display|role \/ displayName)|^needs: /.test(e)).map(e => `draft "${id}": ${e}`)
   } catch (error) {
     return [`draft "${id}": ${error.message}`]
   } finally {
@@ -201,6 +203,10 @@ export function promote(name, slot, root = repoRoot, shown = {}) {
   stem.name = freeName(dir, stemBaseName(stem))
   stem.parent = draft.parent ?? null
   const file = path.join(dir, `${stem.name}.stem`)
+  // what its code calls of the frame (the code files lie in the stem's folder)
+  const needs = stemNeeds(file, stem)
+  if (needs.length) stem.needs = needs
+  else delete stem.needs
   fs.mkdirSync(dir, { recursive: true })
   fs.writeFileSync(file, pretty(stem) + '\n')
   const errors = checkFiles([file], root)[0].errors

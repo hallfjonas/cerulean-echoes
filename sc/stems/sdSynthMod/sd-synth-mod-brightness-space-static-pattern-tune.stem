@@ -28,6 +28,9 @@
   "pitch": "none",
   "orbit": 3,
   "code": "lsd-radio.scd",
+  "needs": [
+    "fr.degMidi/3"
+  ],
   "frame": {
     "thin": false
   },

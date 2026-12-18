@@ -28,6 +28,11 @@
   "pitch": "none",
   "orbit": 2,
   "code": "groove-strings.scd",
+  "needs": [
+    "fr.degMidi/3",
+    "fr.rootAt/2",
+    "fr.tonesAt/4"
+  ],
   "frame": {
     "thin": false
   },

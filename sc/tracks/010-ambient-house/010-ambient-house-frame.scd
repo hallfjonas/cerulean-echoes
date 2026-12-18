@@ -3,6 +3,7 @@
 // button 2, Freeze, holds the chord of the moment for everybody), D minor, Tension's own tone map (Fog x (1 + 1.5 t squared),
 // every column takes the tone from it, not from the strips), the orbits, the global column 8 texts and the Launchkey, the
 // same as sc/tracks/010-ambient-house/010-ambient-house.scd. Format: sc/lib/stemtrack.scd.
+// offers: fr.degMidi/2 fr.lowAt/2 fr.rootAt/2 tr.kept
 // @col 16:8 8 Global
 // @col 2:8 8 Global
 // @ctl g.k1 Fog | clear ↔ muffled (all low-passes down).

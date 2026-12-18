@@ -24,6 +24,10 @@
   "pitch": "none",
   "orbit": 1,
   "code": "opus-bass-grooves.scd",
+  "needs": [
+    "fr.degMidi/3",
+    "fr.rootAt/2"
+  ],
   "frame": {
     "thin": false
   },

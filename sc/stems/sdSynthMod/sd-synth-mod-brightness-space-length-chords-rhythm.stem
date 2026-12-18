@@ -24,6 +24,11 @@
   "pitch": "none",
   "orbit": 2,
   "code": "groove-chords.scd",
+  "needs": [
+    "fr.rhythms",
+    "fr.tonesAt/4",
+    "tr.rhythm"
+  ],
   "frame": {
     "thin": false
   },

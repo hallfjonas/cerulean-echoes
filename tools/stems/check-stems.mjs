@@ -1,12 +1,15 @@
 // Checks the stem library (sc/stems/<sample>/*.stem) and the stem tracks (sc/tracks/<id>/<id>.track): schema, file
 // name = sample + control labels, referenced sample / code / add-on / parent / stems exist, label rules, one stem per
-// role / displayName / displayVersion; format 2: layers, kits, amounts, envelopes and held chords.
+// role / displayName / displayVersion; format 2: layers, kits, amounts, envelopes and held chords; a stem's `needs` = what
+// its code calls of the frame, a track's frame `// offers:` what its code defines, and every slot's needs offered there
+// (stem-needs.mjs).
 // Format and rules: docs/features/stems.md.
 // usage (in tools/): node stems/check-stems.mjs [<file.stem|file.track> …]   (no files: the whole library)
 // Exit 1 if a file has an error.
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { frameDeclared, frameDefines, misfit, stemNeeds } from './stem-needs.mjs'
 
 export const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 
@@ -403,7 +406,32 @@ export function checkStem(file, context = loadContext(repoRoot)) {
   if (schemaErrors.length) return schemaErrors
   const sound = soundInfo(context.root, stem.sample.name)
   return [...nameErrors(file, stem), ...labelErrors(stem), ...shownErrors(file, stem, context),
-    ...referenceErrors(file, stem, context), ...pageErrors(stem, sound, context)]
+    ...referenceErrors(file, stem, context), ...pageErrors(stem, sound, context), ...needsErrors(file, stem)]
+}
+
+const FIX_NEEDS = '(node stems/stem-needs.mjs --write)'
+// `needs` lists exactly what the stem's code calls of the frame and its track
+function needsErrors(file, stem) {
+  const derived = stemNeeds(file, stem), declared = stem.needs ?? []
+  return [...derived.filter(need => !declared.includes(need)).map(need => `needs: the code calls "${need}" ${FIX_NEEDS}`),
+    ...declared.filter(need => !derived.includes(need)).map(need => `needs: the code does not call "${need}" ${FIX_NEEDS}`)]
+}
+
+// The frame's `// offers:` line lists exactly what its code defines; every stem on a slot gets what it needs
+function frameErrors(track, file, context) {
+  const frameFile = path.join(path.dirname(file), track.frame)
+  if (!fs.existsSync(frameFile)) return []
+  const source = fs.readFileSync(frameFile, 'utf8'), declared = frameDeclared(source), derived = frameDefines(source)
+  if (declared === null) return [`frame "${track.frame}": no "// offers:" line ${FIX_NEEDS}`]
+  const errors = [...derived.filter(name => !declared.includes(name)).map(name => `frame "${track.frame}": offers: "${name}" is missing ${FIX_NEEDS}`),
+    ...declared.filter(name => !derived.includes(name)).map(name => `frame "${track.frame}": offers: "${name}" is not defined ${FIX_NEEDS}`)]
+  for (const [slot, ref] of [...Object.entries(track.slots), ...Object.entries(track.fx ?? {})]) {
+    const stemFile = path.join(context.root, 'sc', 'stems', ref)
+    if (!fs.existsSync(stemFile)) continue
+    const why = misfit(readJson(stemFile, [])?.needs, declared)
+    if (why) errors.push(`slot ${slot}: ${ref} cannot play in this frame: ${why}`)
+  }
+  return errors
 }
 
 export function checkTrack(file, context = loadContext(repoRoot)) {
@@ -420,7 +448,7 @@ export function checkTrack(file, context = loadContext(repoRoot)) {
   for (const [slot, ref] of [...Object.entries(track.slots), ...Object.entries(track.fx ?? {})]) {
     if (!fs.existsSync(path.join(context.root, 'sc', 'stems', ref))) errors.push(`slot ${slot}: stem "${ref}" not found`)
   }
-  errors.push(...trackDefaultErrors(track, context))
+  errors.push(...trackDefaultErrors(track, context), ...frameErrors(track, file, context))
   return errors
 }
 
