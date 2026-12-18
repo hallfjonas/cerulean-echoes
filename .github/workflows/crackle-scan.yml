@@ -1,0 +1,88 @@
+# Crackle scan: renders the echo under a BPM sweep on two refs (default main and PR #212's branch) and counts the clicks
+# (tools/sc-port/crackle-scan.mjs). Four renders per ref, 45 s each: the echo alone on a 110 Hz sine (sweep, steady;
+# sc/tools/crackle-clean.scd) and 019-lsd-opus with the delay up (sweep, steady; sc/tools/render.scd). The numbers go
+# to the job summary, the WAVs (16-bit) to the artifact crackle-wavs. Not a test (no sound measuring in `npm test`):
+# runs by hand (Actions → crackle-scan → Run workflow) and on a pull request that changes the scan itself.
+name: crackle-scan
+on:
+  workflow_dispatch:
+    inputs:
+      ref_a: { description: 'first ref', default: main }
+      ref_b: { description: 'second ref', default: fix/bpm-change-crackle }
+      label_a: { description: 'its name in the files', default: main }
+      label_b: { description: 'its name in the files', default: pr212 }
+  pull_request:
+    paths:
+      - .github/workflows/crackle-scan.yml
+      - tools/sc-port/crackle-scan.mjs
+      - sc/tools/crackle-clean.scd
+      - tools/sc-port/scenarios/019-bpm-*.json
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      QT_QPA_PLATFORM: offscreen
+      DEBIAN_FRONTEND: noninteractive
+      REF_A: ${{ inputs.ref_a || 'main' }}
+      REF_B: ${{ inputs.ref_b || 'fix/bpm-change-crackle' }}
+      LABEL_A: ${{ inputs.label_a || 'main' }}
+      LABEL_B: ${{ inputs.label_b || 'pr212' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends supercollider-language supercollider-server xvfb
+      - name: Check out both refs
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/$LABEL_A" "origin/$REF_A"
+          git worktree add --detach "$RUNNER_TEMP/$LABEL_B" "origin/$REF_B"
+          for l in "$LABEL_A" "$LABEL_B"; do echo "$l: $(git -C "$RUNNER_TEMP/$l" log --oneline -1)"; done
+      - name: Render
+        run: |
+          mkdir -p out
+          scen=tools/sc-port/scenarios
+          render() {   # <log name> <sclang args…>
+            local name="$1"; shift
+            echo "::group::$name"
+            timeout 600 xvfb-run -a sclang "$@" > "out/$name.log" 2>&1 || true
+            tail -5 "out/$name.log"
+            echo "::endgroup::"
+            grep -q "^rendered" "out/$name.log" || { grep -B2 -A12 "ERROR" "out/$name.log" | head -40; echo "RENDER FAILED: $name"; exit 1; }
+          }
+          for l in "$LABEL_A" "$LABEL_B"; do
+            root="$RUNNER_TEMP/$l"
+            for kind in sweep steady; do
+              render "clean-$kind-$l" "$PWD/sc/tools/crackle-clean.scd" "$PWD/$scen/019-bpm-$kind.json" "$PWD/out/clean-$kind-$l" "$root"
+              render "real-$kind-$l" "$root/sc/tools/render.scd" "$root/sc/tracks/019-lsd-opus/019-lsd-opus.track" \
+                "$PWD/$scen/019-bpm-$kind.json" "$PWD/out/real-$kind-$l"
+            done
+          done
+          ls -la out
+      - name: Scan
+        run: |
+          {
+            echo "## Crackle scan: $LABEL_A ($REF_A) vs $LABEL_B ($REF_B)"
+            echo
+            echo "A click = a window of 2.7 ms whose level above 6 kHz is 10 dB over the median of the second around it and"
+            echo "above -90 dBFS. clean = the echo alone on a 110 Hz sine (any high end is a click); real = 019, bass line and"
+            echo "pump pad, delay up. sweep = the BPM knob moves at 6, 10, 14-22 and 26-32 s; steady = it does not."
+            echo
+            node tools/sc-port/crackle-scan.mjs out/clean-*.wav out/real-*.wav --md
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          node tools/sc-port/crackle-scan.mjs out/clean-*.wav out/real-*.wav --list 60
+          node tools/sc-port/crackle-scan.mjs out/clean-*.wav out/real-*.wav --json > out/scan.json
+      - name: WAVs to 16 bit
+        run: |
+          mkdir -p dist
+          for f in out/*.wav; do node tools/sc-port/crackle-scan.mjs "$f" --save16 "dist/$(basename "$f")" > /dev/null; done
+          cp out/scan.json dist/
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crackle-wavs
+          path: dist
+          retention-days: 30
