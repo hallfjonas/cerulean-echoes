@@ -22,13 +22,13 @@
 // Chapter = the mood, all on F: Dark (minor), Tight (phrygian), Warm (dorian), Eastern (phrygian dominant), Bare (minor
 // pentatonic: 5 steps, so a degree counts in steps of the scale), Edge (locrian); it switches at the next bar.
 // @mode 16 Mode 1 — Layers
-// @col 16:1 1 Low
-// @col 16:2 2 Tops
-// @col 16:3 3 Bass
-// @col 16:4 4 Lead
-// @col 16:5 5 Stabs
-// @col 16:6 6 Events
-// @col 16:7 7 Atmosphere
+// @col 16:1 1 low
+// @col 16:2 2 tops
+// @col 16:3 3 bass
+// @col 16:4 4 melody
+// @col 16:5 5 harmony
+// @col 16:6 6 events
+// @col 16:7 7 atmosphere
 // @col 16:8 8 Global
 // @ctl 16:1.k1 Level | the column's volume; hold a pad: that variant's.
 // @ctl 16:1.k2 Density | fewer notes ↔ more; the middle plays as written.
@@ -126,6 +126,7 @@ build: { |frame, track, ce|
 // also below
 degMidi: { |frame, deg, oct, mood| var st = deg.ceil.asInteger, steps = moods[mood].steps;
 	(12 * (oct + 1)) + 5 + (frame[\track] !? { |t| ce.bassTune(t) } ? 0) + steps[st % steps.size] + (12 * (st / steps.size).floor) },
+// (slots unchanged by the Launchpad regroup: harmony column = 2:1 pump pads, 2:2 strings, 2:3 / 2:4 the stabs)
 // the stabs (2:3, 2:4) play in a bar unless Vanish (the stab synth's job, 2:3 row 3) left it out: rand at the bar
 // start, up to 85 % of the bars; the blips play in the bars they leave while a stab's fader (2:3 / 2:4) is up
 stabHere: { |frame, track, b| track.ce.rand(b) >= (0.85 * track.ce.synthKnobs(track, "stab-synth")[\vanish]) },

@@ -13,18 +13,19 @@ LC), under it the set's last 60 minutes as a waterfall (now at the top, the same
 Launchpad's bottom edge: tempo, mood and chord on the left, the 8 bar marks and 4 beat dots on the right. Lights that
 wait for the bar fade softly instead of blinking.
 
-| Column | Layer | Variants (rows 1-6, from the top) |
+| Column | Layer | Variants (rows 1-6, calm at the top, intense below) |
 |---|---|---|
-| 1 | Low | kick, rumble, sub |
-| 2 | Tops | congas, hats, accents, ticks |
-| 3 | Bass | root bass |
-| 4 | Lead | fm loop, blips |
-| 5 | Stabs | pump pads, strings, saw stab, acid stab |
-| 6 | Events | birds, dove, metal, clank, morse, glitch |
-| 7 | Atmosphere | drone, shimmer, hiss, riser, sea wind, swirl |
+| 1 | low | kick, 909 kick, rumble, sub, pump sub, (free) |
+| 2 | tops | hats, 909 clap, congas, shakers, (free), (free) |
+| 3 | bass | root bass, rolling bass, sparse bass, groove bass, funk bass, fm bass |
+| 4 | melody | fm loop, blips, fm mallets, lead blips, acid 303, italo arp |
+| 5 | harmony | pump pads, strings, saw stab, acid stab, drone, shimmer |
+| 6 | events | accents, ticks, metal, clank, morse, glitch |
+| 7 | atmosphere | hiss, sea wind, swirl, riser, birds, dove |
 | 8 | Global | mood, home, chord 3, 4, 5, 6, (free), build (below) |
 
-The sounds come from track 019 (its stems and its Launchkey pad voices) and two noise stems of track 007.
+The sounds come from track 019 (its stems and its Launchkey pad voices), two noise stems of track 007 and the stem library
+(`sc/stems/`). The track holds at most 27 stems (14 slots, 8 backing, 5 free fx slots), so three pads (low 6, tops 5-6) stay free.
 
 ## How to play it
 

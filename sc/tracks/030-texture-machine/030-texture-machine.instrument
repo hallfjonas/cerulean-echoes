@@ -26,16 +26,29 @@
     "2:3": "sdSynthMod/sd-synth-mod-brightness-space-vanish-pattern-echo-throw-stab-synth.stem",
     "2:4": "sdSynthMod/sd-synth-mod-decay-resonance-drive-pattern-echo-throw.stem",
     "2:5": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-9.stem",
-    "2:6": "sdSynthMod/sd-synth-mod-fm-decay-complexity-pattern-answer.stem"
+    "2:6": "sdSynthMod/sd-synth-mod-fm-decay-complexity-pattern-answer.stem",
+    "1:7": "kick909/kick909-brightness-space-punch-pattern-drop-out-2.stem",
+    "2:7": "sdSynthMod/sd-synth-mod-brightness-space-length-pattern-octave-4.stem"
   },
   "backing": {
     "b:1": "sdNoise/sd-noise-brightness-space-sea-wind-pattern-riser.stem",
-    "b:2": "sdNoise/sd-noise-brightness-space-length-pattern-swirl.stem"
+    "b:2": "sdNoise/sd-noise-brightness-space-length-pattern-swirl.stem",
+    "b:3": "clap909/clap909-brightness-space-complexity-pattern-roll.stem",
+    "b:4": "sdSampleMod/sd-sample-mod-brightness-space-complexity-pattern-echo-throw-4.stem",
+    "b:5": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave.stem",
+    "b:6": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-3.stem",
+    "b:7": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-grooves.stem",
+    "b:8": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-7.stem"
   },
   "fx": {
     "f:1": "sdSampleMod/sd-sample-mod-brightness-space-weight-pattern-rewind.stem",
     "f:2": "sdSynthMod/sd-synth-mod-brightness-space-static-pattern-tune-2.stem",
-    "f:3": "sdSynthMod/sd-synth-mod-brightness-space-rate-pattern-burst-4.stem"
+    "f:3": "sdSynthMod/sd-synth-mod-brightness-space-rate-pattern-burst-4.stem",
+    "f:4": "bassFM/bass-fm-brightness-space-sound-pattern-octave.stem",
+    "f:5": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-2.stem",
+    "f:6": "sdSynthMod/sd-synth-mod-fm-decay-drive-pattern-octave.stem",
+    "f:7": "sdSynthMod/sd-synth-mod-brightness-space-squelch-pattern-open.stem",
+    "f:8": "sdSynthMod/sd-synth-mod-brightness-space-length-pattern-octave-2.stem"
   },
   "start": {
     "cc": {
@@ -48,39 +61,52 @@
   },
   "level": 0.75,
   "columns": [
-    { "name": "Low", "variants": [
+    { "name": "low", "variants": [
       { "name": "kick", "slot": "1:1", "knobs": { "colour": "k1", "space": "k2" }, "on": true },
+      { "name": "909 kick", "slot": "1:7", "knobs": { "colour": "k1", "space": "k2" } },
       { "name": "rumble", "slot": "1:2", "knobs": { "colour": "k1", "complexity": "k3" } },
-      { "name": "sub", "slot": "1:3", "knobs": { "colour": "k1" } } ] },
-    { "name": "Tops", "variants": [
-      { "name": "congas", "slot": "1:5" },
+      { "name": "sub", "slot": "1:3", "knobs": { "colour": "k1" } },
+      { "name": "pump sub", "slot": "2:7", "knobs": { "colour": "k1", "space": "k2", "complexity": "k3" } } ] },
+    { "name": "tops", "variants": [
       { "name": "hats", "slot": "1:6", "on": true },
-      { "name": "accents", "pad": 39 },
-      { "name": "ticks", "pad": 40 } ] },
-    { "name": "Bass", "variants": [
-      { "name": "root bass", "slot": "1:4", "knobs": { "colour": "k1", "space": "k2", "complexity": "k3" }, "on": true } ] },
-    { "name": "Lead", "variants": [
+      { "name": "909 clap", "slot": "b:3", "knobs": { "colour": "k1", "space": "k2", "complexity": "k3" } },
+      { "name": "congas", "slot": "1:5" },
+      { "name": "shakers", "slot": "b:4", "knobs": { "colour": "k1", "space": "k2", "complexity": "k3" } } ] },
+    { "name": "bass", "variants": [
+      { "name": "root bass", "slot": "1:4", "knobs": { "colour": "k1", "space": "k2", "complexity": "k3" }, "on": true },
+      { "name": "rolling bass", "slot": "b:5", "knobs": { "colour": "k1", "space": "k2", "complexity": "k3" } },
+      { "name": "sparse bass", "slot": "b:6", "knobs": { "colour": "k1", "space": "k2", "complexity": "k3" } },
+      { "name": "groove bass", "slot": "b:7", "knobs": { "colour": "k1", "space": "k2", "complexity": "k3" } },
+      { "name": "funk bass", "slot": "b:8", "knobs": { "colour": "k1", "space": "k2", "complexity": "k3" } },
+      { "name": "fm bass", "slot": "f:4", "knobs": { "colour": "k1", "space": "k2", "complexity": "k3" } } ] },
+    { "name": "melody", "variants": [
       { "name": "fm loop", "slot": "2:5", "knobs": { "colour": "k1", "space": "k2", "complexity": "k3" } },
-      { "name": "blips", "slot": "2:6", "knobs": { "colour": "k1", "complexity": "k3" } } ] },
-    { "name": "Stabs", "variants": [
+      { "name": "blips", "slot": "2:6", "knobs": { "colour": "k1", "complexity": "k3" } },
+      { "name": "fm mallets", "slot": "f:5", "knobs": { "colour": "k1", "space": "k2", "complexity": "k3" } },
+      { "name": "lead blips", "slot": "f:6", "knobs": { "colour": "k1", "complexity": "k3" } },
+      { "name": "acid 303", "slot": "f:7", "knobs": { "colour": "k1", "space": "k2", "complexity": "k3" } },
+      { "name": "italo arp", "slot": "f:8", "knobs": { "colour": "k1", "space": "k2", "complexity": "k3" } } ] },
+    { "name": "harmony", "variants": [
       { "name": "pump pads", "slot": "2:1", "knobs": { "colour": "k1", "space": "k2" }, "on": true },
       { "name": "strings", "slot": "2:2" },
       { "name": "saw stab", "slot": "2:3", "knobs": { "colour": "k1", "space": "k2" } },
-      { "name": "acid stab", "slot": "2:4", "knobs": { "colour": "k2" } } ] },
-    { "name": "Events", "variants": [
-      { "name": "birds", "pad": 51 },
-      { "name": "dove", "pad": 49 },
+      { "name": "acid stab", "slot": "2:4", "knobs": { "colour": "k2" } },
+      { "name": "drone", "pad": 45 },
+      { "name": "shimmer", "pad": 46 } ] },
+    { "name": "events", "variants": [
+      { "name": "accents", "pad": 39 },
+      { "name": "ticks", "pad": 40 },
       { "name": "metal", "pad": 41 },
       { "name": "clank", "pad": 43 },
       { "name": "morse", "pad": 44 },
       { "name": "glitch", "pad": 36 } ] },
-    { "name": "Atmosphere", "variants": [
-      { "name": "drone", "pad": 45 },
-      { "name": "shimmer", "pad": 46 },
+    { "name": "atmosphere", "variants": [
       { "name": "hiss", "pad": 37 },
-      { "name": "riser", "pad": 42 },
       { "name": "sea wind", "slot": "b:1", "knobs": { "colour": "k1", "space": "k2", "complexity": "k3" } },
-      { "name": "swirl", "slot": "b:2", "knobs": { "colour": "k1", "space": "k2" } } ] },
+      { "name": "swirl", "slot": "b:2", "knobs": { "colour": "k1", "space": "k2" } },
+      { "name": "riser", "pad": 42 },
+      { "name": "birds", "pad": 51 },
+      { "name": "dove", "pad": 49 } ] },
     { "name": "Global", "variants": [] }
   ]
 }
