@@ -6,8 +6,8 @@ describes what works now.
 
 ## What it is
 
-`030-texture-machine` loads in the player like a live track (Live page, Record, takes). Instead of the Launch Control
-view it shows its own view: a Launchpad X drawn on screen.
+`030-texture-machine` loads in the player like a live track (Live page, Record, takes). Its view shows a Launchpad X
+drawn on screen, with the usual Launch Control view under it.
 
 | Column | Layer | Variants (rows 1-6, from the top) |
 |---|---|---|
@@ -29,13 +29,34 @@ The sounds come from track 019 (its stems and its Launchkey pad voices) and two 
 - A stem variant switches at the next bar (the pad flashes until then); a pad voice starts on the next bar.
 - A lit pad plays, a dim pad is off. Rows 7 (freeze) and 8 (coupling) and the round buttons are shown but do nothing
   yet.
-- Where you click inside a pad sets how hard you press it (low = soft). For the pad voices this sets their level.
+- Hold a pad and turn the column's knob 1: that variant gets louder or quieter (while you hold, the knob shows its
+  level). Letting go after a turn does not switch the pad.
+- Right-click a pad (on the real Launchpad: hold it for about half a second): **edit focus**. The pad pulses and the
+  column's three knobs become that sound's own knobs, with their own names. Its buttons become the sound's own buttons
+  too (pattern, and its action such as Echo throw). Click the pulsing pad to leave the focus; it keeps playing.
 
 A real Launchpad X works the same way: plug it in and the engine switches it to Programmer mode. The on-screen pads send
 exactly the notes the device sends, so the hardware needs no extra setup.
 
-The Launch Control XL 3 still plays the stems as in track 019 for now; its own layout for the texture machine comes in
-the next step.
+### Launch Control XL 3
+
+| Control | What it does |
+|---|---|
+| Faders 1-6 | for the whole mix: Fog (muffled), Thin (no low end), Resonance (a ringing peak at Fog's edge), Space (hall), Echo, Tension (as in 019: echo and hall up, strings rise, a snare roll) |
+| Faders 7-8 | free for now |
+| Knobs, columns 1-7, page 1 | Level, Density, Complexity of that column |
+| Knobs, page 2 | Colour, Space, and the own third knob of the sound focused last |
+| Top button | mutes the column at the next bar (in edit focus: the sound's own pattern button) |
+| Bottom button | switches the knobs between page 1 and page 2; lit on page 2 (in edit focus: the sound's own second button) |
+| Column 8 | buttons Chapter (the mood) and Break; knobs free |
+
+- **Level** sets the whole column; each variant plays at Level × its own level.
+- **Density** starts in the middle (as written). Turn it down and notes drop out; turn it up and some notes are repeated
+  a 16th later, quieter. For the sound effects (birds, metal …) it is how often they play.
+- **Complexity**, **Colour** and **Space** move each sound's own matching knob (for example its Brightness) up or down
+  by as much as you turn. A sound without a matching knob does not react. They also start in the middle.
+- Mode 2 of the Launch Control (Page ▲ / ▼) does the same as Mode 1. The Launch Control's own stem functions (stem
+  menu, solo, Edit) are off here: the Launchpad picks the sounds.
 
 ## Good to know
 
@@ -43,7 +64,8 @@ the next step.
   columns and variants (`sc/lib/instrument.scd` explains the format). Its frame is a copy of 019's, so 019 is unchanged.
 - The Launchpad driver is `sc/lib/launchpad-x.scd`; the view is `sc/ui/instrument.html`.
 - `npm run verify-sc -- sc/tracks/030-texture-machine/030-texture-machine.instrument` checks that it loads and that a
-  tap switches a variant.
+  tap switches a variant; `npm test` also checks the Launch Control's level, page, focus and mute, and Density.
+- Which knob of a sound Colour, Space and Complexity move is set per variant in the instrument file (`knobs`).
 
 ## Related
 

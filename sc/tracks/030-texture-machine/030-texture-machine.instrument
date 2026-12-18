@@ -36,8 +36,8 @@
   },
   "start": {
     "cc": {
-      "35": 0.5,
-      "36": 0.5
+      "401": 0.5,
+      "402": 0.5
     },
     "press": {
       "44": 1
@@ -46,24 +46,24 @@
   "level": 0.75,
   "columns": [
     { "name": "Low", "variants": [
-      { "name": "kick", "slot": "1:1", "on": true },
-      { "name": "rumble", "slot": "1:2" },
-      { "name": "sub", "slot": "1:3" } ] },
+      { "name": "kick", "slot": "1:1", "knobs": { "colour": "k1", "space": "k2" }, "on": true },
+      { "name": "rumble", "slot": "1:2", "knobs": { "colour": "k1", "complexity": "k3" } },
+      { "name": "sub", "slot": "1:3", "knobs": { "colour": "k1" } } ] },
     { "name": "Tops", "variants": [
       { "name": "congas", "slot": "1:5" },
       { "name": "hats", "slot": "1:6", "on": true },
       { "name": "accents", "pad": 39 },
       { "name": "ticks", "pad": 40 } ] },
     { "name": "Bass", "variants": [
-      { "name": "root bass", "slot": "1:4", "on": true } ] },
+      { "name": "root bass", "slot": "1:4", "knobs": { "colour": "k1", "space": "k2", "complexity": "k3" }, "on": true } ] },
     { "name": "Lead", "variants": [
-      { "name": "fm loop", "slot": "2:5" },
-      { "name": "blips", "slot": "2:6" } ] },
+      { "name": "fm loop", "slot": "2:5", "knobs": { "colour": "k1", "space": "k2", "complexity": "k3" } },
+      { "name": "blips", "slot": "2:6", "knobs": { "colour": "k1", "complexity": "k3" } } ] },
     { "name": "Stabs", "variants": [
-      { "name": "pump pads", "slot": "2:1", "on": true },
+      { "name": "pump pads", "slot": "2:1", "knobs": { "colour": "k1", "space": "k2" }, "on": true },
       { "name": "strings", "slot": "2:2" },
-      { "name": "saw stab", "slot": "2:3" },
-      { "name": "acid stab", "slot": "2:4" } ] },
+      { "name": "saw stab", "slot": "2:3", "knobs": { "colour": "k1", "space": "k2" } },
+      { "name": "acid stab", "slot": "2:4", "knobs": { "colour": "k2" } } ] },
     { "name": "Events", "variants": [
       { "name": "birds", "pad": 51 },
       { "name": "dove", "pad": 49 },
@@ -76,8 +76,8 @@
       { "name": "shimmer", "pad": 46 },
       { "name": "hiss", "pad": 37 },
       { "name": "riser", "pad": 42 },
-      { "name": "sea wind", "slot": "b:1" },
-      { "name": "swirl", "slot": "b:2" } ] },
+      { "name": "sea wind", "slot": "b:1", "knobs": { "colour": "k1", "space": "k2", "complexity": "k3" } },
+      { "name": "swirl", "slot": "b:2", "knobs": { "colour": "k1", "space": "k2" } } ] },
     { "name": "Global", "variants": [] }
   ]
 }

@@ -1,35 +1,65 @@
 // Frame of the 030 texture machine (030-texture-machine.instrument, sc/lib/instrument.scd): a copy of 019-lsd-opus's
 // frame (2026-12-18), so 019's stems and its Launchkey pad voices (Birds, Dove = 019's "Wind", Metal, Drone …) play
-// here as they do in 019; 019 itself stays untouched. Its comments below are 019's. Changes for the instrument come
-// in later steps (PRD coupled-instrument, step A).
+// here as they do in 019; 019 itself stays untouched. The instrument owns the Launch Control (step A2): its stems sit
+// on CCs + 256 (no LC control reaches them directly), the faders are global (global: Fog 5, Thin 6, Resonance 7,
+// Space 8, Echo 9, Tension 10), 019's Wumms, Tune and BPM sit on CCs no controller sends (400-402, at their start
+// values), Mode 2 is Mode 1 (aliases), no LC surface (no stem menu, solo, Edit: the Launchpad picks the variants).
+// The @ctl lines below are Mode 1's; the instrument repeats them for Mode 2 (~ce.instTags). The other comments are 019's.
 // Frame of the 019 LSD opus stem track (019-lsd-opus.track): 017-lsd-fx-2's foundation with 016-grroove-opus's colours.
-// Mode 1: kick, rumble, sub (one bass synth: their nine knobs are nine jobs that act on all three, ~ce.bassSynth), the
-// bass line, congas and hats. Mode 2: the pump pad (progressions and colours, opus) and the JX strings, the fifth stab
-// (opus) and the acid dub stab (lsd-fx-2), the FM mallets loop (the lead synth) and the counter blips (opus).
-// Columns 7 and 8 are global in both modes (Mode 2's CCs are aliases): column 7 Wumms, Delay, Tune, Tension (fader),
-// Tempo reset; column 8 Fog, Space, BPM, Thin (fader), Chapter, Break.
 // The track starts in F Tight (phrygian). Every column plays degrees of the chord root (progressions, button 1 of the
 // pump pad, one chord per 2 bars) in the mood's scale, moved by the bass synth's Tune: frame.degMidi, rootAt.
 // Format: sc/lib/stemtrack.scd.
-// Wumms (column 7's knob 1) is not a volume: kick, rumble, sub and bass read it per note; no master fader. Chapter = the mood, all on F: Dark (minor), Tight (phrygian), Warm (dorian); it switches at the next bar.
-// @col 16:7 7 Global
-// @col 2:7 7 Global
+// Chapter = the mood, all on F: Dark (minor), Tight (phrygian), Warm (dorian); it switches at the next bar.
+// @mode 16 Mode 1 — Layers
+// @col 16:1 1 Low
+// @col 16:2 2 Tops
+// @col 16:3 3 Bass
+// @col 16:4 4 Lead
+// @col 16:5 5 Stabs
+// @col 16:6 6 Events
+// @col 16:7 7 Atmosphere
 // @col 16:8 8 Global
-// @col 2:8 8 Global
-// @ctl 16:7.k1 Wumms | more low end, punch and drive.
-// @ctl 2:7.k1 Wumms | more low end, punch and drive.
-// @ctl 16:7.k2 Delay | dry ↔ dotted-8th echo on everything.
-// @ctl 2:7.k2 Delay | dry ↔ dotted-8th echo on everything.
-// @ctl 16:7.k3 Tune | the root F: 4 semitones down ↔ 4 up.
-// @ctl 2:7.k3 Tune | the root F: 4 semitones down ↔ 4 up.
-// @ctl 16:7.fader Tension | density: strings up, echo, reverb, a snare roll.
-// @ctl 2:7.fader Tension | density: strings up, echo, reverb, a snare roll.
-// @ctl 16:7.b1 Tempo reset | BPM and Tune back to the start.
-// @ctl 2:7.b1 Tempo reset | BPM and Tune back to the start.
-// @ctl g.k1 Fog | clear ↔ muffled (all low-passes down).
-// @ctl g.k2 Space | as it is ↔ a big hall on everything.
-// @ctl g.k3 BPM | 114 ↔ 154; the middle is 134.
-// @ctl g.fader Thin | full ↔ thin (all high-passes up).
+// @ctl 16:1.k1 Level | the column's volume; hold a pad: that variant's.
+// @ctl 16:1.k2 Density | fewer notes ↔ more; the middle plays as written.
+// @ctl 16:1.k3 Complexity | the variants' own variation; middle as written.
+// @ctl 16:1.fader Fog | clear ↔ muffled: every low-pass down.
+// @ctl 16:1.b1 Mute | the column, at the next bar; focus: stem pattern.
+// @ctl 16:1.b2 Page | knobs: Level, Density, Complexity ↔ Colour, Space.
+// @ctl 16:2.k1 Level | the column's volume; hold a pad: that variant's.
+// @ctl 16:2.k2 Density | fewer notes ↔ more; the middle plays as written.
+// @ctl 16:2.k3 Complexity | the variants' own variation; middle as written.
+// @ctl 16:2.fader Thin | full ↔ thin: every high-pass up.
+// @ctl 16:2.b1 Mute | the column, at the next bar; focus: stem pattern.
+// @ctl 16:2.b2 Page | knobs: Level, Density, Complexity ↔ Colour, Space.
+// @ctl 16:3.k1 Level | the column's volume; hold a pad: that variant's.
+// @ctl 16:3.k2 Density | fewer notes ↔ more; the middle plays as written.
+// @ctl 16:3.k3 Complexity | the variants' own variation; middle as written.
+// @ctl 16:3.fader Resonance | a ringing peak at the edge of Fog.
+// @ctl 16:3.b1 Mute | the column, at the next bar; focus: stem pattern.
+// @ctl 16:3.b2 Page | knobs: Level, Density, Complexity ↔ Colour, Space.
+// @ctl 16:4.k1 Level | the column's volume; hold a pad: that variant's.
+// @ctl 16:4.k2 Density | fewer notes ↔ more; the middle plays as written.
+// @ctl 16:4.k3 Complexity | the variants' own variation; middle as written.
+// @ctl 16:4.fader Space | dry ↔ a big hall on everything.
+// @ctl 16:4.b1 Mute | the column, at the next bar; focus: stem pattern.
+// @ctl 16:4.b2 Page | knobs: Level, Density, Complexity ↔ Colour, Space.
+// @ctl 16:5.k1 Level | the column's volume; hold a pad: that variant's.
+// @ctl 16:5.k2 Density | fewer notes ↔ more; the middle plays as written.
+// @ctl 16:5.k3 Complexity | the variants' own variation; middle as written.
+// @ctl 16:5.fader Echo | dry ↔ a dotted-8th echo on everything.
+// @ctl 16:5.b1 Mute | the column, at the next bar; focus: stem pattern.
+// @ctl 16:5.b2 Page | knobs: Level, Density, Complexity ↔ Colour, Space.
+// @ctl 16:6.k1 Level | the column's volume; hold a pad: that variant's.
+// @ctl 16:6.k2 Density | fewer notes ↔ more; the middle plays as written.
+// @ctl 16:6.k3 Complexity | the variants' own variation; middle as written.
+// @ctl 16:6.fader Tension | echo and hall up, strings rise, a snare roll.
+// @ctl 16:6.b1 Mute | the column, at the next bar; focus: stem pattern.
+// @ctl 16:6.b2 Page | knobs: Level, Density, Complexity ↔ Colour, Space.
+// @ctl 16:7.k1 Level | the column's volume; hold a pad: that variant's.
+// @ctl 16:7.k2 Density | fewer notes ↔ more; the middle plays as written.
+// @ctl 16:7.k3 Complexity | the variants' own variation; middle as written.
+// @ctl 16:7.b1 Mute | the column, at the next bar; focus: stem pattern.
+// @ctl 16:7.b2 Page | knobs: Level, Density, Complexity ↔ Colour, Space.
 // @ctl g.b1 Chapter | mood: dark → tense → warm, at the next bar.
 // @ctl g.b2 Break | 1st: low end out. 2nd: all back on the one.
 // @lk level Keys Level | mod wheel: volume of the keys, apart from the column's fader.
@@ -37,7 +67,7 @@
 // @lk k2 Key Tone | keys: darker ↔ brighter, on top of the column's Brightness.
 // @lk k8 Key Pan | keys: all in the middle ↔ low keys left, high keys right Starts at 100 %.
 (
-var ce = ~ce, bpm = 134, beat = 60 / bpm, fogCC = 20, tensionCC = 11, bpmCC = 36, tuneCC = 35;
+var ce = ~ce, bpm = 134, beat = 60 / bpm, fogCC = 5, tensionCC = 10, bpmCC = 402, tuneCC = 401;
 // the drum pads: notes by pad column (top row, bottom row), when each running pad started, the note kit, levels (dB)
 var padTop = [40, 41, 42, 43, 48, 49, 50, 51], padBottom = [36, 37, 38, 39, 44, 45, 46, 47], padStarts = (), padLater = (), padKit;
 var padDb = [18, 23.5, -3.5, 7, 9, 10, 15, 10, 23.5, 8, 4.5, 6.5, -3.5, -2.5, 11.5, 14.5];
@@ -51,25 +81,26 @@ var anyChord = ~ce.chordOf("Fm7", "f1", "c4 eb4 f4 ab4", "f g ab bb c db eb");
 (
 chapterBars: 1,
 masterless: true,
-global: (fog: fogCC, thin: 12, tension: tensionCC, wumms: 19, delay: 27, space: 28, tune: tuneCC, bpm: bpmCC),
-aliases: (67: 19, 75: 27, 83: tuneCC, 59: tensionCC, 91: 43),
+surface: false,
+global: (fog: fogCC, thin: 6, resonance: 7, space: 8, delay: 9, tension: tensionCC, wumms: 400, tune: tuneCC, bpm: bpmCC),
+// Mode 2 = Mode 1
+aliases: ().putPairs((53..100).collect { |c| [c, c - 48] }.flatten),
 padColours: padColours,
 build: { |frame, track, ce|
 	frame[\track] = track;
 	ce.onCC(bpmCC, { |v, send| ce.liveBpm(track, (bpm + ((v - 0.5) * 40)).round, send) });
-	ce.onCC(43, { |v, send| if(v > 0.5) { ce.setCC(bpmCC, 0.5, send); ce.setCC(tuneCC, 0.5, send) } });
 	track.prog = ce.latch(1, 0, { |i| ce.status("Pads", progNames[i]); ce.uiPush });
 	ce.uiRows['colour:1'] = (latch: track.prog, names: progNames);
 	track.colour = ce.latch(1, 0, { |i| ce.status("Colour", padColours[i][0]); ce.uiPush });
-	ce.cycleButton(93, padColours.size, { |s| track.colour.pending = s });
+	ce.cycleButton(ce.slotCCs('2:1')[\b2], padColours.size, { |s| track.colour.pending = s });
 },
 // the degree in the mood's scale from F<oct>, moved by the bass synth's Tune; octaves wrap, also below
 degMidi: { |frame, deg, oct, mood| var st = deg.ceil.asInteger;
 	(12 * (oct + 1)) + 5 + (frame[\track] !? { |t| ce.bassTune(t) } ? 0) + moods[mood].steps[st % 7] + (12 * (st / 7).floor) },
 // the stabs (2:3, 2:4) play in a bar unless Vanish (the stab synth's job, 2:3 row 3) left it out: rand at the bar
-// start, up to 85 % of the bars; the blips play in the bars they leave while a stab's fader (CC 55 / 56) is up
+// start, up to 85 % of the bars; the blips play in the bars they leave while a stab's fader (2:3 / 2:4) is up
 stabHere: { |frame, track, b| track.ce.rand(b) >= (0.85 * track.ce.synthKnobs(track, "stab-synth")[\vanish]) },
-stabGap: { |frame, track, b| frame.stabHere(track, b).not and: { max(track.ce.val(55), track.ce.val(56)) > 0 } },
+stabGap: { |frame, track, b| frame.stabHere(track, b).not and: { max(track.ce.val(track.ce.slotCCs('2:3')[\fader]), track.ce.val(track.ce.slotCCs('2:4')[\fader])) > 0 } },
 rootAt: { |frame, track, b| progs[track.prog.atBar(b)][(b / 2).floor % 4] },
 nextChords: { |frame, track| var l = track.prog;
 	l.pending = (l.pending + 1) % progs.size; track.ce.status("Pads (next)", progNames[l.pending]) },
@@ -84,7 +115,7 @@ uiGlobal: { |frame, track, ce| (b1: ["F " ++ moods[track.chapter.now].name, "F "
 	b2: [beatNames[track.breakL.now], beatNames[track.breakL.pending]], b2on: track.breakL.pending == 1) },
 orbits: (1: (ir: "ir/orbit-1.6.wav", delay: [0.75 * beat, 0.3]), 2: (ir: "ir/orbit-4.wav", delay: [0.75 * beat, 0.58]),
 	3: (ir: "ir/orbit-2.6.wav", delay: [0.25 * beat, 0.45]), 4: (ir: "ir/orbit-6.5.wav", delay: [0.75 * beat, 0.55])),
-// the global Space (column 8 knob 2) and Delay (column 7 knob 2): every column into orbit 4, a 6.5 s hall and a dotted
+// the global Space and Echo (faders 4 and 5): every column into orbit 4, a 6.5 s hall and a dotted
 // 8th echo of its own, whatever the column's own room and echo
 globalOrbit: 4,
 // state buses: room and echo amounts the language derives from knobs (columns whose Space is scaled, echo throws)

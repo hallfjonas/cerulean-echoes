@@ -161,10 +161,11 @@ export const actArgs = ({ kind, args = [] }) => {
 // /sc/lp body as OSC arguments: a pad (note) or round button (cc) of the virtual Launchpad X by its Programmer-mode
 // number (pads 11-88, buttons 19-99) and its velocity / value 0-127 (sc/lib/launchpad-x.scd)
 export const lpArgs = body => {
-  const kind = body?.note ? 'note' : body?.cc ? 'cc' : null
+  // focus: the virtual Launchpad's right-click on a pad (edit focus), [note, 127]
+  const kind = body?.note ? 'note' : body?.cc ? 'cc' : body?.focus ? 'focus' : null
   const [num, value] = (kind && body[kind]) ?? []
   if (!kind || !Number.isInteger(num) || num < 11 || num > 99 || !Number.isFinite(value)) {
-    throw new Error("lp: { note: [11-88, 0-127] } or { cc: [19-99, 0-127] }")
+    throw new Error("lp: { note: [11-88, 0-127] }, { cc: [19-99, 0-127] } or { focus: [11-88, 127] }")
   }
   return [kind, [{ i: num }, { i: Math.max(0, Math.min(127, Math.round(value))) }]]
 }

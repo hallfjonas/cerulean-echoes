@@ -817,7 +817,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		check.("% every sample file it loads exists".format(name), {
 			var m = missing.(~lastCe); if(m.notEmpty) { ("  missing: " ++ m.join(", ")).postln }; m.isEmpty });
 		// a tap on the (virtual) Launchpad: a stem variant's mute switches (now or at the next bar), a pad voice goes on
-		// at once; a press held past lpHoldSeconds switches nothing; every variant is lit
+		// at once; a press held past lpHoldSeconds switches nothing (it is edit focus); every variant is lit
 		check.("% Launchpad: a tap switches a variant, a long press does not, every variant is lit".format(name), {
 			var ce = ~lastCe, t = ce.track, cols = t.inst.columns, at = { |test| var pos;
 				cols.do { |c, ci| c[\variants].do { |v, ri| if(pos.isNil and: { test.(v) }) { pos = [ri + 1, ci + 1] } } }; pos };
@@ -830,6 +830,33 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			var padOk = padPos.isNil or: { flipped.(padPos, { tap.(padPos) }) };
 			ce.lpHoldSeconds = -1; held = padPos.isNil or: { flipped.(padPos, { tap.(padPos) }).not };
 			slotOk and: { padOk } and: { held } and: { lit } and: { slotPos.notNil or: { padPos.notNil } } });
+		// the Launch Control plays the instrument (step A2): its stems sit off the LC's numbers; knob 1 = the column's
+		// Level on its variants, a held pad + knob 1 = that variant's gain (no switch on release), button 2 = the knob
+		// page, a long press = edit focus (knob 1 = the stem's own k1), a right-click ends it, button 1 = the column's
+		// mute at the next bar
+		check.("% LC: level, variant gain, page, edit focus, mute".format(name), {
+			var ce = loadCe.value, t = ce.loadTrack(file), send = { |m| }, c, v, n, pos, fader, steps = List[];
+			var near = { |a, b| (a - b).abs < 1e-6 };
+			ce.prepare(ScoreStreamPlayer.new, t); ce.patterns;
+			c = t.inst.columns.detect { |x| x[\variants].any { |y| y[\slot].notNil and: { t.columns[y[\slot]].notNil } } };
+			v = c[\variants].detect { |y| y[\slot].notNil and: { t.columns[y[\slot]].notNil } };
+			n = c[\n]; pos = [c[\variants].indexOf(v) + 1, n]; fader = ce.slotCCs(v[\slot])[\fader];
+			steps.add(fader > 255);
+			ce.setCC(12 + n, 0.5, send); steps.add(near.(ce.val(fader), 0.5));
+			ce.lpIn(\note, ce.lpNote(*pos), 100); ce.setCC(12 + n, 0.2, send); ce.lpIn(\note, ce.lpNote(*pos), 0);
+			steps.add(near.(ce.val(fader), 0.1)); steps.add(near.(ce.val(12 + n), 0.5)); steps.add(ce.instPending(v).not);
+			ce.setCC(44 + n, 1, send); ce.setCC(44 + n, 0, send); steps.add(c[\page] == 2);
+			ce.lpHoldSeconds = -1; ce.lpIn(\note, ce.lpNote(*pos), 100); ce.lpIn(\note, ce.lpNote(*pos), 0);
+			steps.add(c[\focus] === v);
+			ce.setCC(12 + n, 0.3, send); steps.add(near.(ce.val(ce.slotCCs(v[\slot])[\k1]), 0.3));
+			ce.lpIn(\focus, ce.lpNote(*pos), 127); steps.add(c[\focus].isNil);
+			ce.setCC(36 + n, 1, send); ce.setCC(36 + n, 0, send); steps.add(c[\muteL].pending == 1);
+			steps.every(_.value) or: { "  steps: %".format(steps).postln; false } });
+		// Density (knob 2 of every column): at 0 fewer notes than as written, at 1 more
+		check.("% Density thins out and adds notes".format(name), {
+			var density = { |v| play.(file, 4, [[0, { (21..27).do { |cc| ~lastCe.setCC(cc, v, { |m| }) } }]]).size };
+			var thin = density.(0), dense = density.(1);
+			(thin < log.size and: { dense > log.size }) or: { "  notes: % / % / %".format(thin, log.size, dense).postln; false } });
 	};
 
 	"% passed, % failed".format(passes, fails).postln;

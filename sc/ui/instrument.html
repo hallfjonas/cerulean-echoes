@@ -9,7 +9,10 @@
    A click sends what the real one sends in Programmer mode (sc/lib/launchpad-x.scd): a pad its note 11-88 (row 1 at the
    bottom, as the device numbers them), the round buttons their CC (top 91-98, right 89 … 19); the press with a velocity
    from the click's height in the pad (low = soft), the release with 0. The lights come from SC, the very notes a real
-   Launchpad gets (colour from the device's palette; channel 1 static, 2 flashing, 3 pulsing). Tokens as in index.html. */
+   Launchpad gets (colour from the device's palette; channel 1 static, 2 flashing, 3 pulsing). A right-click on a pad
+   asks for edit focus on its variant (/sc/lp focus; on the device: a long press). Under it the Launch Control view
+   (index.html, the very view of every live track), which the instrument fills with its own names (~ce.instUi); the
+   player's messages (theme, keys, settings) are passed on to it. Tokens as in index.html. */
 body,body[data-theme=minimal]{--bg:#0b0b0b;--text:#F1EFE8;--off:#5F5E5A;--track:#2C2C2A;--accent:#F1EFE8;--edge:#2C2C2A;--padF:#1c1c1b;
   --font:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace}
 body[data-theme=retro]{--bg:#D3D1C7;--text:#2C2C2A;--off:#888780;--track:#B4B2A9;--accent:#D85A30;--edge:#B4B2A9;--padF:#B4B2A9;
@@ -18,8 +21,10 @@ body[data-theme=minimal][data-tone=light]{--bg:#F4F3EE;--text:#1A1A18;--off:#8A8
 body[data-theme=retro][data-tone=dark]{--bg:#232321;--text:#F1EFE8;--off:#888780;--track:#3D3C39;--accent:#D85A30;--edge:#3D3C39;--padF:#3D3C39}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
-body{text-transform:lowercase;color:var(--text);font-family:var(--font);display:flex;align-items:center;justify-content:center;
-  user-select:none;-webkit-user-select:none;--u:min(calc(92vw / 10), calc(86vh / 11.2))}
+body{text-transform:lowercase;color:var(--text);font-family:var(--font);display:flex;flex-direction:column;align-items:center;
+  user-select:none;-webkit-user-select:none;--u:min(calc(92vw / 10), calc(50vh / 11.2))}
+#lp{height:54vh;display:flex;align-items:center;justify-content:center}
+#lc{width:100%;height:46vh;border:0;display:block}
 .wait{color:var(--accent);font-size:14px}
 .board{display:flex;flex-direction:column;gap:calc(var(--u) * .18)}
 .head{display:flex;gap:1em;align-items:baseline;font-size:clamp(12px, calc(var(--u) * .26), 22px)}
@@ -43,7 +48,8 @@ body{text-transform:lowercase;color:var(--text);font-family:var(--font);display:
 </style>
 </head>
 <body data-theme="minimal">
-<div class="wait" id="wait">waiting for the instrument …</div>
+<div id="lp"><div class="wait">waiting for the instrument …</div></div>
+<iframe id="lc" src="./" title="Launch Control"></iframe>
 <script>
 'use strict'
 // the Launchpad X palette numbers the engine uses (Programmer's reference p. 12), as CSS colours; others: grey
@@ -62,7 +68,14 @@ const applyTheme = t => {
   document.body.dataset.theme = style; document.body.dataset.tone = tone
 }
 applyTheme()
-addEventListener('message', e => { if (e.origin === location.origin && e.data?.theme) applyTheme(e.data.theme) })
+// messages pass through: the player's (theme, settings, keys) on to the LC view, the LC view's (MIDI ports, controls,
+// presses) up to the player
+addEventListener('message', e => {
+  if (e.origin !== location.origin) return
+  if (e.source === $('lc').contentWindow) { if (parent !== window) parent.postMessage(e.data, location.origin); return }
+  if (e.data?.theme) applyTheme(e.data.theme)
+  $('lc').contentWindow?.postMessage(e.data, location.origin)
+})
 
 // ---- what a click sends: the Programmer-mode number, as the device ----
 const post = body => fetch('lp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -70,8 +83,8 @@ const post = body => fetch('lp', { method: 'POST', headers: { 'Content-Type': 'a
 const padNote = (row, col) => (9 - row) * 10 + col          // row 1 = the top row
 const topCc = n => 90 + n, sideCc = row => (9 - row) * 10 + 9
 
-const press = (node, send, velocityOf) => {
-  node.addEventListener('contextmenu', e => e.preventDefault())
+const press = (node, send, velocityOf, onRight) => {
+  node.addEventListener('contextmenu', e => { e.preventDefault(); onRight?.() })
   node.addEventListener('pointerdown', e => {
     if (e.button !== 0) return
     node.setPointerCapture(e.pointerId); node.classList.add('down')
@@ -91,11 +104,11 @@ const build = () => {
   const key = JSON.stringify([lp.name, lp.columns, lp.rows, lp.top])
   if (built === key) return
   built = key
-  document.body.replaceChildren()
+  $('lp').replaceChildren()
   const board = el('div', 'board')
   const head = el('div', 'head')
   head.append(el('span', 'name', lp.name), Object.assign(el('span', 'beat'), { id: 'beat' }),
-    el('span', 'hint', 'click a pad: on / off at the next bar'))
+    el('span', 'hint', 'click: on / off · right-click: focus · hold + knob 1: level'))
   const names = el('div', 'names')
   lp.columns.forEach(c => names.append(el('div', 'colname', c.name)))
   names.append(el('div', 'colname'))
@@ -109,13 +122,14 @@ const build = () => {
     for (let col = 1; col <= 8; col++) {
       const c = lp.columns[col - 1], label = row <= 6 ? c?.variants?.[row - 1] : (c?.variants?.length ? lp.rows?.[row - 1] : '')
       const p = el('button', 'pad', label ?? ''); p.dataset.num = padNote(row, col)
-      press(p, v => post({ note: [padNote(row, col), v] }), heightVelocity(p)); grid.append(p)
+      press(p, v => post({ note: [padNote(row, col), v] }), heightVelocity(p), () => post({ focus: [padNote(row, col), 127] }))
+      grid.append(p)
     }
     const s = el('button', 'btn'); s.dataset.num = sideCc(row)
     press(s, v => post({ cc: [sideCc(row), v ? 127 : 0] }), () => 127); grid.append(s)
   }
   board.append(head, names, grid)
-  document.body.append(board)
+  $('lp').append(board)
 }
 // the lights: number → [palette colour, channel 0 static | 1 flashing | 2 pulsing]
 const paint = () => {

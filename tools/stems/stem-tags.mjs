@@ -1,6 +1,7 @@
 // The @ tags of a stem track (sc/tracks/<id>/<id>.track): modes, a heading and six @ctl lines per slot from its stems,
 // a heading and a line per knob of pages 2-3 (`// @page`), then the frame file's own `// @` lines. sc/lib/stemtrack.scd (~ce.stemTrackTags) makes the same lines for the web
-// UI; check-perform reads these. usage (in tools/): node stems/stem-tags.mjs <file.track>
+// UI; check-perform reads these. An instrument (.instrument): its frame's lines only (instrumentTags).
+// usage (in tools/): node stems/stem-tags.mjs <file.track | file.instrument>
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -21,6 +22,7 @@ export function pageTags(stem, mode, n, groups = readGroups().groups) {
 
 export function trackTags(file, root = repoRoot) {
   const track = JSON.parse(fs.readFileSync(file, 'utf8'))
+  if (file.endsWith('.instrument')) return instrumentTags(file, track)
   const groups = readGroups(root).groups
   const lines = [`// @layout ${track.name} (stem track)`, '// @mode 16 Mode 1 — Foundation',
     '// @mode 2 Mode 2 — Colour']
@@ -37,6 +39,15 @@ export function trackTags(file, root = repoRoot) {
   }
   const frame = fs.readFileSync(path.join(path.dirname(file), track.frame), 'utf8')
   return [...lines, ...frame.split('\n').filter(line => line.startsWith('// @'))].join('\n')
+}
+
+// An instrument (sc/lib/instrument.scd, ~ce.instTags): the LC plays the instrument, not its stems, so only the frame's
+// own lines, its Mode 1 controls repeated for Mode 2 (whose CCs are aliases of Mode 1's)
+function instrumentTags(file, track) {
+  const own = fs.readFileSync(path.join(path.dirname(file), track.frame), 'utf8').split('\n').filter(line => line.startsWith('// @'))
+  return [`// @layout ${track.name} (instrument)`, ...own,
+    ...own.filter(l => /^\/\/ @(ctl|col) 16:/.test(l)).map(l => l.replace('@ctl 16:', '@ctl 2:').replace('@col 16:', '@col 2:')),
+    ...own.filter(l => l.startsWith('// @mode 16 ')).map(l => l.replace('@mode 16 Mode 1', '@mode 2 Mode 2'))].join('\n')
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
