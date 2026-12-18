@@ -441,7 +441,8 @@ A stem track is `sc/tracks/<id>/<id>.track`, JSON, schema `sc/stems/track.schema
   target through the keys and the playing pads; a long press on a pad (0.4 s, or Shift + click on the Live page) makes
   it the target, or the keys again, without turning it on or off; on the Launchkey a short press acts on release. While
   a pad is the target the Launchkey knobs (CC 21-28) set its own values (`~ce.lkPadValue(note, knob)`, kept until the
-  next load, `lkPadDefaults` until turned, named by `lkPadKnobNames`) instead of the track's knobs. In DAW mode the
+  next load, `lkPadDefaults` until turned, named by `lkPadKnobNames`, or per pad by the frame's optional
+  `lkPadKnobName: { |frame, note, k| }`) instead of the track's knobs. In DAW mode the
   engine moves the Launchkey's endless knobs to the values of whatever they act on, so a turn continues from there; the
   Live page shows the target's knob names and values. `lkPadColours` ([dim, bright] palette numbers per pad) light the
   pads of a Launchkey in DAW mode: pulsing bright when on, steady dim when off, the target pulsing white

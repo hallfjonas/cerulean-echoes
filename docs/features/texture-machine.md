@@ -34,9 +34,9 @@ The machine holds at most 27 stems (14 slots, 8 backing, 8 fx), so three pads (l
 ## How to play it
 
 - Pick `030-texture-machine` in the track list and press Play.
-- Click a pad: a sound that is off starts at once and becomes its column's **active** sound; a sound that plays but
-  is not active becomes active (it keeps playing); the active sound, clicked again, stops. Several sounds of one
-  column can play at once.
+- Click a pad to switch it on or off. A sound that is off starts at once and becomes its column's **active** sound.
+  A sound that plays stops with one click, active or not; if it was the active one it stays active, so the Launch
+  Control keeps its knobs. Several sounds of one column can play at once.
 - Right-click a pad (on the real Launchpad: hold it for about half a second): it becomes active without starting or
   stopping.
 - A sound switches at once, no waiting for the bar: a stem keeps playing silently while it is off, so it comes back on
@@ -87,13 +87,26 @@ displays show the sound's name and its control names.
 
 | Control | What it does |
 |---|---|
-| Knobs 1-3 | the active sound's own three knobs (for the kick: Brightness, Space, Punch; for a sound effect: Offset, Crush, Echo) |
+| Knobs 1-3 | the active sound's own three knobs (for the kick: Brightness, Space, Punch; for a sound effect: see below) |
 | Fader | the active sound's level. It has pickup: after you switch to another sound the fader does nothing until it meets that sound's level, so no level jumps. The other sounds of the column keep their own levels |
 | Button 1 (top) | the active sound's **Pattern** (the pump pads: **Chords**, 019's chord progressions), from the next bar |
 | Button 2 (bottom) | the active sound's own second button (Drop out, Echo throw, Octave …); lit while it is on |
 | Hold Solo/Arm + button 1 | solo the column, from the next bar (again: solo off) |
 | Hold Mute/Select + button 2 | mute the column, from the next bar (again: on) |
 | Column 8 | knobs **Tension**, **Echo**, **Thin**, fader **Fog**; buttons **Chapter** (the next of six moods) and **Break** |
+
+The sound effects (pad voices) have these knobs. All start at 0, which is the sound as before.
+
+| Sound effect | Knob 1 | Knob 2 | Knob 3 |
+|---|---|---|---|
+| ticks, metal, glitch, hiss | **Rate**: how often it plays, up to 4× (at most every 16th) | **Cluster**: each hit becomes 2-6 quick hits that fade | **Space**: more room and echo |
+| riser | **Tone**: brighter | **Length**: 2 to 4 bars | **Space** |
+| drone, dove | **Tone**: brighter | **Motion**: its slow sweep from 8 bars down to 2 | **Space** |
+| shimmer | **Tone**: brighter | **Length**: longer notes | **Space** |
+| birds | **Tone**: brighter | **Calls**: 2 to 4 kinds of birds | **Space** |
+
+The Launchkey's knobs 2-4 are the same three when a drum pad is their target (knob 1: Level). Each sound effect has
+its own room, so two sound effects never share a Space.
 
 While Solo/Arm or Mute/Select is held, the other column buttons do nothing. There is no column volume: each sound has
 its own level and nothing else scales it.

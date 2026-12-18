@@ -9,7 +9,8 @@
 // ~ce.loadTrack (stemtrack.scd) loads a .instrument path with ~ce.loadInstrument.
 //
 // The Launch Control (columns 1-7): each column plays its ACTIVE sound with that sound's own controls, as in its stem
-// track: knobs 1-3 = its k1-k3 (a pad voice: Offset, Crush, Echo), the fader = its level, button 1 = its Pattern,
+// track: knobs 1-3 = its k1-k3 (a pad voice: its own three, named by its frame, ~ce.lkPadKnobName: e.g. Rate,
+// Cluster, Space), the fader = its level, button 1 = its Pattern,
 // button 2 = its own button 2 (add-on). The active sound of a column = the variant pressed last in that Launchpad
 // column (~ce.instLast; nothing pressed yet: the column's first). Every sound starts at level 0. The stems sit on CCs +
 // 256 (~ce.instShift), so no LC control reaches a stem directly: the LC's CCs (knobs 13-35, faders 5-11, buttons
@@ -23,8 +24,8 @@
 // Solo/Arm + button 1: solo the column; held Mute/Select + button 2: mute it (both at the next bar). While one is held,
 // the other column buttons do nothing.
 // The Launchpad (sc/lib/launchpad-x.scd; virtual: sc/ui/instrument.html):
-//   tap a variant          one that is off: on at once and active; one that plays but is not active: active (it keeps
-//                          playing); the active one that plays: off at once. On / off: a slot stem by its mute (a muted
+//   tap a variant          a toggle: one that is off: on at once and active; one that plays: off at once, active or
+//                          not (an active one stays active, so the LC keeps its controls). On / off: a slot stem by its mute (a muted
 //                          stem keeps playing at gain 0, so it comes back on the beat), a backing or fx stem by its
 //                          fader (from its next note), a pad voice as a Launchkey pad tap (~ce.lkToggle; the frame
 //                          starts it on the next 16th)
@@ -40,8 +41,9 @@
 (
 ~ce.lpHoldSeconds = 0.4;
 ~ce.instShift = 256;
-// a pad voice's knobs on the LC (the frame's lkPadKnobNames, 1-8): its Level on the fader, its own three on knobs 1-3
-~ce.instPadKnobs = (level: 1, own: [3, 5, 6]);
+// a pad voice's knobs on the LC (its knobs 1-8, ~ce.lkPadValue; named by ~ce.lkPadKnobName): its Level on the fader,
+// its own three (knobs 2-4, the Launchkey's knobs 2-4 too) on knobs 1-3
+~ce.instPadKnobs = (level: 1, own: [2, 3, 4]);
 // a column's colours on the Launchpad: [off, on] palette numbers (Launchpad X manual p. 12)
 ~ce.instColours = [[7, 5], [11, 9], [15, 13], [23, 21], [39, 37], [47, 45], [55, 53], [1, 3]];
 
@@ -184,7 +186,7 @@
 // the name of a variant's own knob k (1-3): a stem's k1-k3, a pad voice's instPadKnobs.own
 ~ce.instOwnName = { |self, v, k| case
 	{ v.isNil } { "" }
-	{ v[\pad].notNil } { (self.track[\lkPadKnobNames] ? [])[self.instPadKnobs[\own][k - 1] - 1] ? "" }
+	{ v[\pad].notNil } { self.lkPadKnobName(v[\pad], self.instPadKnobs[\own][k - 1]) ? "" }
 	{ self.instStem(v) !? { |col| col[\stem][\controls][[\k1, \k2, \k3][k - 1]] !? { |x| x[\label] } } ? "" } };
 // the name of a control of column c's active sound (row: k1 k2 k3 fader b1 b2), nil = none
 ~ce.instRowName = { |self, c, row| var v = self.instLast(c), col = self.instStem(v);
@@ -218,9 +220,10 @@
 ~ce.instSelect = { |self, v| var c = self.track.inst.columns[v[\ci]];
 	if(self.instLast(c) !== v) { c[\last] = v; self.instShow(c, false); self.instLcNames(c[\n]); self.status(c[\name], v[\name]) };
 	self.lpRepaint; self.uiPush };
-// a tap: off → on and active; playing, not active → active; the active one playing → off
-~ce.instTap = { |self, v| var c = self.track.inst.columns[v[\ci]], on = self.instOn(v);
-	if(on and: { self.instLast(c) === v }) { self.instToggle(v) } { if(on.not) { self.instToggle(v) }; self.instSelect(v) } };
+// a tap toggles: off → on and active; on → off, active or not (the column's active sound stays where it is, so an active
+// one that stops keeps the LC's controls)
+~ce.instTap = { |self, v| var on = self.instOn(v);
+	self.instToggle(v); if(on.not) { self.instSelect(v) } { self.uiPush } };
 // a top button's toggle (n 1: impulse; lit while on)
 ~ce.instTop = { |self, t, n| t.inst.top[n - 1] = t.inst.top[n - 1].not;
 	self.status(["impulse", "dice"][n - 1] ? n, if(t.inst.top[n - 1]) { "on" } { "off" }); self.lpRepaint; self.uiPush };

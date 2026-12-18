@@ -816,10 +816,12 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		check.("% loads and plays notes".format(name), { log = play.(file, 4); log.size > 0 });
 		check.("% every sample file it loads exists".format(name), {
 			var m = missing.(~lastCe); if(m.notEmpty) { ("  missing: " ++ m.join(", ")).postln }; m.isEmpty });
-		// a tap on the (virtual) Launchpad: a stem variant's mute or a pad voice switches at once; a press held past
+		// a tap on the (virtual) Launchpad toggles: a stem variant's mute or a pad voice switches at once; one that is off
+		// turns on and becomes its column's active sound; one that plays turns off with one tap, active or not, and the
+		// column's active sound stays where it was (an active one that stops stays active); a press held past
 		// lpHoldSeconds switches nothing (it makes the variant its column's active sound); every variant is lit, rows 7-8
 		// of columns 1-7 and row 7 of column 8 are dark
-		check.("% Launchpad: a tap switches a variant at once, a long press does not, every variant is lit".format(name), {
+		check.("% Launchpad: a tap toggles a variant at once, a long press does not, every variant is lit".format(name), {
 			var ce = ~lastCe, t = ce.track, cols = t.inst.columns, at = { |test| var pos;
 				cols.do { |c, ci| c[\variants].do { |v, ri| if(pos.isNil and: { test.(v) }) { pos = [ri + 1, ci + 1] } } }; pos };
 			var slotPos = at.({ |v| v[\slot].notNil and: { t.columns[v[\slot]].notNil } }), padPos = at.({ |v| v[\pad].notNil });
@@ -830,14 +832,27 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				and: { leds[ce.lpNote(7, 8)].isNil };
 			var slotOk = slotPos.isNil or: { flipped.(slotPos, { tap.(slotPos) })
 				and: { t.mix.pend.includes("mute " ++ ce.instVariant(*slotPos)[\slot]).not } };
-			var padOk = padPos.isNil or: { flipped.(padPos, { tap.(padPos) }) };
+			var padOk = padPos.isNil or: { flipped.(padPos, { tap.(padPos) })
+				and: { ce.instOn(ce.instVariant(*padPos)) } and: { ce.instLast(cols[padPos[1] - 1]) === ce.instVariant(*padPos) } };
+			// another variant of a column (the pad voice's, else the stem's): on and active by a tap; the first one, playing
+			// but no longer active, off with one tap (the active sound stays); the active one off with one tap (it stays active)
+			var pos = padPos ? slotPos, c = pos !? { cols[pos[1] - 1] }, first = pos !? { ce.instVariant(*pos) };
+			var other = c !? { c[\variants].detect { |x| x !== first } }, otherPos = other !? { [c[\variants].indexOf(other) + 1, pos[1]] };
+			var oneTap = otherPos.isNil or: {
+				if(ce.instOn(first).not) { tap.(pos) };
+				if(ce.instOn(other)) { tap.(otherPos) };
+				tap.(otherPos);
+				(ce.instOn(other) and: { ce.instLast(c) === other } and: { ce.instOn(first) }
+					and: { flipped.(pos, { tap.(pos) }) } and: { ce.instOn(first).not } and: { ce.instLast(c) === other }
+					and: { flipped.(otherPos, { tap.(otherPos) }) } and: { ce.instOn(other).not } and: { ce.instLast(c) === other }) } };
 			ce.lpHoldSeconds = -1; held = padPos.isNil or: { flipped.(padPos, { tap.(padPos) }).not
 				and: { ce.instLast(cols[padPos[1] - 1]) === ce.instVariant(*padPos) } };
-			slotOk and: { padOk } and: { held } and: { lit } and: { dark } and: { slotPos.notNil or: { padPos.notNil } } });
+			slotOk and: { padOk } and: { oneTap } and: { held } and: { lit } and: { dark } and: { slotPos.notNil or: { padPos.notNil } } });
 		// the Launch Control plays the instrument: its stems sit off the LC's numbers; a column's knobs, fader and buttons
 		// reach its active sound (the variant pressed last, else the first) and nothing else; every sound starts at level
 		// 0; another active sound: the column's CCs show its values, the first keeps its own; the fader has pickup against
-		// the active sound's level; a pad voice: fader = its Level, knob 1 = its Offset; held Mute/Select + button 2
+		// the active sound's level; a pad voice: fader = its Level, knob 1 = its own first knob (its knob 2: Rate or Tone,
+		// named so on the view); held Mute/Select + button 2
 		// mutes the column, held Solo/Arm + button 1 solos it (at the next bar), nothing else; impulse toggles
 		check.("% LC: a column plays its active sound's own controls; level with pickup, mute, solo, impulse".format(name), {
 			var ce = loadCe.value, t = ce.loadTrack(file), send = { |m| }, c, v, w, p, n, pn, cc, ccw, col, pressed = 0, steps = List[];
@@ -871,7 +886,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			p = t.inst.columns.collect { |x| x[\variants] }.flatten.detect { |y| y[\pad].notNil };
 			p !? { pn = p[\ci] + 1; focus.(p);
 				ce.setCC(4 + pn, 0.8, send); steps.add(near.(ce.lkPadValue(p[\pad], 1), 0.8));
-				ce.setCC(12 + pn, 0.4, send); steps.add(near.(ce.lkPadValue(p[\pad], 3), 0.4)) };
+				ce.setCC(12 + pn, 0.4, send); steps.add(near.(ce.lkPadValue(p[\pad], 2), 0.4));
+				steps.add(ce.instUi[\names][12 + pn] == ce.lkPadKnobName(p[\pad], 2));
+				steps.add((1..3).every { |k| ce.instUi[\names][ce.instKnobCC(pn, k)].notEmpty }) };
 			ce.kbdKey(\mute, 1); ce.kbdButton(44 + n, 127, 1); ce.kbdButton(44 + n, 0, 1); ce.kbdButton(36 + n, 127, 1);
 			ce.kbdButton(36 + n, 0, 1); ce.kbdKey(\mute, 0);
 			steps.add(c[\muteL].pending == 1); steps.add(pressed == 1);
