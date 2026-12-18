@@ -42,12 +42,10 @@ export function trackTags(file, root = repoRoot) {
 }
 
 // An instrument (sc/lib/instrument.scd, ~ce.instTags): the LC plays the instrument, not its stems, so only the frame's
-// own lines, its Mode 1 controls repeated for Mode 2 (whose CCs are aliases of Mode 1's)
+// own lines (Mode 1 only: one LC page)
 function instrumentTags(file, track) {
   const own = fs.readFileSync(path.join(path.dirname(file), track.frame), 'utf8').split('\n').filter(line => line.startsWith('// @'))
-  return [`// @layout ${track.name} (instrument)`, ...own,
-    ...own.filter(l => /^\/\/ @(ctl|col) 16:/.test(l)).map(l => l.replace('@ctl 16:', '@ctl 2:').replace('@col 16:', '@col 2:')),
-    ...own.filter(l => l.startsWith('// @mode 16 ')).map(l => l.replace('@mode 16 Mode 1', '@mode 2 Mode 2'))].join('\n')
+  return [`// @layout ${track.name} (instrument)`, ...own].join('\n')
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

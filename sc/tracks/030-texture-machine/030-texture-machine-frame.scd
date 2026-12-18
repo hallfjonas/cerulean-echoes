@@ -4,7 +4,7 @@
 // on CCs + 256 (no LC control reaches them directly), the faders are global (global: Fog 5, Thin 6, Resonance 7,
 // Space 8, Echo 9, Tension 10), 019's Wumms, Tune and BPM sit on CCs no controller sends (400-402, at their start
 // values), Mode 2 is Mode 1 (aliases), no LC surface (no stem menu, solo, Edit: the Launchpad picks the variants).
-// The @ctl lines below are Mode 1's; the instrument repeats them for Mode 2 (~ce.instTags). The other comments are 019's.
+// One LC page: the @ctl lines are Mode 1's (an LC in Mode 2 does the same: aliases). The other comments are 019's.
 // Frame of the 019 LSD opus stem track (019-lsd-opus.track): 017-lsd-fx-2's foundation with 016-grroove-opus's colours.
 // The track starts in F Tight (phrygian). Every column plays degrees of the chord root (progressions, button 1 of the
 // pump pad, one chord per 2 bars) in the mood's scale, moved by the bass synth's Tune: frame.degMidi, rootAt.
@@ -62,10 +62,6 @@
 // @ctl 16:7.b2 Page | knobs: Level, Density, Complexity ↔ Colour, Space.
 // @ctl g.b1 Chapter | mood: dark → tense → warm, at the next bar.
 // @ctl g.b2 Break | 1st: low end out. 2nd: all back on the one.
-// @lk level Keys Level | mod wheel: volume of the keys, apart from the column's fader.
-// @lk k1 Keys Stem | keys: which Mode 2 column they play.
-// @lk k2 Key Tone | keys: darker ↔ brighter, on top of the column's Brightness.
-// @lk k8 Key Pan | keys: all in the middle ↔ low keys left, high keys right Starts at 100 %.
 (
 var ce = ~ce, bpm = 134, beat = 60 / bpm, fogCC = 5, tensionCC = 10, bpmCC = 402, tuneCC = 401;
 // the drum pads: notes by pad column (top row, bottom row), when each running pad started, the note kit, levels (dB)
@@ -109,7 +105,7 @@ uiHead: { |frame, track, ce|
 	var pend = { |now, next| if(now == next) { [now] } { [now, next] } };
 	[["Chapter"] ++ pend.("F " ++ moods[track.chapter.now].name, "F " ++ moods[track.chapter.pending].name),
 	 ["Colour"] ++ pend.(padColours[track.colour.now][0], padColours[track.colour.pending][0]),
-	 ["Break"] ++ pend.(beatNames[track.breakL.now], beatNames[track.breakL.pending]), ["Keys", ce.lkColumnLabel]]
+	 ["Break"] ++ pend.(beatNames[track.breakL.now], beatNames[track.breakL.pending])]
 },
 uiGlobal: { |frame, track, ce| (b1: ["F " ++ moods[track.chapter.now].name, "F " ++ moods[track.chapter.pending].name],
 	b2: [beatNames[track.breakL.now], beatNames[track.breakL.pending]], b2on: track.breakL.pending == 1) },
@@ -146,21 +142,8 @@ stems: [
 			(padLater.removeAt(k.asInteger) ? []).do { |nx| if(ce.lkOn[nx[0]].notNil) { out.add(nx[1]) } };
 			out }),
 ],
-// the Launchkey's start values: the mod wheel at a third, the key tone neutral
-lkStart: (1: 0.34, 22: 0.5, 28: 1),
-// LAUNCHKEY MK4 25 (optional; live: sc/lib/controls.scd calls these). The keys play one Mode 2 column (lkKeys,
-// sc/lib/stemtrack.scd; every one has a keys hook in its code, the FM mallets loop, 2:5, at the start): a second player on the
-// keys, the first one shaping the column on the Launch Control. Its knobs and buttons reach the keys, its fader does
-// not (it keeps playing its own hits). Knob 1 (CC 21) picks the column, the mod wheel (CC 1) is the keys' level,
-// knob 2 (CC 22) their tone (the filter range × 0.25 … 4, neutral at half), knob 8 (CC 28) the key pan spread; while
-// a drum pad is the knobs' target, knobs 1-8 shape that pad instead (padNotes).
-lkKeys: (slots: ['2:1', '2:2', '2:3', '2:4', '2:5', '2:6'], start: '2:5', cc: 21,
-	level: \lkLevel, tone: \lkBright),
-lkCtl: { |ce, num, v, send|
-	switch(num,
-		1, { ce.setState(\lkLevel, v, send) },
-		22, { ce.setState(\lkBright, v, send) })
-},
+// LAUNCHKEY MK4 25 (optional): its keys play nothing here (step A: one LC page, no keys); its drum pads play the
+// pad voices below, as the Launchpad does.
 // The drum pads: 8 pad columns of FX, two variants each (top row, bottom row): columns 1-2 fast rhythmic FX, 3-5
 // one-shots (riser, Braaam, lsd-fx-2's metal, accents and radio through their keys hooks, ~ce.fxPad; the crash), 6-8
 // soundscapes that run continuously. A tap turns a pad on (it loops from the next bar) at a Level from the tap's

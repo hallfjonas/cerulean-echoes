@@ -103,12 +103,10 @@
 };
 ~ce.instKnobCC = { |self, n, k| [12, 20, 28][k - 1] + n };
 ~ce.instSend = { |self| { |m| self.server.sendMsg(*m) } };
-// the instrument's control lines: the frame's (Mode 1), the same again for Mode 2 (its CCs are aliases of Mode 1's)
+// the instrument's control lines: the frame's, Mode 1 only (one LC page; the LC view then shows one panel)
 ~ce.instTags = { |self, track|
-	var own = File.readAllString(track[\frameFile]).split($\n).select { |l| l.beginsWith("// @") };
-	["// @layout % (instrument)".format(track.name)] ++ own ++ own.select { |l| "^// @(ctl|col) 16:".matchRegexp(l) }
-		.collect { |l| l.replace("@ctl 16:", "@ctl 2:").replace("@col 16:", "@col 2:") }
-		++ own.select { |l| l.beginsWith("// @mode 16 ") }.collect { |l| l.replace("@mode 16 Mode 1", "@mode 2 Mode 2") } };
+	["// @layout % (instrument)".format(track.name)]
+		++ File.readAllString(track[\frameFile]).split($\n).select { |l| l.beginsWith("// @") } };
 
 // Build (after the frame's): the column controls, the pad voices that start on, Resonance
 ~ce.instBuild = { |self, t|

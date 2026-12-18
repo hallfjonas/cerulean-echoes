@@ -55,8 +55,9 @@ exactly the notes the device sends, so the hardware needs no extra setup.
   a 16th later, quieter. For the sound effects (birds, metal …) it is how often they play.
 - **Complexity**, **Colour** and **Space** move each sound's own matching knob (for example its Brightness) up or down
   by as much as you turn. A sound without a matching knob does not react. They also start in the middle.
-- Mode 2 of the Launch Control (Page ▲ / ▼) does the same as Mode 1. The Launch Control's own stem functions (stem
-  menu, solo, Edit) are off here: the Launchpad picks the sounds.
+- One Launch Control page: the view shows Mode 1 only (an LC switched to Mode 2 with Page ▲ / ▼ still does the same).
+  The Launch Control's own stem functions (stem menu, solo, Edit) are off here: the Launchpad picks the sounds.
+- The Launchkey's keys play nothing here; its drum pads still switch the sound effects, as the Launchpad does.
 
 ## Good to know
 
