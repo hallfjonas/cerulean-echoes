@@ -4,7 +4,7 @@
   "addons": {
     "dropOut": { "label": "Drop out", "about": "the stem pauses while held.", "modes": ["hold"] },
     "echoThrow": {
-      "label": "Echo throw", "about": "long echo while held.", "modes": ["hold"],
+      "label": "Delay throw", "about": "long delay while held.", "modes": ["hold"],
       "args": {
         "echo": "echo send while held, at least (default 0.6)",
         "room": "room send while held, at least (default 0.2)",

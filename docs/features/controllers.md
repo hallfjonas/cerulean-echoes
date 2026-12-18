@@ -51,7 +51,7 @@ you move something. Every control sends a number from 0 to 127.
 - **Page ▲ / ▼** switch Mode 1 / 2 too.
 - **Shift + button 1** arms a column for a stem swap, **Shift + button 2** selects it for Edit (its knobs).
 - **Edit** (the column's bottom button pulses): Page ▲ / ▼ step the column's knob page (page 1 = the stem's three
-  controls, page 2-3 = knob groups: Strip = low cut / pan / echo, filter, drive, envelope, rhythm), Track ◀ ▶ move to
+  controls, page 2-3 = knob groups: Strip = low cut / pan / delay, filter, drive, envelope, rhythm), Track ◀ ▶ move to
   another column, Shift + Track ◀ sets the page back to its defaults, Shift + Track ▶ steps every column's page. The
   column keeps its page after Edit. The three knobs pulse between dark and their value's brightness; the screen shows
   each knob's name and a bar of its value across its range. Shift + button 2 again leaves.

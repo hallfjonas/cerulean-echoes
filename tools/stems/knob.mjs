@@ -9,6 +9,7 @@ const PARAM = /^[a-z][A-Za-z0-9]*$/
 const SOUND_NAME = /^[a-z][A-Za-z0-9]*$/
 const LINE = /^\s*([A-Za-z]\w*):\s*\(default:\s*(-?[\d.]+)(?:,\s*spec:\s*\[([^\]]*)\])?(?:,\s*label:\s*"([^"]*)")?(?:,\s*about:\s*"([^"]*)")?/gm
 export const KNOB_NAME = { k1: 'Knob 1 (top row)', k2: 'Knob 2 (middle row)', k3: 'Knob 3 (bottom row)' }
+const STEM_LABEL = { space: 'Reverb', echo: 'Delay' }   // player-facing names of the stem parameters (the parameters keep theirs)
 const STEM_RANGE = { space: [0, 1], echo: [0, 1], pan: [-1, 1] }
 
 const readSoundText = (root, name) => {
@@ -37,7 +38,7 @@ export function soundParams(sample, root = repoRoot) {
     param, label: specs[param]?.label ?? param, about: specs[param]?.about ?? '', default: specs[param]?.default ?? null,
     range: specs[param]?.range ?? STEM_RANGE[param] ?? null, curve: specs[param]?.curve ?? 'lin' }))
   const stem = STEM_PARAMS.filter(param => !own.some(entry => entry.param === param)).map(param => ({
-    param, label: param[0].toUpperCase() + param.slice(1), about: 'a stem parameter', default: 0,
+    param, label: STEM_LABEL[param] ?? param[0].toUpperCase() + param.slice(1), about: 'a stem parameter', default: 0,
     range: STEM_RANGE[param], curve: 'lin' }))
   return [...own.sort((a, b) => Number(!!b.range) - Number(!!a.range)), ...stem]
 }

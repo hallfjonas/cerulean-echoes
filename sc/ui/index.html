@@ -159,7 +159,7 @@ body.no-lk .lkbox{visibility:hidden}
 .lab .devwarn{margin-left:auto;white-space:nowrap}
 .lab .devs{margin-left:auto;white-space:nowrap;color:var(--text)}.lab .devs:not(:empty)+.devwarn{margin-left:0}
 body.nonames .lab>span:first-child,body.nonames .duo .lab,body.nonames .lkbox .hint{visibility:hidden}
-/* names off: the knob labels that are the same in every stem column (row 1 Brightness, row 2 Space) go too */
+/* names off: the knob labels that are the same in every stem column (row 1 Brightness, row 2 Reverb) go too */
 body.nonames .kl.same{visibility:hidden}
 /* the bottom row ends on one line: the Launchkey box stretches with the spectrum and the set view */
 .lkbox .pn.lk{flex:1}
@@ -496,7 +496,7 @@ const build = () => {
     if (c.on || kind === 'btn') attach(c, kind)
     cells.push(c)
   }
-  // a knob label that is the same in every stem column of its row on a page (Brightness, Space) goes with the names off
+  // a knob label that is the same in every stem column of its row on a page (Brightness, Reverb) goes with the names off
   for (const page of PAGES) for (const row of ['k1', 'k2']) {
     const ls = [...root.querySelectorAll('.cl:not(.global) [data-cell^="' + page + ':"][data-cell$=":' + row + '"] .kl')]
     const same = ls.length > 1 && ls.every(l => l.textContent === ls[0].textContent)
