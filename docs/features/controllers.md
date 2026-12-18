@@ -73,6 +73,15 @@ you move something. Every control sends a number from 0 to 127.
 - Knobs 1 to 8 = the sound of the keys and the one-shots. They mean the same in every track.
 - If it is missing, its part stays silent.
 
+**Launchpad X / mini MK3** (optional, for tracks that play it)
+- The engine switches it to Programmer mode. A track plays it with its own hooks (`lpPress`, `lpLeds`, `lpView`,
+  `sc/lib/launchpad-x.scd`); a stem track's frame can bring them (`sc/lib/stemtrack.scd`).
+- Such a track's Live page shows one LC page and the Launchpad side by side, the Launchpad square and as high as the
+  LC; under them the Launchkey, the spectrum and the set view. The panels are named by their job (the LC by its
+  mode's name, the Launchpad by the track's `title`, the Launchkey `keys`). The on-screen Launchpad sends what the
+  device sends, so it plays without one.
+- Try it: `009-house-lp` (009-house-3 with a Launchpad whose pads only light up).
+
 **No controller**
 - Use [auto-perform](auto-perform.md). It plays into a virtual controller named `LCXL3 Auto`. Its name contains
   `LCXL3`, so the track treats it like a real LC.

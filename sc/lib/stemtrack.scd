@@ -12,6 +12,9 @@
 //   lkKeys: (slots: ['2:1', …], start: '2:4', cc: 21, level: \lkLevel, tone: \lkBright)   the keys play one of
 //                                            these columns through its own strip (~ce.lkColumnNotes; lkNote then gets
 //                                            the pads only), the Launchkey knob `cc` picks it; level, tone: state buses
+//   lpPress, lpRelease, lpButton, lpFocus, lpLeds, lpView: { |frame, track, …| }   the Launchpad, as in
+//                                            launchpad-x.scd (there without the frame argument); with lpView the Live
+//                                            page shows the Launchpad in Mode 2's place (sc/ui/index.html)
 //   build: { |frame, track, ce| }            more latches or buttons, after the stem columns
 //   global: (fog: cc, thin: cc, tension: cc, master: cc)   the CCs the strips read instead of column 8's Fog, Thin,
 //                                            Tension and Master (007: its Room knob is the strips' Tension, no Thin);
@@ -92,6 +95,11 @@
 		slots: (), columns: (), backing: (), pending: (), lab: json[\lab] == true, undo: (),
 		mix: (muted: Set[], soloed: Set[], pend: Set[], bar: -inf, gains: ()),
 		ccCount: json[\ccCount] ?? { if(json[\fx].notNil) { 256 } }, ccStart: (), lkNote: frame[\lkNote], lkCtl: frame[\lkCtl], lkStart: frame[\lkStart],
+		lpPress: frame[\lpPress] !? { |f| { |t, row, col, vel| f.(frame, t, row, col, vel) } },
+		lpRelease: frame[\lpRelease] !? { |f| { |t, row, col| f.(frame, t, row, col) } },
+		lpButton: frame[\lpButton] !? { |f| { |t, where, n, down| f.(frame, t, where, n, down) } },
+		lpFocus: frame[\lpFocus] !? { |f| { |t, row, col| f.(frame, t, row, col) } },
+		lpLeds: frame[\lpLeds] !? { |f| { |t| f.(frame, t) } }, lpView: frame[\lpView] !? { |f| { |t| f.(frame, t) } },
 		lkPadNames: frame[\lkPadNames], lkPadToggle: frame[\lkPadToggle], lkPadColours: frame[\lkPadColours], lkPadKnobNames: frame[\lkPadKnobNames], lkKeys: frame[\lkKeys], lkKeysSlot: frame[\lkKeys] !? { |k| k[\start] },
 		global: frame[\global] ?? { if(frame[\masterless] == true) { (fog: glob.fog, thin: glob.thin, tension: glob.tension) } {
 			(fog: glob.fog, thin: glob.thin, tension: glob.tension, master: glob.master) } },
@@ -182,6 +190,7 @@
 				ce.onPress(cc[\b1], { self.columns[slot].pressB1 });
 			};
 			frame[\build] !? { |f| f.(frame, self, ce) };
+			ce.lpRepaint;   // the Launchpad as this track lights it (dark without lpLeds), and the Live page's view of it
 		}
 	);
 	json[\slots].keysValuesDo { |slot, ref| track.slots[slot] = ref };
