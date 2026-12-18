@@ -52,7 +52,7 @@ var criticalKnobs = (19: 105, 20: 106, 27: 107, 28: 108, 35: 109, 36: 110, 67: 1
 // the drum pads: notes by FX column (top row, bottom row; 019's columns 1-8, set one pad to the right: the first pad
 // column holds the bass and lead pads), when each running pad started, the note kit, each FX's level (dB, by id)
 var padTop = [41, 42, 43, 48, 49, 50, 51, 40], padBottom = [37, 38, 39, 44, 45, 46, 47, 36], padStarts = (), padLater = (), padKit;
-var idDb = [6.5, 15.5, 9, 20, 15, -3.5, 9, 3.5, -3.5, 17, -2.5, 3.5, 9, 3, 8, 1];
+var idDb = [1.5, 10.5, 4, 15, 10, -8.5, 4, -1.5, -8.5, 12, -7.5, -1.5, 4, -2, 3, -4];
 // a stem pad plays a Mode 2 column; an FX pad plays one of its variants, each a list of 019's FX (ids: pad column × 2
 // + row: 0 Ticks, 1 Glitch, 2 Metal, 3 Hiss, 4 Riser, 6 Clank, 7 Accents, 9 Morse, 11 Drone, 12 Static, 13 Shimmer,
 // 14 Birds, 15 Rumble)
@@ -63,8 +63,8 @@ var fxPadVariants = (48: ["Ticks", "Glitch", "Both"], 44: ["Metal", "Clank", "Bo
 	45: ["Morse", "Birds", "Both"]);
 // the synth bass pads (top row) and lead pads (bottom row) of pad columns 1-2: a synth each, on its own lane, in its
 // octave
-var synthPads = (40: (i: 0, bass: true, oct: 1, db: -2), 41: (i: 1, bass: true, oct: 2, db: 1),
-	36: (i: 3, bass: false, oct: 4, db: 8), 37: (i: 4, bass: false, oct: 4, db: 9.5));
+var synthPads = (40: (i: 0, bass: true, oct: 1, db: -7), 41: (i: 1, bass: true, oct: 2, db: -4),
+	36: (i: 3, bass: false, oct: 4, db: 3), 37: (i: 4, bass: false, oct: 4, db: 4.5));
 // their 4-bar phrases by genre (techno, trance, house), a bar each: a main motif, its answer, the motif, a turn back;
 // 16 steps, a digit the degree of the chord root, "-" holds the note before, "." a rest, "+" the chord (degrees 0, 2,
 // 4). Complexity plays every note (busy), the notes on 8ths (as written) or on beats and the 8th before (sparse)
@@ -97,10 +97,11 @@ aliases: (67: 19, 75: 27, 83: cxCC, 59: tensionCC, 91: 43),
 criticalKnobs: criticalKnobs,
 // the pump pad's and the strings' Tension maps read Tension (CC 11), not CC 36 (Gate here)
 mapsFollowTension: true,
-// the pads' mix against the LC and the keys (offline renders, loudness of each pad alone at a full hit): bass pads
-// as loud as the LC's sub, leads a dB under, chords and strings (Tension up) a little lower, FX lower, textures lowest;
-// the stem pads by slot trim (slotGains), the synth pads by db, the FX by idDb
-slotGains: ('2:3': 9.dbamp, '2:5': -1.5.dbamp, '2:1': 6.dbamp, '2:2': 3.5.dbamp),
+// the mix (offline renders, loudness of each pad alone at a full hit): the LC's kick and sub 3 dB up, the pads 5 dB
+// down (all 16 pads at a full hit with the Launchkey Level up stay under the whole LC); bass pads 8 dB under the sub,
+// leads a dB under those, chords and strings (Tension up) a little lower, FX lower, textures lowest;
+// the stem slots by slotGains, the synth pads by db, the FX by idDb
+slotGains: ('1:1': 3.dbamp, '1:3': 3.dbamp, '2:3': 4.dbamp, '2:5': -6.5.dbamp, '2:1': 1.dbamp, '2:2': -1.5.dbamp),
 criticalNames: (105: "Tune", 106: "BPM", 107: "Genre", 108: "Chords", 109: "Swing", 110: "Master trim"),
 padColours: padColours,
 build: { |frame, track, ce|
@@ -208,9 +209,9 @@ lkPadTarget: false,
 lcPages: 1,
 lkCtl: { |ce, num, v, send|
 	switch(num,
-		// the keys as loud as the lead pads with the mod wheel up (three times the wheel)
-		1, { ce.setState(\lkLevel, 3 * v, send) });
-	if((21..28).includes(num)) { ~ce.track !? { |t| t[\frame].padGlobal(t, send) } }
+		// the keys as loud as the lead pads with the mod wheel up (1.7 times the wheel)
+		1, { ce.setState(\lkLevel, 1.7 * v, send) });
+	if((21..28).includes(num)) { ce.track !? { |t| t[\frame].padGlobal(t, send) } }
 },
 // a pad's knob i as it plays: its own value with the Launchkey knob of the same job on top (knob 1 Level: × 0 … 2,
 // knob 2 Complexity: lifted towards busiest, knobs 3-7 Brightness, Decay, Drive, Echo, Space: ± half, on the pad
@@ -222,7 +223,7 @@ padKnob: { |frame, n, i| var v = ce.lkPadValue(n, i), lk = { |j, d| ce.lkCC[20 +
 		{ stemPads[n].notNil } { var c = ce.track[\columns][stemPads[n]][\stem][\controls];
 			if(i == 4 and: { c[\k1][\label] == "Brightness" }) { 3 } { if(i == 5 and: { c[\k2][\label] == "Space" }) { 7 } } };
 	case
-		{ i == 1 } { v * 2 * lk.(1, 0.5) }
+		{ i == 1 } { (v * 2 * lk.(1, 0.5)).min(1) }
 		{ i == 2 } { var g = lk.(2, 0); v + (g * (1 - v)) }
 		{ job.notNil } { (v + lk.(job, 0.5) - 0.5).clip(0, 1) }
 		{ v } },
