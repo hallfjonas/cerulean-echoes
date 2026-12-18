@@ -34,3 +34,38 @@ Long text of each idea: `git show 1bd1438:docs/player-future.md`.
 - Principles: measure, then map, then steer (nothing steers what it cannot read); one virtual port (`LCXL3 Auto`, a
   human wins by moving last); one song model for every producer input; one file per track (edits and generated tracks
   write new files and pass `npm run verify`).
+
+
+2026/12/18
+
+# UI: 
+
+- need a ui for LC, LP, LKs which is shared over all UIs 
+- LP: square buttons please! 
+- energy wheel with continuous display has moire 
+- make sure that all stems display right anmes; 
+- 
+
+# Stem labs: 
+- make sure all stems have a lot of filters / the important filters 
+- work on good automated / semi-automated mastering 
+
+# Sound quality: 
+- make sure, we use good reverbs and other libraries: samples etc 
+- what things should be randomized? 
+
+
+# Robustness:  
+- make sure to introduce internal buffers / ways to make things not crash 
+- introduce safety loops 
+
+# texture machine: 
+- design decision: what is a good layout? 
+- impulse: does not work 
+- coupling: future 
+- 5 should be transposed up, not down; at least in the standard way; but option to transpose down could be interesting; 
+
+# Algorithmic sequencer: 
+- can we reproduce a Torso T1? 
+- for the texture: actual randomization and self-exciting point processes or rather pseudo randomness? 
+- euclidean rhythms? 
