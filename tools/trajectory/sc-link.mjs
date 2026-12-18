@@ -365,6 +365,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     const loaded = waitFor(m => m.address === '/ce/loaded' || m.address === '/ce/error', LOAD_TIMEOUT, 'answer to the load')
     loadedId = id
     state.lp = null   // an instrument sends its Launchpad again while it loads; another track has none
+    broadcast('lp', null)   // the Live page drops a Launchpad panel the last track had
     toSc('/ce/load', ...loadArgs(file, slots, init))
     const answer = await loaded
     if (answer.address === '/ce/error') throw new Error('SuperCollider: ' + answer.args[0])
