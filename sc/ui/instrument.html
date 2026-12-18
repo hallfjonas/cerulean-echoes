@@ -208,7 +208,7 @@ const build = () => {
   const stage = el('div', 'stage')
   // the row names, once, on the LC's and the Launchpad's row lines
   const rail1 = el('div', 'rail lcrows')
-  rail1.append(el('span'), ...[1, 2, 3].map(k => el('span', '', rowName(k))), el('span', '', 'mix'), el('span', '', 'mute'), el('span', '', 'page'))
+  rail1.append(el('span'), ...[1, 2, 3].map(k => el('span', '', rowName(k))), el('span', '', 'global'), el('span', '', 'mute'), el('span', '', 'page'))
   const rail2 = el('div', 'rail lprows')
   rail2.append(el('span', '', 'gestures'), el('span', '', 'variants'), ...[3, 4, 5, 6].map(() => el('span')),
     el('span', '', lp.rows?.[6] ?? ''), el('span', '', lp.rows?.[7] ?? ''))
