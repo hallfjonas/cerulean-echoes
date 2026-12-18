@@ -11,7 +11,7 @@ Push needs a valid gh login (`gh auth refresh -h github.com` when it says 401).
 
 | Group | Task | State |
 |---|---|---|
-| A UI | A1 Jonas setup: LC + LP + LK view, LK knobs adjust the active LP stem | deadline 2026-12-19 |
+| A UI | A1 Jonas setup: 019 with LC (Mode 1) + LP (Mode 2 stems) + LK knobs on the active LP stem | deadline 2026-12-19 |
 | A UI | A2 CI screenshot job, then shared UI parts (fader, knob, buttons, status line with bpm), no "…", no size changes | after A1 |
 | A UI | A3 stem / knob names follow one rule from the stem file, everywhere | mostly done (#210), check 030 |
 | B sound | B1 wording Reverb / Delay | built, push + PR |
