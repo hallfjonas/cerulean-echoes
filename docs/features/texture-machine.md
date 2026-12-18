@@ -6,8 +6,11 @@ describes what works now.
 
 ## What it is
 
-`030-texture-machine` loads in the player like a live track (Live page, Record, takes). Its view is one board: a
-Launchpad X drawn on screen, and under it the Launch Control, each LC column under its Launchpad column. Lights that
+`030-texture-machine` loads in the player like a live track (Live page, Record, takes). Its view is laid out as the
+devices stand on the desk: the Launch Control on top of the Launchpad X, both as wide (each LC column over its
+Launchpad column), the row names once on the left. Right of them, on the same lines: the live spectrum (as high as the
+LC), under it the set's last 60 minutes as a waterfall (now at the top, the same frequency axis), and one line on the
+Launchpad's bottom edge: tempo, mood and chord on the left, the 8 bar marks and 4 beat dots on the right. Lights that
 wait for the bar fade softly instead of blinking.
 
 | Column | Layer | Variants (rows 1-6, from the top) |
