@@ -139,6 +139,6 @@ lkNote: { |ce, note, vel, chan|
 	}
 },
 lkPadNames: ["Brace", "Paper", "Wine", "Evening", "Meadow", "Creatures", "No end", "Vast", "Rim echo", "Marimba D",
-	"Glockenspiel", "Shaker", "Vibraphone", "Wind", "Crash reverse", "Voice ooh"],
+	"Glockenspiel", "Shaker", "Vibra", "Wind", "Crash", "Ooh"],
 )
 )

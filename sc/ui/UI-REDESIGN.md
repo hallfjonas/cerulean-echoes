@@ -181,7 +181,7 @@ off state.
 ## Launchkey strip
 
 Same tokens and components as the active theme, on the same 8-column grid as the LC panel above it:
-- Mod wheel (CC 1, keys level) as a fader, labelled `mod`, left of the grid.
+- Mod wheel (CC 1, keys level) as a fader, labelled `level` (its job; was `mod`, changed 2026-12-18), left of the grid.
 - 8 knobs (CC 31–38), one per column, each with its label; in TE the row-3 disc.
 - 16 drum pads as 2 × 8, two per column under its knob. Black: square outline in `off`, filled `text` while hit.
   TE: round, filled `track`, `#D85A30` while hit. Hit = short flash.
@@ -295,6 +295,8 @@ cross data (halo in background colour if it must sit on top).
 - Minimum text size 11 px; lower case labels as in the mockup.
 - Draw knobs as SVG. Update values in a `requestAnimationFrame` loop, not on every MIDI message.
 - **Every label is one line, one or two words, as short as possible.** Never wrap, never shrink the font to fit.
+  Exception (user, 2026-12-18): Launchkey knob and pad names come from the track and may wrap at spaces to two
+  lines, then shrink (to 8 px at most); never an ellipsis.
   Limits: column name ≤ 7 characters, pattern name ≤ 6, button 2 name ≤ 6, knob row names ≤ 10.
   A label over its limit is not truncated silently: list it in your report so a shorter name can be chosen.
 - No element may overlap or overflow at any window size; check 1280×800, 1920×1080, 2560×1440, 3840×2160.
@@ -317,6 +319,41 @@ cross data (halo in background colour if it must sit on top).
 - Where the status strip sits exactly (not in the mockup).
 - Spectrum data from SC (see "Spectrum").
 - Set view: see "Open points (set view)".
+
+## Decisions 2026-12-18 (from the LC + LP + LK sketch)
+
+Worked out with the user on a sketch of a view with one LC page, a Launchpad and a Launchkey (reference:
+`sc/ui/reference/lc-lp-lk-mockup.html`, a copy of this view with demo data from 009-house-3).
+
+**For every view (done in `index.html`):**
+- Launchkey wheel labelled `level`, not `mod` (it sets the keys' level).
+- The Launchkey's knob text (`knobs: pads (bank B)`, `knobs: pad <name>`) shows only when the knobs are not on the
+  keys; on the keys it is empty. The hint reads `keys A–K · octave Z / X` (no "computer").
+- Launchkey knob and pad names fit: they wrap at spaces to two lines (pads 38 units high for it), then a word too
+  wide gets a smaller font. No ellipsis.
+- Minutes with a plain apostrophe (`37'`): the prime (`′`) reads as an accent in the monospace font.
+- The spectrum and set view canvases are sized again whenever their box changes (ResizeObserver): a buffer sized
+  for an older box was drawn squeezed (oval ring, frequency labels twice).
+- Minimal faders: the fill keeps the slot's round shape at every value and is cut from the top with a round edge
+  (it was a shorter pill with the full radius, squashed at low values).
+- Track tags: Launchkey knob names are one word (`Piano`, `Organ`, `Mallets`, as in every track), no arrows;
+  the whole path (off → piano → Rhodes → off) stays in the description, shown on hover. Pad names short: `Ooh`
+  (was Voice ooh), `Crash` (Crash reverse), `Vibra` (Vibraphone), in every track.
+- Work from the existing view: a new layout starts as a copy of `index.html` with demo data, never a redrawn
+  mockup; components (Launchkey, bar marks, set view) are reused as they are.
+
+**For the LC + LP + LK view (sketch only, not built):**
+- Top row: the LC page (Mode 1 only) and the Launchpad; the Launchpad square and as high as the LC panel, the two
+  together fill the width (the LC takes what the Launchpad leaves).
+- Launchpad (MK3 / X): 8 × 8 pads; the outer buttons square, as large as the pads, dark with their printed name
+  (▲ ▼ ◀ ▶ session note custom capture; volume pan send a send b stop mute solo arm); pads look like the Launchkey's.
+- Bottom row: Launchkey and spectrum + set view in two halves, each with its outline. The set view's box square, the
+  spectrum takes the rest, 20 units between them (as between all boxes). Spectrum with 48 dot columns (one per band).
+- Under spectrum + set view one line: tempo · mood · chord on the left, level with the frequency labels; this
+  view's own bar marks and beat dots under the set view box, as wide as it; the set view's switch dots not on the
+  board (the view is chosen in Settings, key C).
+- Panel names say the job, not the device: LC `drum machine`, Launchpad `bass · melody · texture`, Launchkey `keys`.
+  Whether `mode 1 · foundation` goes everywhere is open.
 
 ## Done when
 

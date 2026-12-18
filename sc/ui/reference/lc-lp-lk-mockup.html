@@ -1,0 +1,1335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>LC XL 3</title>
+<style>
+/* Controller mirror after UI-REDESIGN.md and reference/layout-mockup.html: two LC panels (Mode 1, Mode 2), the Launchkey
+   under Mode 1, the spectrum and the set view under Mode 2, the status (bar marks, beats, chord) in a line under the spectrum. Everything is laid out on a design board of 1360 x 900
+   units and scaled as one piece (--px = one unit in CSS px); only text has a floor and a ceiling. Two styles, "minimal"
+   (Torso-like, default) and "retro" (Teenage Engineering-like), each dark or light (data-tone): only tokens and the knob
+   component differ.
+   Flat: no gradients, shadows, glow or blur. Nothing dims except button text. */
+:root{--W:1360;--H:900}
+body,body[data-theme=minimal]{--bg:#0b0b0b;--text:#F1EFE8;--off:#5F5E5A;--track:#2C2C2A;--accent:#F1EFE8;--handle:#F1EFE8;
+  --edge:#2C2C2A;--frame:#F1EFE8;--hit:#F1EFE8;--keyW:#2C2C2A;--keyB:#0b0b0b;--keyLine:transparent;--keyLab:#8A8A8A;--padF:#2C2C2A;--padLine:transparent;--wheelF:#8A8A8A;
+  --font:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace}
+body[data-theme=retro]{--bg:#D3D1C7;--text:#2C2C2A;--off:#888780;--track:#B4B2A9;--accent:#D85A30;--handle:#D85A30;
+  --edge:#B4B2A9;--frame:#2C2C2A;--hit:#D85A30;--keyW:#F1EFE8;--keyB:#2C2C2A;--keyLine:#B4B2A9;--keyLab:#888780;--padF:#B4B2A9;--padLine:transparent;--wheelF:#2C2C2A;
+  --font:-apple-system,system-ui,"Helvetica Neue",Helvetica,Arial,"DejaVu Sans",sans-serif}
+/* light minimal and dark retro (user, 2026-11-21): same components, other tokens */
+body[data-theme=minimal][data-tone=light]{--bg:#F4F3EE;--text:#1A1A18;--off:#8A8984;--track:#DCDAD3;--accent:#1A1A18;--handle:#1A1A18;
+  --edge:#DCDAD3;--frame:#1A1A18;--hit:#1A1A18;--keyW:#FFFFFF;--keyB:#3A3A37;--keyLine:#DCDAD3;--keyLab:#8A8984;--padF:#E6E4DD;--padLine:transparent;--wheelF:#8A8984}
+body[data-theme=retro][data-tone=dark]{--bg:#232321;--text:#F1EFE8;--off:#888780;--track:#3D3C39;--accent:#D85A30;--handle:#D85A30;
+  --edge:#3D3C39;--frame:#F1EFE8;--hit:#D85A30;--keyW:#D3D1C7;--keyB:#232321;--keyLine:transparent;--keyLab:#888780;--padF:#3D3C39;--padLine:transparent;--wheelF:#F1EFE8}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
+/* everything on the panel is lower case (user, 2026-11-20): pattern and chord names, status, Launchkey, pads */
+body{text-transform:lowercase}button,input,select{text-transform:inherit}
+body{display:flex;align-items:center;justify-content:center;color:var(--text);font-family:var(--font);line-height:1.4;
+  user-select:none;-webkit-user-select:none;
+  --px:min(calc(96vw / var(--W)), calc(94vh / var(--H)));
+  /* the board follows the window (user, 2026-11-22): it always fills the width (extra width goes to the columns), and
+     height beyond the design board (--free) goes first to the bottom row (keys, spectrum, set view; at most 110 units,
+     --low), the rest to the faders. Text and knobs keep their size. */
+  --free:max(0px, calc(94vh - var(--H) * var(--px)));
+  --low:min(calc(var(--free) * .5), calc(110 * var(--px)));
+  --fs-name:clamp(13px, calc(20 * var(--px)), 32px);
+  --fs-btn:clamp(11px, calc(18 * var(--px)), 28px);
+  --fs-lab:clamp(11px, calc(16 * var(--px)), 24px);
+  --fs-knob:clamp(11px, calc(14 * var(--px)), 21px)}
+.wait{font-size:var(--fs-lab);color:var(--accent)}
+.board{width:96vw;height:calc(var(--H) * var(--px) + var(--free));display:flex;flex-direction:column;gap:calc(14 * var(--px))}
+/* the bottom row's height is the board's leftover, never its content's: the canvases' buffers (sized to their box) would
+   otherwise hold the row tall and push the Launchkey past the window */
+.board>.pair+.pair{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(20 * var(--px))}
+.pair>section{min-width:0;display:flex;flex-direction:column}
+.lab{display:flex;gap:.6em;font-size:var(--fs-lab);color:var(--off);margin:0 calc(12 * var(--px)) calc(8 * var(--px));
+  white-space:nowrap;overflow:hidden;text-transform:lowercase}
+.lab .hint{margin-left:auto;overflow:hidden;text-overflow:ellipsis;opacity:.6}
+.lab .pad-name{color:var(--text)}
+/* each controller is its own panel with a subtle edge; the one moved last is framed (off with the player's LC frame off) */
+.pn{padding:calc(14 * var(--px)) calc(12 * var(--px));border:1px solid var(--edge);border-radius:calc(10 * var(--px))}
+body:not(.noframe) .pn.live{border-color:var(--frame)}
+.gr{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:calc(4 * var(--px));align-items:start}
+.cl{display:flex;flex-direction:column;align-items:center;min-width:0;gap:calc(14 * var(--px))}
+.cl.gline{box-shadow:-1px 0 0 0 var(--track)}
+.name{font-size:var(--fs-name);font-weight:500;color:var(--text);max-width:100%}
+.slotbar{display:flex;gap:calc(10 * var(--px));justify-content:center;height:calc(22 * var(--px));min-height:14px}
+.slotbar button{display:flex;align-items:center;justify-content:center;width:calc(22 * var(--px));min-width:14px;padding:0;border:0;border-radius:4px;background:none;color:var(--text);cursor:pointer}
+.slotbar button svg{width:100%;height:100%;max-width:16px;max-height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.slotbar button:hover:not(:disabled){background:var(--panel)}
+.slotbar button:disabled{opacity:.25;cursor:default}
+.name.add{color:var(--off);cursor:pointer}.name.add:hover{color:var(--text)}
+/* the column the Launchkey keys play (a stem track's lkKeys) */
+.name.kpick{background:var(--text);color:var(--bg);padding:0 calc(3 * var(--px));border-radius:calc(2 * var(--px))}
+.name,.kl,.btn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name,.kl,.b2{text-transform:lowercase}
+.kw{display:flex;flex-direction:column;align-items:center;gap:calc(3 * var(--px));min-width:0;max-width:100%}
+.kl{font-size:var(--fs-knob);line-height:1.2;color:var(--off);max-width:100%}
+/* knob: Minimal = arc (viewBox 24), Retro = disc with pointer (viewBox 26) */
+.knob{width:calc(48 * var(--px));aspect-ratio:1;display:block;flex:none}
+.kb-track,.kb-val{fill:none;stroke-width:3;stroke-linecap:round}.kb-track{stroke:var(--track)}.kb-val{stroke:var(--text)}
+.kb-ptr{stroke-width:2.5;stroke-linecap:round}.kb-disc{stroke-width:1}
+.r1 .kb-disc{fill:#378ADD;stroke:#378ADD}.r2 .kb-disc{fill:#1D9E75;stroke:#1D9E75}.r3 .kb-disc{fill:#F1EFE8;stroke:#888780}
+.r1 .kb-ptr,.r2 .kb-ptr{stroke:#F1EFE8}.r3 .kb-ptr{stroke:#2C2C2A}
+/* fader: 28 x 150 units, track max(2px, 4 units), handle 28 x 12 */
+.fader{position:relative;width:calc(28 * var(--px));height:calc(130 * var(--px) + var(--free) - var(--low));margin-top:calc(4 * var(--px));flex:none}
+.fader .bar{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);width:max(2px, calc(4 * var(--px)));background:var(--track)}
+.fader .ghost{position:absolute;left:-20%;width:140%;height:max(2px, calc(2 * var(--px)));background:var(--accent);
+  bottom:calc(var(--g, 0) * 100%);transform:translateY(50%);display:none;z-index:3;pointer-events:none}
+.fader.ghosted .ghost{display:block}
+.fader .handle{position:absolute;left:0;width:100%;height:calc(12 * var(--px));border-radius:1px;background:var(--handle);
+  bottom:calc(var(--v, 0) * (100% - 12 * var(--px)))}
+/* minimal: the fader is a slim slot that fills from the bottom (a sliver at 0); same box as Retro, so a theme
+   switch moves nothing */
+body:not([data-theme=retro]) .fader .bar{width:calc(12 * var(--px));background:var(--track);border-radius:calc(6 * var(--px))}
+body:not([data-theme=retro]) .fader .handle{left:50%;transform:translateX(-50%);width:calc(12 * var(--px));bottom:0;
+  height:calc(var(--v, 0) * 100%);border-radius:calc(6 * var(--px));background:var(--handle)}
+/* buttons: text only; button 1 = the active pattern, button 2 = its function */
+.btns{display:flex;flex-direction:column;align-items:center;gap:calc(4 * var(--px));min-width:0;max-width:100%}
+.btn{font-size:var(--fs-btn);max-width:100%;color:var(--off)}
+.b1{color:var(--text)}.b1.dim{color:var(--off)}.b2.on{color:var(--accent)}
+.blink{animation:blink 1s steps(1,end) infinite}body.designer .blink{animation:none}
+body.designer:not(.stemlab) .duo{display:none}
+body.stemlab .cl:not(.global) .kw .kl{cursor:pointer;text-decoration:underline dotted}
+body.stemlab .cl:not(.global) .kw .kl:hover{color:var(--accent)}@keyframes blink{0%{opacity:1}50%{opacity:.25}}
+.off{visibility:hidden}
+/* Launchkey: mod wheel left of the 8-column grid (knob over 2 pads per column), the keys under the pads */
+.lk{display:grid;grid-template-columns:calc(56 * var(--px)) minmax(0,1fr);grid-template-rows:auto auto 1fr;
+  grid-template-areas:"oct knobs" "wheel pads" "wheel keys";column-gap:calc(16 * var(--px));row-gap:calc(6 * var(--px));
+  padding:calc(12 * var(--px)) calc(12 * var(--px))}
+.lkknobs{grid-area:knobs}.lk .kb-track,.lk .kb-val{stroke-width:4}body:not([data-theme=retro]) .lk .kl{letter-spacing:-.03em}.lk .knob{width:calc(30 * var(--px))}
+.lkpads{grid-area:pads;grid-template-rows:repeat(2,calc(30 * var(--px)));gap:calc(4 * var(--px));margin-top:calc(2 * var(--px))}
+.oct{grid-area:oct}.wheel{grid-area:wheel}.keys{grid-area:keys;margin-top:calc(2 * var(--px))}
+/* one corner radius for the whole Launchkey: 3 units */
+.pad{width:100%;height:100%;border:0;background:var(--padF);box-shadow:inset 0 0 0 1px var(--padLine);border-radius:calc(3 * var(--px));cursor:pointer}
+.pad.on{background:var(--hit);box-shadow:none}
+/* a pad's name (the track's lkPadNames) on the pad itself */
+.pad{display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:var(--fs-knob);line-height:1.1;
+  color:var(--off);text-align:center;padding:0 calc(2 * var(--px));pointer-events:auto;user-select:none}
+.pad span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+.pad.on{color:var(--bg)}
+/* the Launchkey knobs' target (Shift + click a pad picks it) */
+.pad.target{box-shadow:inset 0 0 0 calc(2 * var(--px)) var(--text)}
+/* octave: 'oct' and its value on one line, under it two buttons drawn like the pads (as on the Launchkey: two rubber
+   buttons); the button in the direction the keys are shifted is lit, as the device's LEDs are; at a limit it dims */
+.oct{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:calc(5 * var(--px));white-space:nowrap;min-width:0;font-size:var(--fs-knob);line-height:1.2;color:var(--off)}
+.oct .ol{display:flex;justify-content:space-between}
+.oct .row{display:grid;grid-template-columns:1fr 1fr;gap:calc(4 * var(--px))}
+.oct button{display:grid;place-items:center;height:calc(22 * var(--px));background:var(--padF);border:0;padding:0;color:var(--text);cursor:pointer;
+  box-shadow:inset 0 0 0 1px var(--padLine);border-radius:calc(3 * var(--px))}
+.oct button svg{width:calc(6 * var(--px));height:calc(10 * var(--px));overflow:visible}
+.oct button polyline{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.oct button.on{background:var(--hit);color:var(--bg)}
+.oct button:disabled{cursor:default;opacity:.35}
+.oct b{font-weight:400;color:var(--text);font-variant-numeric:tabular-nums}
+/* mod wheel: a rounded slot that fills from the bottom, its label under it */
+.wheel{display:flex;flex-direction:column;align-items:center;gap:calc(4 * var(--px));margin-top:calc(2 * var(--px))}
+.wheel .btn{color:var(--off);font-size:var(--fs-knob);line-height:1.2}
+/* the keys level uses the stems' fader, as tall as pads + keys */
+.wheel .fader{flex:1;height:auto;margin:0}
+/* keys: white keys with real gaps, black keys shorter, between them (slightly off-centre as on a real keyboard) */
+.keys{position:relative;height:auto;min-height:calc(130 * var(--px))}
+.keys i{position:absolute;top:0;font-style:normal;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.keys i.wht{height:100%;width:calc(100% / 15 - 2 * var(--px));background:var(--keyW);box-shadow:inset 0 0 0 1px var(--keyLine);color:var(--keyLab);
+  font-size:var(--fs-knob);line-height:1.6;z-index:1;border-radius:0 0 calc(3 * var(--px)) calc(3 * var(--px))}
+.keys i.blk{height:60%;width:calc(100% / 15 * .58);background:var(--keyB);z-index:2;border-radius:0 0 calc(3 * var(--px)) calc(3 * var(--px))}
+.keys i.on{background:var(--hit);box-shadow:none}.keys i.wht.on{color:var(--bg)}
+body.no-lk .lkbox{visibility:hidden}
+/* under Mode 2: the spectrum and, right of it, the set view (300 units wide)
+   (it ends level with the Launchkey box); both boxes the same height, nothing moves when the set view switches */
+.duo{flex:1;display:grid;grid-template-columns:minmax(0,1fr) calc(300 * var(--px));gap:calc(28 * var(--px));min-height:0}
+.duo>div{display:flex;flex-direction:column;min-width:0;min-height:0}
+.spec{flex:1;display:flex;flex-direction:column;justify-content:center;padding:calc(14 * var(--px)) calc(12 * var(--px));border:1px solid var(--edge);border-radius:calc(10 * var(--px));min-height:0}
+.spec canvas{display:block;width:100%;height:auto;min-height:calc(190 * var(--px));flex:1}
+/* the set view's canvas fills its box (same size for every view, so nothing moves when the view switches) */
+.setbox canvas{flex:1;height:auto;min-height:0}
+.setlab{font:inherit;background:none;border:0;padding:0;color:inherit;cursor:pointer;white-space:nowrap}
+.setdots{flex:none;display:flex;justify-content:space-between;padding-top:calc(4 * var(--px))}
+.setdot{box-sizing:border-box;width:max(14px, calc(20 * var(--px)));height:max(14px, calc(20 * var(--px)));padding:max(4px, calc(6 * var(--px)));
+  border:0;border-radius:50%;background:var(--track);background-clip:content-box;cursor:pointer}
+.setdot.on{background:var(--hit);background-clip:content-box}
+/* the status in the top line, right of mode 1's label: a warning, or the 8 bar marks, 4 beat dots and the chord */
+.lab .head{margin-left:auto;display:flex;align-items:center;white-space:nowrap;color:var(--text)}
+.warn{color:var(--accent);font-weight:600}
+/* the player's "Section names" setting (key N) off: the names above the panels go, the lines and what else they hold stay */
+.lab .devwarn{margin-left:auto;white-space:nowrap}
+.lab .devs{margin-left:auto;white-space:nowrap;color:var(--text)}.lab .devs:not(:empty)+.devwarn{margin-left:0}
+body.nonames .lab>span:first-child,body.nonames .duo .lab,body.nonames .lkbox .hint{visibility:hidden}
+/* names off: the knob labels that are the same in every stem column (row 1 Brightness, row 2 Space) go too */
+body.nonames .kl.same{visibility:hidden}
+/* the bottom row ends on one line: the Launchkey box stretches with the spectrum and the set view */
+.lkbox .pn.lk{flex:1}
+/* the status line under the spectrum (user, 2026-11-22, variant V1): 8 bar marks stretched to the spectrum's width,
+   4 beat dots, the chord in a fixed slot on the right (chord names differ in length, the marks never move) */
+.lab.beatline{margin:calc(10 * var(--px)) 0 0}
+.lab.beatline .head{margin-left:0;display:flex;align-items:center;width:100%}
+.lab.beatline .bars{flex:1;display:flex;gap:calc(6 * var(--px))}.lab.beatline .bars i{flex:1;margin:0}
+.lab.beatline .chord{flex:none;width:7ch;text-align:right;margin-left:1em;overflow:hidden;text-overflow:ellipsis}
+body.nonames .duo .lab.beatline,body.nonames .lab.beatline>span{visibility:visible}
+.marks i{display:inline-block;background:var(--track);margin-left:max(2px, calc(4 * var(--px)));vertical-align:middle}
+.marks.beats i{width:max(5px, calc(9 * var(--px)));height:max(5px, calc(9 * var(--px)));border-radius:50%}
+.marks.bars i{width:max(7px, calc(14 * var(--px)));height:max(3px, calc(6 * var(--px)));border-radius:1px}
+.marks i.on{background:var(--text)}
+.marks+.marks,.chord{margin-left:.5em}.marks i:first-child{margin-left:0}
+.ctl{cursor:ns-resize;touch-action:none}.btn.ctl{cursor:pointer}.fader.ctl,.wheel.ctl{cursor:pointer}
+body.pick .name[data-col]{cursor:pointer;text-decoration:underline dotted}
+/* stem tracks (lcxl3-surface.scd): a column on page 2-3, the edited / armed column, mutes and solos, as on the LC */
+.name[data-pg]::after{content:' p' attr(data-pg);color:var(--accent)}
+.kw.paged .kl{color:var(--accent)}.kw.unused{opacity:.3}
+.name.edit{outline:1px solid var(--accent);animation:blink 1.2s infinite}.name.armed{outline:1px solid #2c2;animation:blink 1.2s infinite}
+.cl.silent .kw,.cl.silent .fader{opacity:.4}.cl.muted .b2{color:#e33}.cl.soloed .b1{color:#e8c400}
+body.shape-on{height:calc(100% - 230px);--px:min(calc(96vw / var(--W)), calc((94vh - 230px) / var(--H)));
+  --free:max(0px, calc(94vh - 230px - var(--H) * var(--px)))}
+#keys{position:fixed;left:10px;bottom:6px;z-index:5;padding:2px 8px;border:1px solid var(--off);border-radius:4px;font:11px var(--font);color:var(--text);background:var(--bg)}
+#keys[hidden]{display:none}
+#shape{display:none;position:fixed;left:0;right:0;bottom:0;box-sizing:border-box;height:230px;padding:4px 10px 10px;font:11px var(--font);color:var(--text);background:var(--bg)}
+body.shape-on #shape{display:flex;flex-direction:column;gap:4px}
+#shape .numbers{display:flex;flex-wrap:wrap;gap:2px 16px;font-variant-numeric:tabular-nums}
+#shape .numbers b{color:var(--off);font-weight:500;margin-right:4px}
+#shape .numbers .busy{color:var(--off)}
+#shape .plots{flex:1;display:flex;gap:12px;min-height:0}
+#shape figure{margin:0}
+#shape figcaption{color:var(--off);margin-bottom:2px}
+#shape canvas{display:block;background:var(--panel);border:1px solid var(--edge);border-radius:4px}
+
+/* sketch: the Launchpad where Mode 2 was, square (width = its height, set after build), pads as the Launchkey's */
+.lpp{flex:1;padding:calc(14 * var(--px))}
+/* LC + LP fill the width: the LP column is as wide as the LC panel is high (so the LP is square, as high as the LC),
+   the LC takes the rest. The bottom row keeps its two halves (Launchkey | spectrum + set view). */
+.board>.pair:first-child{grid-template-columns:minmax(0,1fr) var(--lpw, 40%)}
+/* the bar marks and beat dots run under spectrum and set view together */
+/* under spectrum + set view, as in the texture machine view (instrument.html): tempo · mood · chord left, level with the
+   frequency labels; the 8 bar marks and 4 beat dots small, in the bottom-right corner. Fixed height: nothing moves. */
+/* the row under spectrum + set view, on the duo's columns: tempo · mood · chord left, level with the frequency labels;
+   under the set view the live view's own beat line (#head: bar marks stretched to the box, beat dots), its chord off */
+/* Launchkey names fit: knob names and pad names wrap to two lines at spaces (pads a bit taller for it); a word still
+   too wide gets a smaller font (lkFit), never an ellipsis */
+.lk .kl{white-space:normal;text-align:center;line-height:1.1}
+.lkpads{grid-template-rows:repeat(2,calc(38 * var(--px)))}
+.pad span{white-space:normal;line-height:1.05;text-overflow:clip;overflow:visible}
+/* minimal faders: the fill keeps the slot's round shape at every value, cut off from the top (at low values a
+   12-unit radius on a shorter fill squashed it) */
+body:not([data-theme=retro]) .fader .handle{height:100%;clip-path:inset(calc((1 - var(--v, 0)) * 100%) 0 0 0 round calc(6 * var(--px)))}
+/* ?fader=flat: the top edge of the fill straight instead of round */
+body.fflat:not([data-theme=retro]) .fader .handle{clip-path:inset(calc((1 - var(--v, 0)) * 100%) 0 0 0)}
+/* the set view's box square (as wide as it is high, measured), the spectrum takes the rest; the gap as between the boxes */
+.duo{grid-template-columns:minmax(0,1fr) var(--setw, calc(300 * var(--px)));column-gap:calc(20 * var(--px))}
+.sline{flex:none;display:grid;grid-template-columns:minmax(0,1fr) var(--setw, calc(300 * var(--px)));column-gap:calc(20 * var(--px));align-items:center;margin-top:calc(6 * var(--px))}
+.sline .what{color:var(--text);opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-lab);padding-left:calc(12 * var(--px))}
+.sline .lab.beatline{margin:0}.sline .lab.beatline .chord{display:none}
+/* the set view's switch is in the player's settings (key C); not on the board */
+.setdots{display:none}
+.lpg{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));gap:calc(6 * var(--px));height:100%}
+.lpg .pad{cursor:default}.lpg .pad.dim{background:var(--off)}
+/* the outer buttons (Launchpad X / mini MK3): squares as large as the pads, dark with their printed name */
+.lpg .sq{border-radius:calc(3 * var(--px));box-shadow:inset 0 0 0 1px var(--edge);display:flex;align-items:center;justify-content:center;
+  text-align:center;font-size:clamp(9px, calc(11 * var(--px)), 16px);white-space:nowrap;line-height:1;color:var(--off);overflow:hidden}
+.lpg .sq.on{color:var(--text);box-shadow:inset 0 0 0 1px var(--off)}
+</style>
+</head>
+<body>
+<div id=lc><div class=wait>Waiting for the bridge …</div></div>
+<div id=keys hidden></div>
+<div id=shape><div class=numbers></div><div class=plots></div></div>
+<script>
+// LC view for the SuperCollider version, interactive: drag knobs (up/down; Shift = fine; double-click = 0), click or
+// drag faders, press buttons (Shift-click = keep the button held until the next click). Values come from SuperCollider
+// (also every move on a Launch Control); a click sends the same CC a Launch Control would send, so for the track it
+// makes no difference where a move comes from. Layout and look: UI-REDESIGN.md. Computer keyboard as one more Launch
+// Control (arrows = Page / Track, Shift, [ = Solo, ] = Mute): sc/lib/lcxl3-keyboard.scd.
+// ---- theme: style 'minimal' or 'retro' (body data-theme), tone 'auto' | 'dark' | 'light'. Chosen on the player's
+// page only (sidebar, Theme), saved in localStorage ce.style / ce.tone; the panel follows (message, storage event).
+const STYLES = ['minimal', 'retro'], TONES = ['auto', 'dark', 'light']
+const store = k => { try { return localStorage.getItem(k) } catch (e) { return null } }
+const readTheme = () => {
+  const old = store('ce.panelTheme')   // before 2026-11-21: black / te
+  const style = STYLES.includes(store('ce.style')) ? store('ce.style') : old === 'te' ? 'retro' : 'minimal'
+  return { style, tone: TONES.includes(store('ce.tone')) ? store('ce.tone') : 'auto' }
+}
+const darkScheme = matchMedia('(prefers-color-scheme: dark)')
+let theme = readTheme()
+const applyTheme = (t = theme) => {
+  theme = t
+  const name = STYLES.includes(t.style) ? t.style : 'minimal', tone = t.tone === 'auto' ? (darkScheme.matches ? 'dark' : 'light') : t.tone
+  const changed = document.body.dataset.theme !== name || document.body.dataset.tone !== tone
+  document.body.dataset.theme = name; document.body.dataset.tone = tone
+  if (changed && S.layout) build()   // the knob component differs per style; canvases redraw with the tone's colours
+}
+darkScheme.addEventListener('change', () => applyTheme())
+addEventListener('storage', e => { if (e.key === 'ce.style' || e.key === 'ce.tone') applyTheme(readTheme()) })
+addEventListener('message', e => {
+  if (e.origin !== location.origin) return
+  if (STYLES.includes(e.data?.theme?.style) && TONES.includes(e.data.theme.tone)) applyTheme(e.data.theme)
+  // the player's "LC frame" setting (key H): frame the controller moved last, or not
+  if (typeof e.data?.lcFrame === 'boolean') document.body.classList.toggle('noframe', !e.data.lcFrame)
+  // the player's "Section names" setting (key N): the names above the panels (mode 1 · foundation, launchkey, spectrum …)
+  if (typeof e.data?.panelNames === 'boolean') document.body.classList.toggle('nonames', !e.data.panelNames)
+  // a stem track in the player: a click on a column's name selects that column (the player opens the stem drawer)
+  // a key the player got while it had the focus (the arrows, Shift, [ ])
+  if (e.data?.lcKey) onLcKey({ ...e.data.lcKey, preventDefault() {} }, e.data.lcKey.down)
+  if (typeof e.data?.pickColumns === 'boolean') document.body.classList.toggle('pick', e.data.pickColumns)
+  // the sound shape under the controllers: the player allows it on its Labs / Samples page only
+  if (typeof e.data?.shapeOn === 'boolean') dispatchEvent(new CustomEvent('ce-shape-allowed', { detail: e.data.shapeOn }))
+})
+const retro = () => document.body.dataset.theme === 'retro', light = () => document.body.dataset.tone === 'light'
+
+// ---- knob: Minimal = arc (viewBox 24, radius 9, 135° → 405°), Retro = disc with pointer (viewBox 26, radius 12) ----
+const polar = (c, r, deg) => { const a = deg * Math.PI / 180; return [c + r * Math.cos(a), c + r * Math.sin(a)] }
+const arc = (a0, a1) => { const [x0, y0] = polar(12, 9, a0), [x1, y1] = polar(12, 9, a1)
+  return 'M' + x0.toFixed(2) + ' ' + y0.toFixed(2) + 'A9 9 0 ' + (a1 - a0 > 180 ? 1 : 0) + ' 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2) }
+const knobSvg = () => retro()
+  ? '<svg class=knob viewBox="0 0 26 26" aria-hidden="true"><circle class=kb-disc cx=13 cy=13 r=12 /><line class=kb-ptr x1=13 y1=13 x2=13 y2=13 /></svg>'
+  : '<svg class=knob viewBox="0 0 24 24" aria-hidden="true"><path class=kb-track d="' + arc(135, 405) + '"/><path class=kb-val d=""/></svg>'
+const setKnob = (el, v) => {
+  v = Math.min(1, Math.max(0, +v || 0))
+  if (el._v === v) return
+  el._v = v
+  const a = 135 + 270 * v, val = el.querySelector('.kb-val'), ptr = el.querySelector('.kb-ptr')
+  if (val) val.setAttribute('d', v > 0.001 ? arc(135, a) : '')
+  if (ptr) { const [x1, y1] = polar(13, 4, a), [x2, y2] = polar(13, 10, a); ptr.setAttribute('x1', x1); ptr.setAttribute('y1', y1); ptr.setAttribute('x2', x2); ptr.setAttribute('y2', y2) }
+}
+
+const ROWS = ['k1', 'k2', 'k3', 'fader', 'b1', 'b2']
+const CC_ROW = { k1: 12, k2: 20, k3: 28, fader: 4, b1: 36, b2: 44 }   // CC = row base + column (Mode 1)
+const PAGES = ['foundation', 'colour'], PREFIX = { foundation: '16', colour: '2' }
+const S = { phys: {}, layout: null, cc: Array(128).fill(0), state: null, beat: null, midi: [], sc: false, page: 'foundation', bridge: false,
+  lk: {}, lkBase: 48, lkLit: new Map(), lkLive: -1e9, lkPad: null,   // Launchkey: control values, keyboard window, lit keys/pads
+  spec: new Float32Array(48), specAt: -1e9,                           // the latest spectrum frame and when it came
+  pages: {}, surface: [] }   // stem tracks: page knob values ('1:3 p2 k1'), each LC's context, target and pages
+const held = new Set()   // CCs kept held by Shift-click
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+const tags = () => S.layout?.tags ?? {}
+const isGlobal = n => n === 8
+// the line before the global columns: before column 7 when the track names it Global (@col 16:7 … Global), else 8
+const globalFrom = () => /Global/.test(tags()[PREFIX.foundation + ':7'] ?? '') ? 7 : 8
+// CC of a control: foundation plain, colour + 48 (column 8: plain on both pages, SC maps the Mode 2 CCs onto them; so
+// does a track's alias, e.g. a second global column)
+const ccOf = (page, n, row) => { const cc = CC_ROW[row] + n + (page === 'colour' && n < 8 ? 48 : 0); return S.layout?.aliases?.[cc] ?? cc }
+const tagOf = (page, n, row) => tags()[isGlobal(n) ? 'g.' + row : PREFIX[page] + ':' + n + '.' + row]
+const ported = (page, n) => isGlobal(n) || ROWS.some(r => tagOf(page, n, r))
+const pageOfCc = cc => cc > 52 ? 'colour' : (cc - 4) % 8 === 0 ? S.page : 'foundation'
+// panel label from the @mode tag: 'Mode 1 — Foundation (beat + bass) · …' → 'mode 1 · foundation'
+const modeLabel = page => {
+  const t = tags()[PREFIX[page]] ?? '', n = page === 'foundation' ? 1 : 2
+  const m = t.match(/^Mode\s*(\d+)\s*—\s*(?:[^:]*:\s*)?([^(·]+)/)
+  return m ? 'mode ' + m[1] + ' · ' + m[2].trim() : 'mode ' + n
+}
+// a pattern without a name (SC sends its number) shows as 'pat N' (UI-REDESIGN.md "One LC column")
+const patName = s => /^\d+$/.test(String(s ?? '')) ? 'pat ' + s : s
+
+// ---- sending: coalesced per frame, one POST per batch ----
+// knob/fader moves of one control collapse to the latest value; button presses are all sent (press + release)
+const isBtn = cc => (cc >= 37 && cc <= 52) || (cc >= 85 && cc <= 100)
+let outbox = [], flushing = false
+const mine = {}   // cc → time of the last own move: SC's echo of an older value must not pull a dragged control back
+const send = (cc, v) => {
+  S.cc[cc] = v
+  mine[cc] = performance.now()
+  S.page = pageOfCc(cc)
+  const last = outbox[outbox.length - 1]
+  if (last && last[0] === cc && !isBtn(cc)) last[1] = v; else outbox.push([cc, v])
+  update()
+  if (!flushing) { flushing = true; requestAnimationFrame(flush) }
+}
+const flush = async () => {
+  const batch = outbox; outbox = []
+  try { await fetch('cc', { method: 'POST', body: JSON.stringify(batch), keepalive: true }) } catch (e) {}
+  flushing = false
+  if (outbox.length) { flushing = true; requestAnimationFrame(flush) }
+}
+
+// ---- knob pages (stem tracks): a column an LC has on page 2 or 3 shows and moves that page's knobs here too ----
+const slotOf = (page, n) => (page === 'foundation' ? 1 : 2) + ':' + n
+const pageOfCol = (page, n) => {
+  const slot = slotOf(page, n)
+  for (const lc of S.surface ?? []) { const p = (lc.pages ?? []).find(([s]) => s === slot)?.[1]; if (p > 1) return p }
+  return 1
+}
+const pageKnobOf = c => {
+  if (isGlobal(c.n) || c.row[0] !== 'k') return null
+  const pg = pageOfCol(c.page, c.n)
+  if (pg <= 1) return null
+  const [name, desc] = (tags()[PREFIX[c.page] + ':' + c.n + '.p' + pg + 'k' + c.row[1]] ?? '').split(' | ')
+  return { id: slotOf(c.page, c.n) + ' p' + pg + ' k' + c.row[1], page: pg, name: name || '', desc: desc || '' }
+}
+let actOut = {}, actFlushing = false
+const pageMine = {}
+const sendPage = (id, v) => {
+  S.pages[id] = v; pageMine[id] = performance.now(); actOut[id] = v; update()
+  if (!actFlushing) { actFlushing = true; requestAnimationFrame(async () => {
+    const acts = Object.entries(actOut).map(([k, x]) => ({ kind: 'knob', args: [k, x] })); actOut = {}
+    try { await fetch('act', { method: 'POST', body: JSON.stringify(acts), keepalive: true }) } catch (e) {}
+    actFlushing = false
+  }) }
+}
+
+// ---- the computer keyboard as a Launch Control (sc/lib/lcxl3-keyboard.scd): keys are sent to SC as button presses of a
+// virtual LC; a column button clicked while Solo / Mute is held (or with Alt: Edit) goes
+// the same way ----
+const LC_KEYS = { ArrowUp: 'page-up', ArrowDown: 'page-down', ArrowLeft: 'track-left', ArrowRight: 'track-right',
+  ShiftLeft: 'shift', ShiftRight: 'shift', BracketLeft: 'solo', BracketRight: 'mute' }
+const keysDown = new Set(), kbdHeld = new Set()   // physical keys held (codes), and the buttons they hold
+const postActs = acts => fetch('act', { method: 'POST', body: JSON.stringify(acts), keepalive: true }).catch(() => {})
+const kbdLc = () => (S.surface ?? []).find(lc => lc.lc === 'keyboard')
+const lcKey = (code, down) => {
+  const name = LC_KEYS[code]
+  if (!name) return false
+  if (down) keysDown.add(code); else keysDown.delete(code)
+  const on = [...keysDown].some(k => LC_KEYS[k] === name)
+  if (on !== kbdHeld.has(name)) {
+    if (on) kbdHeld.add(name); else kbdHeld.delete(name)
+    postActs([{ kind: 'key', args: [name, on ? 1 : 0] }])
+    update()
+  }
+  return true
+}
+const lcKeysRelease = () => {
+  if (kbdHeld.size) postActs([...kbdHeld].map(name => ({ kind: 'key', args: [name, 0] })))
+  keysDown.clear(); kbdHeld.clear(); update()
+}
+const kbdControl = () => S.control?.control === 'keyboard'   // the keys drive only while the keyboard has control
+const onLcKey = (e, down) => {
+  if (!kbdControl()) return
+  if (down && (['SELECT', 'INPUT', 'TEXTAREA'].includes(e.target?.tagName) || e.metaKey || e.ctrlKey || e.altKey)) return
+  if (down && e.repeat) { if (LC_KEYS[e.code]) e.preventDefault(); return }
+  if (lcKey(e.code, down) && !e.code.startsWith('Shift')) e.preventDefault()
+}
+document.addEventListener('keydown', e => onLcKey(e, true))
+document.addEventListener('keyup', e => onLcKey(e, false))
+addEventListener('blur', lcKeysRelease)
+const lcRoutes = (c, e) => kbdControl() && (kbdHeld.has('solo') || kbdHeld.has('mute') || (e.altKey && c.row === 'b2' && !isGlobal(c.n)))
+const lcPress = (c, down, edit) => {
+  const shift = edit && down ? [{ kind: 'key', args: ['shift', 1] }] : []
+  postActs([...shift, { kind: 'keybtn', args: [CC_ROW[c.row] + c.n, down ? 127 : 0, c.page === 'colour' ? 2 : 1] },
+    ...shift.map(() => ({ kind: 'key', args: ['shift', 0] }))])
+}
+const showKeys = () => {
+  const el = document.getElementById('keys'), lc = kbdLc()
+  const lines = lc && lc.context !== 'play' ? (lc.screen ?? []).filter(Boolean) : []
+  const text = [[...kbdHeld].join(' + '), ...lines].filter(Boolean).join(' · ')
+  setText(el, text ? 'keys: ' + text : '')
+  el.hidden = !text
+}
+
+// ---- the Launchkey row sends as the device would: controls (coalesced per frame) and keys / pads ----
+let lkOut = {}, lkFlushing = false
+const lkMine = {}
+const lkSend = (n, v) => {
+  S.lk[n] = v; S.lkBank = n > 30 ? 'b' : n > 20 ? 'a' : S.lkBank; lkMine[n] = performance.now(); lkOut[n] = v; S.lkLive = performance.now(); update()
+  if (!lkFlushing) { lkFlushing = true; requestAnimationFrame(async () => {
+    const cc = Object.entries(lkOut).map(([k, x]) => [+k, x]); lkOut = {}
+    try { await fetch('lk', { method: 'POST', body: JSON.stringify({ cc }), keepalive: true }) } catch (e) {}
+    lkFlushing = false
+  }) }
+}
+const lkNote = (note, chan) => {   // chan 0-based: 9 = drum pads; velocity 100
+  fetch('lk', { method: 'POST', body: JSON.stringify({ note: [note, 100, chan] }), keepalive: true }).catch(() => {})
+}
+const hasLk = () => Object.keys(tags()).some(k => k.startsWith('lk.'))
+const LK_KNOBS = [1, 2, 3, 4, 5, 6, 7, 8].map(n => ['k' + n, 20 + n])   // knobs: CC 21-28 (the Launchkey's default)
+const BLACK = [1, 3, 6, 8, 10]
+// computer keyboard (physical keys, any layout): the A row = white keys from C, the row above = black keys
+const KEYMAP = { KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5, KeyT: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11,
+  KeyK: 12, KeyO: 13, KeyL: 14, KeyP: 15, Semicolon: 16 }
+// pads as on the device: top row 40-43 + 48-51, bottom row 36-39 + 44-47; column i holds top[i] over bottom[i]
+const PADS_TOP = [40, 41, 42, 43, 48, 49, 50, 51], PADS_BOTTOM = [36, 37, 38, 39, 44, 45, 46, 47]
+const padName = n => S.layout?.lkPads?.[n - 36] ?? 'pad ' + (n - 35)
+const lkLight = key => { S.lkLit.set(key, performance.now()); update(); setTimeout(update, 220) }
+const lkHtml = () => {
+  const tag = key => (tags()['lk.' + key] ?? key).split(' | ')
+  const knob = ([key, n]) => { const [name, desc] = tag(key)
+    return '<div class="kw r3 ctl" data-lk="' + n + '" data-kn="' + (n - 20) + '" title="' + esc(name + (desc ? ': ' + desc : '')) + '">' + knobSvg() + '<span class=kl>' + esc(name) + '</span></div>' }
+  const pad = n => '<div class=pad data-pad="' + n + '" title="' + esc(padName(n)) + ' (note ' + n + ')">' +
+    (S.layout?.lkPads?.[n - 36] ? '<span>' + esc(padName(n)) + '</span>' : '') + '</div>'
+  // a two-octave keyboard from C (the window always starts on a C): 15 white keys, the black keys shorter, between them
+  const WHITE = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24], w = 100 / 15
+  const keys = WHITE.map((k, i) => '<i class=wht data-wi="' + i + '" data-key="' + k + '" style="left:' + (i * w) + '%"></i>').join('') +
+    WHITE.slice(0, -1).flatMap((k, i) => { const b = (k + 1) % 12, shift = { 1: -0.06, 6: -0.06, 3: 0.06, 10: 0.06 }[b] ?? 0
+      return BLACK.includes(b) ? ['<i class=blk data-bi="' + (i + 1) + '" data-sh="' + shift + '" data-key="' + (k + 1) + '" style="left:' + ((i + 1) * w - w * 0.29 + w * shift) + '%"></i>'] : [] }).join('')
+  const [wheelName, wheelDesc] = tag('level')
+  return '<section class=lkbox><p class=lab><span>launchkey</span><span class=pad-name id=lkPad></span><span class=pad-name id=lkBank></span>' +
+    '<span class=hint>keys A–K · octave Z / X</span></p><div class="pn lk" id=lk>' +
+    // as on the Launchkey 25: knobs over a tight 2 x 8 pad block, the keys at the bottom with the mod wheel left of them
+    '<div class=oct><span class=ol>oct <b id=octv>0</b></span><div class=row><button id=octDown data-oct="-24" title="two octaves down (Z)" aria-label="two octaves down"><svg viewBox="0 0 7 12"><polyline points="6,1 1,6 6,11"/></svg></button><button id=octUp data-oct="24" title="two octaves up (X)" aria-label="two octaves up"><svg viewBox="0 0 7 12"><polyline points="1,1 6,6 1,11"/></svg></button></div></div>' +
+    '<div class="gr lkknobs">' + LK_KNOBS.map(knob).join('') + '</div>' +
+    '<div class="gr lkpads">' + [...PADS_TOP, ...PADS_BOTTOM].map(pad).join('') + '</div>' +
+    '<div class="wheel ctl" data-lk="1" title="' + esc(wheelName + (wheelDesc ? ': ' + wheelDesc : '')) + '">' +
+    '<span class=btn>level</span><div class=fader><div class=bar></div><div class=handle></div><div class=ghost></div></div></div>' +
+    '<div class=keys>' + keys + '</div></div></section>'
+}
+const lkAttach = root => {
+  for (const el of root.querySelectorAll('[data-lk]')) {
+    const n = +el.dataset.lk
+    if (n === 1) {   // the mod wheel: a fader
+      const bar = el.querySelector('.fader')
+      const at = e => { const r = bar.getBoundingClientRect(), h = r.width * 12 / 28
+        return Math.min(1, Math.max(0, (r.bottom - h / 2 - e.clientY) / (r.height - h))) }
+      el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); lkSend(n, at(e)) })
+      el.addEventListener('pointermove', e => { if (el.hasPointerCapture(e.pointerId)) lkSend(n, at(e)) })
+    } else {
+      let y0 = 0, v0 = 0
+      const cc = () => +el.dataset.lk   // the knob row shows bank A (CC 21-28) or bank B (CC 31-38)
+      el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = S.lk[cc()] ?? 0 })
+      el.addEventListener('pointermove', e => {
+        if (!el.hasPointerCapture(e.pointerId)) return
+        lkSend(cc(), Math.min(1, Math.max(0, v0 + (y0 - e.clientY) / (e.shiftKey ? 800 : 200))))
+      })
+      el.addEventListener('dblclick', () => lkSend(cc(), 0))
+    }
+    el.addEventListener('wheel', e => { e.preventDefault(); const k = +el.dataset.lk
+      lkSend(k, Math.min(1, Math.max(0, (S.lk[k] ?? 0) - Math.sign(e.deltaY) * (e.shiftKey ? 0.005 : 0.02)))) }, { passive: false })
+  }
+  for (const el of root.querySelectorAll('[data-key]')) el.addEventListener('pointerdown', e => { e.preventDefault(); lkNote(S.lkBase + +el.dataset.key, 0) })
+  for (const el of root.querySelectorAll('[data-pad]')) el.addEventListener('pointerdown', e => { e.preventDefault()
+    if (e.shiftKey && S.layout?.lkPadKnobs) postActs([{ kind: 'lktarget', args: [+el.dataset.pad] }]); else lkNote(+el.dataset.pad, 9) })
+  for (const el of root.querySelectorAll('[data-oct]')) el.addEventListener('click', () => { S.lkBase = Math.min(96, Math.max(24, S.lkBase + +el.dataset.oct)); update() })
+}
+document.addEventListener('keydown', e => {
+  if (!hasLk() || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
+  if (e.code === 'KeyZ' || e.code === 'KeyX') { S.lkBase = Math.min(96, Math.max(24, S.lkBase + (e.code === 'KeyX' ? 24 : -24))); update(); return }
+  if (e.code in KEYMAP) { e.preventDefault(); lkNote(S.lkBase + KEYMAP[e.code], 0) }
+})
+
+// ---- building the board once per layout (and theme); values are updated in place (a drag keeps its element) ----
+const cells = []   // { el, page, n, row, cc, on, name }
+// sketch: a Launchpad X, 8 x 8 pads with the round buttons on top and right; demo lights (h = lit, d = dim)
+const LPS = ['hh..d...', '.h.d..h.', 'h..dd...', '..h...d.', 'd.h.....', '.d..h..h', 'h.....d.', '..d.h...']
+const LP_TOP = ['▲', '▼', '◀', '▶', 'session', 'note', 'custom', 'capture']
+const LP_SIDE = ['volume', 'pan', 'send a', 'send b', 'stop', 'mute', 'solo', 'arm']
+const lpHtml = () => {
+  let g = ''
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+    if (r === 0 && c === 8) { g += '<span></span>'; continue }   // the logo corner
+    if (r === 0 || c === 8) { const t = r === 0 ? LP_TOP[c] : LP_SIDE[r - 1]
+      g += '<span class="sq' + ((r === 0 && c === 4) || (c === 8 && r === 2) ? ' on' : '') + '">' + t + '</span>'; continue }
+    const ch = LPS[r - 1][c]; g += '<span class="pad' + (ch === 'h' ? ' on' : ch === 'd' ? ' dim' : '') + '"></span>'
+  }
+  return '<section><p class=lab><span>launchpad</span></p><div class="pn lpp" id=lpp><div class=lpg>' + g + '</div></div></section>'
+}
+const lpSquare = () => { const lc = document.querySelector('.pn.page'), b = document.querySelector('.board'); if (!lc || !b) return
+  b.style.setProperty('--lpw', lc.getBoundingClientRect().height + 'px')
+  const sb = document.querySelector('.setbox'); if (sb) b.style.setProperty('--setw', sb.getBoundingClientRect().height + 'px')
+  // the canvases again once the new widths are laid out (else the old buffer is stretched: doubled labels)
+  requestAnimationFrame(() => { spectrumResize(); setDraw(); requestAnimationFrame(() => { spectrumResize(); setDraw() }) }) }
+addEventListener('resize', () => requestAnimationFrame(lpSquare))
+const build = () => {
+  const root = document.getElementById('lc')
+  cells.length = 0
+  const cols = [1, 2, 3, 4, 5, 6, 7, 8]
+  const cell = (page, n, row) => '<div data-cell="' + page + ':' + n + ':' + row + '"></div>'
+  // Mode 2's panel only when the track has a Mode 2 (an @mode 2 or a 2: tag; an instrument plays one page)
+  const pages = PAGES.filter(page => page === 'foundation' || tags()[PREFIX[page]] != null ||
+    Object.keys(tags()).some(k => k.startsWith(PREFIX[page] + ':')))
+  const panels = pages.map(page => '<section><p class=lab><span>' + esc(modeLabel(page)) + '</span><span class=devs data-page=' + page + '></span>' + (page === pages.at(-1) ? '<span class=devwarn id=ports></span>' : '') + '</p><div class="pn page" data-page=' + page + '><div class=gr>' +
+    cols.map(n => { const name = (tags()[PREFIX[page] + ':' + n] ?? (isGlobal(n) ? 'Global' : '')).replace(/^\d+\s*/, '')
+      return '<div class="cl' + (isGlobal(n) ? ' global' : '') + (n === globalFrom() ? ' gline' : '') + '"><span class=name' +
+      (isGlobal(n) || !name ? '' : ' data-col="' + (page === 'foundation' ? 1 : 2) + ':' + n + '"') + '>' + esc(name) + '</span>' +
+      cell(page, n, 'k1') + cell(page, n, 'k2') + cell(page, n, 'k3') + cell(page, n, 'fader') +
+      '<div class=btns>' + cell(page, n, 'b1') + cell(page, n, 'b2') + '</div></div>' }).join('') + '</div></div></section>').join('')
+  root.className = 'board'
+  root.innerHTML = '<div class=pair>' + panels + lpHtml() + '</div><div class=pair>' + lkHtml() +
+    '<section><div class=duo><div><p class=lab>spectrum</p><div class=spec><canvas id=spec></canvas></div></div>' +
+    '<div><p class=lab><button class=setlab id=setlab title="set view, how the set went so far: a click shows the next view (also in the player: Settings, key C)"></button></p>' +
+    '<div class="spec setbox"><canvas id=setv></canvas><div class=setdots id=setdots></div></div></div></div><div class=sline><span class=what id=what></span><p class="lab beatline"><span class=head id=head></span></p></div></section></div>'
+  document.body.classList.toggle('no-lk', !hasLk())
+  lkAttach(root)
+  for (const el of root.querySelectorAll('[data-col]')) el.addEventListener('click', () => {
+    if (parent !== window && document.body.classList.contains('pick')) parent.postMessage({ select: { kind: 'column', slot: el.dataset.col } }, location.origin)
+  })
+  requestAnimationFrame(layoutKeys)
+  for (const div of root.querySelectorAll('[data-cell]')) {
+    const [page, n0, row] = div.dataset.cell.split(':'), n = +n0
+    const [name, desc] = (tagOf(page, n, row) ?? '').split(' | ')
+    const c = { el: div, page, n, row, cc: ccOf(page, n, row), on: ported(page, n) && !!tagOf(page, n, row), name: name ?? '' }
+    div.title = c.tip = name ? name + (desc ? ': ' + desc : '') : ''
+    const kind = row === 'fader' ? 'fader' : row[0] === 'k' ? 'knob' : 'btn'
+    div.className = (kind === 'knob' ? 'kw r' + row[1] : kind === 'btn' ? 'btn ' + row : 'fader') + (c.on ? ' ctl' : ' off')
+    div.innerHTML = kind === 'fader' ? '<div class=bar></div><div class=handle></div><div class=ghost></div>'
+      : kind === 'knob' ? knobSvg() + '<span class=kl>' + esc(name) + '</span>' : esc(name)
+    if (c.on || kind === 'btn') attach(c, kind)
+    cells.push(c)
+  }
+  // a knob label that is the same in every stem column of its row on a page (Brightness, Space) goes with the names off
+  for (const page of PAGES) for (const row of ['k1', 'k2']) {
+    const ls = [...root.querySelectorAll('.cl:not(.global) [data-cell^="' + page + ':"][data-cell$=":' + row + '"] .kl')]
+    const same = ls.length > 1 && ls.every(l => l.textContent === ls[0].textContent)
+    ls.forEach(l => l.classList.toggle('same', same))
+  }
+  spectrumResize()
+  setDraw()
+  update()
+  dispatchEvent(new CustomEvent('ce-built')); requestAnimationFrame(lpSquare)
+}
+
+// ---- interaction ----
+const attach = (c, kind) => {
+  const el = c.el
+  if (kind === 'btn') {
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault()
+      if (!c.on) return
+      if (lcRoutes(c, e)) { c.routed = true; el.setPointerCapture(e.pointerId); lcPress(c, true, e.altKey && !kbdHeld.has('solo') && !kbdHeld.has('mute')); return }
+      if (e.shiftKey || held.has(c.cc)) {   // Shift-click: keep held; the next click lets go
+        if (held.has(c.cc)) { held.delete(c.cc); send(c.cc, 0) } else { held.add(c.cc); send(c.cc, 1) }
+        return
+      }
+      el.setPointerCapture(e.pointerId)
+      send(c.cc, 1)
+    })
+    const up = () => {
+      if (c.routed) { c.routed = false; lcPress(c, false); return }
+      if (!held.has(c.cc) && S.cc[c.cc] > 0.5) send(c.cc, 0)
+    }
+    el.addEventListener('pointerup', up)
+    el.addEventListener('pointercancel', up)
+    el.addEventListener('lostpointercapture', up)
+    return
+  }
+  if (kind === 'fader') {
+    // the handle's centre follows the pointer: 0 = handle at the bottom, 1 = at the top
+    const at = e => { const r = el.getBoundingClientRect(), h = r.width * 12 / 28
+      return Math.min(1, Math.max(0, (r.bottom - h / 2 - e.clientY) / (r.height - h))) }
+    el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); send(c.cc, at(e)) })
+    el.addEventListener('pointermove', e => { if (el.hasPointerCapture(e.pointerId)) send(c.cc, at(e)) })
+  } else {
+    let y0 = 0, v0 = 0
+    // a knob on page 2-3 (pageKnobOf) moves that page's knob; an unused one does nothing
+    const value = () => { const pk = pageKnobOf(c); return pk ? S.pages[pk.id] ?? 0 : shownOf(c.cc) }
+    const set = v => { const pk = pageKnobOf(c); if (!pk) send(c.cc, v); else if (pk.name) sendPage(pk.id, v) }
+    el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = value() })
+    el.addEventListener('pointermove', e => {
+      if (!el.hasPointerCapture(e.pointerId)) return
+      const range = e.shiftKey ? 800 : 200   // pixels for the whole knob travel
+      set(Math.min(1, Math.max(0, v0 + (y0 - e.clientY) / range)))
+    })
+    el.addEventListener('dblclick', () => set(0))
+    el.addEventListener('wheel', e => { e.preventDefault(); set(Math.min(1, Math.max(0, value() - Math.sign(e.deltaY) * (e.shiftKey ? 0.005 : 0.02)))) }, { passive: false })
+    return
+  }
+  el.addEventListener('wheel', e => { e.preventDefault(); send(c.cc, Math.min(1, Math.max(0, shownOf(c.cc) - Math.sign(e.deltaY) * (e.shiftKey ? 0.005 : 0.02)))) }, { passive: false })
+}
+
+// the value a control shows: what the track really uses (a lab column keeps its start values until moved: state.shown),
+// except right after an own move (then the dragged value)
+const shownOf = cc => (performance.now() - (mine[cc] ?? -1e9) < 300) ? (S.cc[cc] ?? 0) : (S.state?.shown?.[cc] ?? S.cc[cc] ?? 0)
+
+// ---- drawing values (in a requestAnimationFrame, not on every message) ----
+let timer = null
+const update = () => { timer ??= requestAnimationFrame(() => { timer = null; draw() }) }
+const setText = (el, t) => { if (el && el.textContent !== t) el.textContent = t }
+// Devices (user, 2026-11-22): the list is in the player's sidebar (the panel tells it on every change); here only a
+// warning while a device seen since the panel loaded is gone (a loose cable mid-set). Several of a kind: by count.
+// Each page's label names the Launch Controls on that mode ('lc foundation', 'lc foundation (custom)' in its custom mode).
+const seenPorts = new Map()   // device name → kind, every device SC reported since the panel loaded
+let sentPorts = null
+const lcShort = d => d.name.replace(/LCXL3/i, 'LC').toLowerCase() + (d.via === 'custom' ? ' (custom)' : '')
+const showDevices = () => {
+  for (const { name, kind } of S.midi) seenPorts.set(name, kind)
+  for (const el of document.querySelectorAll('.lab .devs')) {
+    const mode = el.dataset.page === 'foundation' ? 1 : 2
+    setText(el, S.midi.filter(d => d.kind === 'lc' && d.mode === mode).map(lcShort).join(' · '))
+  }
+  const now = new Set(S.midi.map(d => d.name)), gone = { lc: 0, launchkey: 0 }
+  for (const [name, kind] of seenPorts) if (!now.has(name) && kind in gone) gone[kind]++
+  const say = (n, one) => n ? (n > 1 ? n + ' ' + one + 's' : one) + ' missing' : ''
+  const warn = [say(gone.lc, 'launch control'), say(gone.launchkey, 'launchkey')].filter(Boolean).join(' · ')
+  const ports = document.getElementById('ports')
+  if (ports._warn !== warn) { ports._warn = warn; ports.innerHTML = warn ? '<span class=warn>' + esc(warn) + '</span>' : '' }
+  const list = JSON.stringify(S.midi)
+  if (list !== sentPorts && parent !== window) { sentPorts = list; parent.postMessage({ midiPorts: S.midi }, location.origin) }
+}
+
+const draw = () => {
+  showKeys()
+  if (!S.layout) return
+  // frame on the page last moved: only with at most one Launch Control (with two, each board has its own page)
+  const lcs = S.midi.filter(d => d.kind === 'lc').length
+  for (const p of document.querySelectorAll('.page')) p.classList.toggle('live', lcs < 2 && p.dataset.page === S.page)
+  for (const c of cells) {
+    if (c.row === 'b1' || c.row === 'b2') {
+      c.el.title = c.tip
+      if (!c.on) { setText(c.el, c.name); c.el.classList.remove('blink'); continue }
+    }
+    if (!c.on) continue
+    const v = S.cc[c.cc] ?? 0
+    // the track may rename a control (keys with Sound on: the sound mix) or mark a button unused (state.dim)
+    const name = S.state?.names?.[c.cc]
+    if (c.row === 'b1' || c.row === 'b2') {
+      let now, next, on = v > 0.5
+      if (isGlobal(c.n)) {
+        const g = S.state?.global ?? {}
+        ;[now, next] = g[c.row] ?? ['', '']
+        if (c.row === 'b2') on = on || !!g.b2on
+      } else if (c.row === 'b1') [now, next] = S.state?.rows?.[c.page + ':' + c.n] ?? ['', '']
+      else on = on || !!S.state?.on?.[c.cc]
+      // button 1 (and Chapter): the active pattern's name, blinking while a switch waits for the bar / phrase (then
+      // the coming one); button 2: its function name (or the track's text: Sound on, Lift 40 %), in accent while active
+      const waiting = c.row === 'b1' && next !== undefined && next !== '' && next !== now
+      const text = c.row === 'b1' ? patName(waiting ? next : now) || name || c.name : (S.state?.labels?.[c.cc] ?? name ?? c.name)
+      if (c.row === 'b2') c.el.classList.toggle('on', on || held.has(c.cc))
+      else c.el.classList.toggle('dim', !!S.state?.dim?.[c.cc])
+      c.el.classList.toggle('blink', waiting)
+      setText(c.el, text)
+      continue
+    }
+    const sv = shownOf(c.cc)
+    if (c.row === 'fader') { c.el.style.setProperty('--v', sv); const g = S.phys['c' + c.cc]
+      c.el.classList.toggle('ghosted', g != null); if (g != null) c.el.style.setProperty('--g', g) }
+    else {
+      const pk = pageKnobOf(c)
+      c.el.classList.toggle('paged', !!pk)
+      c.el.classList.toggle('unused', !!pk && !pk.name)
+      if (pk) { setKnob(c.el, S.pages[pk.id] ?? 0); setText(c.el.querySelector('.kl'), pk.name || '–')
+        c.el.title = pk.name ? pk.name + (pk.desc ? ': ' + pk.desc : '') + ' (page ' + pk.page + ')' : '' }
+      else { setKnob(c.el, sv); setText(c.el.querySelector('.kl'), name ?? c.name) }
+    }
+  }
+  // stem tracks: each column's page, the LCs' edited and armed columns, mutes and solos (colours as on the LC)
+  const mix = S.state?.mix
+  for (const el of document.querySelectorAll('.name[data-col]')) {
+    const slot = el.dataset.col, [m, n] = slot.split(':').map(Number), pg = pageOfCol(m === 1 ? 'foundation' : 'colour', n)
+    if (pg > 1) el.dataset.pg = pg; else delete el.dataset.pg
+    el.classList.toggle('edit', (S.surface ?? []).some(lc => lc.context === 'edit' && lc.target === slot))
+    el.classList.toggle('armed', (S.surface ?? []).some(lc => lc.context === 'browse' && lc.armed === slot))
+    const cl = el.closest('.cl'), muted = !!mix?.muted?.includes(slot), soloed = !!mix?.soloed?.includes(slot)
+    cl.classList.toggle('muted', muted)
+    cl.classList.toggle('soloed', soloed)
+    cl.classList.toggle('silent', muted || (!!mix?.soloed?.length && !soloed))
+    el.classList.toggle('blink', !!mix?.pending?.some(p => p.endsWith(' ' + slot)))
+  }
+  for (const el of document.querySelectorAll('.name[data-col]'))
+    el.classList.toggle('kpick', el.dataset.col === S.state?.keys?.slot)
+  // Launchkey: values, the keyboard window, lit keys / pads, frame while it is the last thing moved
+  const lk = document.getElementById('lk')
+  if (lk && hasLk()) {
+    const now = performance.now(), lit = k => now - (S.lkLit.get(k) ?? -1e9) < 200
+    lk.classList.toggle('live', now - S.lkLive < 4000)
+    const bankB = S.lkBank === 'b', tagOf = key => (tags()['lk.' + key] ?? '').split(' | ')
+    // the knob that picks the keys' column (lkKeys) shows that column's name
+    const ks = S.state?.keys
+    for (const el of lk.querySelectorAll('[data-kn]')) {
+      const kn = el.dataset.kn, padKnob = !bankB && S.state?.lkTarget != null ? S.layout?.lkPadKnobs?.[kn - 1] : null
+      const [tagName, desc] = padKnob ? [padKnob, padName(S.state.lkTarget)] : tagOf((bankB ? 'pad.k' : 'k') + kn)
+      el.dataset.lk = (bankB ? 30 : 20) + +kn
+      const name = !padKnob && ks && +el.dataset.lk === ks.cc ? ks.label : tagName
+      setText(el.querySelector('.kl'), name || '–'); el.title = (tagName || '–') + (desc ? ': ' + desc : '')
+      el.style.opacity = name ? '' : '.35'
+    }
+    setText(document.getElementById('lkBank'), bankB ? 'knobs: pads (bank B)'
+      : S.state?.lkTarget != null ? 'knobs: pad ' + padName(S.state.lkTarget) : '')
+    for (const el of lk.querySelectorAll('[data-lk]')) { const v = S.lk[el.dataset.lk] ?? 0; if (el.dataset.lk === '1') { const f = el.querySelector('.fader'), g = S.phys.lk1; f.style.setProperty('--v', v)
+      f.classList.toggle('ghosted', g != null); if (g != null) f.style.setProperty('--g', g) } else setKnob(el, v) }
+    for (const el of lk.querySelectorAll('[data-key]')) {
+      const m = S.lkBase + +el.dataset.key
+      el.className = (BLACK.includes(m % 12) ? 'blk' : 'wht') + (lit('k' + m) ? ' on' : '')
+      setText(el, m % 12 === 0 ? 'C' + (m / 12 - 1) : '')
+    }
+    for (const el of lk.querySelectorAll('[data-pad]')) { el.classList.toggle('on', lit('p' + el.dataset.pad) || !!S.state?.lkOn?.includes(+el.dataset.pad))
+      el.classList.toggle('target', S.state?.lkTarget === +el.dataset.pad) }
+    const o = (S.lkBase - 48) / 12; setText(document.getElementById('octv'), o > 0 ? '+' + o : String(o))
+    const dn = document.getElementById('octDown'), up = document.getElementById('octUp')
+    dn.disabled = S.lkBase <= 24; up.disabled = S.lkBase >= 96; dn.classList.toggle('on', o < 0); up.classList.toggle('on', o > 0)
+    // the name of the pad hit last, for 2 s, in the label line
+    const pad = S.lkPad && now - S.lkPad[1] < 2000 ? S.lkPad[0] : null
+    setText(document.getElementById('lkPad'), pad ? '· ' + padName(pad) : '')
+    if (pad) setTimeout(update, 2050)
+  }
+  // status (its own line under the spectrum): only what shows nowhere else (user, 2026-11-21): a warning when SC or the bridge is missing, the 8 bar
+  // marks and 4 beat dots (no 'bar n / 8' text: the marks say it), the chord of the bar. The track's head line
+  // (chords / colour) and the global knob values are on the buttons and knobs already.
+  const marks = (cls, n, on) => '<span class="marks ' + cls + '">' + [...Array(n).keys()].map(k => '<i' + (k === on ? ' class=on' : '') + '></i>').join('') + '</span>'
+  const bt = S.beat
+  const beat = !bt ? '' : marks('bars', 8, bt.bar % 8) + marks('beats', 4, bt.beat) +
+    '<span class=chord>' + esc(bt.chord ?? '') + '</span>'
+  showDevices()
+  const head = document.getElementById('head')
+  head.title = 'drag knobs · click faders · Shift-click holds a button' + (hasLk() ? ' · computer keys A–K, octave Z / X' : '')
+  const html =
+    !S.bridge ? '<span class=warn>bridge not reachable</span>' : !S.sc ? '<span class=warn>supercollider not running</span>' : beat
+  if (head._html !== html) { head._html = html; head.innerHTML = html }   // unchanged: keep the elements (a click in progress)
+}
+
+// ---- spectrum: the master output from SC (/ce/spectrum, 48 bands 0..1), drawn on a canvas sized with devicePixelRatio
+// Minimal = LED dots (32 x 12), Retro = segments (24 x 12, coloured by range). Peaks fall back 0.6 % of full scale per frame;
+// without frames (SC stopped, no data) the bands fall to 0.
+const N = 48, FMIN = 20, FMAX = 20000
+const fAt = i => FMIN * Math.pow(FMAX / FMIN, (i + .5) / N)
+const peaks = new Float32Array(N)
+let cv = null, ctx = null
+const spectrumResize = () => {
+  cv = document.getElementById('spec'); if (!cv) return
+  ctx = cv.getContext('2d')
+  const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect()
+  cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr))
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+}
+addEventListener('resize', spectrumResize)
+// keys on whole device pixels: equal gaps (no 2 px / 3 px shimmer), the last key flush with the pad block's right edge
+const layoutKeys = () => {
+  const box = document.querySelector('.keys'), board = document.querySelector('.board')
+  if (!box || !board) return
+  const W = box.clientWidth, unit = parseFloat(getComputedStyle(board).rowGap) / 14, g = Math.max(1, Math.round(2 * unit)), kw = W / 15
+  for (const el of box.querySelectorAll('[data-wi]')) {
+    const i = +el.dataset.wi, x0 = Math.round(i * kw), x1 = i === 14 ? W : Math.round((i + 1) * kw) - g
+    el.style.left = x0 + 'px'; el.style.width = (x1 - x0) + 'px'
+  }
+  const bw = Math.round(kw * 0.58)
+  for (const el of box.querySelectorAll('[data-bi]')) {
+    const x = Math.round(+el.dataset.bi * kw - g / 2 - bw / 2 + kw * +el.dataset.sh)
+    el.style.left = x + 'px'; el.style.width = bw + 'px'
+  }
+}
+addEventListener('resize', () => requestAnimationFrame(layoutKeys))
+const colors = () => retro()
+  ? { dim: light() ? '#B4B2A9' : '#3D3C39', lab: '#888780', low: '#D85A30', mid: '#1D9E75', high: '#378ADD' }
+  : light() ? { fg: '#1A1A18', dim: '#DCDAD3', lab: '#8A8984' } : { fg: '#F1EFE8', dim: '#2C2C2A', lab: '#5F5E5A' }
+const drawSpectrum = () => {
+  if (!cv || !ctx || !cv.isConnected) return
+  const r = cv.getBoundingClientRect(), w = r.width, h = r.height, C = colors(), dots = !retro()
+  if (!w || !h) return
+  if (Math.abs(cv.width - Math.round(w * (window.devicePixelRatio || 1))) > 1) spectrumResize()
+  ctx.clearRect(0, 0, w, h)
+  // frequency labels under the display, at --fs-lab in 'off'
+  const fs = parseFloat(getComputedStyle(document.querySelector('.lab')).fontSize)
+  ctx.font = fs + 'px ' + getComputedStyle(document.body).fontFamily; ctx.fillStyle = C.lab; ctx.textBaseline = 'bottom'; ctx.textAlign = 'center'
+  for (const [f, s] of [[60, '60'], [250, '250'], [1000, '1k'], [4000, '4k'], [12000, '12k']]) ctx.fillText(s, w * Math.log(f / FMIN) / Math.log(FMAX / FMIN), h)
+  const H = h - fs * 1.6
+  const fresh = performance.now() - S.specAt < 200
+  for (let i = 0; i < N; i++) {
+    if (!fresh) S.spec[i] *= 0.9   // no data: fall to 0
+    peaks[i] = Math.max(S.spec[i], peaks[i] - 0.006)
+  }
+  // rows follow the height: a taller box gets more rows, the cell keeps its shape at the design size (12 rows)
+  const ncol = dots ? (+new URLSearchParams(location.search).get('cols') || 48) : 24, cw = w / ncol, rows = Math.max(12, Math.floor(H / (cw * (dots ? 1.03 : .78)))), rh = H / rows
+  for (let c = 0; c < ncol; c++) {
+    const i0 = Math.floor(c * N / ncol), i1 = Math.floor((c + 1) * N / ncol); let v = 0
+    for (let i = i0; i < i1; i++) v = Math.max(v, peaks[i])
+    const on = Math.round(v * rows), f = fAt(i0), col = dots ? C.fg : f < 250 ? C.low : f < 4000 ? C.mid : C.high
+    for (let rr = 0; rr < rows; rr++) {
+      ctx.fillStyle = rr < on ? col : C.dim
+      const y = H - (rr + 1) * rh
+      ctx.beginPath()
+      if (dots) ctx.arc(c * cw + cw / 2, y + rh / 2, Math.min(cw, rh) * .3, 0, Math.PI * 2)
+      else ctx.roundRect(c * cw + cw * .12, y + rh * .18, cw * .76, rh * .64, Math.min(cw, rh) * .2)
+      ctx.fill()
+    }
+  }
+}
+const loop = () => { drawSpectrum(); requestAnimationFrame(loop) }
+requestAnimationFrame(loop)
+
+// ---- set view (UI-REDESIGN.md "Set view"): how the set's energy evolved, four views on one canvas (devicePixelRatio).
+// Data: one sample every 10 s from SC (sc/lib/ui.scd uiSetFrame) kept by the player's link for the whole session:
+// sethistory on connect, then setsample. A sample: t (ms), e (energy dB), p (punch 0..1), x (tension 0..1), s (64 bands).
+// The view is a browser setting (the player's "Set view", key C, sends it by postMessage); a click on the label cycles it.
+// Default: the ring, labelled 'energy' (it shows the set's energy); the other labels after SET_LABELS (user, 2026-11-20).
+// 2026-11-21 (user): candidates for reading short times (sc/ui/reference/set-view-options.html), from SC's fast samples
+// (/ce/setfast, every second: energy dB + 12 band groups): ring10 (the hour in 10 s wedges), minute (last minute, 2 s
+// per column, dots), line2 (last 2 min at 1 s), two / two-line (the minute over the hour), spectro (last minute, 12 band
+// rows, dots) and spectro-line (same, continuous). All views share one scale: 5-95 % of the set's 1 s values so far.
+const SET_KEY = 'ce.setView', SET_VIEWS = ['ring', 'ring10', 'minute', 'line2', 'two', 'two-line', 'spectro', 'spectro-line', 'map', 'energy', 'spectrogram'], SET_STEP = 10 / 60   // minutes per sample
+const readSetView = () => { try { const v = localStorage.getItem(SET_KEY); return SET_VIEWS.includes(v) ? v : 'ring' } catch (e) { return 'ring' } }
+const SET_LABELS = { ring: 'energy', ring10: 'energy · 10 s', minute: 'last minute', line2: 'last 2 min', two: 'minute · hour',
+  'two-line': 'minute · hour · line', spectro: 'bands · minute', 'spectro-line': 'bands · minute · line', energy: 'energy · area', map: 'map', spectrogram: 'spectrogram' }
+let setView = readSetView()
+S.setHist = []; S.setFast = []
+const applySetView = v => { if (SET_VIEWS.includes(v) && v !== setView) { setView = v; setDraw() } }
+const chooseSetView = v => {
+  try { localStorage.setItem(SET_KEY, v) } catch (e) {}
+  applySetView(v)
+  if (parent !== window) parent.postMessage({ setView: v }, location.origin)   // the player keeps its setting in step
+}
+const cycleSetView = () => chooseSetView(SET_VIEWS[(SET_VIEWS.indexOf(setView) + 1) % SET_VIEWS.length])
+const setDots = () => {
+  const box = document.getElementById('setdots')
+  if (!box) return
+  if (box.children.length !== SET_VIEWS.length) {
+    box.replaceChildren(...SET_VIEWS.map(v => {
+      const dot = Object.assign(document.createElement('button'), { className: 'setdot', title: SET_LABELS[v] })
+      dot.dataset.view = v
+      dot.setAttribute('aria-label', 'set view: ' + SET_LABELS[v])
+      return dot
+    }))
+  }
+  for (const dot of box.children) {
+    const on = dot.dataset.view === setView
+    dot.classList.toggle('on', on)
+    dot.setAttribute('aria-pressed', on)
+  }
+}
+addEventListener('message', e => { if (e.origin === location.origin && SET_VIEWS.includes(e.data?.setView)) applySetView(e.data.setView) })
+addEventListener('storage', e => { if (e.key === SET_KEY) applySetView(readSetView()) })
+document.addEventListener('click', e => {
+  if (e.target.closest?.('#setlab')) return cycleSetView()
+  const dot = e.target.closest?.('.setdot')
+  if (dot) chooseSetView(dot.dataset.view)
+})
+addEventListener('resize', () => setDraw())
+
+// one scale for every view (user, 2026-11-21): bottom / top = the 5 % / 95 % values of the set's loudness so far (1 s
+// samples, or the 10 s ones before any arrived), at least 12 dB apart; silence (the -70 dB floor) is 0. No square root.
+const setScale = () => {
+  const v = (S.setFast.length ? S.setFast : S.setHist).map(s => s.e).filter(e => e > -69).sort((a, b) => a - b)
+  if (!v.length) return e => 0
+  const hi = v[Math.min(v.length - 1, Math.floor(v.length * .95))], lo = Math.min(v[Math.floor(v.length * .05)], hi - 12)
+  return e => e > -69 ? Math.min(1, Math.max(0, (e - lo) / (hi - lo))) : 0
+}
+// samples → minutes since the set began (the first sample ends its first 10 s), energy on the scale above
+const setData = () => {
+  const H = S.setHist
+  if (!H.length) return { D: [], NOW: 0 }
+  const t0 = H[0].t - 10000, N = setScale()
+  const D = H.map(s => ({ m: (s.t - t0) / 60000, e: N(s.e), t: s.x, d: s.p, s: s.s }))
+  return { D, NOW: D[D.length - 1].m }
+}
+// the last n buckets of `step` seconds from the fast samples, newest last (null = nothing yet): { e (0..1), g (12 bands) }
+const fastBuckets = (step, n) => {
+  const F = S.setFast, out = Array(n).fill(null)
+  if (!F.length) return out
+  const N = setScale(), tEnd = F[F.length - 1].t, acc = Array.from({ length: n }, () => ({ p: 0, k: 0, g: Array(12).fill(0) }))
+  for (let i = F.length - 1; i >= 0; i--) {
+    const b = n - 1 - Math.floor((tEnd - F[i].t) / 1000 / step); if (b < 0) break
+    const a = acc[b]; a.p += 10 ** (F[i].e / 10); a.k++; F[i].g.forEach((v, j) => a.g[j] += v)
+  }
+  return acc.map(a => a.k ? { e: N(a.p > 0 ? 10 * Math.log10(a.p / a.k) : -70), g: a.g.map(v => v / a.k) } : null)
+}
+const smooth = (arr, k) => arr.map((_, i) => { let sum = 0, n = 0; for (let j = Math.max(0, i - k); j <= Math.min(arr.length - 1, i + k); j++) { sum += arr[j]; n++ } return sum / n })
+// runs of samples without a gap of more than 30 s (a stop): paths break there
+const runs = D => { const out = []; let cur = []
+  D.forEach((s, i) => { if (i && s.m - D[i - 1].m > 0.5) { out.push(cur); cur = [] } cur.push(i) }); if (cur.length) out.push(cur); return out }
+
+const setColors = () => retro() && !light()
+  ? { now: '#D85A30', data: '#F1EFE8', flat: '#378ADD', lab: '#888780', grid: '#3D3C39', bg: '#232321', bgRgb: [35, 35, 33], ink: [241, 239, 232],
+      cur: '#F1EFE8', old: '#888780', off: '#3D3C39' }
+  : !retro() && light()
+  ? { now: '#1A1A18', data: '#6E6D68', flat: '#1A1A18', lab: '#8A8984', grid: '#DCDAD3', bg: '#F4F3EE', bgRgb: [244, 243, 238], ink: [26, 26, 24],
+      cur: '#5F5E5A', old: '#B4B2A9', off: '#DCDAD3' }
+  : retro()
+  ? { now: '#D85A30', data: '#2C2C2A', flat: '#378ADD', lab: '#888780', grid: '#B4B2A9', bg: '#D3D1C7', bgRgb: [211, 209, 199], ink: [44, 44, 42],
+      cur: '#2C2C2A', old: '#5F5E5A', off: '#B4B2A9' }
+  : { now: '#F1EFE8', data: '#888780', flat: '#F1EFE8', lab: '#5F5E5A', grid: '#2C2C2A', bg: '#0b0b0b', bgRgb: [11, 11, 11], ink: [241, 239, 232],
+      cur: '#B4B2A9', old: '#5F5E5A', off: '#2C2C2A' }
+
+const setDraw = () => {
+  const cv = document.getElementById('setv'), lab = document.getElementById('setlab')
+  if (lab) setText(lab, SET_LABELS[setView])
+  setDots()
+  if (!cv || !cv.isConnected) return
+  const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect(), w = r.width, h = r.height
+  if (!w || !h) return
+  cv.width = Math.max(1, Math.round(w * dpr)); cv.height = Math.max(1, Math.round(h * dpr))
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h)
+  const K = setColors(), u = parseFloat(getComputedStyle(document.querySelector('.board')).rowGap) / 14
+  // a colour between two hex colours (t = 0: a, 1: b)
+  const mix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b)
+    return 'rgb(' + x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(',') + ')' }
+  const fs = parseFloat(getComputedStyle(document.querySelector('.lab')).fontSize), F = getComputedStyle(document.body).fontFamily
+  c.font = fs + 'px ' + F; c.lineJoin = 'round'
+  // a label on top of data gets a halo in the background colour
+  const label = (text, x, y, color) => { c.lineWidth = 3 * u + 2; c.strokeStyle = K.bg; c.strokeText(text, x, y); c.fillStyle = color; c.fillText(text, x, y) }
+  const { D, NOW } = setData()
+  // the fine views: a dot grid like the spectrum's (Minimal dots 32 columns, Retro segments 24), or continuous lines
+  const cols = retro() ? 24 : 32, foot = fs * 1.6 + 4 * u, GH = h - foot
+  const cell = (cx, cy, cw, rh) => { c.beginPath(); if (retro()) c.roundRect(cx - cw * .38, cy - rh * .3, cw * .76, rh * .6, rh * .2); else c.arc(cx, cy, Math.min(cw, rh) * .3, 0, Math.PI * 2); c.fill() }
+  const dots = (y0, H, rows, vals, color) => { const cw = w / cols, rh = H / rows
+    vals.forEach((v, i) => { const on = v == null ? 0 : Math.max(v > 0 ? 1 : 0, Math.round(v * rows))
+      for (let r = 0; r < rows; r++) { c.fillStyle = r < on ? color(i) : K.off; cell((i + .5) * cw, y0 + H - (r + .5) * rh, cw, rh) } }) }
+  const line = (x0, y0, W, H, vals) => {   // vals 0..1 or null, evenly over W; area + line + now dot
+    const first = vals.findIndex(v => v != null); if (first < 0 || vals.length - first < 2) return
+    const n = vals.length - 1, X = i => x0 + i / n * W, Y = v => y0 + H - (v ?? 0) * H
+    c.beginPath(); c.moveTo(X(first), y0 + H); for (let i = first; i <= n; i++) c.lineTo(X(i), Y(vals[i])); c.lineTo(X(n), y0 + H)
+    c.fillStyle = mix(K.bg, K.data, .3); c.fill()
+    c.beginPath(); for (let i = first; i <= n; i++) i === first ? c.moveTo(X(i), Y(vals[i])) : c.lineTo(X(i), Y(vals[i]))
+    c.strokeStyle = K.data; c.lineWidth = 1.5 * u + .5; c.stroke()
+    c.fillStyle = K.now; c.beginPath(); c.arc(X(n), Y(vals[n]), 3.5 * u + 1, 0, Math.PI * 2); c.fill() }
+  const foots = (left, right) => { c.textBaseline = 'bottom'; c.fillStyle = K.lab; c.textAlign = 'left'; c.fillText(left, 0, h)
+    c.fillStyle = K.now; c.textAlign = 'right'; c.fillText(right, w, h) }
+  const hourCols = () => { const step = 60 / cols, out = Array(cols).fill(null)   // the last 60\' in columns of 60/cols minutes, 10 s data
+    for (const s of D) { const k = cols - 1 - Math.floor((NOW - s.m) / step); if (k >= 0) out[k] = out[k] == null ? [s.e, 1] : [out[k][0] + s.e, out[k][1] + 1] }
+    return out.map(v => v && v[0] / v[1]) }
+  if (setView === 'minute') {
+    dots(0, GH, 12, fastBuckets(2, cols).map(b => b?.e ?? null), i => i === cols - 1 ? K.now : K.cur); foots('−' + cols * 2 + ' s', 'now')
+  } else if (setView === 'line2') {
+    c.fillStyle = K.grid; for (const q of [0, 30, 60, 90]) c.fillRect(q / 120 * w, 0, 1, GH)
+    line(0, 2 * u, w, GH - 2 * u, fastBuckets(1, 120).map(b => b?.e ?? null)); foots('−2\'', 'now')
+  } else if (setView === 'two') {
+    const Ht = GH * .62, Hb = GH * .3
+    dots(0, Ht, 8, fastBuckets(2, cols).map(b => b?.e ?? null), i => i === cols - 1 ? K.now : K.cur)
+    dots(GH - Hb, Hb, 4, hourCols(), i => i === cols - 1 ? K.now : K.old); foots('−' + cols * 2 + ' s · 60\'', 'now')
+  } else if (setView === 'two-line') {
+    const Ht = GH * .6, Hb = GH * .3
+    line(0, 2 * u, w, Ht - 2 * u, fastBuckets(1, 120).map(b => b?.e ?? null))
+    c.fillStyle = K.grid; c.fillRect(0, GH, w, 1)
+    const hr = D.filter(s => s.m > NOW - 60)
+    if (hr.length > 1) { const x0 = Math.max(0, (hr[0].m - (NOW - 60)) / 60) * w; line(x0, GH - Hb, w - x0, Hb, hr.map(s => s.e)) }
+    foots('−2\' · 60\'', 'now')
+  } else if (setView === 'spectro' || setView === 'spectro-line') {
+    // 12 band groups (low at the bottom) over the last minute, brightness = level; scaled to the loudest cell shown
+    const n = setView === 'spectro' ? cols : 60, B = fastBuckets(setView === 'spectro' ? 2 : 1, n)
+    const all = B.flatMap(b => b ? b.g : []), hi = Math.max(.01, ...all), lo = Math.max(0, hi - .45), lv = v => Math.min(1, Math.max(0, (v - lo) / (hi - lo)))
+    const cw = w / n, rh = GH / 12
+    B.forEach((b, i) => { if (!b) return; for (let r = 0; r < 12; r++) {
+      c.fillStyle = mix(K.off, i === n - 1 ? K.now : K.cur, lv(b.g[r]))
+      if (setView === 'spectro') cell((i + .5) * cw, GH - (r + .5) * rh, cw, rh)
+      else c.fillRect(i * cw, GH - (r + 1) * rh, cw + .6, rh + .6) } })
+    foots('−' + (setView === 'spectro' ? cols * 2 : 60) + ' s', 'now')
+  } else if (setView === 'ring10') {
+    // the hour as 360 wedges of 10 s, length = energy (linear), brightness by age; the second hour paints over the first
+    const cx = w / 2, cy = h / 2, R1 = Math.min(w, h) / 2 - 2, R0 = R1 * .4
+    c.beginPath(); c.arc(cx, cy, R1, 0, Math.PI * 2); c.arc(cx, cy, R0, 0, Math.PI * 2, true); c.fillStyle = K.off; c.fill('evenodd')
+    const cur = D.length - 1, lap = Math.floor(cur / 360) * 360
+    for (let k = 0; k < 360; k++) {
+      const idx = k <= cur - lap ? lap + k : lap - 360 + k, s = D[idx]; if (!s) continue
+      const a0 = (-90 + k) * Math.PI / 180, a1 = a0 + Math.PI / 180 * 1.02, r = R0 + (R1 - R0) * s.e
+      c.beginPath(); c.arc(cx, cy, r, a0, a1); c.arc(cx, cy, R0, a1, a0, true); c.closePath()
+      c.fillStyle = mix(K.now, K.old, Math.min(1, (cur - idx) / 359)); c.fill() }
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = (fs * 1.5) + 'px ' + F; c.fillStyle = K.now
+    c.fillText(Math.floor(NOW) + '\'', cx, cy)
+  } else if (setView === 'ring') {
+    // fixed 60\' clock in the spectrum's grid language: 60 spokes (one per minute) x 8 cells, lit = round(√energy · 8);
+    // cells grow with the radius; the second hour paints over the first. Brightness follows each minute's AGE, from
+    // the newest (now) to 60' old (old), so the only edge is at the needle (newest next to oldest), none at 12 o'clock
+    const cx = w / 2, cy = h / 2, R1 = Math.min(w, h) / 2 - 2, R0 = R1 * .4, RINGS = 8, st = (R1 - R0) / RINGS
+    const sums = new Map()
+    for (const s of D) { const k = Math.floor(s.m - SET_STEP / 2), a = sums.get(k) ?? [0, 0]; a[0] += s.e; a[1]++; sums.set(k, a) }
+    const nowMin = D.length ? Math.floor(NOW - SET_STEP / 2) : -1, lap = Math.floor(nowMin / 60) * 60
+    for (let k = 0; k < 60; k++) {
+      const a = (-90 + (k + .5) * 6) * Math.PI / 180, mAbs = k <= nowMin - lap ? lap + k : lap - 60 + k
+      // newest in the now colour, fading to old with age (user, 2026-11-22: the newest must stand out, not all grey)
+      const lit = mix(K.now, K.old, Math.min(1, Math.max(0, (nowMin - mAbs) / 59)))
+      const sm = sums.get(mAbs), on = sm ? Math.round(sm[0] / sm[1] * RINGS) : 0, isNow = D.length > 0 && mAbs === nowMin
+      for (let rr = 0; rr < RINGS; rr++) {
+        const rad = R0 + (rr + .5) * st, x = cx + rad * Math.cos(a), y = cy + rad * Math.sin(a), slot = rad * Math.PI / 30
+        c.fillStyle = rr < on ? (isNow ? K.now : lit) : K.off
+        c.beginPath()
+        if (retro()) { const tw = slot * .85 / 2; c.save(); c.translate(x, y); c.rotate(a); c.roundRect(-st * .34, -tw / 2, st * .68, tw, Math.min(tw, st * .68) * .3); c.restore() }
+        else c.arc(x, y, Math.min(st * .32, slot / 2 * .55), 0, Math.PI * 2)
+        c.fill()
+      }
+    }
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = (fs * 1.5) + 'px ' + F; c.fillStyle = K.now
+    c.fillText(Math.floor(NOW) + '\'', cx, cy)
+  } else if (setView === 'map') {
+    // mood map, x = energy, y = tension, over the whole box (user, 2026-11-21: larger, nicer). A faint dot field in the
+    // spectrum's language, the centre cross, the corner words inside the corners (the one the set is in now lit). The
+    // trail is a smooth curve that fades with age (e^(−age/12\'), gone below 0.05) and thins out; the last 90 s and the
+    // now dot (with a ring) in the now colour.
+    const pad = 6 * u, x0 = pad, y0 = pad, W = w - 2 * pad, H = h - 2 * pad, X = e => x0 + e * W, Y = t => y0 + H - t * H
+    const gc = retro() ? 18 : 24, gr = Math.max(4, Math.round(gc * H / W)), dr = 1 * u + .4
+    c.fillStyle = K.off
+    for (let i = 0; i <= gc; i++) for (let j = 0; j <= gr; j++) {
+      const gx = x0 + i * W / gc, gy = y0 + j * H / gr; c.beginPath()
+      if (retro()) c.rect(gx - dr, gy - dr, 2 * dr, 2 * dr); else c.arc(gx, gy, dr, 0, Math.PI * 2)
+      c.fill() }
+    c.fillStyle = K.grid; c.fillRect(Math.round(X(.5)), y0, 1, H); c.fillRect(x0, Math.round(Y(.5)), W, 1)
+    let qx = -1, qy = -1
+    if (D.length) {
+      // tension on the set's own range (5-95 % so far, at least 0.2 wide), like energy: raw tension sits low in most
+      // tracks and the trail stuck at the bottom (user, 2026-11-21); ±2\' smoothing so the trail does not jump
+      const tv = D.map(s => s.t).filter(Number.isFinite).sort((p, q) => p - q), thi = tv.length ? tv[Math.floor((tv.length - 1) * .95)] : 1
+      const tlo = tv.length ? Math.min(tv[Math.floor((tv.length - 1) * .05)], thi - .2) : 0, tn = t => Math.min(1, Math.max(0, (t - tlo) / (thi - tlo)))
+      const Ex = smooth(D.map(s => s.e), 12), Tx = smooth(D.map(s => tn(s.t ?? 0)), 12), n = D.length - 1, TAU = 12
+      const P = i => [X(Ex[i]), Y(Tx[i])], mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
+      c.lineCap = 'round'; c.lineJoin = 'round'
+      for (const run of runs(D)) for (let k = 0; k < run.length; k++) {
+        // one piece per sample: from the midpoint before it to the midpoint after it, bent through the sample itself
+        const i = run[k], age = NOW - D[i].m, alpha = Math.exp(-age / TAU); if (alpha < .05) continue
+        const p = P(i), a = k ? mid(P(run[k - 1]), p) : p, b = k < run.length - 1 ? mid(p, P(run[k + 1])) : p
+        const fresh = age < 1.5
+        c.strokeStyle = fresh ? K.now : mix(K.bg, K.data, Math.min(1, .25 + alpha * .85))
+        c.lineWidth = (fresh ? 3 : .8 + 2.2 * alpha) * u + .3
+        c.beginPath(); c.moveTo(a[0], a[1]); c.quadraticCurveTo(p[0], p[1], b[0], b[1]); c.stroke() }
+      c.lineCap = 'butt'
+      const [nx, ny] = P(n)
+      c.strokeStyle = K.now; c.globalAlpha = .35; c.lineWidth = 1.5 * u; c.beginPath(); c.arc(nx, ny, 11 * u, 0, Math.PI * 2); c.stroke()
+      c.globalAlpha = 1; c.fillStyle = K.now; c.beginPath(); c.arc(nx, ny, 5.5 * u, 0, Math.PI * 2); c.fill()
+      qx = Ex[n] >= .5 ? 1 : 0; qy = Tx[n] >= .5 ? 1 : 0
+    }
+    const corner = (text, right, top) => { c.textAlign = right ? 'right' : 'left'; c.textBaseline = top ? 'top' : 'bottom'
+      label(text, right ? x0 + W - 4 * u : x0 + 4 * u, top ? y0 + 3 * u : y0 + H - 3 * u, qx === +right && qy === +top ? K.now : K.lab) }
+    corner('tense', false, true); corner('full', true, true); corner('calm', false, false); corner('driving', true, false)
+  } else {
+    // strips: the last 60\', now at the right edge
+    const L = setView === 'spectrogram' ? fs * 2.2 : 0, top = 4 * u, H = h - fs * 1.6 - 6 * u, t0 = NOW - 60, X = m => L + (m - t0) / 60 * (w - L)
+    const vis = D.map((s, i) => i).filter(i => D[i].m >= t0 - SET_STEP)
+    if (setView === 'energy' && vis.length) {
+      const E = smooth(D.map(s => s.e), 1), P = smooth(D.map(s => s.d), 1), Yv = i => top + H - E[i] * H
+      const groups = runs(D).map(run => run.filter(i => vis.includes(i))).filter(g => g.length)
+      const area = () => { c.beginPath(); for (const g of groups) { c.moveTo(X(D[g[0]].m - SET_STEP), top + H); g.forEach(i => c.lineTo(X(D[i].m), Yv(i))); c.lineTo(X(D[g[g.length - 1]].m), top + H); c.closePath() } }
+      c.fillStyle = K.data; area(); c.fill()
+      // a band along the top edge where punch < 0.35 ("it got flat"), clipped to the area
+      c.save(); area(); c.clip(); c.strokeStyle = K.flat; c.lineWidth = 8 * u; c.beginPath()
+      for (const g of groups) { let open = false
+        for (const i of g) { if (P[i] < .35) { open ? c.lineTo(X(D[i].m), Yv(i)) : c.moveTo(X(D[i].m) - (g.length > 1 ? 0 : 2), Yv(i)); open = true } else open = false } }
+      c.stroke(); c.restore()
+    } else if (setView === 'spectrogram') {
+      // 64 log-frequency rows (bottom 20 Hz → top 20 kHz), 360 columns of 10 s; intensity = ink alpha, each row scaled to
+      // its own maximum, curve ^1.4, ±3 samples (~30 s) soft smoothing; no sample = background
+      const ROWS = 64, COLS = 360, img = new ImageData(COLS, ROWS)
+      const cols = vis.map(i => Math.floor((D[i].m - t0) / SET_STEP - .5)).map(k => Math.min(COLS - 1, k))
+      for (let rr = 0; rr < ROWS; rr++) {
+        const row = smooth(vis.map(i => D[i].s?.[rr] ?? 0), 3), mx = Math.max(0, ...row) || 1
+        row.forEach((v, j) => { const k = cols[j]; if (k < 0) return
+          const a = .85 * Math.min(1, v / mx) ** 1.4, p = ((ROWS - 1 - rr) * COLS + k) * 4
+          for (let q = 0; q < 3; q++) img.data[p + q] = K.bgRgb[q] + (K.ink[q] - K.bgRgb[q]) * a
+          img.data[p + 3] = 255 })
+      }
+      const off = document.createElement('canvas'); off.width = COLS; off.height = ROWS; off.getContext('2d').putImageData(img, 0, 0)
+      c.imageSmoothingEnabled = true; c.drawImage(off, L, top, w - L, H)
+    }
+    if (setView === 'spectrogram') {
+      c.fillStyle = K.lab; c.textAlign = 'right'; c.textBaseline = 'middle'
+      for (const [fq, l] of [[100, '100'], [1000, '1k'], [10000, '10k']]) c.fillText(l, L - 6 * u, top + H - Math.log(fq / 20) / Math.log(1000) * H)
+    }
+    c.fillStyle = K.lab; c.textBaseline = 'top'; c.textAlign = 'left'; c.fillText('−60\'', L, top + H + 6 * u)
+    c.textAlign = 'center'; c.fillText('−30\'', X(NOW - 30), top + H + 6 * u)
+    c.fillStyle = K.now; c.textAlign = 'right'; c.fillText('now', w, top + H + 6 * u)
+    c.fillRect(w - 2.5 * u, top, 2.5 * u, H)
+  }
+  c.textAlign = 'left'; c.globalAlpha = 1
+}
+
+// ---- live state from the bridge ----
+const connect = () => {
+  const es = new EventSource('events')
+  es.onopen = () => { S.bridge = true; update() }
+  es.onerror = () => { S.bridge = false; update() }
+  es.onmessage = e => {
+    const { type, data } = JSON.parse(e.data)
+    if (type === 'spectrum') { if (Array.isArray(data)) { S.spec.set(data.slice(0, N)); S.specAt = performance.now() } return }
+    if (type === 'sethistory') { if (Array.isArray(data)) { S.setHist = data; setDraw() } return }
+    if (type === 'setsample') { if (data && typeof data.t === 'number') { S.setHist.push(data); setDraw() } return }
+    if (type === 'setfasthistory') { if (Array.isArray(data)) { S.setFast = data; setDraw() } return }
+    if (type === 'setfast') { if (data && typeof data.t === 'number') { S.setFast.push(data); if (S.setFast.length > 3 * 3600) S.setFast.shift(); setDraw() } return }
+    if (type === 'layout') { const first = !S.layout || JSON.stringify(S.layout) !== JSON.stringify(data); S.layout = data; document.title = data.name + ' · LC XL 3'; if (first) { S.phys = {}; build() } }
+    else if (type === 'pages') { for (const [k, v] of Object.entries(data ?? {})) if (!(performance.now() - (pageMine[k] ?? -1e9) < 300)) S.pages[k] = v }
+    else if (type === 'page') { const [k, v] = data; if (!(performance.now() - (pageMine[k] ?? -1e9) < 300)) S.pages[k] = v }
+    else if (type === 'surface') S.surface = Array.isArray(data) ? data : []
+    else if (type === 'control') { S.control = data; if (!kbdControl()) lcKeysRelease()
+      if (parent !== window) parent.postMessage({ control: data }, location.origin) }
+    else if (type === 'ccs') { data.forEach((v, i) => { if (!(performance.now() - (mine[i] ?? -1e9) < 300)) S.cc[i] = v }) }
+    else if (type === 'cc') {
+      for (const [cc, v] of Object.entries(data)) if (!(performance.now() - (mine[cc] ?? -1e9) < 300)) { S.cc[+cc] = v; S.page = pageOfCc(+cc) }
+    }
+    else if (type === 'phys') { const [k, v] = data; if (v < 0) delete S.phys[k]; else S.phys[k] = v }
+    else if (type === 'state') { S.state = data; dispatchEvent(new CustomEvent('ce-state', { detail: data })) }
+    else if (type === 'beat') S.beat = data
+    else if (type === 'midi') S.midi = data
+    else if (type === 'press') { if (parent !== window) parent.postMessage({ press: data }, location.origin) }
+    else if (type === 'sc') S.sc = data
+    else if (type === 'lk') { for (const [k, v] of Object.entries(data)) if (!(performance.now() - (lkMine[k] ?? -1e9) < 300)) S.lk[k] = v }
+    else if (type === 'lkcc') { const [k, v] = data; if (!(performance.now() - (lkMine[k] ?? -1e9) < 300)) { S.lk[k] = v; S.lkLive = performance.now()
+      S.lkBank = k > 30 ? 'b' : k > 20 ? 'a' : S.lkBank } }
+    else if (type === 'lknote') {   // a key or pad played (device or UI): light it; a key outside the window moves it
+      const [note, chan] = data
+      if (chan === 9) { lkLight('p' + note); S.lkPad = [note, performance.now()] }
+      else { if (note < S.lkBase || note > S.lkBase + 24) S.lkBase = 12 * Math.floor(note / 12); lkLight('k' + note) }
+      S.lkLive = performance.now()
+    }
+    update()
+  }
+}
+applyTheme(readTheme())
+;(() => {
+  const LAYOUT = {"name":"009-house-3","bpm":124,"tags":{"16":"Mode 1 — Foundation","009-house-3":"(stem track)","16:1":"1 Kick","16:1.k1":"Brightness | dull ↔ bright.","16:1.k2":"Space | dry ↔ room.","16:1.k3":"Punch | tight ↔ hard.","16:1.fader":"Level | four on the floor.","16:1.b1":"Pattern | 4/4 → gap every 4th bar → every 8th bar.","16:1.b2":"Drop out | kick pauses while held.","16:1.p2":"Strip | the column's mixer strip: low cut, pan, echo send.","16:1.p2k1":"Low cut | full ↔ thin, this column only.","16:1.p2k2":"Pan | left ↔ right; middle is the stem's own.","16:1.p2k3":"Echo | dry ↔ echo send.","16:2":"2 Fx","16:2.k1":"Brightness | dull ↔ bright.","16:2.k2":"Space | dry ↔ room.","16:2.k3":"Motion | still ↔ moving.","16:2.fader":"Level | noise that pumps with the kick.","16:2.b1":"Pattern | pump → off-beat → 16ths.","16:2.b2":"Riser | rising sweep while held.","16:2.p2":"Strip | the column's mixer strip: low cut, pan, echo send.","16:2.p2k1":"Low cut | full ↔ thin, this column only.","16:2.p2k2":"Pan | left ↔ right; middle is the stem's own.","16:2.p2k3":"Echo | dry ↔ echo send.","16:3":"3 Sub","16:3.k1":"Brightness | sine ↔ full.","16:3.k2":"Space | dry ↔ room.","16:3.k3":"Length | long ↔ short.","16:3.fader":"Level | sub on the chord's root.","16:3.b1":"Pattern | pump → off-beat → half bars.","16:3.b2":"Octave | up while held.","16:3.p2":"Strip | the column's mixer strip: low cut, pan, echo send.","16:3.p2k1":"Low cut | full ↔ thin, this column only.","16:3.p2k2":"Pan | left ↔ right; middle is the stem's own.","16:3.p2k3":"Echo | dry ↔ echo send.","16:4":"4 Bass","16:4.k1":"Brightness | dull ↔ bright.","16:4.k2":"Space | dry ↔ room.","16:4.k3":"Sound | FM → M1 organ → analog.","16:4.fader":"Level | bass line on the chords.","16:4.b1":"Pattern | 7 lines, 3-3-2 first.","16:4.b2":"Octave | up while held.","16:4.p2":"Strip | the column's mixer strip: low cut, pan, echo send.","16:4.p2k1":"Low cut | full ↔ thin, this column only.","16:4.p2k2":"Pan | left ↔ right; middle is the stem's own.","16:4.p2k3":"Echo | dry ↔ echo send.","16:5":"5 Clap","16:5.k1":"Brightness | soft ↔ sharp.","16:5.k2":"Space | dry ↔ room.","16:5.k3":"Complexity | plain → rim → double taps.","16:5.fader":"Level | clap on 2 and 4.","16:5.b1":"Pattern | 2 + 4 → pickup → fill every 4th bar.","16:5.b2":"Roll | snare roll while held.","16:5.p2":"Strip | the column's mixer strip: low cut, pan, echo send.","16:5.p2k1":"Low cut | full ↔ thin, this column only.","16:5.p2k2":"Pan | left ↔ right; middle is the stem's own.","16:5.p2k3":"Echo | dry ↔ echo send.","16:6":"6 Hats","16:6.k1":"Brightness | soft ↔ crisp.","16:6.k2":"Space | dry ↔ room.","16:6.k3":"Hats ↔ Shaker | hats → both → shaker.","16:6.fader":"Level | off-beat hat + 16ths.","16:6.b1":"Pattern | off-beat → + 16ths → driving.","16:6.b2":"Open | open hats while held.","16:6.p2":"Strip | the column's mixer strip: low cut, pan, echo send.","16:6.p2k1":"Low cut | full ↔ thin, this column only.","16:6.p2k2":"Pan | left ↔ right; middle is the stem's own.","16:6.p2k3":"Echo | dry ↔ echo send.","16:7":"7 Perc","16:7.k1":"Brightness | woody ↔ crisp.","16:7.k2":"Space | dry ↔ room.","16:7.k3":"Complexity | steady → + ghost notes.","16:7.fader":"Level | congas and bongos.","16:7.b1":"Pattern | pillow → rolling → latin.","16:7.b2":"Fill | conga run while held.","16:7.p2":"Strip | the column's mixer strip: low cut, pan, echo send.","16:7.p2k1":"Low cut | full ↔ thin, this column only.","16:7.p2k2":"Pan | left ↔ right; middle is the stem's own.","16:7.p2k3":"Echo | dry ↔ echo send.","16:8":"8 Global","g.k1":"Fog | clear ↔ muffled (all low-passes down).","g.k2":"Thin | full ↔ thin (all high-passes up).","g.k3":"Tension | build-up: echo, reverb, open filters; past half also a snare roll.","g.fader":"Master | volume of everything.","g.b1":"Chapter | Vamp (Am9) ↔ Progression (Chords, column 1).","g.b2":"Break | 1st: kick, pump, sub, bass out. 2nd: all back on the one.","lk.level":"Keys Level | mod wheel: volume of the keys (× master).","lk.k1":"Brightness | dull ↔ bright; harder keys brighter.","lk.k2":"Piano | off → piano → Rhodes → off.","lk.k3":"Organ | off → organ B3 → M1 → off.","lk.k4":"Mallets | off → vibraphone → marimba → off.","lk.k5":"Length | short notes ↔ long.","lk.k6":"Space | a little air ↔ room.","lk.k7":"Echo | dry ↔ long echo.","lk.k8":"Key Pan | keys: all in the middle ↔ low keys left, high keys right Starts at 100 %.","lk.pad.k1":"Pitch | drum pads (bank B): natural ↔ an octave down.","lk.pad.k2":"Pad Fog | drum pads: clear ↔ muffled, like the global Fog.","lk.pad.k3":"Pad Thin | drum pads: full ↔ thin.","lk.pad.k4":"Pad Drive | drum pads: clean ↔ driven.","lk.pad.k5":"Pad Spread | drum pads: all in the middle ↔ pad 1 left, pad 16 right.","lk.pad.k6":"Pad Boost | drum pads: as played ↔ louder."},"lkPads":["Brace","Paper","Wine","Evening","Wiese","Creatures","No end","Vast","Clap","Open hat","Rim echo","Low tom","Ooh","Crash","Vibra","Snare"],"aliases":{}}
+  let sd = 5; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647
+  const feed = (type, data) => { S.bridge = true; S.sc = true; const t = { type, data }
+    if (type === 'layout') { S.layout = data; build() } else if (type === 'ccs') data.forEach((v, i) => S.cc[i] = v)
+    else if (type === 'beat') S.beat = data; else if (type === 'lk') Object.assign(S.lk, data)
+    else if (type === 'sethistory') { S.setHist = data; setDraw() }
+    update(); showLine(); lkFit() }
+  const lkFit = () => {
+    for (const el of document.querySelectorAll('.lk .kl, .lk .pad span')) {
+      el.style.fontSize = ''
+      const box = el.classList.contains('kl') ? el.parentElement : el.parentElement, pad = el.tagName === 'SPAN'
+      let fs = parseFloat(getComputedStyle(el).fontSize)
+      const over = () => el.scrollWidth > (pad ? box.clientWidth - 4 : box.clientWidth) + .5 || (pad && el.scrollHeight > box.clientHeight + .5)
+      while (over() && fs > 8) { fs -= .5; el.style.fontSize = fs + 'px' }
+    }
+  }
+  addEventListener('resize', () => requestAnimationFrame(lkFit))
+  // the line, as instrument.html's showWhat / showBeat: tempo from the beats' pace, mood (Chapter), chord; marks
+  const beatsAt = []
+  const showLine = () => {
+    const b = S.beat
+    const gaps = beatsAt.slice(1).map((t, i) => t - beatsAt[i]).sort((x, y) => x - y)
+    const bpm = gaps.length >= 2 ? Math.round(60000 / gaps[gaps.length >> 1]) : null
+    const mood = (S.state?.head ?? []).find(h => h[0] === 'Chapter')?.[1], w = document.getElementById('what')
+    if (w) w.textContent = [bpm && bpm + ' bpm', mood, b?.chord].filter(Boolean).join(' · ')
+  }
+  // canvases follow their boxes (a buffer sized for an older box is drawn squeezed: oval ring, doubled labels)
+  addEventListener('ce-built', () => { const ro = new ResizeObserver(() => { spectrumResize(); setDraw() })
+    for (const id of ['spec', 'setv']) { const c = document.getElementById(id); if (c) ro.observe(c.parentElement) } })
+  S.state = { head: [['Chapter', 'vamp']] }
+  document.body.classList.toggle('fflat', new URLSearchParams(location.search).get('fader') === 'flat')
+  // panel names by job, not by device (?lc= ?lp= ?lk= to try others; ?lc=mode keeps 'mode 1 · foundation')
+  const Q = new URLSearchParams(location.search)
+  const NAMES = { lc: Q.get('lc') ?? 'drum machine', lp: Q.get('lp') ?? 'bass · melody · texture', lk: Q.get('lk') ?? 'keys' }
+  addEventListener('ce-built', () => {
+    const lc = document.querySelector('.pair:first-child section:first-child .lab>span:first-child')
+    const lp = document.querySelector('#lpp')?.previousElementSibling?.firstElementChild
+    const lk = document.querySelector('.lkbox .lab>span:first-child')
+    if (lc && NAMES.lc !== 'mode') lc.textContent = NAMES.lc
+    if (lp) lp.textContent = NAMES.lp
+    if (lk) lk.textContent = NAMES.lk
+  })
+  feed('layout', LAYOUT)
+  const cc = Array(128).fill(0)
+  for (let n = 1; n <= 8; n++) { cc[12 + n] = rn() * .6; cc[20 + n] = rn() * .5; cc[28 + n] = .2 + rn() * .5; cc[4 + n] = .4 + rn() * .5 }
+  feed('ccs', cc)
+  feed('lk', Object.fromEntries([1, 21, 22, 23, 24, 25, 26, 27, 28].map(k => [k, .2 + rn() * .6])))
+  const t0 = Date.now() - 37 * 60000
+  feed('sethistory', Array.from({ length: 222 }, (_, i) => { const m = i / 6
+    return { t: t0 + (i + 1) * 10000, e: -34 + 18 * Math.sin(m / 9) ** 2 + m / 4 + (rn() - .5) * 3, p: .5 + (rn() - .5) * .4,
+      x: .3 + .4 * Math.sin(m / 7) ** 2, s: Array.from({ length: 64 }, (_, b) => Math.max(0, .8 - b / 80 + (rn() - .5) * .2)) } }))
+  let bar = 5, beat = 0
+  setInterval(() => { beat = (beat + 1) % 4; if (!beat) bar++; beatsAt.push(performance.now()); if (beatsAt.length > 9) beatsAt.shift(); feed('beat', { bar, beat, chord: ['Am9', 'Dm9', 'G13', 'Cmaj9'][bar % 4] }) }, 484)
+  const fAt = i => 20 * 1000 ** ((i + .5) / 48)
+  const spec = t => Array.from({ length: 48 }, (_, i) => { const lf = Math.log10(fAt(i)), kick = Math.max(0, Math.cos(t * Math.PI * 2 * 2.07)) ** 8
+    return Math.min(1, Math.max(0, .5 - .1 * (lf - 2) + .3 * kick * Math.exp(-(((lf - 1.78) / .18) ** 2)) + .12 * Math.exp(-(((lf - 3.9) / .15) ** 2)) * Math.abs(Math.sin(t * 13)) + .04 * Math.sin(i * 1.7 + t * 5))) })
+  setInterval(() => { S.spec.set(spec(performance.now() / 1000)); S.specAt = performance.now() }, 50)
+})()
+</script>
+<script type=module>
+// Sample Designer: the shape of the sound under the LCs (one hit rendered by the player's server, sample-shape.mjs),
+// again after every move of a control. One render at a time; moves during a render ask for one more with the newest
+// values. Only in the player (the standalone bridge has no /lab route).
+import { drawShape } from '/sample-shape-ui.mjs'
+const box = document.getElementById('shape')
+let busy = false, wanted = null, drawn = null, last = null, failures = 0
+const render = async () => {
+  if (busy || wanted === drawn) return
+  busy = true
+  const key = wanted
+  try {
+    const body = JSON.stringify({ track: S.layout?.name })
+    const response = await fetch('/lab/sample/shape', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body })
+    const shape = await response.json()
+    // the project loads before the server sees it play: ask again shortly (also after any other failure, so the
+    // figures show from the first load on without a control being moved)
+    if (!response.ok) throw new Error(shape.error ?? response.status)
+    failures = 0
+    last = shape
+    drawShape(box, shape)
+  } catch (error) {
+    busy = false
+    if (++failures > 20) box.querySelector('.numbers').textContent = 'Shape: ' + error.message
+    else setTimeout(render, 300)
+    return
+  }
+  drawn = key
+  busy = false
+  render()
+}
+let shapeAllowed = true, designer = null
+const syncShape = () => {
+  const on = !!designer && !designer.slots && shapeAllowed
+  document.body.classList.toggle('shape-on', on)
+  if (!on) { wanted = drawn = last = null; return }
+  const next = JSON.stringify(designer)
+  if (next !== wanted) failures = 0
+  wanted = next
+  render()
+}
+addEventListener('ce-state', ({ detail }) => {
+  designer = detail?.designer ?? null
+  document.body.classList.toggle('designer', !!designer)
+  syncShape()
+})
+addEventListener('ce-shape-allowed', ({ detail }) => { shapeAllowed = detail; syncShape() })
+addEventListener('resize', () => { if (last) drawShape(box, last) })
+
+// Stem Designer: the header of every stem slot. A free slot reads "+ Add" (the player opens its stem drawer), a column
+// gets a promote symbol (active while the column holds a draft) and a trash symbol above its title; a click on a knob's
+// label opens the player's knob editor. The state's
+// designer.slots says which; the actions go to the player's server (stem-lab.mjs), which loads the project again.
+const ICONS = {
+  promote: '<svg viewBox="0 0 16 16"><path d="M8 11V3M4.5 6.5 8 3l3.5 3.5M3 13h10"/></svg>',
+  del: '<svg viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M7 7v4M9 7v4"/></svg>',
+}
+const slotOf = (cl, index) => (cl.closest('.pn').dataset.page === 'foundation' ? 1 : 2) + ':' + (index + 1)
+const labAction = async (route, slot, extra = {}) => {
+  try {
+    const response = await fetch('/lab/stems/' + route, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: S.layout?.name, slot, ...extra }) })
+    if (!response.ok) notify((await response.json().catch(() => ({}))).error ?? 'Stem Designer: ' + route + ' failed (' + response.status + ')')
+  } catch (error) {
+    notify('Stem Designer: ' + error.message)
+  }
+}
+const notify = text => parent !== window ? parent.postMessage({ labNotice: text }, location.origin) : alert(text)
+const restoreName = (cl, page, index) => {
+  const name = cl.querySelector('.name')
+  if (!name?.classList.contains('add')) return
+  name.classList.remove('add')
+  delete name.dataset.slot
+  name.textContent = (tags()[PREFIX[page] + ':' + (index + 1)] ?? '').replace(/^\d+\s*/, '')
+  if (name.textContent) name.dataset.col = page === 'foundation' ? '1:' + (index + 1) : '2:' + (index + 1)
+}
+const labHeaders = () => {
+  const slots = S.state?.designer?.slots
+  document.body.classList.toggle('stemlab', !!slots)
+  for (const pn of document.querySelectorAll('.pn')) [...pn.querySelectorAll('.cl')].forEach((cl, index) => {
+    let bar = cl.querySelector('.slotbar')
+    if (!slots) { bar?.remove(); if (!cl.classList.contains('global')) restoreName(cl, pn.dataset.page, index); return }
+    if (!bar) { bar = document.createElement('div'); bar.className = 'slotbar'; cl.prepend(bar) }
+    if (cl.classList.contains('global')) return
+    const page = pn.dataset.page, slot = (page === 'foundation' ? 1 : 2) + ':' + (index + 1), kind = slots[slot]
+    const name = cl.querySelector('.name')
+    if (kind === 'free') {
+      bar.replaceChildren()
+      bar.dataset.kind = 'free'
+      name.classList.add('add')
+      name.dataset.slot = slot
+      delete name.dataset.col
+      name.textContent = '+ Add'
+      return
+    }
+    if (name.classList.contains('add') || !name.textContent) {
+      name.classList.remove('add')
+      name.textContent = (tags()[PREFIX[page] + ':' + (index + 1)] ?? '').replace(/^\d+\s*/, '')
+    }
+    name.dataset.col = (page === 'foundation' ? 1 : 2) + ':' + (index + 1)
+    const wanted = kind === 'draft' ? 'draft' : 'library'
+    if (bar.dataset.kind === wanted && bar.dataset.slot === slot) return
+    bar.dataset.kind = wanted
+    bar.dataset.slot = slot
+    bar.innerHTML = '<button data-act=promote title="' + (wanted === 'draft' ? 'Export this changed stem to the library'
+      : 'In the library already') + '"' + (wanted === 'draft' ? '' : ' disabled') + '>' + ICONS.promote + '</button>' +
+      '<button data-act=remove title="Remove this stem">' + ICONS.del + '</button>'
+  })
+}
+let pressedAt = null
+document.addEventListener('pointerdown', event => { pressedAt = [event.clientX, event.clientY] }, true)
+const moved = event => pressedAt && Math.hypot(event.clientX - pressedAt[0], event.clientY - pressedAt[1]) > 4
+document.addEventListener('click', event => {
+  const add = event.target.closest('.name.add')
+  if (add && parent !== window) return void parent.postMessage({ labPick: { action: 'add', slot: add.dataset.slot } }, location.origin)
+  const label = document.body.classList.contains('stemlab') && !moved(event)
+    && document.elementsFromPoint(event.clientX, event.clientY).find(node => node.classList?.contains('kl'))
+  if (label && !label.closest('.global') && parent !== window) {
+    const [page, n, row] = label.parentElement.dataset.cell.split(':')
+    return void parent.postMessage({ labKnob: { slot: (page === 'foundation' ? 1 : 2) + ':' + n, key: row } }, location.origin)
+  }
+  const button = event.target.closest('.slotbar button')
+  if (!button || button.disabled) return
+  const draft = button.parentElement.dataset.kind === 'draft'
+  if (button.dataset.act === 'remove' && draft) {
+    const slot = button.parentElement.dataset.slot
+    if (parent !== window) parent.postMessage({ labDiscard: { slot } }, location.origin)
+    else if (confirm('This stem has changes that are not exported yet. Remove it and lose them?')) {
+      labAction('remove', slot, { discard: true })
+    }
+  } else labAction(button.dataset.act, button.parentElement.dataset.slot)
+})
+addEventListener('ce-state', labHeaders)
+addEventListener('ce-built', labHeaders)
+// the state may have arrived before this module ran: the sound shape and the headers start from it
+if (S.state) dispatchEvent(new CustomEvent('ce-state', { detail: S.state }))
+</script>
+</body>
+</html>

@@ -147,6 +147,6 @@ lkNote: { |ce, note, vel, chan|
 },
 // web UI: the names of the 16 drum pads (pads 1-8 = notes 36-43, 9-16 = 44-51)
 lkPadNames: ["Brace", "Paper", "Wine", "Evening", "Meadow", "Creatures", "No end", "Vast", "Glockenspiel", "Bowed vibe",
-	"Choir aah", "Voice ooh", "Wind", "Space", "Noise swell", "Crash reverse"],
+	"Choir aah", "Ooh", "Wind", "Space", "Noise swell", "Crash"],
 )
 )
