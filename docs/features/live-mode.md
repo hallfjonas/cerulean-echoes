@@ -42,9 +42,9 @@ The same rows mean the same thing in every track:
 | Control | What it does |
 |---|---|
 | Fader | How loud this part is |
-| Knob 1, 2, 3 | The sound of the part. Each stem names its own three knobs (for example Brightness, Space, Octave). |
+| Knob 1, 2, 3 | The sound of the part. Each stem names its own three knobs (for example Brightness, Reverb, Octave). |
 | Button 1 (top) | Next pattern, at the next bar |
-| Button 2 (bottom) | A special move while held (a riser, an echo throw), or whatever the part names it |
+| Button 2 (bottom) | A special move while held (a riser, a delay throw), or whatever the part names it |
 
 Things happen on the beat. A pattern change waits for the next bar. A knob changes the sound at once.
 
@@ -107,8 +107,8 @@ Every button is white unless muted or soloed.
 Every part has more than three knobs. They are on **pages**. You always start on page 1.
 
 ```
-   page 1   the three knobs of the stem (Brightness, Space, ...)
-   page 2   a group of extra knobs, for example Strip: low cut, pan, echo
+   page 1   the three knobs of the stem (Brightness, Reverb, ...)
+   page 2   a group of extra knobs, for example Strip: low cut, pan, delay
    page 3   another group, for example Filter, Drive, Envelope or Rhythm
 ```
 
@@ -116,7 +116,7 @@ Groups of extra knobs:
 
 | Group | What the knobs do |
 |---|---|
-| Strip | Take away low tones (low cut), move left or right (pan), send to echo |
+| Strip | Take away low tones (low cut), move left or right (pan), send to delay |
 | Filter | Open or close the sound, and how sharp the filter is |
 | Drive | Make the sound rougher or louder |
 | Envelope | How fast each note starts and how long it fades |
@@ -142,7 +142,7 @@ Groups of extra knobs:
    +------------------+
    | lowcut [==#------]|     # = where the knob is
    | pan    [====#----]|     the bar is the range of the knob
-   | echo   [#--------]|
+   | delay  [#--------]|
    +------------------+
 ```
 
@@ -181,7 +181,7 @@ A stem is one part as a file (for example "kick 909 punch"). You can swap a part
 |---|---|---|
 | Knob 1 | Fog | clear to muffled |
 | Knob 2 | Thin | full to thin (low tones fade) |
-| Knob 3 | Tension | a build-up: more echo and room, filters open |
+| Knob 3 | Tension | a build-up: more delay and reverb, filters open |
 | Fader | Master | the volume of everything |
 | Button 1 | Chapter | the next mood or chord progression |
 | Button 2 | Break | first press: the low end goes out; second press: all back |

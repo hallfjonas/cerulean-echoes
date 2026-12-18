@@ -4,12 +4,12 @@
   "groups": {
     "strip": {
       "label": "Strip",
-      "about": "the column's mixer strip: low cut, pan, echo send.",
+      "about": "the column's mixer strip: low cut, pan, delay send.",
       "hue": "space",
       "knobs": [
         { "name": "lowcut", "label": "Low cut", "about": "full ↔ thin, this column only.", "strip": "thin", "default": 0 },
         { "name": "pan", "label": "Pan", "about": "left ↔ right; middle is the stem's own.", "strip": "pan", "default": 0.5 },
-        { "name": "echo", "label": "Echo", "about": "dry ↔ echo send.", "strip": "echo", "default": 0 }
+        { "name": "echo", "label": "Delay", "about": "dry ↔ delay send.", "strip": "echo", "default": 0 }
       ]
     },
     "filter": {

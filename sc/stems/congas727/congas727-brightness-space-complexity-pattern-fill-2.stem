@@ -87,8 +87,8 @@
       "default": 0.5
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room.",
+      "label": "Reverb",
+      "about": "dry ↔ reverb.",
       "targets": [
         {
           "param": "space",

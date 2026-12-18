@@ -3,7 +3,7 @@
 // bass line, congas and hats. Mode 2: the pump pad (progressions and colours, opus) and the JX strings, the fifth stab
 // (opus) and the acid dub stab (lsd-fx-2), the FM mallets loop (the lead synth) and the counter blips (opus).
 // Columns 7 and 8 are global in both modes (Mode 2's CCs are aliases): column 7 Wumms, Delay, Tune, Tension (fader),
-// Tempo reset; column 8 Fog, Space, BPM, Thin (fader), Chapter, Break.
+// Tempo reset; column 8 Fog, Reverb, BPM, Thin (fader), Chapter, Break.
 // The track starts in F Tight (phrygian). Every column plays degrees of the chord root (progressions, button 1 of the
 // pump pad, one chord per 2 bars) in the mood's scale, moved by the bass synth's Tune: frame.degMidi, rootAt.
 // Format: sc/lib/stemtrack.scd.
@@ -14,16 +14,16 @@
 // @col 2:8 8 Global
 // @ctl 16:7.k1 Wumms | more low end, punch and drive.
 // @ctl 2:7.k1 Wumms | more low end, punch and drive.
-// @ctl 16:7.k2 Delay | dry ↔ dotted-8th echo on everything.
-// @ctl 2:7.k2 Delay | dry ↔ dotted-8th echo on everything.
+// @ctl 16:7.k2 Delay | dry ↔ dotted-8th delay on everything.
+// @ctl 2:7.k2 Delay | dry ↔ dotted-8th delay on everything.
 // @ctl 16:7.k3 Tune | the root F: 4 semitones down ↔ 4 up.
 // @ctl 2:7.k3 Tune | the root F: 4 semitones down ↔ 4 up.
-// @ctl 16:7.fader Tension | density: strings up, echo, reverb, a snare roll.
-// @ctl 2:7.fader Tension | density: strings up, echo, reverb, a snare roll.
+// @ctl 16:7.fader Tension | density: strings up, delay, reverb, a snare roll.
+// @ctl 2:7.fader Tension | density: strings up, delay, reverb, a snare roll.
 // @ctl 16:7.b1 Tempo reset | BPM and Tune back to the start.
 // @ctl 2:7.b1 Tempo reset | BPM and Tune back to the start.
 // @ctl g.k1 Fog | clear ↔ muffled (all low-passes down).
-// @ctl g.k2 Space | as it is ↔ a big hall on everything.
+// @ctl g.k2 Reverb | as it is ↔ a big hall on everything.
 // @ctl g.k3 BPM | 114 ↔ 154; the middle is 134.
 // @ctl g.fader Thin | full ↔ thin (all high-passes up).
 // @ctl g.b1 Chapter | mood: dark → tense → warm, at the next bar.
@@ -134,12 +134,12 @@ lkCtl: { |ce, num, v, send|
 // target through the keys and the playing pads (lkPadToggle, sc/lib/controls.scd). While a pad is the target, the
 // Launchkey knobs set its own Level (silent at 0; unity at 80 %), Frequency (how often it plays; a soundscape: how fast
 // it moves), Offset (where in the bar), Burst (each hit of a rhythmic FX or one-shot repeated on the next 16ths: 1 ...
-// 8 hits, at most its grid), Crush (bit and rate reduction), Echo, Space (room), Resonance (a resonant low-pass
-// sweeping over 2 bars); Crush, Echo and Space act on its pad column's lane, so both pads of a column share them
+// 8 hits, at most its grid), Crush (bit and rate reduction), Delay, Reverb (room), Resonance (a resonant low-pass
+// sweeping over 2 bars); Crush, Delay and Reverb act on its pad column's lane, so both pads of a column share them
 // (~ce.lkPadValue, kept until the next load; lkPadDefaults until turned). The pads light up on a Launchkey in DAW mode
 // (lkPadColours).
 lkPadToggle: true,
-lkPadKnobNames: ["Level", "Frequency", "Offset", "Burst", "Crush", "Echo", "Space", "Resonance"],
+lkPadKnobNames: ["Level", "Frequency", "Offset", "Burst", "Crush", "Delay", "Reverb", "Resonance"],
 lkPadVelocity: (knob: 1, from: 0.4, to: 0.8),
 // a pad's knob values until turned: Space by its category (rhythmic FX, one-shots, soundscapes)
 lkPadDefaults: { |frame, n| var c = padTop.indexOf(n) ?? { padBottom.indexOf(n) };

@@ -15,7 +15,7 @@ with its preset parameters. A target is a stem (a Moves row) or a control (a lan
 | Target | Moves offered (in this order) |
 |---|---|
 | Global row | Build (Tension), Fog dip (Fog), Break (Break), Press (Chapter), Move control (Master, Thin, Fog, Tension) |
-| A column's row | Enter (its Level), Leave (its Level), Move control (its Brightness, Space, row 3, Level), Build (its knobs), Press (its button 1 and 2) |
+| A column's row | Enter (its Level), Leave (its Level), Move control (its Brightness, Reverb, row 3, Level), Build (its knobs), Press (its button 1 and 2) |
 | Layers row | Layers (in, out), with the stems that have a Level |
 | A Level lane | Enter, Leave, Move control |
 | A knob lane | Move control, Build; Fog dip on Global Fog |
@@ -23,7 +23,7 @@ with its preset parameters. A target is a stem (a Moves row) or a control (a lan
 | Keys, Pads, LK knobs | nothing yet (Launchkey moves are in plan-later.md); the popup says so |
 
 - A column's controls come from its CCs (`columnOf` and the track's `controls`), so a column's row 3 and button 2
-  appear under their own names (Punch, Octave, Echo throw …).
+  appear under their own names (Punch, Octave, Delay throw …).
 - Global uses the Mode 1 CCs only: column 8's Mode 2 CCs are aliases (009-house has Fog on 20 and 68), so each
   Global control is offered once.
 - `columnOf` and `stemOf` move from `perform-lab-ui.mjs` to `perform-lab-core.mjs` (both pure), so `movesFor` and

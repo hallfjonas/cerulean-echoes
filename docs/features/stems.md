@@ -36,15 +36,15 @@ Stems play on SuperCollider only (`sc/`). The Strudel tracks are not converted.
 - **Stem version**: one file of a stem. All versions of a stem share its sample. A version with another sample is
   another stem.
 - **Parent**: the version a version was made from.
-- **Add-on**: what button 2 does (Echo throw, Octave, Roll …), from a shared add-on library.
+- **Add-on**: what button 2 does (Delay throw, Octave, Roll …), from a shared add-on library.
 - **Frame**: everything of a track that is not a stem: harmony, chapters, global column 8, Launchkey.
 
 ## The file name
 `<sample>-<k1>-<k2>-<k3>-<b1>-<b2>.stem`, every part lowercase kebab-case ASCII made from the sample name and the five
 control labels: camelCase splits (`bassWarm` → `bass-warm`), everything that is not a letter or digit becomes `-`
-(`Hats ↔ Shaker` → `hats-shaker`, `Echo throw` → `echo-throw`).
+(`Hats ↔ Shaker` → `hats-shaker`). The words Reverb and Delay keep their old file-name spellings: `space` and `echo` (`Delay throw` → `echo-throw`), so the existing files and every track that names them stay valid.
 
-Example: sample `flute`, labels Brightness, Space, Complexity, Pattern, Echo throw →
+Example: sample `flute`, labels Brightness, Reverb, Complexity, Pattern, Delay throw →
 `flute-brightness-space-complexity-pattern-echo-throw.stem`.
 
 A second version with the same labels gets a suffix that says what it changes (`-short-tail`, `-eighths`; lowercase
@@ -112,7 +112,7 @@ control does, no ranges or history), the same texts as a track's `@ctl` lines.
 | Control | Label | What it maps |
 |---|---|---|
 | `k1` | `Brightness` | a parameter, usually the sound's `bright` |
-| `k2` | `Space` | usually `space` (room send), or `targets` for room + echo |
+| `k2` | `Reverb` | usually `space` (room send), or `targets` for room + echo |
 | `k3` | named for what it does (Length, Complexity, Punch …) | a parameter, several, or code |
 | `fader` | `Level` | the stem's level, from the next note on (× `gain` × master) |
 | `b1` | `Pattern` (`Chords` on a chords stem) | the next pattern at the next bar, or `code` |
@@ -271,9 +271,9 @@ parameters. The pilot made `clap909`, `hats909`, `congas727`, `subSine`, `houseK
 
 ## Label rules
 `check-stems` enforces the project's label rules:
-- row 1 `Brightness`, row 2 `Space`, fader `Level`, button 1 `Pattern` (`Chords` only on a stem with role `chords`);
+- row 1 `Brightness`, row 2 `Reverb`, fader `Level`, button 1 `Pattern` (`Chords` only on a stem with role `chords`);
 - row 3 and button 2 are named for what they do, start with a capital letter and never reuse a name of another job
-  (Brightness, Space, Level, Pattern, Chords, Fog, Thin, Tension, Master, Chapter, Break);
+  (Brightness, Reverb, Level, Pattern, Chords, Fog, Thin, Tension, Master, Chapter, Break);
 - every `about` at most 60 characters (aim for about 50), every label at most 20.
 
 ## Add-ons (button 2)
@@ -284,7 +284,7 @@ taken from their `@ctl … .b2` lines:
 | Label | Job | Tracks | In the library |
 |---|---|---|---|
 | Drop out | the stem pauses while held (009-house calls it "Drop") | 007, 008, 009, 010, 016 | `dropOut` |
-| Echo throw | long echo while held | 007, 008, 009, 010, 016 | `echoThrow` |
+| Delay throw | long delay while held | 007, 008, 009, 010, 016 | `echoThrow` |
 | Octave | one octave up while held | 007, 008, 009, 010, 016 | `octave` |
 | Riser | a noise sweep rises over 2 (016: 4) bars | 007, 008, 009, 010, 016 | `riser` |
 | Roll | a roll growing over the bar (snare, 16ths, wood, 32nds) | 007, 008, 009, 010, 016 | `roll` |
@@ -323,7 +323,7 @@ or the global column itself.
 | Swing | track `swing` | off-beat 16ths move late | `frame.swing: false` |
 | Fog | column 8 knob 1 | the sound's `tone` factor lowers its low-pass | `frame.fog: false` |
 | Thin | column 8 knob 2 | the sound's high-pass rises | `frame.thin: false` |
-| Tension | column 8 knob 3 | more room, filters open; more echo on a stem with an echo send (a knob or add-on that sends to echo, or column code) | `frame.tension: false` |
+| Tension | column 8 knob 3 | more reverb, filters open; more delay on a stem with a delay send (a knob or add-on that sends to the delay, or column code) | `frame.tension: false` |
 | Master | column 8 fader | multiplies the stem's level | no |
 | Chapter | column 8 button 1 | reaches the stem only through the harmony | no |
 | Chords | button 1 of a chords stem labelled Chords | steps the frame's progressions (`nextChords`) when the frame has them, else its patterns | no |

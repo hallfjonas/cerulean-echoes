@@ -15,7 +15,7 @@
   ],
   "controls": {
     "k1": { "label": "Brightness", "about": "dull ↔ bright.", "param": "bright", "range": [0, 1] },
-    "k2": { "label": "Space", "about": "dry ↔ room.", "param": "space", "range": [0, 0.4] },
+    "k2": { "label": "Reverb", "about": "dry ↔ reverb.", "param": "space", "range": [0, 0.4] },
     "k3": { "label": "Punch", "about": "tight ↔ hard.", "param": "punch", "range": [0, 1] },
     "fader": { "label": "Level", "about": "four on the floor." },
     "b1": { "label": "Pattern", "about": "4/4 → gap every 4th bar → every 8th bar." },
