@@ -1061,7 +1061,10 @@ const connect = () => {
     else if (type === 'phys') { const [k, v] = data; if (v < 0) delete S.phys[k]; else S.phys[k] = v }
     else if (type === 'state') { S.state = data; dispatchEvent(new CustomEvent('ce-state', { detail: data })) }
     else if (type === 'beat') S.beat = data
-    else if (type === 'midi') S.midi = data
+    else if (type === 'midi') {   // the LC's Track / Page buttons switched its mode: the page highlight follows at once
+      const was = S.midi, lcs = data.filter(d => d.kind === 'lc'); S.midi = data
+      if (lcs.length === 1 && lcs[0].mode && was.find(d => d.name === lcs[0].name)?.mode !== lcs[0].mode)
+        S.page = lcs[0].mode === 2 ? 'colour' : 'foundation' }
     else if (type === 'press') { if (parent !== window) parent.postMessage({ press: data }, location.origin) }
     else if (type === 'sc') S.sc = data
     else if (type === 'lk') { for (const [k, v] of Object.entries(data)) if (!(performance.now() - (lkMine[k] ?? -1e9) < 300)) S.lk[k] = v }
