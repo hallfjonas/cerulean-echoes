@@ -13,7 +13,7 @@
 // bass line, congas and hats. Mode 2: the pump pad (progressions and colours, opus) and the JX strings, the fifth stab
 // (opus) and the acid dub stab (lsd-fx-2), the FM mallets loop (the lead synth) and the counter blips (opus).
 // Columns 7 and 8 are global in both modes (Mode 2's CCs are aliases): column 7 Wumms, Delay, Tune, Tension (fader),
-// Tempo reset; column 8 Fog, Reverb, BPM, Thin (fader), Chapter, Break.
+// Reset; column 8 Fog, Reverb, BPM, Thin (fader), Chapter, Break.
 // The track starts in F Tight (phrygian). Every column plays degrees of the chord root (progressions, button 1 of the
 // pump pad, one chord per 2 bars) in the mood's scale, moved by the bass synth's Tune: frame.degMidi, rootAt.
 // Format: sc/lib/stemtrack.scd.
@@ -30,8 +30,8 @@
 // @ctl 2:7.k3 Tune | the root F: 4 semitones down ↔ 4 up.
 // @ctl 16:7.fader Tension | density: strings up, delay, reverb, a snare roll.
 // @ctl 2:7.fader Tension | density: strings up, delay, reverb, a snare roll.
-// @ctl 16:7.b1 Tempo reset | BPM and Tune back to the start.
-// @ctl 2:7.b1 Tempo reset | BPM and Tune back to the start.
+// @ctl 16:7.b1 Reset | BPM and Tune back to the start.
+// @ctl 2:7.b1 Reset | BPM and Tune back to the start.
 // @ctl g.k1 Fog | clear ↔ muffled (all low-passes down).
 // @ctl g.k2 Reverb | as it is ↔ a big hall on everything.
 // @ctl g.k3 BPM | 114 ↔ 154; the middle is 134.
@@ -51,7 +51,7 @@
 var ce = ~ce, bpm = 134, beat = 60 / bpm, fogCC = 20, tensionCC = 11, bpmCC = 36, tuneCC = 35;
 // the drum pads: notes by pad column (top row, bottom row), when each running pad started, the note kit, levels (dB)
 var padTop = [40, 41, 42, 43, 48, 49, 50, 51], padBottom = [36, 37, 38, 39, 44, 45, 46, 47], padStarts = (), padLater = (), padKit;
-var padDb = [18, 23.5, -3.5, 7, 9, 10, 15, 10, 23.5, 8, 4.5, 6.5, -3.5, -2.5, 11.5, 14.5];
+var padDb = [18, 23.5, -3.5, 7, 9, 10, 15, 10, 23.5, 8, 4.5, 6.5, -3.5, -2.5, 11.5, 14.5] - 6;   // all 6 dB down (2026-12-18)
 var moods = [(name: "Dark", steps: [0, 2, 3, 5, 7, 8, 10]), (name: "Tight", steps: [0, 1, 3, 5, 7, 8, 10]),
 	(name: "Warm", steps: [0, 2, 3, 5, 7, 9, 10])];
 var beatNames = ["Beat on", "Beat off"];
