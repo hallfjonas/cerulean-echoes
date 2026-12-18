@@ -44,7 +44,12 @@
 // patterns; the frame's lkNote plays their keys hook (~ce.fxPad), into their own strip.
 //   (the Chapter and Break buttons stay free for the designer, the master fader and button 1 of column 8 set the
 //   level of everything, of the columns or of the backing, see stemlab.scd), chapter (the start chapter)
-~ce.loadTrack = { |self, path, slots| if(path.endsWith(".track")) { self.loadStemTrack(path, slots) } { path.load } };
+// an instrument (*.instrument, PRD coupled-instrument) is a stem track with a Launchpad layout (instrument.scd)
+~ce.loadTrack = { |self, path, slots|
+	case
+	{ path.endsWith(".track") } { self.loadStemTrack(path, slots) }
+	{ path.endsWith(".instrument") } { self.loadInstrument(path, slots) }
+	{ path.load } };
 // A Stem Designer project (track.lab) has the global level (the master fader) and one of its own for the columns and
 // one for the backing: virtual CCs the designer sets from the master fader (stemlab.scd), the strips and the gate read them
 ~ce.labLevelCc = (stems: 200, context: 201);
