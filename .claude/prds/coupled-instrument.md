@@ -116,8 +116,9 @@ complexity to grow from interaction, raised and lowered with a few knobs, the wa
 - **First step:** a sketch with one voice (steps, pulses, rotate, scale, random), then listening rounds.
 
 ### Controller rules (decided 2026-12-16)
-- A fader controls exactly one value that nothing else changes: the column level. Scenes that change levels act on a
-  hidden scene gain behind the fader. Faders are never on Shift or hold layers. So no pickup is needed.
+- A fader controls exactly one value that nothing else changes: a global sound value (2026-12-18; before: the column
+  level). Faders are never on Shift or hold layers. So no pickup is needed. Column levels are on endless encoders, so
+  a scene may set them.
 - Pots only where nothing is ever switched (e.g. the global master box). Anything with layers, selection or values
   that move by themselves uses endless encoders with a value display (LED rings, a screen or lit pads).
 
@@ -168,20 +169,27 @@ none of it built in stage 1:
 - a T-1-like generator drives lead and bass.
 So the engine keeps a table "role → device + column" instead of fixed CCs per layer.
 
-**LC, per column (decided):** knob 1 Colour, knob 2 Density, knob 3 Complexity, fader Level.
+**LC (decided 2026-12-18): the 8 faders are global, the knobs belong to the columns.**
+- **Faders, global sound** (absolute, nothing else changes them, so no pickup): 1 Fog (low-pass), 2 Thin
+  (high-pass), 3 Resonance, 4 Space, 5 Echo, 6 Tension, 7-8 free (later the texture sources: Sync / Kuramoto,
+  coupling total). No Master. Fog, Thin and Tension are the drop controls, as 019's faders 7 and 8 were; Tension as in
+  019: echo and reverb up, the strings rise, a snare roll.
+- **Knobs per column, page 1:** knob 1 Level, knob 2 Density, knob 3 Complexity. **Page 2:** one press on the
+  column's button below the fader switches to knob 1 Colour, knob 2 Space, knob 3 the focused stem's own third knob;
+  another press switches back; the button lights while page 2 is on. Knobs are endless encoders with LED rings, so a
+  page switch makes no jump.
+- Level → the column's level (the variants' sum).
 - Colour → the variants' own brightness / space (forward or back in the mix).
 - Density → generic, in the engine, for every stem: thins notes out below the middle, adds notes above it (repeats on
   the next 16ths, ghost notes), so a stem needs no code of its own for it. Events / Atmosphere: events per time,
   fullness.
 - Complexity → the variant's own third knob where it fits (019 stems have one: complexity, grooves, motion …);
   otherwise the generic clustering and variety of events.
-- Variant level: hold a variant pad and turn the column's top knob; level = variant gain × column fader. The pad's
+- Variant level: hold a variant pad and turn the column's top knob; level = variant gain × column level. The pad's
   brightness shows the variant gain.
-- **LC buttons (default for step A):** top button = mute the column; bottom button = the focused or the column's
-  stems' pattern / action button.
-- **Column 8, global (decided 2026-12-18):** knobs Fog, Space, Tension; fader Thin; buttons Chapter, Break; Master
-  through column 8's edit focus. Thin and Tension are the drop controls, as 019's faders 7 and 8 were. Tension as in
-  019: echo and reverb up, the strings rise, a snare roll.
+- **LC buttons (default for step A):** top button = mute the column; in edit focus it plays the focused stem's own
+  pattern / action button instead. Bottom button = the knob page (above).
+- **Column 8:** knobs free in step A (later texture sources); buttons Chapter, Break.
 - **Density keeps its name** here (decided 2026-12-18), although in the other tracks "Density" is Tension.
 
 **Launchpad X, per column (decided):**
@@ -233,8 +241,8 @@ buttons: swell on Riser = riser (and crash reverse), swell or a strong impulse o
 - **Defaults for step A (2026-12-18):** it lives in `sc/tracks/030-texture-machine/` (a new `.instrument` file, so
   takes, recording and auto-perform work by id); 019's pad voices are copied into it (019 stays untouched); small
   additions to the engine, stems, catalogue, player and server code, no change to other tracks.
-- **Build order:** A1 skeleton (loads, own view, virtual Launchpad, variants toggle) → A2 LC (Colour, Density,
-  Complexity, Level, variant level, edit focus, mute, column 8) → A3 gestures (Impulse, swell, Freeze, Dice, keyboard)
+- **Build order:** A1 skeleton (loads, own view, virtual Launchpad, variants toggle) → A2 LC (global faders, knob
+  pages, Level, Density, Complexity, Colour, variant level, edit focus, mute, column 8) → A3 gestures (Impulse, swell, Freeze, Dice, keyboard)
   → A4 takes, auto-perform, docs. One draft PR each.
 - **Open:** the name of the instrument.
 - Learn: how many controls do we really touch? Is Shift for the sources fast enough?
