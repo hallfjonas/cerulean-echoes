@@ -57,6 +57,8 @@ body:not(.noframe) .pn.live{border-color:var(--frame)}
 .cl{display:flex;flex-direction:column;align-items:center;min-width:0;gap:calc(14 * var(--px))}
 .cl.gline{box-shadow:-1px 0 0 0 var(--track)}
 .name{font-size:var(--fs-name);font-weight:500;color:var(--text);max-width:100%}
+/* the one Global label: as wide as the global columns (--gk) and the gaps between them, centred over them */
+.name.gname{align-self:flex-start;max-width:none;width:calc(var(--gk) * 100% + (var(--gk) - 1) * 4 * var(--px));text-align:center}
 .slotbar{display:flex;gap:calc(10 * var(--px));justify-content:center;height:calc(22 * var(--px));min-height:14px}
 .slotbar button{display:flex;align-items:center;justify-content:center;width:calc(22 * var(--px));min-width:14px;padding:0;border:0;border-radius:4px;background:none;color:var(--text);cursor:pointer}
 .slotbar button svg{width:100%;height:100%;max-width:16px;max-height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -65,7 +67,8 @@ body:not(.noframe) .pn.live{border-color:var(--frame)}
 .name.add{color:var(--off);cursor:pointer}.name.add:hover{color:var(--text)}
 /* the column the Launchkey keys play (a stem track's lkKeys) */
 .name.kpick{background:var(--text);color:var(--bg);padding:0 calc(3 * var(--px));border-radius:calc(2 * var(--px))}
-.name,.kl,.btn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* a label never ends in "…" (user, 2026-12-18): a text that does not fit shrinks until it fits (fitText) */
+.name,.kl,.btn{white-space:nowrap;overflow:hidden;text-overflow:clip}
 .name,.kl,.b2{text-transform:lowercase}
 .kw{display:flex;flex-direction:column;align-items:center;gap:calc(3 * var(--px));min-width:0;max-width:100%}
 .kl{font-size:var(--fs-knob);line-height:1.2;color:var(--off);max-width:100%}
@@ -110,7 +113,7 @@ body.stemlab .cl:not(.global) .kw .kl:hover{color:var(--accent)}@keyframes blink
 /* a pad's name (the track's lkPadNames) on the pad itself */
 .pad{display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:var(--fs-knob);line-height:1.1;
   color:var(--off);text-align:center;padding:0 calc(2 * var(--px));pointer-events:auto;user-select:none}
-.pad span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+.pad span{overflow:hidden;text-overflow:clip;white-space:nowrap;pointer-events:none;max-width:100%}
 .pad.on{color:var(--bg)}
 /* the Launchkey knobs' target (Shift + click a pad picks it) */
 .pad.target{box-shadow:inset 0 0 0 calc(2 * var(--px)) var(--text)}
@@ -205,6 +208,10 @@ body.lpview .board>.pair:first-child{grid-template-columns:minmax(0,1fr) var(--l
 /* pads as the Launchkey's; lit in the colour the track sends (the device's palette), calm: a soft fade, no blink */
 .lpg .pad{font-size:clamp(8px, calc(11 * var(--px)), 15px);transition:background-color .25s}
 .lpg .pad.lit{color:#111}
+/* a pad's text: up to two lines, shrunk to fit; its colour from the pad's light (lpPaint): dark on a bright light,
+   white on a dim one, the panel's text on a dark pad */
+.lpg .pad span{white-space:normal;overflow-wrap:anywhere;max-height:100%;line-height:1.05;color:inherit}
+.lpg .pad{color:var(--text)}
 /* the outer buttons (Launchpad X / mini MK3): squares as large as the pads, dark, with their printed name */
 .lpg .sq{border:0;padding:0;font:inherit;background:transparent;border-radius:calc(3 * var(--px));box-shadow:inset 0 0 0 1px var(--edge);
   display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(9px, calc(11 * var(--px)), 16px);
@@ -217,7 +224,7 @@ body.lpview .board>.pair:first-child{grid-template-columns:minmax(0,1fr) var(--l
 body.lpview .duo{grid-template-columns:minmax(0,1fr) var(--setw, calc(300 * var(--px)));column-gap:calc(20 * var(--px))}
 .sline{flex:none;display:grid;grid-template-columns:minmax(0,1fr) var(--setw, calc(300 * var(--px)));column-gap:calc(20 * var(--px));
   align-items:center;margin-top:calc(6 * var(--px));height:calc(24 * var(--px))}
-.sline .what{color:var(--text);opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-lab);padding-left:calc(12 * var(--px))}
+.sline .what{color:var(--text);opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:clip;font-size:var(--fs-lab);padding-left:calc(12 * var(--px))}
 .sline .lab.beatline{margin:0}.sline .lab.beatline .chord{display:none}
 /* the set view's switch is in the player's settings (key C) */
 body.lpview .setdots{display:none}
@@ -532,6 +539,7 @@ const lpPaint = () => {
     const [colour, chan] = lit[node.dataset.num] ?? [0, 0]
     node.style.background = colour ? (LP_PALETTE[colour] ?? '#808080') : ''
     node.classList.toggle('lit', colour > 0 && LP_BRIGHT.has(colour))
+    node.style.color = colour > 0 && !LP_BRIGHT.has(colour) ? '#fff' : ''
     node.classList.toggle('flash', chan === 1); node.classList.toggle('pulse', chan === 2)
   }
 }
@@ -564,9 +572,12 @@ const build = () => {
   // with a Launchpad the panels are named by their job: the LC by its mode's name ('mode 1 · drum machine' → 'drum machine')
   const panelLabel = page => lpMode() ? modeLabel(page).replace(/^mode \d+ · /, '') : modeLabel(page)
   const panels = pages.map(page => '<section><p class=lab><span>' + esc(panelLabel(page)) + '</span><span class=devs data-page=' + page + '></span>' + (page === pages.at(-1) ? '<span class=devwarn id=ports></span>' : '') + '</p><div class="pn page" data-page=' + page + '><div class=gr>' +
-    cols.map(n => { const name = (tags()[PREFIX[page] + ':' + n] ?? (isGlobal(n) ? 'Global' : '')).replace(/^\d+\s*/, '')
-      return '<div class="cl' + (isGlobal(n) ? ' global' : '') + (n === globalFrom() ? ' gline' : '') + '"><span class=name' +
-      (isGlobal(n) || !name ? '' : ' data-col="' + (page === 'foundation' ? 1 : 2) + ':' + n + '"') + '>' + esc(name) + '</span>' +
+    cols.map(n => { const glob = n >= globalFrom(), name = glob ? (n === globalFrom() ? 'Global' : '\u00a0')
+        : (tags()[PREFIX[page] + ':' + n] ?? '').replace(/^\d+\s*/, '')
+      // one "Global" label, centred over every global column (7 and 8 when column 7 is global too)
+      return '<div class="cl' + (isGlobal(n) ? ' global' : '') + (n === globalFrom() ? ' gline' : '') + '"><span class="name' +
+      (glob && n === globalFrom() ? ' gname" style="--gk:' + (9 - n) : '') + '"' +
+      (glob || !name ? '' : ' data-col="' + (page === 'foundation' ? 1 : 2) + ':' + n + '"') + '>' + esc(name) + '</span>' +
       cell(page, n, 'k1') + cell(page, n, 'k2') + cell(page, n, 'k3') + cell(page, n, 'fader') +
       '<div class=btns>' + cell(page, n, 'b1') + cell(page, n, 'b2') + '</div></div>' }).join('') + '</div></div></section>').join('')
   root.className = 'board'
@@ -579,6 +590,7 @@ const build = () => {
     // with a Launchpad: the line under spectrum + set view (tempo · mood · chord, the beat line under the set view)
     (lpMode() ? '<div class=sline><span class=what id=what></span>' + beatline + '</div>' : '') + '</section></div>'
   lpAttach(root); lpPaint()
+  requestAnimationFrame(fitAll)
   document.body.classList.toggle('no-lk', !hasLk())
   lkAttach(root)
   for (const el of root.querySelectorAll('[data-col]')) el.addEventListener('click', () => {
@@ -664,7 +676,18 @@ const shownOf = cc => (performance.now() - (mine[cc] ?? -1e9) < 300) ? (S.cc[cc]
 // ---- drawing values (in a requestAnimationFrame, not on every message) ----
 let timer = null
 const update = () => { timer ??= requestAnimationFrame(() => { timer = null; draw() }) }
-const setText = (el, t) => { if (el && el.textContent !== t) el.textContent = t }
+// a label never ends in "…" (user, 2026-12-18; as sc/ui/instrument.html): a text that does not fit shrinks until it
+// fits (6 px at least); only for elements that clip (overflow hidden)
+const fitText = node => {
+  if (!node || !node.isConnected || getComputedStyle(node).overflow !== 'hidden') return
+  node.style.fontSize = ''
+  let fs = parseFloat(getComputedStyle(node).fontSize)
+  while ((node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > node.clientHeight + 1) && fs > 6) { fs -= 0.5; node.style.fontSize = fs + 'px' }
+}
+const FIT = '.name, .kl, .btn, .pad span, .lpg .sq, .sline .what'
+const fitAll = () => document.querySelectorAll(FIT).forEach(fitText)
+addEventListener('resize', () => requestAnimationFrame(fitAll))
+const setText = (el, t) => { if (el && el.textContent !== t) { el.textContent = t; if (el.matches?.(FIT)) fitText(el) } }
 // Devices (user, 2026-11-22): the list is in the player's sidebar (the panel tells it on every change); here only a
 // warning while a device seen since the panel loaded is gone (a loose cable mid-set). Several of a kind: by count.
 // Each page's label names the Launch Controls on that mode ('lc foundation', 'lc foundation (custom)' in its custom mode).

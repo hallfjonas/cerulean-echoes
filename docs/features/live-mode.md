@@ -108,7 +108,7 @@ Every part has more than three knobs. They are on **pages**. You always start on
 
 ```
    page 1   the three knobs of the stem (Brightness, Reverb, ...)
-   page 2   a group of extra knobs, for example Strip: low cut, pan, delay
+   page 2   a group of extra knobs, for example Strip: HPF, pan, delay
    page 3   another group, for example Filter, Drive, Envelope or Rhythm
 ```
 
@@ -116,7 +116,7 @@ Groups of extra knobs:
 
 | Group | What the knobs do |
 |---|---|
-| Strip | Take away low tones (low cut), move left or right (pan), send to delay |
+| Strip | Take away low tones (HPF, a high-pass filter), move left or right (pan), send to delay |
 | Filter | Open or close the sound, and how sharp the filter is |
 | Drive | Make the sound rougher or louder |
 | Envelope | How fast each note starts and how long it fades |
@@ -140,7 +140,7 @@ Groups of extra knobs:
 
 ```
    +------------------+
-   | lowcut [==#------]|     # = where the knob is
+   | hpf    [==#------]|     # = where the knob is
    | pan    [====#----]|     the bar is the range of the knob
    | delay  [#--------]|
    +------------------+

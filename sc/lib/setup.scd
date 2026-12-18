@@ -157,7 +157,7 @@
 					and: { (self.stemDelayBus[st.name] ? self.orbitDelayBus[orbit]).notNil }).asInteger,
 				\echo, val.(ln[\echo] ? st[\echo] ? 0),
 				\echoAvail, (self.stemDelayBus[st.name] ? self.orbitDelayBus[orbit]).notNil.asInteger]
-				// a stem column's Strip page (stempages.scd): low cut, pan, echo on its state buses
+				// a stem column's Strip page (stempages.scd): HPF, pan, echo on its state buses
 				++ (st[\pageStrip] ? ()).asKeyValuePairs.collect { |x, i|
 					if(i.odd) { if(self.stateBus[x].notNil) { self.stateMap(x) } { self.stripNeutral[x.asString.split($_).last.asSymbol] } } { x } });
 		};
