@@ -1,23 +1,28 @@
 // Frame of the 030 texture machine (030-texture-machine.instrument, sc/lib/instrument.scd): a copy of 019-lsd-opus's
-// frame (2026-12-18), so 019's stems and its Launchkey pad voices (Birds, Dove = 019's "Wind", Metal, Drone …) play
-// here as they do in 019; 019 itself stays untouched. The instrument owns the Launch Control (step A2): its stems sit
-// on CCs + 256 (no LC control reaches them directly), the faders are global (global: Fog 5, Thin 6, Resonance 7,
-// Space 8, Echo 9, Tension 10), 019's Wumms, Tune and BPM sit on CCs no controller sends (400-402, at their start
-// values), Mode 2 is Mode 1 (aliases), no LC surface (no stem menu, Edit: the Launchpad picks the variants; the
-// instrument keeps the held Solo/Arm and Mute/Select itself). A pad voice starts on the next 16th (019: the next bar),
-// its rhythmic FX on the bar's grid, so a Launchpad or Launchkey tap is heard at once.
+// frame (2026-12-18), so 019's stems (the same .stem files on the same slots, its synth coupling, start values, chord
+// progressions) and its Launchkey pad voices (Birds, Dove = 019's "Wind", Metal, Drone …) play here as they do in 019;
+// 019 itself stays untouched. The instrument owns the Launch Control: its stems sit on CCs + 256, each LC column 1-7
+// plays the sound pressed last in its Launchpad column with that sound's own knobs, level, Pattern and button 2
+// (sc/lib/instrument.scd). Column 8 is global: knobs Tension, Echo, Thin, fader Fog, buttons Chapter, Break (no
+// global Space or Resonance here for now). 019's Wumms, Tune and BPM sit on CCs no controller sends (400-402, at their
+// start values); Mode 2 is Mode 1 (aliases); no LC surface (no stem menu, Edit: the Launchpad picks the sounds;
+// the instrument keeps the held Solo/Arm and Mute/Select itself). A pad voice starts on the next 16th (019: the next
+// bar), its rhythmic FX on the bar's grid, so a Launchpad or Launchkey tap is heard at once; its level × its
+// variant's gain (the instrument's db, ~ce.instPadGain).
 // One LC page: the @ctl lines are Mode 1's (an LC in Mode 2 does the same: aliases). The other comments are 019's.
 // Launchpad column 8 (lpPad8, engine rows from the top): 1 mood (the next one, at the next bar; as Chapter), 2 home (the
 // first mood, at the next bar), 3-6 chord 3 / 4 / 5 / 6 (the root of every harmonic layer moves to that degree at the
-// next bar and stays; the lit pad again: back to chord 1), 7 free, 8 build (held: Tension rises to full over 8 bars;
-// let go: back within a bar). Round side buttons (lpSide): 1 echo throw (held: everything into the global echo), 2 fog
-// sweep (held: Fog closes over 2 beats; let go: opens again). The holds never move a fader: Fog, Echo and Tension play
-// from CCs of their own (global: 403-405 = the fader or the hold's ramp, whichever is higher, instStep), so the faders
-// and their pickup stay as they are.
-// No automatic chord progressions here: chord 1 until a chord pad is pressed.
+// next bar and stays, on top of the pump pads' progression; the lit pad again: back to chord 1), 7 free, 8 build
+// (held: Tension rises to full over 8 bars; let go: back within a bar). Round side buttons (lpSide): 1 echo throw
+// (held: everything into the global echo), 2 fog sweep (held: Fog closes over 2 beats; let go: opens again). The holds
+// never move a control: Fog, Echo and Tension play from CCs of their own (global: 403-405 = the knob or the hold's
+// ramp, whichever is higher, instStep), so the knobs and the fader stay as they are (and keep the fader's pickup).
+// The pump pads' button 1 (Chords) steps 019's progressions (one chord per 2 bars); the first one is chord 1 only, so
+// nothing changes by itself until Chords or a chord pad is pressed.
 // Frame of the 019 LSD opus stem track (019-lsd-opus.track): 017-lsd-fx-2's foundation with 016-grroove-opus's colours.
-// The track starts in F Tight (phrygian). Every column plays degrees of the chord root (here: the chord pads, rootAt)
-// in the mood's scale, moved by the bass synth's Tune: frame.degMidi.
+// The track starts in F Tight (phrygian). Every column plays degrees of the chord root (progressions, button 1 of the
+// pump pad, one chord per 2 bars, plus the chord pads, rootAt) in the mood's scale, moved by the bass synth's Tune:
+// frame.degMidi.
 // Format: sc/lib/stemtrack.scd.
 // Chapter = the mood, all on F: Dark (minor), Tight (phrygian), Warm (dorian), Eastern (phrygian dominant), Bare (minor
 // pentatonic: 5 steps, so a degree counts in steps of the scale), Edge (locrian); it switches at the next bar.
@@ -30,51 +35,57 @@
 // @col 16:6 6 events
 // @col 16:7 7 atmosphere
 // @col 16:8 8 Global
-// @ctl 16:1.k1 Level | the column's volume; hold a pad: that variant's.
-// @ctl 16:1.k2 Density | fewer notes ↔ more; the middle plays as written.
-// @ctl 16:1.k3 Complexity | the variants' own variation; middle as written.
-// @ctl 16:1.fader Fog | clear ↔ muffled: every low-pass down.
-// @ctl 16:1.b1 Pattern | last-touched sound's next pattern; Solo held: solo.
-// @ctl 16:1.b2 Adjust | LC edits the last-touched sound; Mute held: mute.
-// @ctl 16:2.k1 Level | the column's volume; hold a pad: that variant's.
-// @ctl 16:2.k2 Density | fewer notes ↔ more; the middle plays as written.
-// @ctl 16:2.k3 Complexity | the variants' own variation; middle as written.
-// @ctl 16:2.fader Thin | full ↔ thin: every high-pass up.
-// @ctl 16:2.b1 Pattern | last-touched sound's next pattern; Solo held: solo.
-// @ctl 16:2.b2 Adjust | LC edits the last-touched sound; Mute held: mute.
-// @ctl 16:3.k1 Level | the column's volume; hold a pad: that variant's.
-// @ctl 16:3.k2 Density | fewer notes ↔ more; the middle plays as written.
-// @ctl 16:3.k3 Complexity | the variants' own variation; middle as written.
-// @ctl 16:3.fader Resonance | a ringing peak at the edge of Fog.
-// @ctl 16:3.b1 Pattern | last-touched sound's next pattern; Solo held: solo.
-// @ctl 16:3.b2 Adjust | LC edits the last-touched sound; Mute held: mute.
-// @ctl 16:4.k1 Level | the column's volume; hold a pad: that variant's.
-// @ctl 16:4.k2 Density | fewer notes ↔ more; the middle plays as written.
-// @ctl 16:4.k3 Complexity | the variants' own variation; middle as written.
-// @ctl 16:4.fader Space | dry ↔ a big hall on everything.
-// @ctl 16:4.b1 Pattern | last-touched sound's next pattern; Solo held: solo.
-// @ctl 16:4.b2 Adjust | LC edits the last-touched sound; Mute held: mute.
-// @ctl 16:5.k1 Level | the column's volume; hold a pad: that variant's.
-// @ctl 16:5.k2 Density | fewer notes ↔ more; the middle plays as written.
-// @ctl 16:5.k3 Complexity | the variants' own variation; middle as written.
-// @ctl 16:5.fader Echo | dry ↔ a dotted-8th echo on everything.
-// @ctl 16:5.b1 Pattern | last-touched sound's next pattern; Solo held: solo.
-// @ctl 16:5.b2 Adjust | LC edits the last-touched sound; Mute held: mute.
-// @ctl 16:6.k1 Level | the column's volume; hold a pad: that variant's.
-// @ctl 16:6.k2 Density | fewer notes ↔ more; the middle plays as written.
-// @ctl 16:6.k3 Complexity | the variants' own variation; middle as written.
-// @ctl 16:6.fader Tension | echo and hall up, strings rise, a snare roll.
-// @ctl 16:6.b1 Pattern | last-touched sound's next pattern; Solo held: solo.
-// @ctl 16:6.b2 Adjust | LC edits the last-touched sound; Mute held: mute.
-// @ctl 16:7.k1 Level | the column's volume; hold a pad: that variant's.
-// @ctl 16:7.k2 Density | fewer notes ↔ more; the middle plays as written.
-// @ctl 16:7.k3 Complexity | the variants' own variation; middle as written.
-// @ctl 16:7.b1 Pattern | last-touched sound's next pattern; Solo held: solo.
-// @ctl 16:7.b2 Adjust | LC edits the last-touched sound; Mute held: mute.
+// @ctl 16:1.k1 Knob 1 | the active sound's own first knob.
+// @ctl 16:1.k2 Knob 2 | the active sound's own second knob.
+// @ctl 16:1.k3 Knob 3 | the active sound's own third knob.
+// @ctl 16:1.fader Level | the active sound's level; all start at 0.
+// @ctl 16:1.b1 Pattern | the active sound's next pattern; Solo held: solo.
+// @ctl 16:1.b2 Button 2 | the active sound's own button 2; Mute held: mute.
+// @ctl 16:2.k1 Knob 1 | the active sound's own first knob.
+// @ctl 16:2.k2 Knob 2 | the active sound's own second knob.
+// @ctl 16:2.k3 Knob 3 | the active sound's own third knob.
+// @ctl 16:2.fader Level | the active sound's level; all start at 0.
+// @ctl 16:2.b1 Pattern | the active sound's next pattern; Solo held: solo.
+// @ctl 16:2.b2 Button 2 | the active sound's own button 2; Mute held: mute.
+// @ctl 16:3.k1 Knob 1 | the active sound's own first knob.
+// @ctl 16:3.k2 Knob 2 | the active sound's own second knob.
+// @ctl 16:3.k3 Knob 3 | the active sound's own third knob.
+// @ctl 16:3.fader Level | the active sound's level; all start at 0.
+// @ctl 16:3.b1 Pattern | the active sound's next pattern; Solo held: solo.
+// @ctl 16:3.b2 Button 2 | the active sound's own button 2; Mute held: mute.
+// @ctl 16:4.k1 Knob 1 | the active sound's own first knob.
+// @ctl 16:4.k2 Knob 2 | the active sound's own second knob.
+// @ctl 16:4.k3 Knob 3 | the active sound's own third knob.
+// @ctl 16:4.fader Level | the active sound's level; all start at 0.
+// @ctl 16:4.b1 Pattern | the active sound's next pattern; Solo held: solo.
+// @ctl 16:4.b2 Button 2 | the active sound's own button 2; Mute held: mute.
+// @ctl 16:5.k1 Knob 1 | the active sound's own first knob.
+// @ctl 16:5.k2 Knob 2 | the active sound's own second knob.
+// @ctl 16:5.k3 Knob 3 | the active sound's own third knob.
+// @ctl 16:5.fader Level | the active sound's level; all start at 0.
+// @ctl 16:5.b1 Pattern | the active sound's next pattern; Solo held: solo.
+// @ctl 16:5.b2 Button 2 | the active sound's own button 2; Mute held: mute.
+// @ctl 16:6.k1 Knob 1 | the active sound's own first knob.
+// @ctl 16:6.k2 Knob 2 | the active sound's own second knob.
+// @ctl 16:6.k3 Knob 3 | the active sound's own third knob.
+// @ctl 16:6.fader Level | the active sound's level; all start at 0.
+// @ctl 16:6.b1 Pattern | the active sound's next pattern; Solo held: solo.
+// @ctl 16:6.b2 Button 2 | the active sound's own button 2; Mute held: mute.
+// @ctl 16:7.k1 Knob 1 | the active sound's own first knob.
+// @ctl 16:7.k2 Knob 2 | the active sound's own second knob.
+// @ctl 16:7.k3 Knob 3 | the active sound's own third knob.
+// @ctl 16:7.fader Level | the active sound's level; all start at 0.
+// @ctl 16:7.b1 Pattern | the active sound's next pattern; Solo held: solo.
+// @ctl 16:7.b2 Button 2 | the active sound's own button 2; Mute held: mute.
+// @ctl g.k1 Tension | echo and hall up, strings rise, a snare roll.
+// @ctl g.k2 Echo | dry ↔ a dotted-8th echo on everything.
+// @ctl g.k3 Thin | full ↔ thin: every high-pass up.
+// @ctl g.fader Fog | clear ↔ muffled: every low-pass down.
 // @ctl g.b1 Chapter | the next of six moods, at the next bar.
 // @ctl g.b2 Break | 1st: low end out. 2nd: all back on the one.
 (
-var ce = ~ce, bpm = 134, beat = 60 / bpm, fogCC = 5, delayCC = 9, tensionCC = 10, bpmCC = 402, tuneCC = 401;
+// column 8: knobs Tension, Echo, Thin, fader Fog
+var ce = ~ce, bpm = 134, beat = 60 / bpm, tensionCC = 20, delayCC = 28, thinCC = 36, fogCC = 12, bpmCC = 402, tuneCC = 401;
 // the drum pads: notes by pad column (top row, bottom row), when each running pad started, the note kit, levels (dB)
 var padTop = [40, 41, 42, 43, 48, 49, 50, 51], padBottom = [36, 37, 38, 39, 44, 45, 46, 47], padStarts = (), padLater = (), padKit;
 var padDb = [18, 23.5, -3.5, 7, 9, 10, 15, 10, 23.5, 8, 4.5, 6.5, -3.5, -2.5, 11.5, 14.5];
@@ -84,10 +95,13 @@ var moods = [(name: "Dark", steps: [0, 2, 3, 5, 7, 8, 10]), (name: "Tight", step
 	(name: "Eastern", steps: [0, 1, 4, 5, 7, 8, 10]), (name: "Bare", steps: [0, 3, 5, 7, 10]),
 	(name: "Edge", steps: [0, 1, 3, 5, 6, 8, 10])];
 var beatNames = ["Beat on", "Beat off"];
+// 019's progressions (the pump pads' Chords button): the root's degree offset per 2 bars
+var progs = [[0, 0, 0, 0], [0, 0, -2, -2], [0, 3, 0, 3], [0, -2, -3, -2], [0, 2, 3, 2], [0, 0, 4, 3], [3, 3, 0, 0], [0, 5, 3, 4]];
+var progNames = ["1", "1–6", "1–4", "1–6–5–6", "1–3–4–3", "1–5–4", "4–1", "1–6–4–5"];
 // the chord pads (column 8, rows 3-6): by chord (1, 3-6) the root's degree offset (the old progressions' offsets: 3 =
 // +2, 4 = +3, 5 = -3, 6 = -2; 5 and 6 below the root, so the bass stays low); chord 1 = 0
 var chordRoots = [nil, 0, nil, 2, 3, -3, -2];
-// the holds (column 8's build, the side buttons): the fader they sit on, the CC the sound reads (global), the ramp up
+// the holds (column 8's build, the side buttons): the control they sit on, the CC the sound reads (global), the ramp up
 // and down in 16ths (0: at once)
 var holds = (tension: (fader: tensionCC, cc: 405, up: 128, down: 16), fog: (fader: fogCC, cc: 403, up: 8, down: 8),
 	echo: (fader: delayCC, cc: 404, up: 0, down: 0));
@@ -97,8 +111,9 @@ var anyChord = ~ce.chordOf("Fm7", "f1", "c4 eb4 f4 ab4", "f g ab bb c db eb");
 chapterBars: 1,
 masterless: true,
 surface: false,
-// Fog, Echo and Tension: the CCs of the holds (the fader or the hold's ramp, whichever is higher; instStep)
-global: (fog: holds[\fog][\cc], thin: 6, resonance: 7, space: 8, delay: holds[\echo][\cc], tension: holds[\tension][\cc], wumms: 400,
+// Fog, Echo and Tension: the CCs of the holds (the control or the hold's ramp, whichever is higher; instStep); no
+// global Space here (dropped for now)
+global: (fog: holds[\fog][\cc], thin: thinCC, delay: holds[\echo][\cc], tension: holds[\tension][\cc], wumms: 400,
 	tune: tuneCC, bpm: bpmCC),
 // the holds' CCs start at 0 (sc/lib/instrument.scd: a frame's ccStart)
 ccStart: ().put(403, 0).put(404, 0).put(405, 0),
@@ -108,14 +123,15 @@ padColours: padColours,
 build: { |frame, track, ce|
 	frame[\track] = track;
 	ce.onCC(bpmCC, { |v, send| ce.liveBpm(track, (bpm + ((v - 0.5) * 40)).round, send) });
-	// the chord (1, or a chord pad's 3-6), from the next bar
+	// 019's progressions (the pump pads' Chords, nextChords) and the chord (1, or a chord pad's 3-6), from the next bar
+	track.prog = ce.latch(1, 0, { |i| ce.status("Pads", progNames[i]); ce.uiPush });
 	track.chordL = ce.latch(1, 1, { |c| ce.status("Chord", c); ce.uiPush });
 	track.colour = ce.latch(1, 0, { |i| ce.status("Colour", padColours[i][0]); ce.uiPush });
 	ce.cycleButton(ce.slotCCs('2:1')[\b2], padColours.size, { |s| track.colour.pending = s });
 	// Chapter (column 8's button 1) steps the moods from the one waiting, as the mood pad does (the stem track's own
 	// counter would not know the pads)
 	ce.pressFns[ce.stemGlobal[\chapter]] = [{ frame.instMood(track, track.chapter.pending + 1) }];
-	// the holds: released; a fader move reaches its CC at once
+	// the holds: released; a move of their control reaches its CC at once
 	track.holds = ();
 	holds.keysValuesDo { |name, h| track.holds[name] = (on: false, r: 0, phase: \idle, k0: nil, from: 0);
 		ce.onCC(h[\fader], { |v, send| frame.holdApply(track, name, send) }) };
@@ -131,8 +147,13 @@ degMidi: { |frame, deg, oct, mood| var st = deg.ceil.asInteger, steps = moods[mo
 // start, up to 85 % of the bars; the blips play in the bars they leave while a stab's fader (2:3 / 2:4) is up
 stabHere: { |frame, track, b| track.ce.rand(b) >= (0.85 * track.ce.synthKnobs(track, "stab-synth")[\vanish]) },
 stabGap: { |frame, track, b| frame.stabHere(track, b).not and: { max(track.ce.val(track.ce.slotCCs('2:3')[\fader]), track.ce.val(track.ce.slotCCs('2:4')[\fader])) > 0 } },
-// the chord root's degree offset in bar b: the chord pads' (chord 1 = 0)
-rootAt: { |frame, track, b| track[\chordL] !? { |l| chordRoots[l.atBar(b)] } ? 0 },
+// the chord root's degree offset in bar b: 019's progression (one chord per 2 bars) plus the chord pad's (chord 1 = 0)
+rootAt: { |frame, track, b| (track[\prog] !? { |l| progs[l.atBar(b)][(b / 2).floor % 4] } ? 0)
+	+ (track[\chordL] !? { |l| chordRoots[l.atBar(b)] } ? 0) },
+nextChords: { |frame, track| var l = track.prog;
+	l.pending = (l.pending + 1) % progs.size; track.ce.status("Pads (next)", progNames[l.pending]) },
+// the pump pads' button 1 in the view (sc/lib/instrument.scd, instPatterns): [progression now, next]
+chordRow: { |frame, track| [progNames[track.prog.now], progNames[track.prog.pending]] },
 chordAt: { |frame, track, bar| anyChord },
 uiHead: { |frame, track, ce|
 	var pend = { |now, next| if(now == next) { [now] } { [now, next] } };
@@ -141,12 +162,15 @@ uiHead: { |frame, track, ce|
 	 ["Colour"] ++ pend.(padColours[track.colour.now][0], padColours[track.colour.pending][0]),
 	 ["Break"] ++ pend.(beatNames[track.breakL.now], beatNames[track.breakL.pending])]
 },
-uiGlobal: { |frame, track, ce| (b1: ["F " ++ moods[track.chapter.now].name, "F " ++ moods[track.chapter.pending].name],
-	b2: [beatNames[track.breakL.now], beatNames[track.breakL.pending]], b2on: track.breakL.pending == 1) },
+// column 8's buttons in the view: Chapter shows the mood (now, next), Break its name, lit while the low end is out
+uiGlobal: { |frame, track, ce| var br = track.breakL;
+	(b1: ["F " ++ moods[track.chapter.now].name, "F " ++ moods[track.chapter.pending].name],
+		b2: ["Break"] ++ if(br.now != br.pending) { [if(br.pending == 1) { "Break on" } { "Break off" }] } { [] },
+		b2on: br.pending == 1) },
 orbits: (1: (ir: "ir/orbit-1.6.wav", delay: [0.75 * beat, 0.3]), 2: (ir: "ir/orbit-4.wav", delay: [0.75 * beat, 0.58]),
 	3: (ir: "ir/orbit-2.6.wav", delay: [0.25 * beat, 0.45]), 4: (ir: "ir/orbit-6.5.wav", delay: [0.75 * beat, 0.55])),
-// the global Space and Echo (faders 4 and 5): every column into orbit 4, a 6.5 s hall and a dotted
-// 8th echo of its own, whatever the column's own room and echo
+// the global Echo (column 8's knob 2 and the echo throw): every column into orbit 4, a dotted 8th echo of its own
+// (and a 6.5 s hall no control opens here), whatever the column's own room and echo
 globalOrbit: 4,
 // state buses: room and echo amounts the language derives from knobs (columns whose Space is scaled, echo throws)
 states: { var e = (lkLevel: 0, lkBright: 0.5);
@@ -213,7 +237,7 @@ instHold: { |frame, track, name, down| var h = holds[name], s = track.holds[name
 	s[\on] = down; s[\phase] = if(down) { \up } { \down }; s[\k0] = nil;
 	if(h[\up] == 0) { s[\r] = down.binaryValue; s[\phase] = \idle; frame.holdApply(track, name, ce.instSend) };
 	ce.lpRepaint },
-// the hold's CC: the fader or the ramp, whichever is higher (sent only when it changes)
+// the hold's CC: its control or the ramp, whichever is higher (sent only when it changes)
 holdApply: { |frame, track, name, send| var h = holds[name], v = max(ce.val(h[\fader]), track.holds[name][\r]);
 	if(ce.cc[h[\cc]] != v) { ce.cc[h[\cc]] = v; send.([\c_set, ce.ccIndex(h[\cc]), v]) } },
 // every 16th k: the running ramps (four steps per 16th: up from where the hold's CC is to full, down to nothing), as
@@ -276,7 +300,7 @@ padNotes: { |frame, track, n, rel, k|
 	if(fire and: { cat < 2 }) { notes = notes ++ (burst.min(period) - 1).collect { |j|
 		notes.select { |x| x[\instrument].notNil }.collect { |x| x.copy.put(\at, (x[\at] ? 0) + j + 1) } }.flatten };
 	notes.do { |x| if(x[\instrument].notNil) {
-		x[\lane] = lane; x[\post] = (x[\post] ? 1) * padDb[n - 36].dbamp * gain;
+		x[\lane] = lane; x[\post] = (x[\post] ? 1) * padDb[n - 36].dbamp * gain * ce.instPadGain(n);
 		if(res > 0) { x.putAll((lpOn: 1, bright: 0, lo: (x[\lo] ? cut).min(cut), hi: (x[\lo] ? cut).min(cut), lpq: 1 + (14 * res))) } } };
 	notes ++ msgs
 },

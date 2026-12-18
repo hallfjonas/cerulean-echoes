@@ -30,7 +30,7 @@ notes: { |col, k|
 		if(vel > 0) {
 			hit.(file.(if(vel > 0.6) { "HighFaster" } { "Double" }, up, rr), 3 * vel, (at: swing, pan: 0.62)) };
 		if(s16 == 7 or: { s16 == 15 }) { hit.(file.("LowFaster", true, rr), 3 * 0.35, (at: swing, pan: 0.3)) };
-		if(kk > 0.5 and: { s16 == 12 } and: { b.odd }) { hit.(cabasa[(b / 2).floor.asInteger % 2], 2.2, (pan: 0.4)) };
+		if(kk > 0.5 and: { s16 == 12 } and: { b.asInteger.odd }) { hit.(cabasa[(b / 2).floor.asInteger % 2], 2.2, (pan: 0.4)) };
 		out
 	}
 }
