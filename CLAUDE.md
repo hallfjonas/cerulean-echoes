@@ -19,7 +19,8 @@ User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms
 - `sc/tracks/<id>/<id>.scd` — the live tracks (source of truth), `<id>.track` = a stem track (stem versions on the
   14 slots, frame `<id>-frame.scd`); `sc/lib/` the engine core (`ce.scd`), `sc/engine.scd` what the player starts,
   `sc/live.scd` the IDE start; `sc/sounds/` one sound per file (`sc/sounds/README.md`); `sc/samples/` samples and
-  reverb IRs (`CREDITS.md`); porting notes `sc/PORTING.md`
+  reverb IRs (`CREDITS.md`); porting notes `sc/PORTING.md`; `sc/devices/` one JSON per controller (layout, MIDI,
+  lights, screen; `docs/reference/devices.md`), checked against the drivers by `tools/sc-test/devices.test.mjs`
 - `tracks/` — removed 2026-11-22: every Strudel track (001/002, 007-010, 016, historic, set 011) is in git history;
   the tracks live in `sc/tracks/`
 - `midi-layouts/` — device list and the two custom modes (`lcxl3-mode1.syx` / `-mode2.syx`)
