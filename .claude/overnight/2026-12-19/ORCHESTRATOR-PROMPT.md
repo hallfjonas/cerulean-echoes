@@ -22,6 +22,9 @@ How to run it:
 5. Resources: before each implementer starts, check `ps aux | grep -E "sclang|scsynth|node|chrom"` for leftovers;
    one sclang at a time machine-wide. On swap or memory warnings stop the night and say why.
 
+Time: start no new task after 06:30 local time; have the report written by 07:30. Before starting a task, check that
+its PR does not already exist (a restarted run picks up where the last one stopped).
+
 Morning report: write `.claude/overnight/2026-12-19/REPORT.md` and end with the same text as your final message:
 - per task: PR link, base branch, CI state, reviewer findings and what was fixed, test totals and slowest files,
   what is unverified;
