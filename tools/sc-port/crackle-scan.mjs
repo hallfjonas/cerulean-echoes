@@ -4,9 +4,10 @@
 // windows are one click. A tool and PR evidence (e.g. the BPM crackle, PR #212), not a test: no sound measuring in
 // `npm test`.
 // usage (in tools/): node sc-port/crackle-scan.mjs <file.wav…> [--hp 6000] [--win 2.67] [--rise 10] [--floor -90]
-//   [--from 0] [--to end] [--list 20] [--json] [--md] [--save16 <out.wav>]
+//   [--from 0] [--to end] [--windows 6-7.5,10-11.6] [--list 20] [--json] [--md] [--save16 <out.wav>]
 //   --hp: high-pass corner (Hz); --win: window (ms); --rise: dB above the running median that counts as a click;
-//   --floor: dBFS a click must reach; --from/--to: seconds; --list: clicks listed per file; --json: one JSON object
+//   --floor: dBFS a click must reach; --from/--to: seconds; --windows: also count the clicks inside these time
+//   ranges (seconds; e.g. where a knob moves, to compare with a render where it does not); --list: clicks listed per file; --json: one JSON object
 //   per file; --md: a Markdown table of all files; --save16: write the (one) file as 16-bit PCM, mono when its
 //   channels are equal (a smaller WAV to share).
 // node sc-port/crackle-scan.mjs --make-scenarios <dir>: writes the BPM sweep scenarios (019-bpm-sweep.json,
@@ -168,7 +169,7 @@ export function sweepScenario({ bpm = 134, steady = false } = {}) {
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 if (isMain) {
   const args = process.argv.slice(2)
-  const valued = ['--hp', '--win', '--rise', '--floor', '--from', '--to', '--list', '--save16', '--make-scenarios']
+  const valued = ['--hp', '--win', '--rise', '--floor', '--from', '--to', '--windows', '--list', '--save16', '--make-scenarios']
   const opt = (name, dflt) => { const i = args.indexOf(name); return i < 0 ? dflt : args[i + 1] }
   const files = args.filter((a, i) => !a.startsWith('--') && !valued.includes(args[i - 1]))
   if (opt('--make-scenarios')) {
@@ -185,9 +186,12 @@ if (isMain) {
     floor: Number(opt('--floor', -90)), from: Number(opt('--from', 0)), to: Number(opt('--to', Infinity)),
   }
   const list = Number(opt('--list', 20))
+  const windows = opt('--windows') ? opt('--windows').split(',').map(w => w.split('-').map(Number)) : null
+  const inWindows = r => r.clicks.filter(c => windows.some(([a, b]) => c.t >= a && c.t < b)).length
   const rows = []
   for (const f of files) {
     const wav = readWav(f), r = scan(wav, o)
+    if (windows) r.inWindows = inWindows(r)
     rows.push({ file: path.basename(f), ...r })
     if (opt('--save16')) {
       const [a, b] = wav.channels, same = b && a.every((x, i) => Math.abs(x - b[i]) < 1e-6)
@@ -195,7 +199,7 @@ if (isMain) {
     }
     if (args.includes('--json')) { console.log(JSON.stringify({ file: f, ...r })); continue }
     if (args.includes('--md')) continue
-    console.log(`${path.basename(f)}: ${r.clicks.length} clicks, worst ${r.worst ?? '-'} dBFS (high-passed at ${o.hp} Hz), ` +
+    console.log(`${path.basename(f)}: ${r.clicks.length} clicks${windows ? ` (${r.inWindows} in ${opt('--windows')} s)` : ''}, worst ${r.worst ?? '-'} dBFS (high-passed at ${o.hp} Hz), ` +
       `${r.seconds.toFixed(1)} s, level ${r.rmsDb.toFixed(1)} dBFS RMS, peak ${r.peakDb.toFixed(1)} dBFS, high end ${r.hfRmsDb.toFixed(1)} dBFS RMS`)
     for (const c of r.clicks.slice(0, list)) console.log(`  ${c.t.toFixed(3)} s  ${c.level.toFixed(1)} dBFS  +${c.rise.toFixed(1)} dB  ${c.ms} ms`)
     if (r.clicks.length > list) console.log(`  … ${r.clicks.length - list} more`)
@@ -208,8 +212,11 @@ if (isMain) {
       const s = [...by].map(([t, k]) => `${t}s${k > 1 ? `×${k}` : ''}`)
       return s.length > 14 ? `${s.slice(0, 14).join(' ')} …` : s.join(' ') || '-'
     }
-    console.log('| file | clicks | worst (dBFS, > 6 kHz) | level (dBFS RMS) | when (second × count) |')
-    console.log('|---|---:|---:|---:|---|')
-    for (const r of rows) console.log(`| ${r.file} | ${r.clicks.length} | ${r.worst ?? '-'} | ${r.rmsDb.toFixed(1)} | ${when(r.clicks)} |`)
+    const w = windows ? [` in ${opt('--windows')} s |`, '---:|'] : ['', '']
+    console.log(`| file | clicks |${w[0]} worst (dBFS, > 6 kHz) | level (dBFS RMS) | when (second × count) |`)
+    console.log(`|---|---:|${w[1]}---:|---:|---|`)
+    for (const r of rows) {
+      console.log(`| ${r.file} | ${r.clicks.length} |${windows ? ` ${r.inWindows} |` : ''} ${r.worst ?? '-'} | ${r.rmsDb.toFixed(1)} | ${when(r.clicks)} |`)
+    }
   }
 }
