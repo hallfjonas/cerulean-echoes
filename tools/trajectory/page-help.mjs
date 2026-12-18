@@ -136,7 +136,17 @@ const VISUALS = [
     'S hides the sidebar, F is fullscreen.'] }
 ]
 
-const BY_PAGE = { live: LIVE, 'labs/samples': SAMPLES, 'labs/stems': STEMS, 'labs/space': SPACE, 'labs/tracks': TRACKS,
+const TIDES = [
+  { heading: 'What it does', text: 'Shows what SuperCollider plays now as five bodies of water: Tension, Energy, Drive, '
+    + 'Groove and Funk, each 0..1, with their last two minutes, the master spectrum and the stems that sound.' },
+  { heading: 'Input', text: 'The track that plays, from any page or controller. The bar on top plays a track (Live), '
+    + 'an auto-perform script or take, or replays a recording (its script, or the take saved with it).' },
+  { heading: 'How to use', text: ['Pick a track and a source, press Play. Turn the knobs: the water follows.',
+    'Untick a layer to hide its lane. "How it is measured" shows each formula.',
+    'Projection shows only the water, full screen; Esc leaves.'] }
+]
+
+const BY_PAGE = { live: LIVE, tides: TIDES, 'labs/samples': SAMPLES, 'labs/stems': STEMS, 'labs/space': SPACE, 'labs/tracks': TRACKS,
   'labs/sets': PLANNED, visuals: VISUALS }
 
 export const helpFor = key => BY_PAGE[key] ?? LIVE

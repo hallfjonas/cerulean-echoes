@@ -9,7 +9,7 @@ const catalogue = [
 ]
 
 test('hash: every page round-trips, unknown hashes land on Live, Labs defaults to Samples', () => {
-  for (const hash of ['#live', '#labs/samples', '#labs/stems', '#labs/space', '#labs/tracks', '#labs/sets', '#visuals'])
+  for (const hash of ['#live', '#labs/samples', '#labs/stems', '#labs/space', '#labs/tracks', '#labs/sets', '#visuals', '#tides'])
     assert.equal(hashFor(parseHash(hash)), hash)
   assert.deepEqual(parseHash(''), { id: 'live', sub: null })
   assert.deepEqual(parseHash('#nonsense'), { id: 'live', sub: null })
@@ -27,6 +27,7 @@ test('pickers: Live lists live tracks, Samples and Stems their projects', () => 
   assert.deepEqual(ids('#labs/tracks'), [])
   assert.deepEqual(ids('#labs/sets'), [])
   assert.deepEqual(ids('#visuals'), [])
+  assert.deepEqual(ids('#tides'), [])
 })
 
 test('sections: a token names a page, all its sub-tabs or one sub-tab', () => {

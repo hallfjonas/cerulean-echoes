@@ -1,7 +1,8 @@
-// The pages of the player: Live, Labs (Samples, Stems, Space, Tracks, Sets) and Visuals. DOM-free: which catalogue
+// The pages of the player: Live, Tides, Labs (Samples, Stems, Space, Tracks, Sets) and Visuals. DOM-free: which catalogue
 // entries a page offers, which sidebar sections it shows and how a page is written in the URL hash.
 export const PAGES = [
   { id: 'live', label: 'Live', subs: [] },
+  { id: 'tides', label: 'Tides', subs: [] },
   { id: 'labs', label: 'Labs', subs: [
     { id: 'samples', label: 'Samples' },
     { id: 'stems', label: 'Stems' },
