@@ -6,36 +6,117 @@ describes what works now.
 
 ## What it is
 
-`030-texture-machine` loads in the player like a live track (Live page, Record, takes). Instead of the Launch Control
-view it shows its own view: a Launchpad X drawn on screen.
+`030-texture-machine` loads in the player like a live track (Live page, Record, takes). Its view is laid out as the
+devices stand on the desk: the Launch Control on top of the Launchpad X, both as wide (each LC column over its
+Launchpad column), the row names once on the left. Right of them, on the same lines: the live spectrum (as high as the
+LC), under it the set's last 60 minutes as a waterfall (now at the top, the same frequency axis), and one line on the
+Launchpad's bottom edge: tempo, mood and chord on the left, the 8 bar marks and 4 beat dots on the right. Lights that
+wait for the bar fade softly instead of blinking.
 
-| Column | Layer | Variants (rows 1-6, from the top) |
+| Column | Layer | Variants (rows 1-6, calm at the top, intense below) |
 |---|---|---|
-| 1 | Low | kick, rumble, sub |
-| 2 | Tops | congas, hats, accents, ticks |
-| 3 | Bass | root bass |
-| 4 | Lead | fm loop, blips |
-| 5 | Stabs | pump pads, strings, saw stab, acid stab |
-| 6 | Events | birds, dove, metal, clank, morse, glitch |
-| 7 | Atmosphere | drone, shimmer, hiss, riser, sea wind, swirl |
-| 8 | Global | (later) |
+| 1 | low | kick, 909 kick, rumble, sub, pump sub, (free) |
+| 2 | tops | hats, 909 clap, congas, swung 16ths, (free), (free) |
+| 3 | bass | root bass, rolling bass, sparse bass, groove bass, funk bass, fm bass |
+| 4 | melody | fm loop, blips, fm mallets, lead blips, acid 303, italo arp |
+| 5 | harmony | pump pads, strings, saw stab, acid stab, drone, shimmer |
+| 6 | events | metal hits, radio, accents, ticks, metal, glitch |
+| 7 | atmosphere | hiss, sea wind, swirl, riser, birds, dove |
+| 8 | Global | mood, home, chord 3, 4, 5, 6, (free), build (below) |
 
-The sounds come from track 019 (its stems and its Launchkey pad voices) and two noise stems of track 007.
+All 15 stems of track 019 are here as copies: the same stem files on the same slots (kick, rumble, sub, root bass,
+congas, hats, pump pads, strings, saw stab, acid stab, fm loop, blips; metal hits, radio, accents), with 019's knobs,
+patterns and the knobs that act across stems (rumble's Filter, Decay, Motion for kick, rumble and sub; the strings'
+Swell, Width, Release for pads and strings; the stabs' and the leads' shared knobs). Nothing is layered on top of them.
+The other stems come from the stem library, the pad voices (drone, ticks, birds …) are 019's Launchkey pad sounds.
+The machine holds at most 27 stems (14 slots, 8 backing, 8 fx), so three pads (low 6, tops 5-6) stay free.
 
 ## How to play it
 
 - Pick `030-texture-machine` in the track list and press Play.
-- Click a pad to switch that variant on or off. Several variants of one column can play at once.
-- A stem variant switches at the next bar (the pad flashes until then); a pad voice starts on the next bar.
-- A lit pad plays, a dim pad is off. Rows 7 (freeze) and 8 (coupling) and the round buttons are shown but do nothing
-  yet.
-- Where you click inside a pad sets how hard you press it (low = soft). For the pad voices this sets their level.
+- Click a pad to switch it on or off. A sound that is off starts at once and becomes its column's **active** sound.
+  A sound that plays stops with one click, active or not; if it was the active one it stays active, so the Launch
+  Control keeps its knobs. Several sounds of one column can play at once.
+- Right-click a pad (on the real Launchpad: hold it for about half a second): it becomes active without starting or
+  stopping.
+- A sound switches at once, no waiting for the bar: a stem keeps playing silently while it is off, so it comes back on
+  the beat. A sound effect (pad voice) starts on the next 16th.
+- Every sound starts at level 0: start it, then raise its fader on the Launch Control (below).
+- A lit pad plays, a dim pad is off; the view marks each column's active sound. Rows 7 and 8 of columns 1-7 and the
+  side buttons 3-8 are dark: they have no job yet.
+- Top button **impulse**: press it to switch it on (it stays lit), press again for off. It has no sound job yet. The
+  **dice** button next to it has no job either.
+
+### Column 8 and the side buttons
+
+Column 8 plays the whole machine (from the top):
+
+| Pad | What it does |
+|---|---|
+| mood | the next mood, from the next bar (it flashes while it waits); after the last one the first again |
+| home | back to the first mood (Dark), from the next bar; lit while Dark plays |
+| 3, 4, 5, 6 | the chord: every harmonic layer (bass, pads, stabs, lead …) moves its root to that step of the mood's scale, from the next bar, and stays there (on top of the pump pads' progression). The lit pad is the chord playing; press it again to go back to chord 1 (the home chord). A pad that flashes is waiting for the bar (arriving, or leaving) |
+| (row 7) | free |
+| build | hold it: Tension rises from where it is to full over 8 bars; let go: it falls back within a bar |
+
+There are no automatic chord changes until you ask for them: the machine stays on chord 1 until a chord pad or the pump
+pads' Chords button (019's progressions) is pressed. The chord pads move the
+root by steps of the scale: 3 = two steps up, 4 = three up, 5 = three down, 6 = two down.
+
+The moods, all on F: Dark, Tight, Warm, Eastern, Bare (only five notes, so the chord pads move by bigger steps there),
+Edge. The Launch Control's Chapter button steps through the same six moods as the mood pad. The track starts in Tight.
+
+The round side buttons (right edge, from the top):
+
+| Button | What it does |
+|---|---|
+| echo | hold it: everything goes into the echo; let go: back to the Echo knob |
+| fog | hold it: Fog closes smoothly over 2 beats; let go: it opens again (2 beats) |
+
+Build, echo and fog never move a control: what plays is the knob (Fog: the fader) or the hold, whichever is higher. So
+nothing jumps and the Fog fader keeps its pickup; while you hold, a control that sits higher still wins.
 
 A real Launchpad X works the same way: plug it in and the engine switches it to Programmer mode. The on-screen pads send
 exactly the notes the device sends, so the hardware needs no extra setup.
 
-The Launch Control XL 3 still plays the stems as in track 019 for now; its own layout for the texture machine comes in
-the next step.
+### Launch Control XL 3
+
+Each column 1-7 plays its active sound (the pad pressed last in that Launchpad column; nothing pressed yet: the
+column's first) with that sound's own controls, exactly as in its stem track. The view and the Launch Control's
+displays show the sound's name and its control names.
+
+| Control | What it does |
+|---|---|
+| Knobs 1-3 | the active sound's own three knobs (for the kick: Brightness, Space, Punch; for a sound effect: see below) |
+| Fader | the active sound's level. It has pickup: after you switch to another sound the fader does nothing until it meets that sound's level, so no level jumps. The other sounds of the column keep their own levels |
+| Button 1 (top) | the active sound's **Pattern** (the pump pads: **Chords**, 019's chord progressions), from the next bar |
+| Button 2 (bottom) | the active sound's own second button (Drop out, Echo throw, Octave …); lit while it is on |
+| Hold Solo/Arm + button 1 | solo the column, from the next bar (again: solo off) |
+| Hold Mute/Select + button 2 | mute the column, from the next bar (again: on) |
+| Column 8 | knobs **Tension**, **Echo**, **Thin**, fader **Fog**; buttons **Chapter** (the next of six moods) and **Break** |
+
+The sound effects (pad voices) have these knobs. All start at 0, which is the sound as before.
+
+| Sound effect | Knob 1 | Knob 2 | Knob 3 |
+|---|---|---|---|
+| ticks, metal, glitch, hiss | **Rate**: how often it plays, up to 4× (at most every 16th) | **Cluster**: each hit becomes 2-6 quick hits that fade | **Space**: more room and echo |
+| riser | **Tone**: brighter | **Length**: 2 to 4 bars | **Space** |
+| drone, dove | **Tone**: brighter | **Motion**: its slow sweep from 8 bars down to 2 | **Space** |
+| shimmer | **Tone**: brighter | **Length**: longer notes | **Space** |
+| birds | **Tone**: brighter | **Calls**: 2 to 4 kinds of birds | **Space** |
+
+The Launchkey's knobs 2-4 are the same three when a drum pad is their target (knob 1: Level). Each sound effect has
+its own room, so two sound effects never share a Space.
+
+While Solo/Arm or Mute/Select is held, the other column buttons do nothing. There is no column volume: each sound has
+its own level and nothing else scales it.
+
+- One Launch Control page: the view shows Mode 1 only (an LC switched to Mode 2 with Page ▲ / ▼ still does the same).
+  The Launch Control's stem menu and Edit are off here: the Launchpad picks the sounds.
+- The Launchkey's keys play nothing here; its drum pads still switch the sound effects, as the Launchpad does (also at
+  once).
+- The mix: the 019 stems keep their 019 balance; each variant may have a gain in dB in the instrument file (`db`):
+  the sound effects are raised (+9 dB, the riser +6 dB), the swung shakers lowered (−10 dB).
 
 ## Good to know
 
@@ -43,7 +124,12 @@ the next step.
   columns and variants (`sc/lib/instrument.scd` explains the format). Its frame is a copy of 019's, so 019 is unchanged.
 - The Launchpad driver is `sc/lib/launchpad-x.scd`; the view is `sc/ui/instrument.html`.
 - `npm run verify-sc -- sc/tracks/030-texture-machine/030-texture-machine.instrument` checks that it loads and that a
-  tap switches a variant.
+  tap switches a variant at once; `npm test` also checks that a column's controls reach its active sound (knobs,
+  level with pickup, pattern, button 2), a sound effect's level and knobs, mute and solo (with the held buttons),
+  impulse, and column 8 (mood, home and the chord pads switch at the next bar, every mood plays, build, echo and fog
+  come back on release).
+- Column 8 and the side buttons are the frame's (`lpPad8`, `lpSide`, `lpLeds8`, `lpLabels` in the frame;
+  `sc/lib/instrument.scd` hands them over).
 
 ## Related
 

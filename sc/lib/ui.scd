@@ -203,7 +203,7 @@
 	self.uiSend('/ce/lkccs', self.toJSON(([1] ++ (21..28) ++ (31..38)).collect { |n| n -> self.lkCC[n] }.asDict));
 	self.uiPush;
 	self.uiPorts;
-	self.lpUi;
+	self.lpRepaint;   // also draws the lights anew: a load's start mutes are applied without a repaint
 };
 ~ce.stopUI = { |self| self.uiOn = false; self.uiBeat !? (_.stop); self.uiSpecStop;
 	[\ce_ui_cc, \ce_ui_hello, \ce_ui_act, \ce_ui_lkcc, \ce_ui_lknote, \ce_ui_lp].do { |k| OSCdef(k).free } };

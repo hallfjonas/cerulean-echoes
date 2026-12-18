@@ -1,78 +1,304 @@
 // Instruments (PRD coupled-instrument, step A): sc/tracks/<id>/<id>.instrument is a stem track file (the fields of a
 // .track, sc/lib/stemtrack.scd: name, tempo, frame, chapters, slots, backing, fx, start) plus the instrument's layout:
-//   columns  [ (name, variants: [ (name, slot | pad, on) … ]) … ]   the 8 columns of the LC and the Launchpad, left to
-//            right; a column's variants sit on the Launchpad rows 1-6, counted from the top. A variant is a stem column
-//            of the track (slot: '1:1' … '2:7', or 'b:n', a backing stem) or one of the frame's pad voices (pad: the
-//            Launchkey pad note whose voice it plays, the frame's padNotes); on: true = it plays from the start
-//   level    the fader of every slot variant at the start (0..1); a backing stem's fader is its on / off
-// Step A1: a tap on a variant's pad (shorter than ~ce.lpHoldSeconds) switches it on or off, several per column at once:
-// a slot by its mute (at the next bar, as the LC's mute), a backing stem by its fader, a pad voice as a Launchkey pad
-// tap does (~ce.lkToggle, at a level from the tap's velocity; it starts on the next bar). Lights (~ce.instLeds): a
-// variant that plays stands bright in its column's colour, one waiting for the bar flashes, one that is off is dim.
-// A pad held longer does nothing yet (later: variant level, edit focus); rows 7 (freeze) and 8 (coupling) are lit dim,
-// the round buttons dark; they do nothing yet.
+//   columns  [ (name, variants: [ (name, slot | pad, on, db) … ]) … ]   the 8 columns of the LC and the Launchpad, left
+//            to right; a column's variants sit on the Launchpad rows 1-6, counted from the top. A variant is a stem of
+//            the track (slot: '1:1' … '2:7', 'b:n' a backing stem, 'f:n' an fx stem) or one of the frame's pad voices
+//            (pad: the Launchkey pad note whose voice it plays, the frame's padNotes); on: true = it plays from the
+//            start; db: its gain in dB (the mix: a stem's fader is its level × this gain, a pad voice's notes are
+//            multiplied by it through the frame, ~ce.instPadGain)
 // ~ce.loadTrack (stemtrack.scd) loads a .instrument path with ~ce.loadInstrument.
+//
+// The Launch Control (columns 1-7): each column plays its ACTIVE sound with that sound's own controls, as in its stem
+// track: knobs 1-3 = its k1-k3 (a pad voice: its own three, named by its frame, ~ce.lkPadKnobName: e.g. Rate,
+// Cluster, Space), the fader = its level, button 1 = its Pattern,
+// button 2 = its own button 2 (add-on). The active sound of a column = the variant pressed last in that Launchpad
+// column (~ce.instLast; nothing pressed yet: the column's first). Every sound starts at level 0. The stems sit on CCs +
+// 256 (~ce.instShift), so no LC control reaches a stem directly: the LC's CCs (knobs 13-35, faders 5-11, buttons
+// 37-43 / 45-51) are hooked here and passed to the active sound's slot CCs; when the active sound changes, the LC's
+// CCs take its values without acting (instQuiet): the knob LEDs and the view follow, and the fader's new value releases
+// its pickup (controls.scd: a device's fader changes nothing until it meets the value), so a switch never jumps a level.
+// The LC's knob displays and the view's names are the active sound's own control names (ctlRowName, colName, instUi).
+// Column 8 is the frame's (its @ctl tags; Chapter, Break).
+// Held Solo/Arm and Mute/Select (DAW CC 65 / 66 of an LC, or the computer keys) are kept per device here, as the stem
+// tracks' surface (lcxl3-surface.scd) does; the surface is off on an instrument (its frame: surface: false). Held
+// Solo/Arm + button 1: solo the column; held Mute/Select + button 2: mute it (both at the next bar). While one is held,
+// the other column buttons do nothing.
+// The Launchpad (sc/lib/launchpad-x.scd; virtual: sc/ui/instrument.html):
+//   tap a variant          a toggle: one that is off: on at once and active; one that plays: off at once, active or
+//                          not (an active one stays active, so the LC keeps its controls). On / off: a slot stem by its mute (a muted
+//                          stem keeps playing at gain 0, so it comes back on the beat), a backing or fx stem by its
+//                          fader (from its next note), a pad voice as a Launchkey pad tap (~ce.lkToggle; the frame
+//                          starts it on the next 16th)
+//   long press (≥ ~ce.lpHoldSeconds; virtual: right-click)   active, without switching it on or off
+//   top button 1 (impulse) a toggle: lit while on (no sound job yet); the other top buttons: no job
+//   column 8, side buttons the frame's (optional): lpPad8: { |frame, track, row, down| } a pad of column 8 pressed /
+//                          let go; lpSide: { |frame, track, n, down| } a round side button (n 1-8 from the top);
+//                          lpLeds8: { |frame, track| } → their lights (number → [colour, channel]); lpLabels: (pads:
+//                          [8 names of column 8, from the top], side: [8 names of the side buttons]) for the view;
+//                          ccStart: (cc: value) start values of CCs only the frame sets
+// Lights (~ce.instLeds): a variant that plays stands bright in its column's colour, one that is off is dim; rows 7-8
+// of columns 1-7 are dark; impulse lit while on; column 8 and the side buttons as the frame lights them.
 (
 ~ce.lpHoldSeconds = 0.4;
+~ce.instShift = 256;
+// a pad voice's knobs on the LC (its knobs 1-8, ~ce.lkPadValue; named by ~ce.lkPadKnobName): its Level on the fader,
+// its own three (knobs 2-4, the Launchkey's knobs 2-4 too) on knobs 1-3
+~ce.instPadKnobs = (level: 1, own: [2, 3, 4]);
 // a column's colours on the Launchpad: [off, on] palette numbers (Launchpad X manual p. 12)
 ~ce.instColours = [[7, 5], [11, 9], [15, 13], [23, 21], [39, 37], [47, 45], [55, 53], [1, 3]];
+
 ~ce.loadInstrument = { |self, path, slots|
-	var ce = self, json = self.readJSON(path), track = self.loadStemTrack(path, slots);
-	var cols = (json[\columns] ? []).keep(8).collect { |c| (name: c[\name] ? "", variants: (c[\variants] ? []).keep(6).collect { |v|
-		(name: v[\name] ? "", slot: v[\slot] !? { |s| s.asSymbol }, pad: v[\pad] !? { |p| p.asInteger }, on: v[\on] == true) }) };
-	var level = (json[\level] ? 0.75).asFloat, start = (track.start ? ()).copy, cc = (start[\cc] ? ()).copy;
-	var mute = (start[\mute] ? []).copy, build = track[\build], lkLeds = self[\lkLeds], mixChanged = self[\mixChanged];
-	var held = ();
-	cols = cols ++ Array.fill(8 - cols.size, { (name: "", variants: []) });
-	// the start: every slot variant's fader at level, the ones not on muted; a backing stem's fader is its on / off
-	cols.do { |c| c[\variants].do { |v| v[\slot] !? { |s| var f = self.slotCCs(s)[\fader];
-		if(track.backing[s].notNil) { cc[f.asSymbol] = if(v[\on]) { level } { 0 } } {
-			cc[f.asSymbol] = level; if(v[\on].not) { mute = mute.add(s.asString) } } } } };
-	track.start = start.put(\cc, cc).put(\mute, mute);
-	track.inst = (columns: cols, level: level);
-	// the pad voices that are on start with the track (after setup has cleared the Launchkey's pads)
-	track[\build] = { |t, ce2| build.(t, ce2);
-		cols.do { |c| c[\variants].do { |v| if(v[\on] and: { v[\pad].notNil }) { ce2.instPadLevel(v[\pad], 0.75); ce2.lkOn[v[\pad]] = true } } };
-		ce2.lpRepaint };
-	track[\lpPress] = { |t, row, col, vel|
-		ce.instVariant(row, col) !? { held[ce.lpNote(row, col)] = (vel: vel, at: Main.elapsedTime) } };
+	var ce = self, json = self.readJSON(path), shift = self.instShift, slotCCs = self[\slotCCs], track, cols;
+	var start, mute, build, held = (), lkLeds = self[\lkLeds], mixChanged = self[\mixChanged], applyStart = self[\applyStart];
+	var dawButton = self[\dawButton], columnButton = self[\surfColumnButton], ctlRowName = self[\ctlRowName];
+	var colName = self[\colName], mods = (), swallow = Set[];
+	var column = { |c, ci| var vs = (c[\variants] ? []).keep(6).collect { |v|
+			(name: v[\name] ? "", ci: ci, slot: v[\slot] !? { |s| s.asSymbol }, pad: v[\pad] !? { |p| p.asInteger },
+				on: v[\on] == true, playing: v[\on] == true, level: 0, gain: (v[\db] ? 0).asFloat.dbamp) };
+		(name: c[\name] ? "", n: ci + 1, variants: vs, down: ()) };
+	// the stems' CCs move up (a fresh core per load, sc/engine.scd: the next track gets the plain numbers back)
+	self.cc = 0 ! (256 + shift);
+	self.slotCCs = { |s, slot| var c = slotCCs.value(s, slot);
+		if("12".includes(slot.asString[0])) { c.collect { |x| x + shift } } { c } };
+	json[\ccCount] = 256 + shift;
+	track = self.loadStemTrack(path, slots, json);
+	cols = (json[\columns] ? []).keep(8).collect(column);
+	if(cols.size < 8) { cols = cols ++ (cols.size..7).collect { |ci| column.((), ci) } };
+	// the start: every stem variant's fader at 0 (level 0; a backing stem's fader too, stemtrack.scd starts it at 1),
+	// the slot stems not on muted; the LC's knobs and faders take the active sounds' values after the build (instShowAll)
+	start = (track.start ? ()).copy; mute = (start[\mute] ? []).copy;
+	cols.do { |c| c[\variants].do { |v| v[\slot] !? { |s| track.ccStart[self.slotCCs(s)[\fader]] = 0;
+		if(track.columns[s].notNil and: { v[\on].not }) { mute = mute.add(s.asString) } } } };
+	(5..36).do { |c| track.ccStart[c] = 0 };
+	(track[\frame][\ccStart] ? ()).keysValuesDo { |c, v| track.ccStart[c.asInteger] = v };
+	track.start = start.put(\mute, mute);
+	// bySlot / byPad: a variant by its stem's slot or its pad note; top: the Launchpad's top buttons' toggles (1 impulse)
+	track.inst = (columns: cols, bySlot: (), byPad: (), top: false ! 8);
+	cols.do { |c| c[\variants].do { |v| v[\slot] !? { |s| track.inst.bySlot[s] = v }; v[\pad] !? { |p| track.inst.byPad[p] = v } } };
+	track.tagLines = self.instTags(track);
+	build = track[\build];
+	track[\build] = { |t, ce2| build.(t, ce2); ce.instBuild(t); ce2.lpRepaint };
+	track[\lpPress] = { |t, row, col, vel| if(col == 8) { ce.instPad8(t, row, true) } {
+		ce.instVariant(row, col) !? { held[ce.lpNote(row, col)] = Main.elapsedTime } } };
 	track[\lpRelease] = { |t, row, col|
-		held.removeAt(ce.lpNote(row, col)) !? { |press|
-			if((Main.elapsedTime - press[\at]) < ce.lpHoldSeconds) { ce.instVariant(row, col) !? { |v| ce.instToggle(v, press[\vel]) } } } };
+		if(col == 8) { ce.instPad8(t, row, false) };
+		held.removeAt(ce.lpNote(row, col)) !? { |at| ce.instVariant(row, col) !? { |v|
+			if((Main.elapsedTime - at) >= ce.lpHoldSeconds) { ce.instSelect(v) } { ce.instTap(v) } } } };
+	// the virtual Launchpad's right-click: active, nothing switched
+	track[\lpFocus] = { |t, row, col| ce.instVariant(row, col) !? { |v| ce.instSelect(v) } };
+	// the round buttons: the side ones the frame's, top 1 (impulse) a toggle
+	track[\lpButton] = { |t, where, n, down| case
+		{ where == \side } { t[\frame][\lpSide] !? { |f| f.(t[\frame], t, n, down) } }
+		{ where == \top and: { n == 1 } and: { down } } { ce.instTop(t, 1) } };
 	track[\lpLeds] = { |t| ce.instLeds };
-	track[\lpView] = { |t| (name: t.name, columns: cols.collect { |c| (name: c[\name], variants: c[\variants].collect { |v| v[\name] }) },
-		rows: ["", "", "", "", "", "", "freeze", "coupling"], top: ["impulse", "dice", "", "", "", "", "", ""]) };
-	// the lights follow what changes elsewhere: a mute that waited for the bar, a Launchkey pad
+	// the view's names: column 8's and the side buttons' from the frame (lpLabels)
+	track[\lpView] = { |t| var lb = t[\frame][\lpLabels] ? ();
+		(name: t.name, columns: cols.collect { |c, ci| (name: c[\name], variants: if(ci == 7 and: { lb[\pads].notNil }) { lb[\pads] } {
+			c[\variants].collect { |v| v[\name] } }) },
+			rows: "" ! 8, top: ["impulse", "dice", "", "", "", "", "", ""], side: lb[\side] ?? { "" ! 8 }) };
+	track[\uiCols] = { |t, ce2| ce.instUi };
+	// the lights follow what changes elsewhere: a mute that waited for the bar, a Launchkey pad; the LC view's mutes are
+	// the columns' (the stems' own mutes are the variants' on / off, shown on the Launchpad)
 	self.mixChanged = { |s| mixChanged.value(s); s.lpRepaint };
 	self.lkLeds = { |s| lkLeds.value(s); s.lpRepaint };
+	// the start's mutes take over at once (pause.scd) without a mixChanged: lights anew, else they flash on; a start's
+	// LC values went to the active sounds: the LC shows them again
+	self.applyStart = { |s, st, send| applyStart.value(s, st, send); s.instShowAll; s.lpRepaint };
+	self.mixUi = { |s, m| s.instMix };
+	// held Solo/Arm and Mute/Select per device (lcxl3-daw.scd hands every LC's and the keys' named buttons here); a
+	// column button while one is held: solo (button 1) or mute (button 2) the column, the rest does nothing; its release
+	// is swallowed too. Without a held modifier the buttons go on as before (the surface is off: their CCs, instButton).
+	self.dawButton = { |s, uid, num, val| var name = s.dawButtons[num];
+		if([\solo, \mute].includes(name)) { if(val > 0) { mods[uid] = name } { if(mods[uid] == name) { mods.removeAt(uid) } } };
+		dawButton.value(s, uid, num, val) };
+	self.surfColumnButton = { |s, uid, num, val| var n = (num - 37) % 8 + 1, key = "% %".format(uid, num), m = mods[uid];
+		case
+		{ val <= 0 and: { swallow.includes(key) } } { swallow.remove(key); true }
+		{ val <= 0 or: { m.isNil } or: { n > 7 } } { columnButton.value(s, uid, num, val) }
+		{ swallow.add(key);
+			if(num <= 44) { if(m == \solo) { s.instSolo(cols[n - 1]) } } { if(m == \mute) { s.instMute(cols[n - 1]) } };
+			true } };
+	// the LC's displays of columns 1-7: the active sound's name (line 1) and its own control names, not the @ctl tags
+	self.ctlRowName = { |s, tags, m, col, row| if(col <= 7 and: { s.track === track }) {
+		s.instRowName(cols[col - 1], row.asString) } { ctlRowName.value(s, tags, m, col, row) } };
+	self.colName = { |s, tags, m, col| if(col <= 7 and: { s.track === track }) {
+		s.instLast(cols[col - 1]) !? { |v| v[\name] } ? "" } { colName.value(s, tags, m, col) } };
 	track
 };
+~ce.instKnobCC = { |self, n, k| [12, 20, 28][k - 1] + n };
+~ce.instSend = { |self| { |m| self.server.sendMsg(*m) } };
+// the instrument's control lines: the frame's, Mode 1 only (one LC page; the LC view then shows one panel)
+~ce.instTags = { |self, track|
+	["// @layout % (instrument)".format(track.name)]
+		++ File.readAllString(track[\frameFile]).split($\n).select { |l| l.beginsWith("// @") } };
+
+// Build (after the frame's): the hooks of the backing and fx stems the Launchpad plays (as stemtrack.scd gives its
+// slots), the LC's columns 1-7 (mute and solo latches, knobs, fader, buttons), the pad voices that start on, the levels
+~ce.instBuild = { |self, t| var cols = t.inst.columns;
+	t.inst.bySlot.keysValuesDo { |slot, v| t.backing[slot] !? { |col| var cc = self.slotCCs(slot);
+		[\k1, \k2, \k3, \fader].do { |kk| self.onCC(cc[kk], { |x, send| col.refreshStates(send) }) };
+		self.onCC(cc[\b2], { |x, send| col.b2Change(x, send) });
+		self.onPress(cc[\b1], { col.pressB1 }) } };
+	cols.do { |c| var n = c[\n];
+		c[\variants].do { |v| if(v[\on] and: { v[\pad].notNil }) { self.lkOn[v[\pad]] = true } };
+		if(n <= 7) {
+			c[\muteL] = self.latch(1, 0, { |i| self.instLevels(c, self.instSend); self.uiPush });
+			c[\soloL] = self.latch(1, 0, { |i| cols.do { |x| self.instLevels(x, self.instSend) }; self.uiPush });
+			(1..3).do { |k| self.onCC(self.instKnobCC(n, k), { |x, send| self.instKnob(c, k, x, send) }) };
+			self.onCC(4 + n, { |x, send| self.instFader(c, x, send) });
+			self.onCC(36 + n, { |x, send| self.instButton(c, \b1, x, send) });
+			self.onCC(44 + n, { |x, send| self.instButton(c, \b2, x, send) }) };
+		self.instLevels(c, nil) };
+	self.instShowAll(false, { |m| }) };
+
+// the column is heard: not muted, and no other column soloed unless this one is
+~ce.instHeard = { |self, c| var on = { |l| l !? { |x| x.now == 1 } ? false };
+	on.(c[\muteL]).not and: { self.track.inst.columns.any { |x| on.(x[\soloL]) }.not or: { on.(c[\soloL]) } } };
+// a column's variants at their levels: a stem's fader = its level × its gain (0 while the column is not heard; a
+// backing or fx stem's also while it is off), a pad voice's Level knob = its level (its gain: instPadGain)
+~ce.instLevels = { |self, c, send| var t = self.track, heard = self.instHeard(c).binaryValue;
+	c[\variants].do { |v| var lv = v[\level] * heard;
+		case
+		{ v[\pad].notNil } { self.lkPadSet[v[\pad]] = (self.lkPadSet[v[\pad]] ? ()).put(self.instPadKnobs[\level], lv) }
+		{ v[\slot].isNil } { }
+		{ t.backing[v[\slot]].notNil } { self.setCC(self.slotCCs(v[\slot])[\fader], if(v[\playing]) { lv * v[\gain] } { 0 }, send) }
+		{ self.setCC(self.slotCCs(v[\slot])[\fader], lv * v[\gain], send) } } };
+// a pad voice's gain (its variant's db; the frame's padNotes multiplies its notes by it), 1 without a variant
+~ce.instPadGain = { |self, note| self.track !? { |t| t[\inst] !? { |i| i.byPad[note] !? { |v| v[\gain] } } } ? 1 };
+
+// The LC's controls of column c reach its active sound (not while the LC only shows a new sound's values: instQuiet)
+~ce.instKnob = { |self, c, k, x, send| if(self.instQuiet != true) { self.instLast(c) !? { |v|
+	case
+	{ v[\pad].notNil } { var pk = self.instPadKnobs[\own][k - 1];
+		self.lkPadSet[v[\pad]] = (self.lkPadSet[v[\pad]] ? ()).put(pk, x) }
+	{ v[\slot].notNil } { self.setCC(self.slotCCs(v[\slot])[[\k1, \k2, \k3][k - 1]], x, send) } } } };
+~ce.instFader = { |self, c, x, send| if(self.instQuiet != true) { self.instLast(c) !? { |v|
+	v[\level] = x; self.instLevels(c, send) } } };
+// a button (b1 / b2): its press and its release go to the slot CC of the sound that was active at the press (a stem
+// track's hooks: Pattern at the next bar, the add-on's hold / toggle / step); a pad voice has neither
+~ce.instButton = { |self, c, which, x, send| if(self.instQuiet != true) { var v;
+	if(x > 0.5) { v = self.instLast(c); c[\down][which] = v } { v = c[\down].removeAt(which) };
+	v !? { v[\slot] !? { |s| self.setCC(self.slotCCs(s)[which], x, send) } };
+	if(x > 0.5 and: { which == \b1 } and: { v.notNil } and: { v[\slot].isNil }) { self.status(v[\name], "no patterns") };
+	self.uiPush } };
+
+~ce.instStem = { |self, v| v !? { v[\slot] !? { |s| self.track.columns[s] ?? { self.track.backing[s] } } } };
+// the name of a variant's own knob k (1-3): a stem's k1-k3, a pad voice's instPadKnobs.own
+~ce.instOwnName = { |self, v, k| case
+	{ v.isNil } { "" }
+	{ v[\pad].notNil } { self.lkPadKnobName(v[\pad], self.instPadKnobs[\own][k - 1]) ? "" }
+	{ self.instStem(v) !? { |col| col[\stem][\controls][[\k1, \k2, \k3][k - 1]] !? { |x| x[\label] } } ? "" } };
+// the name of a control of column c's active sound (row: k1 k2 k3 fader b1 b2), nil = none
+~ce.instRowName = { |self, c, row| var v = self.instLast(c), col = self.instStem(v);
+	case
+	{ v.isNil } { nil }
+	{ row == "fader" } { "Level" }
+	{ row.beginsWith("k") } { var name = self.instOwnName(v, row[1].digit); if(name.isEmpty) { "-" } { name } }
+	{ col.isNil } { nil }
+	{ [\b1, \b2].includes(row.asSymbol) } { col[\stem][\controls][row.asSymbol] !? { |x| x[\label] } } };
+// the column's active sound: the variant pressed last, else its first (nil: an empty column)
+~ce.instLast = { |self, c| c[\last] ?? { c[\variants][0] } };
+// the values of a sound's controls on the LC: knobs 1-3, its level
+~ce.instValues = { |self, v| case
+	{ v.isNil } { [0, 0, 0, 0] }
+	{ v[\pad].notNil } { self.instPadKnobs[\own].collect { |k| self.lkPadValue(v[\pad], k) } ++ [v[\level]] }
+	{ v[\slot].notNil } { var cc = self.slotCCs(v[\slot]); [\k1, \k2, \k3].collect { |kk| self.val(cc[kk]) } ++ [v[\level]] }
+	{ [0, 0, 0, v[\level]] } };
+// column c's LC controls take its active sound's values without acting (the knobs' LEDs follow, the fader's pickup is
+// released: a device's fader acts again when it meets the new level)
+~ce.instShow = { |self, c, push = true, send| if(c[\n] <= 7) { var s = send ?? { self.instSend };
+	self.instQuiet = true;
+	protect { self.instValues(self.instLast(c)).do { |x, i|
+		self.setCC(if(i < 3) { self.instKnobCC(c[\n], i + 1) } { 4 + c[\n] }, x, s) } } { self.instQuiet = false };
+	if(push) { self.uiPush } } };
+~ce.instShowAll = { |self, push = true, send| self.track.inst.columns.do { |c| self.instShow(c, false, send) };
+	if(push) { self.uiPush } };
+// every LC in DAW mode: the displays of column n anew (the active sound's names)
+~ce.instLcNames = { |self, n| self.lcDaw.keysValuesDo { |uid, st| if(st.state == \on) {
+	[4, 12, 20, 28].do { |k| self.dawNameKnob(uid, k + n) } } } };
+// v becomes its column's active sound (the LC shows its controls)
+~ce.instSelect = { |self, v| var c = self.track.inst.columns[v[\ci]];
+	if(self.instLast(c) !== v) { c[\last] = v; self.instShow(c, false); self.instLcNames(c[\n]); self.status(c[\name], v[\name]) };
+	self.lpRepaint; self.uiPush };
+// a tap toggles: off → on and active; on → off, active or not (the column's active sound stays where it is, so an active
+// one that stops keeps the LC's controls)
+~ce.instTap = { |self, v| var on = self.instOn(v);
+	self.instToggle(v); if(on.not) { self.instSelect(v) } { self.uiPush } };
+// a top button's toggle (n 1: impulse; lit while on)
+~ce.instTop = { |self, t, n| t.inst.top[n - 1] = t.inst.top[n - 1].not;
+	self.status(["impulse", "dice"][n - 1] ? n, if(t.inst.top[n - 1]) { "on" } { "off" }); self.lpRepaint; self.uiPush };
+
+~ce.instMute = { |self, c| c[\muteL] !? { |l| l.pending = 1 - l.pending;
+	self.status(c[\name], if(l.pending == 1) { "mute (next bar)" } { "on (next bar)" }); self.uiPush } };
+~ce.instSolo = { |self, c| c[\soloL] !? { |l| l.pending = 1 - l.pending;
+	self.status(c[\name], if(l.pending == 1) { "solo (next bar)" } { "solo off (next bar)" }); self.uiPush } };
+
+// a pad of column 8 pressed (down) or let go: the frame's job (lpPad8)
+~ce.instPad8 = { |self, t, row, down| t[\frame][\lpPad8] !? { |f| f.(t[\frame], t, row, down) } };
 ~ce.instVariant = { |self, row, col| self.track[\inst] !? { |i| i.columns[col - 1] !? { |c| c[\variants][row - 1] } } };
-// a variant plays (or will at the next bar: the mute's press is pending)
+// a variant plays
 ~ce.instOn = { |self, v| var t = self.track;
 	case
 	{ v[\pad].notNil } { self.lkOn[v[\pad]].notNil }
 	{ v[\slot].isNil } { false }
-	{ t.backing[v[\slot]].notNil } { self.val(self.slotCCs(v[\slot])[\fader]) > 0 }
+	{ t.backing[v[\slot]].notNil } { v[\playing] }
 	{ t.mix.muted.includes(v[\slot]).not } };
-~ce.instPending = { |self, v| v[\slot].notNil and: { self.track.mix.pend.includes("mute " ++ v[\slot]) } };
-~ce.instToggle = { |self, v, vel|
-	var t = self.track, send = { |m| self.server.sendMsg(*m) };
+~ce.instToggle = { |self, v|
+	var t = self.track;
 	case
-	{ v[\pad].notNil } { var on = self.lkOn[v[\pad]].isNil; if(on) { self.instPadLevel(v[\pad], vel) }; self.lkToggle(v[\pad], on) }
+	{ v[\pad].notNil } { self.lkToggle(v[\pad], self.lkOn[v[\pad]].isNil) }
 	{ v[\slot].isNil } { }
-	{ t.backing[v[\slot]].notNil } { var f = self.slotCCs(v[\slot])[\fader];
-		self.setCC(f, if(self.val(f) > 0) { 0 } { t.inst.level }, send) }
-	{ self.mute(v[\slot]) };
+	{ t.backing[v[\slot]].notNil } { v[\playing] = v[\playing].not; self.instLevels(t.inst.columns[v[\ci]], self.instSend) }
+	{ self.instMuteNow(v[\slot]) };
 	self.lpRepaint };
-// a pad voice's level from the press's velocity, as a Launchkey tap sets it (the frame's lkPadVelocity)
-~ce.instPadLevel = { |self, note, vel| self.track[\frame] !? { |f| f[\lkPadVelocity] } !? { |pv|
-	self.lkPadSet[note] = (self.lkPadSet[note] ? ()).put(pv[\knob], pv[\from] + ((pv[\to] - pv[\from]) * vel.clip(0, 1))) } };
-// every lit pad: the variants (on: bright, waiting for the bar: flashing, off: dim) and rows 7-8 dim under a column with variants
-~ce.instLeds = { |self| var leds = ();
-	self.track.inst.columns.do { |c, ci| var colour = self.instColours[ci];
-		c[\variants].do { |v, ri| leds[self.lpNote(ri + 1, ci + 1)] = case
-			{ self.instPending(v) } { [colour[1], 1] } { self.instOn(v) } { [colour[1], 0] } { [colour[0], 0] } };
-		if(c[\variants].notEmpty) { [7, 8].do { |r| leds[self.lpNote(r, ci + 1)] = [1, 0] } } };
+// a stem variant's mute flips at once (not at the next bar as the stem tracks' mute, stemtrack.scd): its strip's gain;
+// the stem plays on muted, so it comes back on the beat. A press still waiting for the bar is dropped (the pad shows
+// the state as it is now). Echoed as a mute act (a take replays it at the next bar).
+~ce.instMuteNow = { |self, slot| var t = self.track, m = t.mix;
+	if(t.columns[slot].notNil) {
+		m.pend.remove("mute " ++ slot);
+		if(m.muted.includes(slot)) { m.muted.remove(slot) } { m.muted.add(slot) };
+		self.uiSend('/ce/act', \mute, slot.asString);
+		self.mixMsgs(t, slot).do { |e| self.server.sendMsg(*e[\msg]) };
+		self.mixChanged } };
+// every variant's pad: on bright, off dim (rows 7-8: dark, no job yet); top button 1 lit while on; column 8 and the
+// side buttons: the frame's (lpLeds8)
+~ce.instLeds = { |self| var leds = (), t = self.track;
+	t.inst.columns.do { |c, ci| var colour = self.instColours[ci];
+		c[\variants].do { |v, ri| leds[self.lpNote(ri + 1, ci + 1)] = [colour[self.instOn(v).binaryValue], 0] } };
+	t.inst.top.do { |on, i| if(on) { leds[self.lpCC(\top, i + 1)] = [self.instColours[7][1], 0] } };
+	t[\frame][\lpLeds8] !? { |f| leds.putAll(f.(t[\frame], t)) };
 	leds };
+
+// The LC view (sc/ui/instrument.html, ~ce.uiState), columns 1-7, each its active sound's:
+//   rows      foundation:<n> → [pattern now, pattern next] ("" for a pad voice; the pump pads' Chords: the frame's
+//             progressions, chordRow)
+//   names     knob CC (13-19, 21-27, 29-35) → its own knob names; fader CC (5-11) → "Level"; "" = an empty column
+//   labels    button 2 (CC 44 + n) → its button 2's name, lower case ("" for a pad voice)
+//   on        button 2 (CC 44 + n) → true while its add-on is on (held, toggled, stepped)
+//   inst      last: the row (1-6) of each column's active sound, 0 = an empty column
+// The mutes and solos are the columns' (~ce.instMix: mix.muted / soloed "1:<n>", pending "mute 1:<n>" / "solo 1:<n>").
+~ce.instUi = { |self| var rows = (), names = (), labels = (), on = (), t = self.track;
+	t.inst.columns.do { |c| var n = c[\n], v = self.instLast(c), col = self.instStem(v);
+		if(n <= 7) {
+			rows[("foundation:" ++ n).asSymbol] = self.instPatterns(col);
+			(1..3).do { |k| names[self.instKnobCC(n, k)] = self.instRowName(c, "k" ++ k) ? "" };
+			names[4 + n] = self.instRowName(c, "fader") ? "";
+			labels[44 + n] = (self.instRowName(c, "b2") ? "").asString.toLower;
+			on[44 + n] = col !? { col.addonOn(nil) } ? false } };
+	(rows: rows, names: names, labels: labels, on: on,
+		inst: (last: t.inst.columns.collect { |c| self.instLast(c) !? { |v| c[\variants].indexOf(v) + 1 } ? 0 })) };
+// a stem's [pattern now, next]; a Chords button whose frame steps progressions (nextChords): the frame's chordRow
+~ce.instPatterns = { |self, col| var t = self.track;
+	case
+	{ col.isNil or: { col[\pats].isNil } } { ["", ""] }
+	{ col[\stem][\controls][\b1][\label] == "Chords" and: { t[\frame][\chordRow].notNil } } { t[\frame].chordRow(t) }
+	{ var l = col[\patLatch], p = col[\pats];
+		[p[l.now] !? { |x| x[\label] } ? "", p[l.pending] !? { |x| x[\label] } ? ""] } };
+~ce.instMix = { |self| var t = self.track, cols = t.inst.columns.select { |c| c[\muteL].notNil }, key = { |c| "1:" ++ c[\n] };
+	(mix: (muted: cols.select { |c| c[\muteL].now == 1 }.collect(key),
+		soloed: cols.select { |c| c[\soloL].now == 1 }.collect(key),
+		pending: cols.select { |c| c[\muteL].now != c[\muteL].pending }.collect { |c| "mute " ++ key.(c) }
+			++ cols.select { |c| c[\soloL].now != c[\soloL].pending }.collect { |c| "solo " ++ key.(c) }),
+		pages: []) };
 )

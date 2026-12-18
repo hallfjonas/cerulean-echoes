@@ -58,6 +58,7 @@ test('virtual Launchpad: a pad or round button as OSC arguments, its Programmer-
   assert.deepEqual(lpArgs({ note: [81, 100] }), ['note', [{ i: 81 }, { i: 100 }]])
   assert.deepEqual(lpArgs({ note: [18, 0] }), ['note', [{ i: 18 }, { i: 0 }]], 'velocity 0 is the release')
   assert.deepEqual(lpArgs({ cc: [91, 300] }), ['cc', [{ i: 91 }, { i: 127 }]], 'values are clamped to 0-127')
+  assert.deepEqual(lpArgs({ focus: [81, 127] }), ['focus', [{ i: 81 }, { i: 127 }]], 'a right-click: edit focus')
   assert.throws(() => lpArgs({ note: [5, 100] }), /lp:/)
   assert.throws(() => lpArgs({}), /lp:/)
 })

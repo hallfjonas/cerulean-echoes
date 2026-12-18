@@ -227,11 +227,14 @@
 ~ce.lkPadValue = { |self, note, k| (self.lkPadSet[note] ? ())[k] ?? {
 	self.track !? { |t| t[\frame] !? { |f| f[\lkPadDefaults] !? { f.lkPadDefaults(note)[k - 1] } } } } ? 0 };
 ~ce.lkPadName = { |self, note| self.track !? { |t| t[\lkPadNames] !? { |names| names[note - 36] } } ? note.asString };
+// the name of knob k (1-8) of a pad: the frame's lkPadKnobName (per pad, optional), else the track's lkPadKnobNames
+~ce.lkPadKnobName = { |self, note, k| self.track !? { |t| t[\frame] !? { |f| f[\lkPadKnobName] !? { f.lkPadKnobName(note, k) } }
+	?? { t[\lkPadKnobNames] !? { |kn| kn[k - 1] } } } };
 // the value knob num (21-28) acts on: the target pad's knob, else the keys'
 ~ce.lkKnobValue = { |self, num| if(self.lkTarget.notNil) { self.lkPadValue(self.lkTarget, num - 20) } { self.lkCC[num] ? 0 } };
 ~ce.lkPadTurn = { |self, k, v| var note = self.lkTarget, num = k + 20;
 	self.lkPadSet[note] = (self.lkPadSet[note] ? ()).put(k, v);
-	self.status("Pad " ++ self.lkPadName(note), (self.track[\lkPadKnobNames] !? { |kn| kn[k - 1] } ? k).asString ++ " " ++ (v * 100).round.asInteger);
+	self.status("Pad " ++ self.lkPadName(note), (self.lkPadKnobName(note, k) ? k).asString ++ " " ++ (v * 100).round.asInteger);
 	self.lkKnobOut(num, v);
 	self.uiSend('/ce/lkcc', num, v) };
 // the knobs' target: a pad (36-51) or nil (the keys); every knob moves to the new target's value
