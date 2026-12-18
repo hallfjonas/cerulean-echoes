@@ -3,7 +3,9 @@
 // here as they do in 019; 019 itself stays untouched. The instrument owns the Launch Control (step A2): its stems sit
 // on CCs + 256 (no LC control reaches them directly), the faders are global (global: Fog 5, Thin 6, Resonance 7,
 // Space 8, Echo 9, Tension 10), 019's Wumms, Tune and BPM sit on CCs no controller sends (400-402, at their start
-// values), Mode 2 is Mode 1 (aliases), no LC surface (no stem menu, solo, Edit: the Launchpad picks the variants).
+// values), Mode 2 is Mode 1 (aliases), no LC surface (no stem menu, Edit: the Launchpad picks the variants; the
+// instrument keeps the held Solo/Arm and Mute/Select itself). A pad voice starts on the next 16th (019: the next bar),
+// its rhythmic FX on the bar's grid, so a Launchpad or Launchkey tap is heard at once.
 // One LC page: the @ctl lines are Mode 1's (an LC in Mode 2 does the same: aliases). The other comments are 019's.
 // Frame of the 019 LSD opus stem track (019-lsd-opus.track): 017-lsd-fx-2's foundation with 016-grroove-opus's colours.
 // The track starts in F Tight (phrygian). Every column plays degrees of the chord root (progressions, button 1 of the
@@ -23,43 +25,43 @@
 // @ctl 16:1.k2 Density | fewer notes ↔ more; the middle plays as written.
 // @ctl 16:1.k3 Complexity | the variants' own variation; middle as written.
 // @ctl 16:1.fader Fog | clear ↔ muffled: every low-pass down.
-// @ctl 16:1.b1 Mute | the column, at the next bar; focus: stem pattern.
-// @ctl 16:1.b2 Page | knobs: Level, Density, Complexity ↔ Colour, Space.
+// @ctl 16:1.b1 Pattern | last-touched sound's next pattern; Solo held: solo.
+// @ctl 16:1.b2 Adjust | LC edits the last-touched sound; Mute held: mute.
 // @ctl 16:2.k1 Level | the column's volume; hold a pad: that variant's.
 // @ctl 16:2.k2 Density | fewer notes ↔ more; the middle plays as written.
 // @ctl 16:2.k3 Complexity | the variants' own variation; middle as written.
 // @ctl 16:2.fader Thin | full ↔ thin: every high-pass up.
-// @ctl 16:2.b1 Mute | the column, at the next bar; focus: stem pattern.
-// @ctl 16:2.b2 Page | knobs: Level, Density, Complexity ↔ Colour, Space.
+// @ctl 16:2.b1 Pattern | last-touched sound's next pattern; Solo held: solo.
+// @ctl 16:2.b2 Adjust | LC edits the last-touched sound; Mute held: mute.
 // @ctl 16:3.k1 Level | the column's volume; hold a pad: that variant's.
 // @ctl 16:3.k2 Density | fewer notes ↔ more; the middle plays as written.
 // @ctl 16:3.k3 Complexity | the variants' own variation; middle as written.
 // @ctl 16:3.fader Resonance | a ringing peak at the edge of Fog.
-// @ctl 16:3.b1 Mute | the column, at the next bar; focus: stem pattern.
-// @ctl 16:3.b2 Page | knobs: Level, Density, Complexity ↔ Colour, Space.
+// @ctl 16:3.b1 Pattern | last-touched sound's next pattern; Solo held: solo.
+// @ctl 16:3.b2 Adjust | LC edits the last-touched sound; Mute held: mute.
 // @ctl 16:4.k1 Level | the column's volume; hold a pad: that variant's.
 // @ctl 16:4.k2 Density | fewer notes ↔ more; the middle plays as written.
 // @ctl 16:4.k3 Complexity | the variants' own variation; middle as written.
 // @ctl 16:4.fader Space | dry ↔ a big hall on everything.
-// @ctl 16:4.b1 Mute | the column, at the next bar; focus: stem pattern.
-// @ctl 16:4.b2 Page | knobs: Level, Density, Complexity ↔ Colour, Space.
+// @ctl 16:4.b1 Pattern | last-touched sound's next pattern; Solo held: solo.
+// @ctl 16:4.b2 Adjust | LC edits the last-touched sound; Mute held: mute.
 // @ctl 16:5.k1 Level | the column's volume; hold a pad: that variant's.
 // @ctl 16:5.k2 Density | fewer notes ↔ more; the middle plays as written.
 // @ctl 16:5.k3 Complexity | the variants' own variation; middle as written.
 // @ctl 16:5.fader Echo | dry ↔ a dotted-8th echo on everything.
-// @ctl 16:5.b1 Mute | the column, at the next bar; focus: stem pattern.
-// @ctl 16:5.b2 Page | knobs: Level, Density, Complexity ↔ Colour, Space.
+// @ctl 16:5.b1 Pattern | last-touched sound's next pattern; Solo held: solo.
+// @ctl 16:5.b2 Adjust | LC edits the last-touched sound; Mute held: mute.
 // @ctl 16:6.k1 Level | the column's volume; hold a pad: that variant's.
 // @ctl 16:6.k2 Density | fewer notes ↔ more; the middle plays as written.
 // @ctl 16:6.k3 Complexity | the variants' own variation; middle as written.
 // @ctl 16:6.fader Tension | echo and hall up, strings rise, a snare roll.
-// @ctl 16:6.b1 Mute | the column, at the next bar; focus: stem pattern.
-// @ctl 16:6.b2 Page | knobs: Level, Density, Complexity ↔ Colour, Space.
+// @ctl 16:6.b1 Pattern | last-touched sound's next pattern; Solo held: solo.
+// @ctl 16:6.b2 Adjust | LC edits the last-touched sound; Mute held: mute.
 // @ctl 16:7.k1 Level | the column's volume; hold a pad: that variant's.
 // @ctl 16:7.k2 Density | fewer notes ↔ more; the middle plays as written.
 // @ctl 16:7.k3 Complexity | the variants' own variation; middle as written.
-// @ctl 16:7.b1 Mute | the column, at the next bar; focus: stem pattern.
-// @ctl 16:7.b2 Page | knobs: Level, Density, Complexity ↔ Colour, Space.
+// @ctl 16:7.b1 Pattern | last-touched sound's next pattern; Solo held: solo.
+// @ctl 16:7.b2 Adjust | LC edits the last-touched sound; Mute held: mute.
 // @ctl g.b1 Chapter | mood: dark → tense → warm, at the next bar.
 // @ctl g.b2 Break | 1st: low end out. 2nd: all back on the one.
 (
@@ -133,7 +135,7 @@ stems: [
 		notes: { |k| var tr = ce.track, out = List[];
 			padKit = padKit ?? { ce.grooveKit };
 			padStarts.keys.do { |n| if(ce.lkOn[n].isNil) { padStarts.removeAt(n) } };
-			ce.lkOn.keysDo { |n| var start = padStarts[n] ?? { var s = (k / 16).ceil * 16; padStarts[n] = s; s };
+			ce.lkOn.keysDo { |n| var start = padStarts[n] ?? { var s = k.ceil; padStarts[n] = s; s };
 				if(k >= start) { tr[\frame].padNotes(tr, n, k - start, k).do { |x| var at = x[\at] ? 0;
 					var t = (k + at.floor).asInteger;
 					if(x[\instrument].notNil and: { at >= 1 }) { padLater[t] = (padLater[t] ? List[]).add([n, x.put(\at, at.frac)]) }
@@ -146,7 +148,7 @@ stems: [
 // pad voices below, as the Launchpad does.
 // The drum pads: 8 pad columns of FX, two variants each (top row, bottom row): columns 1-2 fast rhythmic FX, 3-5
 // one-shots (riser, Braaam, lsd-fx-2's metal, accents and radio through their keys hooks, ~ce.fxPad; the crash), 6-8
-// soundscapes that run continuously. A tap turns a pad on (it loops from the next bar) at a Level from the tap's
+// soundscapes that run continuously. A tap turns a pad on (here: from the next 16th) at a Level from the tap's
 // velocity (lkPadVelocity: 40-80 %) and makes it the knobs' target; the next tap turns it off and hands the knobs back
 // to the keys; a long press targets a pad without turning it on or off, and the buttons beside the knobs step the
 // target through the keys and the playing pads (lkPadToggle, sc/lib/controls.scd). While a pad is the target, the
@@ -175,7 +177,8 @@ padNotes: { |frame, track, n, rel, k|
 	var burst = 1 + (knob.(4) * 7).round.asInteger, crush = knob.(5), echo = knob.(6), space = knob.(7);
 	var res = knob.(8), cut = 300 * (20 ** ce.sine(k / 32)), lane = ("c" ++ (c + 1)).asSymbol, msgs = List[], notes;
 	var period = switch(cat, 0, { [16, 8, 4, 2, 1][(f * 4.99).floor] }, 1, { [128, 64, 32, 16, 8, 4][(f * 5.99).floor] }, { 1 });
-	var fire = ((rel - off) % period) == 0;
+	// a rhythmic FX on the bar's grid (it may start on any 16th), a one-shot from its start
+	var fire = (((if(cat == 0) { k } { rel }) - off) % period) == 0;
 	if(rel % 16 == 0) { [["lkRoom", 0.1 + (0.85 * space)], ["lkEcho", 0.85 * echo], ["lkCrush", crush]].do { |x|
 		var st = (x[0] ++ (c + 1)).asSymbol;
 		if(ce.stateVal[st] != x[1]) { ce.stateVal[st] = x[1]; msgs.add((msg: [\c_set, ce.stateBus[st], x[1]])) } } };

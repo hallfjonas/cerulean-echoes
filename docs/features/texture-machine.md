@@ -30,14 +30,17 @@ The sounds come from track 019 (its stems and its Launchkey pad voices) and two 
 
 - Pick `030-texture-machine` in the track list and press Play.
 - Click a pad to switch that variant on or off. Several variants of one column can play at once.
-- A stem variant switches at the next bar (the pad flashes until then); a pad voice starts on the next bar.
-- A lit pad plays, a dim pad is off. Rows 7 (freeze) and 8 (coupling) and the round buttons are shown but do nothing
-  yet.
+- A variant switches at once, no waiting for the bar: a stem keeps playing silently while it is off, so it comes back
+  on the beat. A sound effect (pad voice) starts on the next 16th; the two noise stems of column 7 follow on their
+  next note.
+- A lit pad plays, a dim pad is off. Rows 7 and 8 and the round buttons are dark: they have no job yet.
 - Hold a pad and turn the column's knob 1: that variant gets louder or quieter (while you hold, the knob shows its
   level). Letting go after a turn does not switch the pad.
-- Right-click a pad (on the real Launchpad: hold it for about half a second): **edit focus**. The pad pulses and the
-  column's three knobs become that sound's own knobs, with their own names. Its buttons become the sound's own buttons
-  too (pattern, and its action such as Echo throw). Click the pulsing pad to leave the focus; it keeps playing.
+- The pad of a column you pressed last is its **last-touched** sound (none pressed yet: its first sound that plays).
+  The column's two Launch Control buttons act on it.
+- Right-click a pad (on the real Launchpad: hold it for about half a second): **adjust mode** for that sound. The pad
+  pulses and the whole Launch Control edits only this sound (table below). Right-click it again, press its column's
+  button 2, or put another sound into adjust mode to leave; it keeps playing.
 
 A real Launchpad X works the same way: plug it in and the engine switches it to Programmer mode. The on-screen pads send
 exactly the notes the device sends, so the hardware needs no extra setup.
@@ -48,20 +51,40 @@ exactly the notes the device sends, so the hardware needs no extra setup.
 |---|---|
 | Faders 1-6 | for the whole mix: Fog (muffled), Thin (no low end), Resonance (a ringing peak at Fog's edge), Space (hall), Echo, Tension (as in 019: echo and hall up, strings rise, a snare roll) |
 | Faders 7-8 | free for now |
-| Knobs, columns 1-7, page 1 | Level, Density, Complexity of that column |
-| Knobs, page 2 | Colour, Space, and the own third knob of the sound focused last |
-| Top button | mutes the column at the next bar (in edit focus: the sound's own pattern button) |
-| Bottom button | switches the knobs between page 1 and page 2; lit on page 2 (in edit focus: the sound's own second button) |
+| Knobs, columns 1-7 | Level, Density, Complexity of that column |
+| Button 1 (top) | **Pattern**: the next pattern of the column's last-touched sound, from the next bar |
+| Button 2 (bottom) | **Adjust**: adjust mode on / off for the column's last-touched sound; lit while it is on |
+| Hold Solo/Arm + button 1 | solo the column, from the next bar (again: solo off) |
+| Hold Mute/Select + button 2 | mute the column, from the next bar (again: on) |
 | Column 8 | buttons Chapter (the mood) and Break; knobs free |
+
+While Solo/Arm or Mute/Select is held, the other column buttons do nothing.
+
+In adjust mode the 21 knobs of columns 1-7 belong to the one sound; the view and the Launch Control's displays show
+their names. A knob without a name does nothing.
+
+| Knobs | In adjust mode |
+|---|---|
+| Column 1 | Level (this sound only), Density, Complexity |
+| Column 2 | Colour, Space |
+| Column 3 | the sound's own three knobs (as in its stem track: for example Brightness, Space, Length) |
+| Columns 4-5 | its knob pages 2 and 3 (for example its strip: Thin, Pan, Echo), if it has them |
+| Columns 6-7 | free |
+
+A sound effect (pad voice) has Level, Density (how often it plays), Complexity (Burst), Colour (Resonance) and Space,
+and on column 3 Offset, Crush and Echo.
 
 - **Level** sets the whole column; each variant plays at Level × its own level.
 - **Density** starts in the middle (as written). Turn it down and notes drop out; turn it up and some notes are repeated
-  a 16th later, quieter. For the sound effects (birds, metal …) it is how often they play.
-- **Complexity**, **Colour** and **Space** move each sound's own matching knob (for example its Brightness) up or down
-  by as much as you turn. A sound without a matching knob does not react. They also start in the middle.
+  a 16th later, quieter. For the sound effects (birds, metal …) it is how often they play. Each sound has its own
+  Density (adjust mode); the column knob moves all of them by as much as you turn.
+- **Complexity** (and in adjust mode **Colour** and **Space**) move the sound's own matching knob (for example its
+  Brightness). A sound without a matching knob does not react. The column knobs start in the middle.
+- The sounds' own second buttons (Echo throw, Lift …) have no place on the Launch Control here for now.
 - One Launch Control page: the view shows Mode 1 only (an LC switched to Mode 2 with Page ▲ / ▼ still does the same).
-  The Launch Control's own stem functions (stem menu, solo, Edit) are off here: the Launchpad picks the sounds.
-- The Launchkey's keys play nothing here; its drum pads still switch the sound effects, as the Launchpad does.
+  The Launch Control's stem menu and Edit are off here: the Launchpad picks the sounds.
+- The Launchkey's keys play nothing here; its drum pads still switch the sound effects, as the Launchpad does (also at
+  once).
 
 ## Good to know
 
@@ -69,7 +92,8 @@ exactly the notes the device sends, so the hardware needs no extra setup.
   columns and variants (`sc/lib/instrument.scd` explains the format). Its frame is a copy of 019's, so 019 is unchanged.
 - The Launchpad driver is `sc/lib/launchpad-x.scd`; the view is `sc/ui/instrument.html`.
 - `npm run verify-sc -- sc/tracks/030-texture-machine/030-texture-machine.instrument` checks that it loads and that a
-  tap switches a variant; `npm test` also checks the Launch Control's level, page, focus and mute, and Density.
+  tap switches a variant at once; `npm test` also checks the Launch Control's level, pattern, adjust mode, mute and
+  solo (with the held buttons), and Density.
 - Which knob of a sound Colour, Space and Complexity move is set per variant in the instrument file (`knobs`).
 
 ## Related
