@@ -188,12 +188,16 @@
 // (020: Tune, BPM, Genre, Chords, Swing, Master trim)
 ~ce.criticalKnob = { |self, uid, num| var map = self.track !? { |t| t[\criticalKnobs] };
 	if(map.notNil and: { (self.lcDaw[uid] !? { |st| st[\critical] }) == true }) { map[num] ? num } { num } };
+~ce.criticalOn = { |self| self.lcDaw.any { |st| st[\critical] == true } };
+// the device CCs whose knob shows the CC c while critical knob mode is on (its LED and position follow c)
+~ce.criticalDevices = { |self, uid, c| var map = self.track !? { |t| t[\criticalKnobs] };
+	if(map.notNil and: { self.lcDaw[uid] !? { |st| st[\critical] } == true }) { map.keys.asArray.select { |k| map[k] == c } } { [] } };
 ~ce.criticalToggle = { |self, uid| self.lcDaw[uid] !? { |st|
 	if(self.track !? { |t| t[\criticalKnobs] } !? { true } ? false) {
 		st.critical = (st[\critical] ? false).not;
 		self.status("Critical knobs", if(st.critical) { "on" } { "off" });
 		self.surfTell(st, if(st.critical) { "Critical knobs" } { "Critical off" });
-		self.dawKnobs(uid) } } };
+		self.dawKnobs(uid); self.dawNames(uid); self.uiPush } } };
 // The track's global Complexity (its global complexity CC, 0 without): a column's Complexity v reads v lifted towards
 // 1, a step of cplx steps up to top more steps
 ~ce.globalCx = { |self| self.track !? { |t| t[\global] !? { |g| g[\complexity] !? { |c| self.val(c) } } } ? 0 };

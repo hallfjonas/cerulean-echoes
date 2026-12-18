@@ -36,14 +36,14 @@
 // @ctl g.b1 Chapter | mood: dark → tense → warm, at the next bar.
 // @ctl g.b2 Break | 1st: low end out. 2nd: all back on the one.
 // @lk level Keys Level | mod wheel: volume of the keys, apart from the column's fader.
-// @lk k1 Pads Level | every pad: silent ↔ as hit ↔ twice as loud.
-// @lk k2 Pads Complexity | every pad: as set ↔ busiest.
-// @lk k3 Pads Brightness | every pad: darker ↔ brighter.
-// @lk k4 Pads Decay | bass and lead synths: shorter ↔ longer.
-// @lk k5 Pads Drive | synths drive, FX crush: less ↔ more.
-// @lk k6 Pads Echo | synths and FX: less ↔ more echo.
-// @lk k7 Pads Space | every pad: drier ↔ more room.
-// @lk k8 Pads Octave | bass and lead synths: an octave down ↔ up.
+// @lk k1 Level | every pad: silent ↔ as hit ↔ twice as loud.
+// @lk k2 Complexity | every pad: as set ↔ busiest.
+// @lk k3 Brightness | every pad: darker ↔ brighter.
+// @lk k4 Decay | bass and lead synths: shorter ↔ longer.
+// @lk k5 Drive | synths drive, FX crush: less ↔ more.
+// @lk k6 Echo | synths and FX: less ↔ more echo.
+// @lk k7 Space | every pad: drier ↔ more room.
+// @lk k8 Octave | bass and lead synths: an octave down ↔ up.
 (
 var ce = ~ce, bpm = 134, beat = 60 / bpm, fogCC = 20, tensionCC = 11, bpmCC = 106, tuneCC = 105;
 // critical knob mode (the Novation Button): device CC of columns 7 and 8 (Mode 1, Mode 2) → its critical CC
@@ -205,6 +205,7 @@ lkStart: (1: 0.34, 21: 0.5, 22: 0, 23: 0.5, 24: 0.5, 25: 0.5, 26: 0.5, 27: 0.5, 
 lkKeys: (slots: ['2:1', '2:2', '2:3', '2:4', '2:5', '2:6'], start: '2:5', pan: false,
 	level: \lkLevel, tone: \lkBright),
 lkPadTarget: false,
+lcPages: 1,
 lkCtl: { |ce, num, v, send|
 	switch(num,
 		// the keys as loud as the lead pads with the mod wheel up (three times the wheel)

@@ -77,6 +77,8 @@
 		++ (self.track[\lkKeys] !? { |k| (keys: (slot: self.track[\lkKeysSlot].asString, label: self.lkColumnLabel,
 			cc: k[\cc])) } ? ())
 		++ (self.track[\mix] !? { |m| self.mixUi(m) } ? ())
+		++ (self.track[\lcPages] !? { |n| (lcPages: n) } ? ())
+		++ (if(self.criticalOn) { (critical: true, criticalKnobs: self.track[\criticalKnobs], criticalNames: self.track[\criticalNames]) } { () })
 		++ (if(self.track[\lkPadToggle] ? false) { (lkOn: self.lkOn.keys.asArray.sort) ++ (self.lkTarget !? { |n| (lkTarget: n) } ? ()) } { () })
 };
 // a stem track's mutes, solos (pending: presses waiting for the bar) and page knob values (in steps of 4 / 127, as

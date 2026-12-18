@@ -46,6 +46,7 @@ body{display:flex;align-items:center;justify-content:center;color:var(--text);fo
 .board>.pair+.pair{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(20 * var(--px))}
 .pair>section{min-width:0;display:flex;flex-direction:column}
+.one-lc .pair>section.pg-colour{display:none}
 .lab{display:flex;gap:.6em;font-size:var(--fs-lab);color:var(--off);margin:0 calc(12 * var(--px)) calc(8 * var(--px));
   white-space:nowrap;overflow:hidden;text-transform:lowercase}
 .lab .hint{margin-left:auto;overflow:hidden;text-overflow:ellipsis;opacity:.6}
@@ -179,7 +180,7 @@ body.nonames .duo .lab.beatline,body.nonames .lab.beatline>span{visibility:visib
 body.pick .name[data-col]{cursor:pointer;text-decoration:underline dotted}
 /* stem tracks (lcxl3-surface.scd): a column on page 2-3, the edited / armed column, mutes and solos, as on the LC */
 .name[data-pg]::after{content:' p' attr(data-pg);color:var(--accent)}
-.kw.paged .kl{color:var(--accent)}.kw.unused{opacity:.3}
+.kw.paged .kl,.kw.critical .kl{color:var(--accent)}.kw.unused{opacity:.3}
 .name.edit{outline:1px solid var(--accent);animation:blink 1.2s infinite}.name.armed{outline:1px solid #2c2;animation:blink 1.2s infinite}
 .cl.silent .kw,.cl.silent .fader{opacity:.4}.cl.muted .b2{color:#e33}.cl.soloed .b1{color:#e8c400}
 body.shape-on{height:calc(100% - 230px);--px:min(calc(96vw / var(--W)), calc((94vh - 230px) / var(--H)));
@@ -467,7 +468,7 @@ const build = () => {
   cells.length = 0
   const cols = [1, 2, 3, 4, 5, 6, 7, 8]
   const cell = (page, n, row) => '<div data-cell="' + page + ':' + n + ':' + row + '"></div>'
-  const panels = PAGES.map(page => '<section><p class=lab><span>' + esc(modeLabel(page)) + '</span><span class=devs data-page=' + page + '></span>' + (page === 'colour' ? '<span class=devwarn id=ports></span>' : '') + '</p><div class="pn page" data-page=' + page + '><div class=gr>' +
+  const panels = PAGES.map(page => '<section class=pg-' + page + '><p class=lab><span>' + esc(modeLabel(page)) + '</span><span class=devs data-page=' + page + '></span>' + (page === 'colour' ? '<span class=devwarn id=ports></span>' : '') + '</p><div class="pn page" data-page=' + page + '><div class=gr>' +
     cols.map(n => { const name = (tags()[PREFIX[page] + ':' + n] ?? (isGlobal(n) ? 'Global' : '')).replace(/^\d+\s*/, '')
       return '<div class="cl' + (isGlobal(n) ? ' global' : '') + (n === globalFrom() ? ' gline' : '') + '"><span class=name' +
       (isGlobal(n) || !name ? '' : ' data-col="' + (page === 'foundation' ? 1 : 2) + ':' + n + '"') + '>' + esc(name) + '</span>' +
@@ -541,8 +542,8 @@ const attach = (c, kind) => {
   } else {
     let y0 = 0, v0 = 0
     // a knob on page 2-3 (pageKnobOf) moves that page's knob; an unused one does nothing
-    const value = () => { const pk = pageKnobOf(c); return pk ? S.pages[pk.id] ?? 0 : shownOf(c.cc) }
-    const set = v => { const pk = pageKnobOf(c); if (!pk) send(c.cc, v); else if (pk.name) sendPage(pk.id, v) }
+    const value = () => { const pk = pageKnobOf(c); return pk ? S.pages[pk.id] ?? 0 : shownOf(critOf(c.cc)) }
+    const set = v => { const pk = pageKnobOf(c); if (!pk) send(critOf(c.cc), v); else if (pk.name) sendPage(pk.id, v) }
     el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = value() })
     el.addEventListener('pointermove', e => {
       if (!el.hasPointerCapture(e.pointerId)) return
@@ -558,6 +559,8 @@ const attach = (c, kind) => {
 
 // the value a control shows: what the track really uses (a lab column keeps its start values until moved: state.shown),
 // except right after an own move (then the dragged value)
+// critical knob mode (the Novation Button): a knob the track lists moves and shows its critical CC instead
+const critOf = cc => (S.state?.critical && S.state.criticalKnobs?.[cc]) || cc
 const shownOf = cc => (performance.now() - (mine[cc] ?? -1e9) < 300) ? (S.cc[cc] ?? 0) : (S.state?.shown?.[cc] ?? S.cc[cc] ?? 0)
 
 // ---- drawing values (in a requestAnimationFrame, not on every message) ----
@@ -587,6 +590,7 @@ const showDevices = () => {
 }
 
 const draw = () => {
+  document.body.classList.toggle('one-lc', S.state?.lcPages === 1)
   showKeys()
   if (!S.layout) return
   // frame on the page last moved: only with at most one Launch Control (with two, each board has its own page)
@@ -619,7 +623,7 @@ const draw = () => {
       setText(c.el, text)
       continue
     }
-    const sv = shownOf(c.cc)
+    const sv = shownOf(critOf(c.cc))
     if (c.row === 'fader') { c.el.style.setProperty('--v', sv); const g = S.phys['c' + c.cc]
       c.el.classList.toggle('ghosted', g != null); if (g != null) c.el.style.setProperty('--g', g) }
     else {
@@ -628,7 +632,9 @@ const draw = () => {
       c.el.classList.toggle('unused', !!pk && !pk.name)
       if (pk) { setKnob(c.el, S.pages[pk.id] ?? 0); setText(c.el.querySelector('.kl'), pk.name || '–')
         c.el.title = pk.name ? pk.name + (pk.desc ? ': ' + pk.desc : '') + ' (page ' + pk.page + ')' : '' }
-      else { setKnob(c.el, sv); setText(c.el.querySelector('.kl'), name ?? c.name) }
+      else { const crit = critOf(c.cc) !== c.cc
+        c.el.classList.toggle('critical', crit)
+        setKnob(c.el, sv); setText(c.el.querySelector('.kl'), (crit && S.state.criticalNames?.[critOf(c.cc)]) || name || c.name) }
     }
   }
   // stem tracks: each column's page, the LCs' edited and armed columns, mutes and solos (colours as on the LC)
