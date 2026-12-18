@@ -339,7 +339,10 @@ And:
 ## Loudness
 Stems from different tracks meet in a swap or a comparison, so each `gain` brings its stem to a common target, measured
 by `cd tools && node stems/stem-loudness.mjs <file.track>`: every stem alone in SuperCollider, its fader and the
-master at 1, every knob at 0, its first pattern, Vamp, 8 bars; the level is LUFS-M (the loudest 400 ms).
+master at 1, every knob at 0, its first pattern, Vamp, 8 bars; the level is LUFS-M (the loudest 400 ms). The master
+is set only where the track has one: a frame with `masterless: true` has none, and its CC 12 may be another control
+(019: Thin). `--start` sets every other control to the track's start values (its `start` cc, e.g. Tune and BPM in 019):
+the stem as the track plays it.
 
 Target LUFS-M at fader 1 = **−13.7** (the 009 kick, gain 1) + the offset of the role (the targets of the retired Strudel level check):
 
