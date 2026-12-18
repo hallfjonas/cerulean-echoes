@@ -844,7 +844,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				tap.(otherPos);
 				(ce.instOn(other) and: { ce.instLast(c) === other } and: { ce.instOn(first) }
 					and: { flipped.(pos, { tap.(pos) }) } and: { ce.instOn(first).not } and: { ce.instLast(c) === other }
-					and: { flipped.(otherPos, { tap.(otherPos) }) } and: { ce.instOn(other).not } and: { ce.instLast(c) === other }) } };
+					and: { flipped.(otherPos, { tap.(otherPos) }) } and: { ce.instOn(other).not } and: { ce.instLast(c) === other }) };
 			ce.lpHoldSeconds = -1; held = padPos.isNil or: { flipped.(padPos, { tap.(padPos) }).not
 				and: { ce.instLast(cols[padPos[1] - 1]) === ce.instVariant(*padPos) } };
 			slotOk and: { padOk } and: { oneTap } and: { held } and: { lit } and: { dark } and: { slotPos.notNil or: { padPos.notNil } } });
