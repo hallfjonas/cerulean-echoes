@@ -47,7 +47,7 @@ User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms
 - No file over 10 MB in git (a PreToolUse hook refuses the commit); recordings stay small or outside the repo.
 
 ## Live tracks (SuperCollider)
-All live tracks play on SC (`sc/tracks/<id>/<id>.scd`: 001, 002, 007, 008, 009, 010, 016, 017; stem tracks 009-house-2/3, 009-house-lp (with a Launchpad), 017-lsd-fx(-2), 018-acid-tech-house),
+All live tracks play on SC (`sc/tracks/<id>/<id>.scd`: 001, 002, 007, 008, 009, 010, 016, 017; stem tracks 009-house-2/3, 009-house-lp (with a Launchpad), 019-lsd-opus(-lp: LC Mode 1 + Launchpad stems + Launchkey knobs), 017-lsd-fx(-2), 018-acid-tech-house),
 every controller optional. Edit the `.scd`; a new version goes into a new folder (e.g. `009-house-2`).
 - Rows and columns: Mode 1 = foundation, Mode 2 = colour (CC + 48) on columns 1-7, column 8 global on
   both. Same row meaning everywhere; Mode 1's button 1 has at most 3 patterns; every stem sounds good at its knob defaults (0 unless the stem or track says otherwise).
