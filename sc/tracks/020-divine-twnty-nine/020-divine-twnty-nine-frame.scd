@@ -173,10 +173,12 @@ stems: [
 					{ out.add(x) } };
 			padKit = padKit ?? { ce.grooveKit };
 			tr[\frame].padSync(tr, send);
-			// Gate (column 8 knob 3): up to half a chop of 8ths, past half of 16ths, deeper as it turns
-			ce.val(gateCC) !? { |gv| var six = gv > 0.5, depth = (gv * 2).min(1);
-				if(gv > 0 or: { gateWas > 0 }) { if(six or: { k.even }) { out.add((msg: [\n_set, ce.masterNode, \gate, depth,
-					\t_step, 1, \gateLen, (if(six) { 0.5 } { 1 }) * 15 / tr.bpm])) } };
+			// Gate (column 8 knob 3): up to half a chop of 8ths, past half of 16ths, deeper as it turns. The depth goes out
+			// on every step (a change never waits for the next chop), and a step that switches the gate on or off also
+			// opens the chop, so the level never sticks at a closed or a leftover depth
+			ce.val(gateCC) !? { |gv| var six = gv > 0.5, depth = (gv * 2).min(1), switched = (gv > 0) != (gateWas > 0);
+				if(gv > 0 or: { gateWas > 0 }) { out.add((msg: [\n_set, ce.masterNode, \gate, depth]
+					++ if(six or: { k.even } or: { switched }) { [\t_step, 1, \gateLen, (if(six) { 0.5 } { 1 }) * 15 / tr.bpm] } { [] })) };
 				gateWas = gv };
 			if(riser.on and: { riser.start.isNil } and: { k % 16 == 0 }) {
 				riser.start = ((((k / 16) + 4) / 8).ceil * 8 - 4) * 16 };
