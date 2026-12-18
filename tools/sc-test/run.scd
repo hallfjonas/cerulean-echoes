@@ -819,8 +819,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				ce.prepare(ScoreStreamPlayer.new, t); ce.patterns; t[\start] !? { |st| ce.applyStart(st, send) }; ce.tickLatches(0);
 				slot = '2:2'; col = t.columns[slot];
 				steps.add(t.mix.muted.includes(slot));
+				// the keys follow the active stem when it can play keys (lkColumnPlayable), else they stay where they were
 				tap.(1, 2); steps.add(t.mix.muted.includes(slot)); steps.add(t.mix.pend.includes("mute 2:2"));
-				steps.add(t[\lkKeysSlot] == slot);
+				steps.add(t[\lkKeysSlot] == if(ce.lkColumnPlayable(col)) { slot } { '2:5' });
 				steps.add(t[\lkKnobNames].(t)[0][0] == col[\stem][\controls][\k1][\label].asString);
 				ce.setLkCC(21, 0.6, send); steps.add((ce.val(col[\ccs][\k1]) - 0.6).abs < 1e-6);
 				ce.setLkCC(24, 0.4, send); steps.add((ce.val(col[\ccs][\fader]) - 0.4).abs < 1e-6);
@@ -829,7 +830,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				l = col[\patLatch]; names = col[\pats];
 				if(names.size > 1) { tap.(3, 2); steps.add(l.pending == 1); steps.add(l.now == 0);
 					ce.tickLatches(2); steps.add(l.now == 1) };
-				tap.(1, 3); steps.add(t[\lkKeysSlot] == '2:3'); steps.add(ce.lkCC[21] == ce.val(t.columns['2:3'][\ccs][\k1]));
+				tap.(1, 4); steps.add(t[\lkKeysSlot] == if(ce.lkColumnPlayable(t.columns['2:4'])) { '2:4' } { '2:5' });
+				tap.(1, 3); steps.add(ce.lkCC[21] == ce.val(t.columns['2:3'][\ccs][\k1]));
 				steps.add(t[\lpView].(t)[\columns][1][\variants].size >= 2);
 				steps.every(_.value) or: { "  steps: %".format(steps).postln; false } });
 		};

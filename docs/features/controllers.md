@@ -84,7 +84,8 @@ you move something. Every control sends a number from 0 to 127.
 - `019-lsd-opus-lp`: 019 for three devices. The LC plays Mode 1. Launchpad columns 1 to 6 are the Mode 2 stems: row 1
   starts or stops the stem at the next bar, rows 2 to 8 pick its pattern; the pad pressed last makes its stem the
   active one. The Launchkey knobs 1 to 7 are all controls of the active stem (its three knobs, Level, Low cut, Pan,
-  Delay; the view shows their names), knob 8 the key pan; the keys play the active stem. A frame names such changing
+  Delay; the view shows their names), knob 8 the key pan; the keys play the active stem if it can play keys (the acid stab, the
+  mallets), else they stay on the last one that can. A frame names such changing
   knobs with `lkKnobNames`.
 
 **No controller**

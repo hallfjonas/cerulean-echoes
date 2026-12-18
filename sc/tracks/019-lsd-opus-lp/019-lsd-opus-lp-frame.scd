@@ -3,7 +3,8 @@
 // row 1 starts / stops the column's stem (its mute, at the next bar) and makes it the active stem; rows 2-8 pick its
 // pattern (the pump pad: its progression) at the next bar and make it active too. Columns 7-8 and the round buttons
 // have no job. LAUNCHKEY: knobs 1-7 are every control of the active stem (its three knobs, Level = its fader, then its
-// page knobs: Low cut, Pan, Delay), knob 8 the key pan; the keys play the active stem; the drum pads as in 019.
+// page knobs: Low cut, Pan, Delay), knob 8 the key pan; the keys play the active stem if it can (2:4 acid stab, 2:5
+// mallets), else stay on the last one that can; the drum pads as in 019.
 // The Mode 2 stems start muted at Level 75 %, the FM mallets loop (2:5) active.
 // 019-lsd-opus's notes follow.
 // 019 LSD opus stem track (019-lsd-opus.track): 017-lsd-fx-2's foundation with 016-grroove-opus's colours.
@@ -161,7 +162,7 @@ stems: [
 lkStart: (1: 0.34, 28: 1),
 // LAUNCHKEY MK4 25 (optional; live: sc/lib/controls.scd calls these). The keys play one Mode 2 column (lkKeys,
 // sc/lib/stemtrack.scd; every one has a keys hook in its code, the FM mallets loop, 2:5, at the start): a second player on the
-// keys. Here (019-lsd-opus-lp) the keys play the active Launchpad stem, its knobs (Launchkey knobs 1-7) reach the
+// keys. Here (019-lsd-opus-lp) the keys play the active Launchpad stem if it can, its knobs (Launchkey knobs 1-7) reach the
 // keys, its fader does not; the mod wheel (CC 1) is the keys' level, knob 8 (CC 28) the key pan spread; while a drum
 // pad is the knobs' target, knobs 1-8 shape that pad instead (padNotes).
 // 019-lsd-opus-lp: no knob picks the keys' column (cc nil): the keys play the active Launchpad stem
