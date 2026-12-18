@@ -210,14 +210,15 @@
 };
 
 // Synths of several columns: the stems tagged "bass-synth" (kick, rumble, sub), "lead-synth" (loop, blips, answer),
-// "pad-synth" (pads, strings) or "stab-synth" (two stabs) share their knobs. Each knob is one job, named by its label,
+// "pad-synth" (pads, strings), "stab-synth" (two stabs) or "perc-synth" (toms, congas) share their knobs. Each knob is one job, named by its label,
 // that acts on every column of its synth; a job no column holds stays at its neutral value. A knob marked "own" acts on
 // its column only and is no job (019's answer has its own Complexity next to the loop's).
 ~ce.synthJobs = (
 	'bass-synth': (tune: 0.5, brightness: 0.5, filter: 0.5, drive: 0, space: 0, decay: 0.5, sweep: 0.5, punch: 0, motion: 0, pump: 0),
 	'lead-synth': (brightness: 0, space: 0, complexity: 0, fm: 0, decay: 0.5, drive: 0),
 	'pad-synth': (brightness: 0, space: 0, pump: 0, swell: 0, width: 0.5, release: 0.5),
-	'stab-synth': (brightness: 0, space: 0, vanish: 0, decay: 0.5, resonance: 0.5, drive: 0));
+	'stab-synth': (brightness: 0, space: 0, vanish: 0, decay: 0.5, resonance: 0.5, drive: 0),
+	'perc-synth': (tune: 0.5, decay: 0.5, metal: 0, echo: 0, space: 0, grit: 0));
 ~ce.inSynth = { |self, col, tag| col.notNil and: { (col[\stem][\meta][\tags] ? []).any { |t| t == tag } } };
 ~ce.synthKnobs = { |self, track, tag|
 	var out = self.synthJobs[tag.asSymbol].copy;

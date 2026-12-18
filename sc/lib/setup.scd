@@ -8,7 +8,7 @@
 	var node = { server.nodeAllocator.alloc }, prep;
 	self.server = server;
 	self.track = track;
-	self.pressFns = (); self.latches = List[]; self.ccAlias = (); self.uiRows = (); self.ccHooks = ();   // a fresh session (re-running starts clean)
+	self.pressFns = (); self.latches = List[]; self.ccAlias = (); self.uiRows = (); self.ccHooks = (); self.endless = Set[];   // a fresh session (re-running starts clean)
 	self.ccBase = ctl.(track[\ccCount] ? 128);
 	(track[\ccStart] ? ()).keysValuesDo { |c, v| self.cc[c] = v; msgs.add([\c_set, self.ccBase + c, v]) };
 	self.toneBus = ctl.(); self.fogBus = ctl.(); self.thinBus = ctl.();
@@ -162,7 +162,8 @@
 					if(i.odd) { if(self.stateBus[x].notNil) { self.stateMap(x) } { self.stripNeutral[x.asString.split($_).last.asSymbol] } } { x } });
 		};
 	};
-	msgs.add([\s_new, \ce_master, node.(), 0, self.groups.master, \in, self.masterIn, \out, self.mainOut ? 0, \trimDb, self.trimDb, \limit, self.limit,
+	self.masterNode = node.();
+	msgs.add([\s_new, \ce_master, self.masterNode, 0, self.groups.master, \in, self.masterIn, \out, self.mainOut ? 0, \trimDb, self.trimDb, \limit, self.limit,
 		\safety, self.safety ? 1]);
 	msgs.asArray
 };

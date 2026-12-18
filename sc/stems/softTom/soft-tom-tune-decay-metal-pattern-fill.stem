@@ -1,0 +1,85 @@
+{
+  "format": 2,
+  "name": "soft-tom-tune-decay-metal-pattern-fill",
+  "parent": "softTom/soft-tom-tune-space-length-pattern-fill.stem",
+  "about": "Perc synth toms: tune, decay, metal for toms and congas.",
+  "meta": {
+    "displayName": "Soft toms",
+    "displayVersion": "Perc synth",
+    "role": "perc",
+    "genres": [
+      "groove-techno"
+    ],
+    "energy": 2,
+    "tags": [
+      "tom",
+      "metal",
+      "perc-synth"
+    ],
+    "harmony": "none"
+  },
+  "sample": {
+    "name": "softTom",
+    "extra": [
+      "sdSynthMod"
+    ]
+  },
+  "gain": 1,
+  "pitch": "none",
+  "orbit": 1,
+  "code": "perc-synth-toms.scd",
+  "frame": {
+    "break": "stay"
+  },
+  "patterns": [
+    {
+      "label": "Pulse"
+    },
+    {
+      "label": "Roll"
+    },
+    {
+      "label": "Single"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Tune",
+      "about": "toms and congas: 7 semitones down ↔ up.",
+      "default": 0.5,
+      "param": "tonePitch",
+      "range": [
+        0.3,
+        0.5
+      ]
+    },
+    "k2": {
+      "label": "Decay",
+      "about": "toms and congas: short ↔ ringing hits.",
+      "default": 0.5,
+      "param": "envDecay",
+      "range": [
+        0.35,
+        0.9
+      ]
+    },
+    "k3": {
+      "label": "Metal",
+      "about": "toms and congas: wood ↔ metal, an FM bell.",
+      "default": 0
+    },
+    "fader": {
+      "label": "Level",
+      "about": "low, mid and high soft toms."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "pulse → roll → single."
+    },
+    "b2": {
+      "label": "Fill",
+      "about": "falling tom run while held.",
+      "mode": "hold"
+    }
+  }
+}

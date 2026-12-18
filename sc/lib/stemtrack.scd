@@ -88,6 +88,7 @@
 		mix: (muted: Set[], soloed: Set[], pend: Set[], bar: -inf, gains: ()),
 		ccCount: json[\ccCount] ?? { if(json[\fx].notNil) { 256 } }, ccStart: (), lkNote: frame[\lkNote], lkCtl: frame[\lkCtl], lkStart: frame[\lkStart],
 		lkPadNames: frame[\lkPadNames], lkPadToggle: frame[\lkPadToggle], lkPadColours: frame[\lkPadColours], lkPadKnobNames: frame[\lkPadKnobNames], lkKeys: frame[\lkKeys], lkKeysSlot: frame[\lkKeys] !? { |k| k[\start] },
+		criticalKnobs: frame[\criticalKnobs], criticalNames: frame[\criticalNames], lcPages: frame[\lcPages],
 		global: frame[\global] ?? { if(frame[\masterless] == true) { (fog: glob.fog, thin: glob.thin, tension: glob.tension) } {
 			(fog: glob.fog, thin: glob.thin, tension: glob.tension, master: glob.master) } },
 		tensionEchoAmt: frame[\tensionEchoAmt], tensionRoomAmt: frame[\tensionRoomAmt], globalOrbit: frame[\globalOrbit],
@@ -237,7 +238,7 @@
 		// ownDelay: [time in beats, feedback], so the stem keeps its echo in beats at any tempo
 		strip[\ownDelay] !? { |d| entry[\ownDelay] = [d[0] * 60 / track.bpm, d[1]] };
 		strip[\lanes] !? { |lanes| entry[\lanes] = lanes.collect { |ln|
-			var out = ln.copy; [\level, \fade, \roomR, \echoSend, \space, \echo, \trim].do { |key| ln[key] !? { |x| out[key] = ref.(x) } };
+			var out = ln.copy; [\level, \fade, \roomR, \echoSend, \space, \echo, \trim, \crush].do { |key| ln[key] !? { |x| out[key] = ref.(x) } };
 			out } };
 	};
 	entry
