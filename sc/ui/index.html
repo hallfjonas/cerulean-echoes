@@ -35,10 +35,11 @@ body{display:flex;align-items:center;justify-content:center;color:var(--text);fo
      --low), the rest to the faders. Text and knobs keep their size. */
   --free:max(0px, calc(94vh - var(--H) * var(--px)));
   --low:min(calc(var(--free) * .5), calc(110 * var(--px)));
-  --fs-name:clamp(13px, calc(20 * var(--px)), 32px);
-  --fs-btn:clamp(11px, calc(18 * var(--px)), 28px);
-  --fs-lab:clamp(11px, calc(16 * var(--px)), 24px);
-  --fs-knob:clamp(11px, calc(14 * var(--px)), 21px)}
+  --fsz:1;
+  --fs-name:calc(clamp(13px, calc(20 * var(--px)), 32px) * var(--fsz));
+  --fs-btn:calc(clamp(11px, calc(18 * var(--px)), 28px) * var(--fsz));
+  --fs-lab:calc(clamp(11px, calc(16 * var(--px)), 24px) * var(--fsz));
+  --fs-knob:calc(clamp(11px, calc(14 * var(--px)), 21px) * var(--fsz))}
 .wait{font-size:var(--fs-lab);color:var(--accent)}
 .board{width:96vw;height:calc(var(--H) * var(--px) + var(--free));display:flex;flex-direction:column;gap:calc(14 * var(--px))}
 /* the bottom row's height is the board's leftover, never its content's: the canvases' buffers (sized to their box) would
@@ -108,6 +109,10 @@ body.stemlab .cl:not(.global) .kw .kl:hover{color:var(--accent)}@keyframes blink
 /* one corner radius for the whole Launchkey: 3 units */
 .pad{width:100%;height:100%;border:0;background:var(--padF);box-shadow:inset 0 0 0 1px var(--padLine);border-radius:calc(3 * var(--px));cursor:pointer}
 .pad.on{background:var(--hit);box-shadow:none}
+/* the knob groups (a frame's lkGroups): bass red, leads yellow, structure blue, voice green, as on the Launchkey's pads */
+.pad[data-g="0"]{--gc:#E24B4A}.pad[data-g="1"]{--gc:#EFB82F}.pad[data-g="2"]{--gc:#4A8FE2}.pad[data-g="3"]{--gc:#4CB963}
+.pad[data-g]{background:color-mix(in srgb,var(--gc) 24%,var(--padF));color:var(--text)}
+.pad[data-g].on{background:var(--gc);color:#0b0b0b}
 /* a pad's name (the track's lkPadNames) on the pad itself */
 .pad{display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:var(--fs-knob);line-height:1.1;
   color:var(--off);text-align:center;padding:0 calc(2 * var(--px));pointer-events:auto;user-select:none}
@@ -140,6 +145,10 @@ body.stemlab .cl:not(.global) .kw .kl:hover{color:var(--accent)}@keyframes blink
 .keys i.blk{height:60%;width:calc(100% / 15 * .58);background:var(--keyB);z-index:2;border-radius:0 0 calc(3 * var(--px)) calc(3 * var(--px))}
 .keys i.on{background:var(--hit);box-shadow:none}.keys i.wht.on{color:var(--bg)}
 body.no-lk .lkbox{visibility:hidden}
+/* keys off (the player's "Launchkey keys" setting, the default): only the knobs and the pads, the pads fill the box */
+body.nokeys .lk{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;grid-template-areas:"knobs" "pads"}
+body.nokeys .lkpads{grid-template-rows:repeat(2,minmax(calc(30 * var(--px)),1fr))}
+body.nokeys .oct,body.nokeys .wheel,body.nokeys .keys,body.nokeys .lkbox .hint{display:none}
 /* under Mode 2: the spectrum and, right of it, the set view (300 units wide)
    (it ends level with the Launchkey box); both boxes the same height, nothing moves when the set view switches */
 .duo{flex:1;display:grid;grid-template-columns:minmax(0,1fr) calc(300 * var(--px));gap:calc(28 * var(--px));min-height:0}
@@ -162,6 +171,12 @@ body.no-lk .lkbox{visibility:hidden}
 body.nonames .lab>span:first-child,body.nonames .duo .lab,body.nonames .lkbox .hint{visibility:hidden}
 /* names off: the knob labels that are the same in every stem column (row 1 Brightness, row 2 Space) go too */
 body.nonames .kl.same{visibility:hidden}
+/* plots off (the player's "Spectrum and energy plots" setting, the default): the Launchkey fills the bottom row, one LC the
+   top row, the status line stays under them */
+body.noplots .board>.pair+.pair{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+body.noplots.one-lc .board>.pair:first-child{grid-template-columns:minmax(0,1fr)}
+body.noplots .duo{display:block}
+body.noplots .duo>div:last-child,body.noplots .duo>div:first-child>.lab:not(.beatline),body.noplots .duo .spec{display:none}
 /* the bottom row ends on one line: the Launchkey box stretches with the spectrum and the set view */
 .lkbox .pn.lk{flex:1}
 /* the status line under the spectrum (user, 2026-11-22, variant V1): 8 bar marks stretched to the spectrum's width,
@@ -198,7 +213,7 @@ body.shape-on #shape{display:flex;flex-direction:column;gap:4px}
 #shape canvas{display:block;background:var(--panel);border:1px solid var(--edge);border-radius:4px}
 </style>
 </head>
-<body>
+<body class="noplots nokeys">
 <div id=lc><div class=wait>Waiting for the bridge …</div></div>
 <div id=keys hidden></div>
 <div id=shape><div class=numbers></div><div class=plots></div></div>
@@ -235,6 +250,11 @@ addEventListener('message', e => {
   if (typeof e.data?.lcFrame === 'boolean') document.body.classList.toggle('noframe', !e.data.lcFrame)
   // the player's "Section names" setting (key N): the names above the panels (mode 1 · foundation, launchkey, spectrum …)
   if (typeof e.data?.panelNames === 'boolean') document.body.classList.toggle('nonames', !e.data.panelNames)
+  // the player's "Spectrum and energy plots" setting: off, the controllers fill the page
+  if (typeof e.data?.showPlots === 'boolean') document.body.classList.toggle('noplots', !e.data.showPlots)
+  // the player's "Launchkey keys" and "Font size" settings
+  if (typeof e.data?.showKeys === 'boolean') { document.body.classList.toggle('nokeys', !e.data.showKeys); requestAnimationFrame(layoutKeys) }
+  if (typeof e.data?.fontScale === 'number') document.body.style.setProperty('--fsz', e.data.fontScale)
   // a stem track in the player: a click on a column's name selects that column (the player opens the stem drawer)
   // a key the player got while it had the focus (the arrows, Shift, [ ])
   if (e.data?.lcKey) onLcKey({ ...e.data.lcKey, preventDefault() {} }, e.data.lcKey.down)
@@ -420,7 +440,8 @@ const lkHtml = () => {
   const tag = key => (tags()['lk.' + key] ?? key).split(' | ')
   const knob = ([key, n]) => { const [name, desc] = tag(key)
     return '<div class="kw r3 ctl" data-lk="' + n + '" data-kn="' + (n - 20) + '" title="' + esc(name + (desc ? ': ' + desc : '')) + '">' + knobSvg() + '<span class=kl>' + esc(name) + '</span></div>' }
-  const pad = n => '<div class=pad data-pad="' + n + '" title="' + esc(padName(n)) + ' (note ' + n + ')">' +
+  const groupOf = n => S.layout?.lkGroups?.findIndex(g => g.notes.includes(n)) ?? -1
+  const pad = n => '<div class=pad data-pad="' + n + '"' + (groupOf(n) >= 0 ? ' data-g="' + groupOf(n) + '"' : '') + ' title="' + esc(padName(n)) + ' (note ' + n + ')">' +
     (S.layout?.lkPads?.[n - 36] ? '<span>' + esc(padName(n)) + '</span>' : '') + '</div>'
   // a two-octave keyboard from C (the window always starts on a C): 15 white keys, the black keys shorter, between them
   const WHITE = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24], w = 100 / 15
@@ -676,14 +697,16 @@ const draw = () => {
     // the knob that picks the keys' column (lkKeys) shows that column's name
     const ks = S.state?.keys
     for (const el of lk.querySelectorAll('[data-kn]')) {
-      const kn = el.dataset.kn, padKnob = !bankB && S.state?.lkTarget != null ? padKnobs(S.state.lkTarget)?.[kn - 1] : null
-      const [tagName, desc] = padKnob ? [padKnob, padName(S.state.lkTarget)] : tagOf((bankB ? 'pad.k' : 'k') + kn)
+      const grp = !bankB ? S.layout?.lkGroups?.[S.state?.lkGroup ?? 0] : null
+      const kn = el.dataset.kn, padKnob = grp ? grp.knobs[kn - 1] : !bankB && S.state?.lkTarget != null ? padKnobs(S.state.lkTarget)?.[kn - 1] : null
+      const [tagName, desc] = padKnob ? [padKnob, grp ? grp.name : padName(S.state.lkTarget)] : tagOf((bankB ? 'pad.k' : 'k') + kn)
       el.dataset.lk = (bankB ? 30 : 20) + +kn
       const name = !padKnob && ks && +el.dataset.lk === ks.cc ? ks.label : tagName
       setText(el.querySelector('.kl'), name || '–'); el.title = (tagName || '–') + (desc ? ': ' + desc : '')
       el.style.opacity = name ? '' : '.35'
     }
     setText(document.getElementById('lkBank'), bankB ? 'knobs: pads (bank B)'
+      : S.layout?.lkGroups ? 'knobs: ' + S.layout.lkGroups[S.state?.lkGroup ?? 0].name.toLowerCase()
       : S.state?.lkTarget != null ? 'knobs: pad ' + padName(S.state.lkTarget) : 'knobs: keys (bank A)')
     for (const el of lk.querySelectorAll('[data-lk]')) { const v = S.lk[el.dataset.lk] ?? 0; if (el.dataset.lk === '1') { const f = el.querySelector('.fader'), g = S.phys.lk1; f.style.setProperty('--v', v)
       f.classList.toggle('ghosted', g != null); if (g != null) f.style.setProperty('--g', g) } else setKnob(el, v) }
@@ -693,7 +716,8 @@ const draw = () => {
       setText(el, m % 12 === 0 ? 'C' + (m / 12 - 1) : '')
     }
     for (const el of lk.querySelectorAll('[data-pad]')) { el.classList.toggle('on', lit('p' + el.dataset.pad) || !!S.state?.lkOn?.includes(+el.dataset.pad))
-      el.classList.toggle('target', S.state?.lkTarget === +el.dataset.pad) }
+      const g = S.layout?.lkGroups
+      el.classList.toggle('target', g ? g[S.state?.lkGroup ?? 0]?.notes.includes(+el.dataset.pad) : S.state?.lkTarget === +el.dataset.pad) }
     const o = (S.lkBase - 48) / 12; setText(document.getElementById('octv'), o > 0 ? '+' + o : String(o))
     const dn = document.getElementById('octDown'), up = document.getElementById('octUp')
     dn.disabled = S.lkBase <= 24; up.disabled = S.lkBase >= 96; dn.classList.toggle('on', o < 0); up.classList.toggle('on', o > 0)
@@ -783,7 +807,7 @@ const drawSpectrum = () => {
     }
   }
 }
-const loop = () => { drawSpectrum(); requestAnimationFrame(loop) }
+const loop = () => { if (!document.body.classList.contains('noplots')) drawSpectrum(); requestAnimationFrame(loop) }
 requestAnimationFrame(loop)
 
 // ---- set view (UI-REDESIGN.md "Set view"): how the set's energy evolved, four views on one canvas (devicePixelRatio).

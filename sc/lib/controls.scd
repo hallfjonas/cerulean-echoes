@@ -230,6 +230,8 @@
 ~ce.midiCC = { |self, val, num, uid, chan| self.driverFor(uid) !? { |d| d.inCC(self, uid, val, num, chan) } };
 // A Launchkey control: kept in lkCC; the track may turn it into state buses (lkCtl: level, room, echo)
 ~ce.setLkCC = { |self, num, v, send|
+	if(self.lkGroups.notNil and: { (21..28).includes(num) }) {
+		self.lkGroupVals[self.lkGroup] = (self.lkGroupVals[self.lkGroup] ? ()).put(num, v) };
 	if(self.lkTarget.notNil and: { (21..28).includes(num) }) { self.lkPadTurn(num - 20, v) } {
 		if(num == 1 and: { v != self.lkCC[num] }) { self.releasePickup(\lk1) };
 		self.lkCC[num] = v;
@@ -265,7 +267,25 @@
 ~ce.lkPadKnobName = { |self, note, k| var t = self.track;
 	(t !? { t[\frame] !? { |f| f[\padKnobName] !? { f.padKnobName(note, k) } } }) ?? { t !? { t[\lkPadKnobNames] !? { |kn| kn[k - 1] } } } ? k };
 // the value knob num (21-28) acts on: the target pad's knob, else the keys'
-~ce.lkKnobValue = { |self, num| if(self.lkTarget.notNil) { self.lkPadValue(self.lkTarget, num - 20) } { self.lkCC[num] ? 0 } };
+~ce.lkKnobValue = { |self, num| if(self.lkGroups.notNil) { self.lkGroupVal(self.lkGroup, num) } { if(self.lkTarget.notNil) { self.lkPadValue(self.lkTarget, num - 20) } { self.lkCC[num] ? 0 } } };
+// Knob groups (a frame's lkGroups: [(name, notes, knobs: names of knobs 1-8, start: (cc: value))]): the Launchkey knobs
+// act on one group of pads at a time, each group keeping its own eight values (the knobs, endless, take over the
+// group's values when the target changes). A long press on a pad (or the buttons beside the knobs) picks the group.
+~ce.lkGroups = { |self| self.track !? { |t| t[\frame] !? { |f| f[\lkGroups] } } };
+~ce.lkGroup = 0;
+~ce.lkGroupVals = ();
+~ce.lkGroupOf = { |self, note| self.lkGroups !? { |gs| gs.detectIndex { |g| g[\notes].includes(note) } } };
+~ce.lkGroupVal = { |self, g, num| (self.lkGroupVals[g] ? ())[num]
+	?? { self.lkGroups[g][\start] !? { |st| st[num] } } ?? { self.track[\lkStart][num] } ? 0 };
+~ce.lkGroupCC = { |self, note, num| self.lkGroupVal(self.lkGroupOf(note) ? self.lkGroup, num) };
+~ce.lkIsTarget = { |self, note| if(self.lkGroups.notNil) { self.lkGroupOf(note) == self.lkGroup } { note == self.lkTarget } };
+~ce.lkGroupSet = { |self, g|
+	self.lkGroup = g;
+	(21..28).do { |n| self.lkCC[n] = self.lkGroupVal(g, n) };
+	self.syncLkKnobs;
+	(21..28).do { |n| self.uiSend('/ce/lkcc', n, self.lkKnobValue(n)) };
+	self.status("Knobs", self.lkGroups[g][\name]);
+	self.lkLeds; self.uiPush };
 ~ce.lkPadTurn = { |self, k, v| var note = self.lkTarget, num = k + 20;
 	self.lkPadSet[note] = (self.lkPadSet[note] ? ()).put(k, v);
 	// a frame may act on the turn at once (padTurn), not only at the pad's next note
@@ -282,10 +302,14 @@
 	self.status("Knobs", if(note.isNil) { "keys" } { "pad " ++ self.lkPadName(note) });
 	self.lkLeds; self.uiPush };
 // Shift + click on the Live page: the pad becomes the target, or the keys again when it was
-~ce.lkTargetToggle = { |self, note| if(self.lkPadToggles(9)) { self.lkTargetSet(if(self.lkTarget == note) { nil } { note }) } };
+~ce.lkTargetToggle = { |self, note| if(self.lkPadToggles(9)) {
+	if(self.lkGroups.notNil) { self.lkGroupOf(note) !? { |g| self.lkGroupSet(g) } }
+		{ self.lkTargetSet(if(self.lkTarget == note) { nil } { note }) } } };
 // dir -1 / 1: the previous / next of the keys and the playing pads, round and round
 ~ce.lkTargetStep = { |self, dir|
-	var ring = [nil] ++ self.lkOn.keys.asArray.sort;
+	var ring;
+	if(self.lkGroups.notNil) { ^if(self.lkPadToggles(9)) { self.lkGroupSet((self.lkGroup + dir).wrap(0, self.lkGroups.size - 1)) } };
+	ring = [nil] ++ self.lkOn.keys.asArray.sort;
 	if(self.lkPadToggles(9)) { self.lkTargetSet(ring.wrapAt((ring.indexOf(self.lkTarget) ? 0) + dir)) } };
 ~ce.lkToggle = { |self, note, on|
 	note = note.asInteger;
@@ -349,7 +373,7 @@
 };
 // the pan for a key as a note arg: nothing at spread 0 (the voice keeps its own sound), else (pan: …)
 ~ce.lkKeyPanArgs = { |self, note| var p = self.lkKeyPan(note);
-	if((self.lkCC[28] > 0) and: { (self.track !? { |t| t[\lkKeys] !? { |k| k[\pan] } }) != false }) { (pan: p) } { () } };
+	if((self.lkKeysCC(28) > 0) and: { (self.track !? { |t| t[\lkKeys] !? { |k| k[\pan] } }) != false }) { (pan: p) } { () } };
 // The drum pad bank of the Launchkey (knobs 1-8 send CC 31-38 there): what a pad hit takes from the knobs, all neutral at 0.
 // Knob 1 pitch down (up to an octave), 2 brightness (the low-pass, read by the track), 3 thin (high-pass up), 4 drive,
 // 5 pad spread (pad 1 left … pad 16 right), 6 boost (gain up to × 1.5). Returns (rate: factor, hp: Hz, gain: factor, base: the

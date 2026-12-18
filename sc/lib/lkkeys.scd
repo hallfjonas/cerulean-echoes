@@ -24,15 +24,18 @@
 	++ ~ce.fontFiles("0110_JCLive_sf2_file") ++ ~ce.fontFiles("0120_JCLive_sf2_file");
 ~ce.lkKeysSounds = [\sdSampleMod, \sdSynthMod, \sdFont];
 ~ce.lkBase = 48;
+// knob num (21-28) of the keys: a frame with knob groups keeps the keys' values in its group marked keys: true
+~ce.lkKeysCC = { |self, num|
+	self.lkGroups !? { |gs| gs.detectIndex { |g| g[\keys] == true } } !? { |g| self.lkGroupVal(g, num) } ? self.lkCC[num] };
 ~ce.lkKeyPan = { |self, note|
-	var spread = self.lkCC[28];
+	var spread = self.lkKeysCC(28);
 	if(note < self.lkBase or: { note > (self.lkBase + 24) }) { self.lkBase = 12 * (note / 12).floor };
 	0.5 + (0.5 * spread * ((2 * ((note - self.lkBase) / 24)) - 1))
 };
 ~ce.lkKeysNotes = { |self, note, vel, mix, args|
 	var lv = self.lkPair(mix[0], -1.3) ++ self.lkPair(mix[1], 1.3) ++ self.lkPair(mix[2]);
 	var touch = 2 ** (2 * (vel - 0.5)), out = List[];
-	var keyPan = self.lkKeyPan(note), spreading = self.lkCC[28] > 0;
+	var keyPan = self.lkKeyPan(note), spreading = self.lkKeysCC(28) > 0;
 	var adsr = { |a, d, s, r| var v = self.sdADSR(a, d, s, r ? 0.5, [0.001, 0.05, 0.6, 0.01]); (a: v[0], d: v[1], s: v[2], r: v[3]) };
 	var lp = { |lo, hi| (lpOn: 1, lo: lo * touch, hi: hi * touch) };
 	var smp = { |map, g, lo, hi| var m = note, k = self.lkKeysMaps[map].inject(nil, { |b, x| if(b.isNil or: { (x[0] - m).abs < (b[0] - m).abs }) { x } { b } });

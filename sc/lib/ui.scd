@@ -53,7 +53,7 @@
 	if(t[\frame] !? { |f| f[\padKnobName] }.notNil) { (36..51).collect { |n| (1..8).collect { |k| self.lkPadKnobName(n, k) } } }
 		{ t[\lkPadKnobNames] } };
 ~ce.uiLayout = { |self| self.uiSend('/ce/layout', self.toJSON((name: self.track.name, bpm: self.track.bpm, tags: self.uiTags,
-	lkPads: self.track[\lkPadNames], lkPadKnobs: self.uiPadKnobs, aliases: self.track[\aliases] ? ()))) };
+	lkPads: self.track[\lkPadNames], lkPadKnobs: self.uiPadKnobs, lkGroups: self.lkGroups, aliases: self.track[\aliases] ? ()))) };
 
 // State: what each pattern button has chosen (now, next) per column, plus the track's head line (chapter, chords,
 // break). ce.change registers the column rows; the track adds its head with uiHead.
@@ -80,7 +80,8 @@
 		++ (self.track[\lcPages] !? { |n| (lcPages: n) } ? ())
 		++ (if(self[\endless].notNil and: { self.endless.notEmpty }) { (endless: self.endless.asArray.sort) } { () })
 		++ (if(self.criticalOn) { (critical: true, criticalKnobs: self.track[\criticalKnobs], criticalNames: self.track[\criticalNames]) } { () })
-		++ (if(self.track[\lkPadToggle] ? false) { (lkOn: self.lkOn.keys.asArray.sort) ++ (self.lkTarget !? { |n| (lkTarget: n) } ? ()) } { () })
+		++ (if(self.track[\lkPadToggle] ? false) { (lkOn: self.lkOn.keys.asArray.sort) ++ (self.lkTarget !? { |n| (lkTarget: n) } ? ())
+			++ (if(self.lkGroups.notNil) { (lkGroup: self.lkGroup) } { () }) } { () })
 };
 // a stem track's mutes, solos (pending: presses waiting for the bar) and page knob values (in steps of 4 / 127, as
 // takes compare CCs)

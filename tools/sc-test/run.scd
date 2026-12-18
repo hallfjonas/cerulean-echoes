@@ -785,15 +785,28 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				ok });
 		};
 		if((~lastCe !? { |c| c.track !? { |t| t[\lkKeys] !? { |k| k[\pan] } } }) != false) {
-			check.("% key pan (CC 28) starts at its maximum".format(name), { ~lastCe.lkCC[28] == 1 }) };
+			check.("% key pan (CC 28) starts at its maximum".format(name), { ~lastCe.lkKeysCC(28) == 1 }) };
 		// the pad bank and the key pan at full: the pads still play, every key is panned
 		check.("% pad bank knobs (CC 31-38) and key pan (CC 28) turned up still play pads and keys".format(name), {
 			var ce = ~lastCe, f = ce.track[\lkNote], pads, keys;
-			f.isNil or: {
+			f.isNil or: { ce.track[\lkPadToggle] == true } or: {
 				(31..38).do { |n| ce.setLkCC(n, 1, { }) }; ce.setLkCC(28, 1, { });
 				pads = f.(ce, 36, 1, 9); keys = ce.lkRoute(60, 1, 0)[\notes];
 				(31..38).do { |n| ce.setLkCC(n, 0, { }) }; ce.setLkCC(28, 0, { });
 				pads.notEmpty and: { keys.every { |n| n[\pan].notNil and: { n[\pan] >= 0 } } } } });
+		if((~lastCe !? { |c| c.lkGroups }).notNil) {
+			check.("% Launchkey knob groups keep their own values, a long press picks the group, pads of every group play, the keys play".format(name), {
+				var ce = ~lastCe, gs = ce.lkGroups, f = ce.track[\frame], was = ce.lkGroup, played, strings;
+				ce.lkGroupSet(0); ce.setLkCC(22, 0.9, {});
+				ce.lkGroupSet(1); ce.setLkCC(22, 0.3, {});
+				ce.lkTargetToggle(gs[2][\notes][0]);
+				played = ce.lkGroup == 2 and: { ce.lkGroupVal(0, 22) == 0.9 } and: { ce.lkGroupVal(1, 22) == 0.3 }
+					and: { ce.lkGroupVal(2, 22) != 0.9 } and: { ce.lkKnobValue(22) == ce.lkGroupVal(2, 22) };
+				ce.lkGroupSet(1); ce.setLkCC(22, 1, {});
+				gs.do { |g| g[\notes].do { |n| ce.lkOn[n] = true; ce.lkPadSet[n] = (ce.lkPadSet[n] ? ()).put(1, 0.8) } };
+				strings = (0..63).any { |k| gs.any { |g| g[\notes].any { |n| f.padNotes(ce.track, n, k, k).notEmpty } } };
+				ce.lkOn.clear; ce.lkPadSet.clear; ce.lkGroupVals.clear; ce.lkGroupSet(was);
+				played and: { strings } and: { ce.lkRoute(60, 0.8, 0)[\notes].notEmpty } }) };
 		check.("% every sample file it loads exists".format(name), {
 			var m = missing.(~lastCe); if(m.notEmpty) { ("  missing: " ++ m.join(", ")).postln }; m.isEmpty });
 		check.("% several stems play".format(name), {
