@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>live overview · 7 inch 1280×800</title>
+<style>
+/* Mockup only, not part of the repo. 7" 16:10, 1280x800, active area about 151 x 94 mm (1 px ~ 0.118 mm).
+   Text sized for the same physical size as the 12.3" sketch: names ~3.2 mm cap, pattern ~2.6 mm.
+   Tokens and rules from sc/ui (theme minimal, dark). */
+:root{--bg:#0b0b0b;--text:#F1EFE8;--off:#5F5E5A;--track:#2C2C2A;--edge:#2C2C2A;--frame:#F1EFE8;
+  --font:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box}
+html,body{margin:0;background:#000}
+body{font-family:var(--font);text-transform:lowercase;color:var(--text);line-height:1.15}
+#wrap{position:relative;width:100%;max-width:1280px;margin:0 auto;aspect-ratio:1280/800;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1280px;height:800px;background:var(--bg);transform-origin:0 0}
+.abs{position:absolute}
+.wait{animation:blink 1s steps(1) infinite}
+@keyframes blink{0%{opacity:1}50%{opacity:.25}}
+.bars{display:flex;gap:8px}.bars i{display:block;width:52px;height:14px;border-radius:2px;background:var(--track)}
+.bars i.on{background:var(--text)}
+.beats{display:flex;gap:9px}.beats i{display:block;width:20px;height:20px;border-radius:50%;background:var(--track)}
+.beats i.on{background:var(--text)}
+.row{position:absolute;left:16px;width:1248px;height:136px;border:1px solid var(--edge);border-radius:10px;
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:center;padding:0 12px}
+.row.last{border-color:var(--frame)}
+.cell{display:grid;grid-template-columns:18px minmax(0,1fr);column-gap:10px;row-gap:6px;min-width:0;align-items:end}
+.stem{grid-column:2;grid-row:1;font-size:38px;font-weight:500;white-space:nowrap;overflow:hidden}
+.pat{grid-column:2;grid-row:2;font-size:31px;white-space:nowrap;overflow:hidden}
+.pat.off{color:var(--off)}
+.lvl{grid-column:1;grid-row:1 / span 2;position:relative;width:18px;height:104px;border-radius:9px;background:var(--track);align-self:center}
+.lvl i{position:absolute;left:0;right:0;bottom:0;border-radius:9px;background:var(--text)}
+.lvl u{position:absolute;left:-6px;right:-6px;height:4px;margin-bottom:-2px;background:var(--text);border-radius:1px}
+.box{position:absolute;border:1px solid var(--edge);border-radius:10px}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+
+  <!-- top line: bars, beats, chord, tempo -->
+  <div class="abs bars" style="left:16px;top:26px"><i class="on"></i><i class="on"></i><i class="on wait"></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="abs beats" style="left:500px;top:23px"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+  <div class="abs" style="left:900px;top:12px;width:364px;text-align:right;font-size:40px;font-weight:500">am9 <span style="font-size:31px;color:var(--off);font-weight:400">124</span></div>
+
+  <!-- 4 mode rows -->
+  <div class="row last" style="top:70px">
+    <div class="cell"><div class="lvl"><i style="height:82%"></i></div><div class="stem">kick</div><div class="pat">4floor</div></div>
+    <div class="cell"><div class="lvl"><i style="height:40%"></i></div><div class="stem">snare</div><div class="pat off">off</div></div>
+    <div class="cell"><div class="lvl"><i style="height:70%"></i></div><div class="stem">sub</div><div class="pat">root</div></div>
+    <div class="cell"><div class="lvl"><i style="height:64%"></i><u style="bottom:38%"></u></div><div class="stem">bass</div><div class="pat">offbt</div></div>
+    <div class="cell"><div class="lvl"><i style="height:48%"></i></div><div class="stem">clap</div><div class="pat">2 + 4</div></div>
+    <div class="cell"><div class="lvl"><i style="height:58%"></i></div><div class="stem">hats</div><div class="pat wait">→ 16th</div></div>
+    <div class="cell"><div class="lvl"><i style="height:22%"></i></div><div class="stem">congas</div><div class="pat">tumba</div></div>
+  </div>
+  <div class="row" style="top:214px">
+    <div class="cell"><div class="lvl"><i style="height:36%"></i></div><div class="stem">saw</div><div class="pat">pads</div></div>
+    <div class="cell"><div class="lvl"><i style="height:60%"></i></div><div class="stem">keys</div><div class="pat">stab</div></div>
+    <div class="cell"><div class="lvl"><i style="height:0%"></i></div><div class="stem">vibes</div><div class="pat off">off</div></div>
+    <div class="cell"><div class="lvl"><i style="height:30%"></i></div><div class="stem">flute</div><div class="pat wait">→ riff</div></div>
+    <div class="cell"><div class="lvl"><i style="height:0%"></i></div><div class="stem">brass</div><div class="pat off">off</div></div>
+    <div class="cell"><div class="lvl"><i style="height:44%"></i></div><div class="stem">string</div><div class="pat">swell</div></div>
+    <div class="cell"><div class="lvl"><i style="height:16%"></i><u style="bottom:55%"></u></div><div class="stem">strat</div><div class="pat">chop</div></div>
+  </div>
+  <div class="row" style="top:358px">
+    <div class="cell"><div class="lvl"><i style="height:12%"></i></div><div class="stem">noise</div><div class="pat">hiss</div></div>
+    <div class="cell"><div class="lvl"><i style="height:0%"></i></div><div class="stem">rain</div><div class="pat off">off</div></div>
+    <div class="cell"><div class="lvl"><i style="height:20%"></i></div><div class="stem">tape</div><div class="pat">wow</div></div>
+    <div class="cell"><div class="lvl"><i style="height:0%"></i></div><div class="stem">air</div><div class="pat off">off</div></div>
+    <div class="cell"><div class="lvl"><i style="height:26%"></i></div><div class="stem">drone</div><div class="pat">a</div></div>
+    <div class="cell"><div class="lvl"><i style="height:0%"></i></div><div class="stem">tines</div><div class="pat off">off</div></div>
+    <div class="cell"><div class="lvl"><i style="height:0%"></i></div><div class="stem">glass</div><div class="pat off">off</div></div>
+  </div>
+  <div class="row" style="top:502px;border-style:dashed"></div>
+
+  <!-- bottom strip: energy over time (area) and spectrum, side by side -->
+  <div class="box" style="left:16px;top:654px;width:612px;height:130px"><svg id="energy" viewBox="0 0 612 130" width="612" height="130"></svg></div>
+  <div class="box" style="left:652px;top:654px;width:612px;height:130px"><svg id="spec" viewBox="0 0 612 130" width="612" height="130"></svg></div>
+</div></div>
+
+<script>
+const st = document.getElementById('stage'), wrap = document.getElementById('wrap')
+const fit = () => st.style.transform = 'scale(' + wrap.clientWidth / 1280 + ')'
+addEventListener('resize', fit); fit()
+const NS = 'http://www.w3.org/2000/svg'
+const el = (p, n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e }
+
+// energy over the set so far (area), the last minutes in text colour
+const en = document.getElementById('energy'), N = 120, done = 76, W = 612, H = 130, pad = 12
+let pts = [], recent = []
+for (let i = 0; i < done; i++) {
+  const e = 0.25 + 0.6 * (0.5 + 0.5 * Math.sin(i / 11)) * (0.5 + 0.5 * i / done)
+  const x = pad + i / (N - 1) * (W - 2 * pad), y = H - pad - e * (H - 2 * pad)
+  pts.push([x, y]); if (i >= done - 8) recent.push([x, y])
+}
+const area = p => 'M' + p[0][0].toFixed(1) + ',' + (H - pad) + ' ' + p.map(([x, y]) => 'L' + x.toFixed(1) + ',' + y.toFixed(1)).join(' ') + ' L' + p[p.length - 1][0].toFixed(1) + ',' + (H - pad) + ' Z'
+el(en, 'path', { d: area(pts), fill: '#5F5E5A' })
+el(en, 'path', { d: area(recent), fill: '#F1EFE8' })
+el(en, 'line', { x1: pad, y1: H - pad, x2: W - pad, y2: H - pad, stroke: '#2C2C2A', 'stroke-width': 2 })
+
+// spectrum, 48 bands, dim
+const sp = document.getElementById('spec'), B = 48, bw = (W - 2 * pad) / B
+for (let i = 0; i < B; i++) {
+  const v = Math.max(0.05, 0.9 * Math.exp(-i / 26) + 0.12 * Math.sin(i * 1.7) + (i < 4 ? -0.15 : 0))
+  const segs = 9, on = Math.round(v * segs), sh = (H - 2 * pad) / segs
+  for (let s = 0; s < segs; s++)
+    el(sp, 'rect', { x: (pad + i * bw).toFixed(1), y: (H - pad - (s + 1) * sh).toFixed(1), width: (bw - 3).toFixed(1), height: (sh - 3).toFixed(1), rx: 1,
+      fill: s < on ? (s >= segs - 1 ? '#F1EFE8' : '#5F5E5A') : '#2C2C2A' })
+}
+</script>
+</body>
+</html>
