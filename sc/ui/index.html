@@ -278,11 +278,11 @@ const ccOf = (page, n, row) => { const cc = CC_ROW[row] + n + (page === 'colour'
 const tagOf = (page, n, row) => tags()[isGlobal(n) ? 'g.' + row : PREFIX[page] + ':' + n + '.' + row]
 const ported = (page, n) => isGlobal(n) || ROWS.some(r => tagOf(page, n, r))
 const pageOfCc = cc => cc > 52 ? 'colour' : (cc - 4) % 8 === 0 ? S.page : 'foundation'
-// panel label from the @mode tag: 'Mode 1 — Foundation (beat + bass) · …' → 'mode 1 · foundation'
+// panel label from the @mode tag: 'Mode 1 — Foundation (beat + bass) · …' → 'foundation' (no mode numbers in the player)
 const modeLabel = page => {
-  const t = tags()[PREFIX[page]] ?? '', n = page === 'foundation' ? 1 : 2
-  const m = t.match(/^Mode\s*(\d+)\s*—\s*(?:[^:]*:\s*)?([^(·]+)/)
-  return m ? 'mode ' + m[1] + ' · ' + m[2].trim() : 'mode ' + n
+  const t = tags()[PREFIX[page]] ?? ''
+  const m = t.match(/^Mode\s*\d*\s*—\s*(?:[^:]*:\s*)?([^(·]+)/)
+  return m ? m[1].trim().toLowerCase() : page
 }
 // a pattern without a name (SC sends its number) shows as 'pat N' (UI-REDESIGN.md "One LC column")
 const patName = s => /^\d+$/.test(String(s ?? '')) ? 'pat ' + s : s

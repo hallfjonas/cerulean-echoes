@@ -226,7 +226,7 @@
 		self.lcMode[uid] = self.lcMode[uid] ? st.mode;
 		st.mode = m;
 		self.lcModeSwitch(uid, 5 + (48 * (m - 1)));
-		self.status(st.name, "Mode % (%)".format(m, self.modeName(m))) };
+		self.status(st.name, self.modeName(m)) };
 	self.dawRepaint(uid) };
 // a named button (dawButtons: Page, Track, Solo/Arm, Mute/Select, the small one) and the Shift CC; the computer keyboard
 // (lcxl3-keyboard.scd) sends them the same way
