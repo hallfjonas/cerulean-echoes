@@ -75,16 +75,14 @@ body{text-transform:lowercase;color:var(--text);font-family:var(--font);display:
 .fd .fill{position:absolute;left:0;right:0;bottom:0;background:var(--accent);border-radius:calc(var(--u) * .09)}   /* round on top too, like the slot */
 .fd .lab{writing-mode:vertical-rl;transform:rotate(180deg);font-size:clamp(7px, calc(var(--u) * .18), 12px);color:var(--off);white-space:nowrap;
   max-height:calc(var(--u) * 1.18);min-width:0;overflow:hidden;text-overflow:ellipsis;align-self:flex-end}
-/* the LC's buttons: one pill for all 8 columns, with relief; text inside (ellipsis); on = lit fill, pending = dashed */
-.bt{border:1px solid var(--off);background:linear-gradient(var(--track),var(--padF));color:var(--text);font:inherit;
-  font-size:clamp(7px, calc(var(--u) * .16), 11px);width:100%;height:100%;min-width:0;min-height:0;border-radius:calc(var(--u) * .14);cursor:pointer;
-  overflow:hidden;padding:0 calc(var(--u) * .05);display:flex;align-items:center;justify-content:center;
-  box-shadow:0 calc(var(--u) * .03) 0 rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12)}
+/* the LC's buttons as text (as before): on = bright on a dark fill, pending = dashed underline; ellipsis when long */
+.bt{border:0;background:transparent;color:var(--off);font:inherit;font-size:var(--fsS);width:100%;height:100%;min-width:0;min-height:0;
+  border-radius:calc(var(--u) * .08);cursor:pointer;white-space:nowrap;overflow:hidden;padding:0 2px;display:flex;align-items:center;justify-content:center}
 .bt .tx{display:block;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .bt.free{opacity:.4}
-.bt.on{background:var(--accent);border-color:var(--accent);color:var(--bg)}
-.bt.next{border-style:dashed;border-color:var(--text)}
-.bt.down{transform:translateY(calc(var(--u) * .02));box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+.bt.on{color:var(--text);background:var(--track)}
+.bt.next .tx{text-decoration:underline dashed;text-underline-offset:3px}
+.bt.down{outline:2px solid var(--accent);outline-offset:-2px}
 /* right: the live spectrum (as high as the LC), the history (from the Launchpad's top), the line on its bottom edge */
 .info1{display:flex}.info2{display:flex;flex-direction:column;gap:calc(var(--u) * .2)}
 /* the canvases sit absolutely in their boxes: their pixel size must not feed back into the grid's rows */
