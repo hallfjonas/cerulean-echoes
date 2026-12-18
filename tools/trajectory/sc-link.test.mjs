@@ -9,7 +9,7 @@ import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { encode, decode } from './osc.mjs'
-import { actArgs, FADER_MODES, findSclang, MENU_SENSES, loadArgs, pageCode, scLogEvent, staleEngines } from './sc-link.mjs'
+import { actArgs, FADER_MODES, findSclang, lpArgs, MENU_SENSES, loadArgs, pageCode, scLogEvent, staleEngines } from './sc-link.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
@@ -47,10 +47,83 @@ test('track list: every SC track is a live track on engine sc', async () => {
   const sc = live.filter(entry => entry.engine === 'sc')
   assert.ok(sc.length >= 4, 'at least the four ported tracks')
   for (const entry of sc) {
-    assert.match(entry.path, entry.stems ? /\.track$/ : /\.scd$/)
+    assert.match(entry.path, entry.view === 'instrument' ? /\.instrument$/ : entry.stems ? /\.track$/ : /\.scd$/)
   }
   assert.equal(new Set(live.map(entry => entry.id)).size, live.length, 'ids are unique')
   assert.ok(sc.some(entry => entry.stems && entry.id === '090-stem-demo'), 'the stem demo track is listed')
+  assert.ok(sc.some(entry => entry.view === 'instrument' && !entry.stems), 'an instrument is listed with its own view')
+})
+
+test('virtual Launchpad: a pad or round button as OSC arguments, its Programmer-mode number and value', () => {
+  assert.deepEqual(lpArgs({ note: [81, 100] }), ['note', [{ i: 81 }, { i: 100 }]])
+  assert.deepEqual(lpArgs({ note: [18, 0] }), ['note', [{ i: 18 }, { i: 0 }]], 'velocity 0 is the release')
+  assert.deepEqual(lpArgs({ cc: [91, 300] }), ['cc', [{ i: 91 }, { i: 127 }]], 'values are clamped to 0-127')
+  assert.throws(() => lpArgs({ note: [5, 100] }), /lp:/)
+  assert.throws(() => lpArgs({}), /lp:/)
+})
+
+// an instrument's own view without SuperCollider: the page is served; a click on the virtual Launchpad reaches SC as
+// the device's note (OSC /ce/lp); SC's lights (/ce/lp) reach open pages and a page that connects later
+test('instrument: its view is served, a click reaches SC as the Launchpad note, the lights reach the page',
+  { timeout: 30e3 }, async () => {
+  const port = 8794, osc = 57175
+  const server = spawn(process.execPath, [path.join(here, 'server.mjs'), String(port)],
+    { env: { ...process.env, CE_SC_PORT: String(osc), CE_SC_SERVER_PORT: '57176', SCLANG: 'none' }, stdio: 'ignore' })
+  const base = `http://localhost:${port}`
+  const abort = new AbortController()
+  const udp = (await import('dgram')).default.createSocket('udp4')
+  const got = []
+  udp.on('message', buf => got.push(decode(buf)))
+  const until = async (test, ms = 5000) => {
+    for (const end = Date.now() + ms; Date.now() < end; await new Promise(resolve => setTimeout(resolve, 50))) { const hit = test(); if (hit) return hit }
+    return null
+  }
+  const listen = () => {
+    const seen = []
+    fetch(base + '/sc/events', { signal: abort.signal }).then(async response => {
+      const decoder = new TextDecoder()
+      let buffer = ''
+      for await (const chunk of response.body) {
+        buffer += decoder.decode(chunk, { stream: true })
+        let at
+        while ((at = buffer.indexOf('\n\n')) >= 0) {
+          const data = buffer.slice(0, at).split('\n').find(line => line.startsWith('data: '))
+          buffer = buffer.slice(at + 2)
+          if (data) seen.push(JSON.parse(data.slice(6)))
+        }
+      }
+    }).catch(() => {})
+    return seen
+  }
+  try {
+    for (let i = 0; i < 50; i++) {
+      try { if ((await fetch(base + '/catalogue')).ok) break } catch {}
+      await new Promise(resolve => setTimeout(resolve, 100))
+    }
+    const view = await fetch(base + '/sc/instrument')
+    assert.equal(view.status, 200)
+    assert.match(await view.text(), /Launchpad X/)
+    const first = listen()
+    // the fake SC says hello first, so the link learns where SC listens
+    const lights = { name: 'i', columns: [{ name: 'low', variants: ['kick'] }], rows: [], top: [], lit: { 81: [5, 0] } }
+    await new Promise(resolve => udp.send(encode('/ce/lp', [JSON.stringify(lights)]), osc, '127.0.0.1', resolve))
+    assert.deepEqual((await until(() => first.find(e => e.type === 'lp')))?.data, lights, 'the lights reach the open page')
+    const later = listen()
+    assert.deepEqual((await until(() => later.find(e => e.type === 'lp')))?.data, lights, 'and a page that connects later')
+    const post = body => fetch(base + '/sc/lp', { method: 'POST', headers: { Origin: base }, body: JSON.stringify(body) })
+    assert.equal((await post({ note: [81, 100] })).status, 204)
+    assert.equal((await post({ note: [81, 0] })).status, 204)
+    assert.equal((await post({ cc: [91, 127] })).status, 204)
+    const sent = await until(() => got.filter(m => m.address === '/ce/lp').length >= 3 && got.filter(m => m.address === '/ce/lp'))
+    assert.deepEqual(sent?.map(m => m.args), [['note', 81, 100], ['note', 81, 0], ['cc', 91, 127]], 'clicks reach SC as the device sends them')
+    assert.notEqual((await post({ note: [200, 1] })).status, 204, 'a number off the device is refused')
+  } finally {
+    udp.close()
+    abort.abort()
+    const exited = new Promise(resolve => server.once('exit', resolve))
+    server.kill('SIGINT')
+    await exited
+  }
 })
 
 // the set view's data path without SuperCollider: OSC /ce/setsample (as sc/lib/ui.scd sends it every 10 s) → kept by

@@ -3,11 +3,11 @@
 // No sound server needed: tracks are played into a score in the language (like sc/tools/render.scd, without the
 // audio render).
 // usage: sclang tools/sc-test/run.scd        → one line per check (PASS / FAIL), exit code 0 = all passed
-//        sclang tools/sc-test/run.scd <absolute path of a track .scd or .track> …   → only the per-track checks of these
+//        sclang tools/sc-test/run.scd <absolute path of a track .scd, .track or .instrument> …   → only the per-track checks of these
 //        tracks, no building blocks (npm run verify-sc)
 (
-var root = thisProcess.nowExecutingPath.dirname.dirname.dirname, fails = 0, passes = 0, check, loadCe, faders, play, tracks, missing;
-var only = thisProcess.argv.select { |a| a.endsWith(".scd") or: { a.endsWith(".track") } };
+var root = thisProcess.nowExecutingPath.dirname.dirname.dirname, fails = 0, passes = 0, check, loadCe, faders, play, tracks, missing, instruments;
+var only = thisProcess.argv.select { |a| a.endsWith(".scd") or: { a.endsWith(".track") } or: { a.endsWith(".instrument") } };
 // a hung check must not hang the test run
 SystemClock.sched(600, { "FAIL timeout after 600 s".postln; 1.exit });
 check = { |name, fn|
@@ -750,7 +750,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 	};
 
 	// --- every live track (or only the tracks named on the command line) ---
-	tracks = if(only.notEmpty) { only } {
+	tracks = if(only.notEmpty) { only.reject { |f| f.endsWith(".instrument") } } {
 		((root +/+ "sc/tracks/*/*.scd").pathMatch ++ (root +/+ "sc/tracks/*/*.track").pathMatch).sort
 			.select { |f| f.basename.splitext[0] == f.dirname.basename and: { ["090", "091"].indexOfEqual(f.basename.keep(3)).isNil } } };
 	if(only.isEmpty) { check.("SC live tracks found", { tracks.size >= 4 }) };
@@ -806,6 +806,30 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			var pos = line.split($ )[2].split($.)[0].split($:), cc = 36 + pos[1].asInteger + (if(pos[0] == "2") { 48 } { 0 });
 			pressed = play.(file, 4, [[1.5, cc]]);
 			(~sig.(log, 8) != ~sig.(pressed, 8)) and: { ~sig.(log, 0).keep(~sig.(log, 0).count { |s| s.split($ )[0].asFloat < 6 }) == ~sig.(pressed, 0).keep(~sig.(pressed, 0).count { |s| s.split($ )[0].asFloat < 6 }) } });
+	};
+
+	// --- every instrument (sc/tracks/<id>/<id>.instrument, sc/lib/instrument.scd; or only those named) ---
+	instruments = if(only.notEmpty) { only.select { |f| f.endsWith(".instrument") } } {
+		(root +/+ "sc/tracks/*/*.instrument").pathMatch.sort };
+	instruments.do { |file|
+		var name = file.basename.splitext[0], log;
+		check.("% loads and plays notes".format(name), { log = play.(file, 4); log.size > 0 });
+		check.("% every sample file it loads exists".format(name), {
+			var m = missing.(~lastCe); if(m.notEmpty) { ("  missing: " ++ m.join(", ")).postln }; m.isEmpty });
+		// a tap on the (virtual) Launchpad: a stem variant's mute switches (now or at the next bar), a pad voice goes on
+		// at once; a press held past lpHoldSeconds switches nothing; every variant is lit
+		check.("% Launchpad: a tap switches a variant, a long press does not, every variant is lit".format(name), {
+			var ce = ~lastCe, t = ce.track, cols = t.inst.columns, at = { |test| var pos;
+				cols.do { |c, ci| c[\variants].do { |v, ri| if(pos.isNil and: { test.(v) }) { pos = [ri + 1, ci + 1] } } }; pos };
+			var slotPos = at.({ |v| v[\slot].notNil and: { t.columns[v[\slot]].notNil } }), padPos = at.({ |v| v[\pad].notNil });
+			var tap = { |pos| ce.lpIn(\note, ce.lpNote(*pos), 100); ce.lpIn(\note, ce.lpNote(*pos), 0) };
+			var flipped = { |pos, fn| var v = ce.instVariant(*pos), was = ce.instOn(v); fn.value;
+				(ce.instOn(v) != was) or: { ce.instPending(v) } };
+			var held, leds = ce.instLeds, lit = cols.every { |c, ci| c[\variants].every { |v, ri| leds[ce.lpNote(ri + 1, ci + 1)].notNil } };
+			var slotOk = slotPos.isNil or: { flipped.(slotPos, { tap.(slotPos) }) };
+			var padOk = padPos.isNil or: { flipped.(padPos, { tap.(padPos) }) };
+			ce.lpHoldSeconds = -1; held = padPos.isNil or: { flipped.(padPos, { tap.(padPos) }).not };
+			slotOk and: { padOk } and: { held } and: { lit } and: { slotPos.notNil or: { padPos.notNil } } });
 	};
 
 	"% passed, % failed".format(passes, fails).postln;
