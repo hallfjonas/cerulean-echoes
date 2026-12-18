@@ -72,7 +72,7 @@ body{text-transform:lowercase;color:var(--text);font-family:var(--font);display:
 .fd{flex-direction:row;gap:calc(var(--u) * .08);cursor:pointer;touch-action:none}
 .fd{padding:calc(var(--u) * .03) 0}
 .fd .slot{flex:none;position:relative;width:calc(var(--u) * .17);height:calc(var(--u) * 1.18);border-radius:calc(var(--u) * .09);background:var(--track);overflow:hidden}
-.fd .fill{position:absolute;left:0;right:0;bottom:0;background:var(--accent)}
+.fd .fill{position:absolute;left:0;right:0;bottom:0;background:var(--accent);border-radius:calc(var(--u) * .09)}   /* round on top too, like the slot */
 .fd .lab{writing-mode:vertical-rl;transform:rotate(180deg);font-size:clamp(7px, calc(var(--u) * .18), 12px);color:var(--off);white-space:nowrap;
   max-height:calc(var(--u) * 1.18);min-width:0;overflow:hidden;text-overflow:ellipsis;align-self:flex-end}
 /* the LC's buttons: one pill for all 8 columns, with relief; text inside (ellipsis); on = lit fill, pending = dashed */
