@@ -25,13 +25,16 @@ body[data-theme=retro][data-tone=dark]{--bg:#232321;--text:#F1EFE8;--off:#888780
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
 body{text-transform:lowercase;color:var(--text);font-family:var(--font);display:flex;align-items:center;justify-content:center;
-  user-select:none;-webkit-user-select:none;--u:min(calc(94vw / 9.8), calc(94vh / 16.4));--g:calc(var(--u) * .1)}
+  user-select:none;-webkit-user-select:none;--u:min(calc(94vw / 9.8), calc(94vh / 16.4));--g:calc(var(--u) * .1);
+  --W:calc(9 * var(--u) + 8 * var(--g) + .36 * var(--u) + 2px)}
 .wait{color:var(--off);font-size:14px}
-.board{display:flex;flex-direction:column;gap:calc(var(--u) * .16)}
-.head{display:flex;gap:1.2em;align-items:baseline;font-size:clamp(11px, calc(var(--u) * .2), 18px);padding:0 calc(var(--u) * .18)}
+/* the board is as wide as the Launchpad: the head wraps, the LC box ends after its 8 columns */
+.board{display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--u) * .16)}
+.head{display:flex;flex-wrap:wrap;column-gap:1.2em;row-gap:.2em;align-items:baseline;font-size:clamp(11px, calc(var(--u) * .2), 18px);
+  padding:0 calc(var(--u) * .18);width:var(--W)}
 .head .name{font-weight:500}.head .beat,.head .hint{color:var(--off)}.head .hint{margin-left:auto}
 .cols{display:grid;grid-template-columns:repeat(9, var(--u));column-gap:var(--g);padding:0 calc(var(--u) * .18)}
-.colname{text-align:center;font-size:clamp(9px, calc(var(--u) * .14), 14px);color:var(--off);white-space:nowrap;overflow:hidden}
+.colname{text-align:center;font-size:clamp(8px, calc(var(--u) * .14), 14px);letter-spacing:-.02em;color:var(--off);white-space:nowrap;overflow:hidden}
 .lp{display:grid;grid-template-columns:repeat(9, var(--u));grid-auto-rows:var(--u);gap:var(--g);
   padding:calc(var(--u) * .18);border:1px solid var(--edge);border-radius:calc(var(--u) * .16)}
 .pad,.rb{border:0;padding:calc(var(--u) * .05);font:inherit;color:var(--text);background:var(--padF);cursor:pointer;display:flex;
@@ -47,22 +50,24 @@ body{text-transform:lowercase;color:var(--text);font-family:var(--font);display:
 @media (prefers-reduced-motion:reduce){.flash,.pulse{animation:none}.flash{filter:brightness(.75)}.pulse{box-shadow:inset 0 0 0 2px var(--text)}}
 .empty{visibility:hidden}
 /* the Launch Control, column under column */
-.lc{display:grid;grid-template-columns:repeat(9, var(--u));column-gap:var(--g);row-gap:calc(var(--u) * .08);
+.lc{display:grid;grid-template-columns:repeat(8, var(--u));column-gap:var(--g);row-gap:calc(var(--u) * .08);
   padding:calc(var(--u) * .14) calc(var(--u) * .18);border:1px solid var(--edge);border-radius:calc(var(--u) * .16)}
 .lc .sect{grid-column:1 / -1;font-size:clamp(8px, calc(var(--u) * .13), 12px);color:var(--off)}
 .kn{display:flex;flex-direction:column;align-items:center;cursor:ns-resize;touch-action:none}
 .kn svg{width:calc(var(--u) * .5);height:calc(var(--u) * .5)}
 .kn .t{stroke:var(--track);stroke-width:2.6;fill:none;stroke-linecap:round}.kn .v{stroke:var(--accent);stroke-width:2.6;fill:none;stroke-linecap:round}
-.lab{font-size:clamp(9px, calc(var(--u) * .13), 12px);color:var(--off);white-space:nowrap;overflow:hidden;max-width:100%;text-align:center;
+.lab{font-size:clamp(8px, calc(var(--u) * .13), 12px);letter-spacing:-.02em;color:var(--off);white-space:nowrap;overflow:hidden;max-width:100%;text-align:center;
   line-height:1.3}
-.kn.focus .lab{color:var(--text)}
+.free{opacity:.4}
 .fd{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u) * .05);cursor:pointer;touch-action:none}
 .fd .slot{position:relative;width:calc(var(--u) * .2);height:calc(var(--u) * 1.05);border-radius:calc(var(--u) * .1);background:var(--track);overflow:hidden}
 .fd .fill{position:absolute;left:0;right:0;bottom:0;background:var(--accent);opacity:.85}
-.bt{border:1px solid var(--edge);background:transparent;color:var(--text);font:inherit;font-size:clamp(8px, calc(var(--u) * .13), 12px);
-  height:calc(var(--u) * .36);border-radius:calc(var(--u) * .08);cursor:pointer;white-space:nowrap;overflow:hidden;padding:0 2px}
-.bt.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
-.bt.next{border-style:dashed;border-color:var(--text)}
+/* the LC's buttons as text, as in the LC view: on = a soft fill, waiting for the bar = underlined */
+.bt{border:0;background:transparent;color:var(--text);font:inherit;font-size:clamp(8px, calc(var(--u) * .13), 12px);width:100%;
+  height:calc(var(--u) * .34);border-radius:calc(var(--u) * .08);cursor:pointer;white-space:nowrap;overflow:hidden;padding:0 2px}
+.bt.b2{color:var(--off)}
+.bt.on{background:var(--track);color:var(--text)}
+.bt.next{text-decoration:underline dashed;text-underline-offset:3px}
 .bt.down{outline:2px solid var(--accent);outline-offset:-2px}
 </style>
 </head>
@@ -149,7 +154,7 @@ const fader = cc => {
   return f
 }
 const button = cc => {
-  const b = el('button', 'bt'); b.dataset.cc = cc
+  const b = el('button', cc > 44 ? 'bt b2' : 'bt'); b.dataset.cc = cc
   b.addEventListener('pointerdown', e => { if (e.button !== 0) return; b.setPointerCapture(e.pointerId); b.classList.add('down'); sendCc(cc, 1, true) })
   const up = () => { if (!b.classList.contains('down')) return; b.classList.remove('down'); sendCc(cc, 0, true) }
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up)
@@ -191,12 +196,12 @@ const build = () => {
   // the LC: knob rows, the faders (the whole mix), the two button rows; column 8 = Chapter and Break
   const lc = el('div', 'lc')
   const cell = (n, make) => { const d = el('div'); if (make) d.append(make); lc.append(d); return d }
-  const lcRow = make => { for (let n = 1; n <= 9; n++) cell(n, n <= 8 ? make(n) : null) }
-  for (const k of [1, 2, 3]) lcRow(n => n <= 7 ? knob(KCC[k - 1] + n) : null)
+  const lcRow = make => { for (let n = 1; n <= 8; n++) cell(n, make(n)) }
+  for (const k of [1, 2, 3]) lcRow(n => knob(KCC[k - 1] + n))
   lc.append(el('div', 'sect', 'faders: the whole mix'))
-  lcRow(n => tagName(`16:${n}.fader`) ? fader(4 + n) : null)
-  lcRow(n => n <= 7 || tagName('g.b1') ? button(36 + n) : null)
-  lcRow(n => n <= 7 || tagName('g.b2') ? button(44 + n) : null)
+  lcRow(n => fader(4 + n))
+  lcRow(n => button(36 + n))
+  lcRow(n => button(44 + n))
   board.append(head, names, grid, lc)
   document.body.append(board)
   update()
@@ -220,12 +225,14 @@ const update = () => {
     const cc = +k.dataset.cc, v = clamp(S.cc[cc] ?? 0), n = cc - KCC[Math.floor((cc - 13) / 8)]
     const row = Math.floor((cc - 13) / 8) + 1
     k.querySelector('.v').setAttribute('d', v > 0.001 ? arc(135, 135 + 270 * v) : '')
-    setText(k.querySelector('.lab'), st.names?.[cc] ?? tagName(`16:${n}.k${row}`))
+    const name = st.names?.[cc] ?? tagName(n === 8 ? `g.k${row}` : `16:${n}.k${row}`)
+    setText(k.querySelector('.lab'), name || 'free'); k.classList.toggle('free', !name)
   })
   document.querySelectorAll('.fd').forEach(f => {
     const cc = +f.dataset.cc
     f.querySelector('.fill').style.height = (clamp(S.cc[cc] ?? 0) * 100) + '%'
-    setText(f.querySelector('.lab'), tagName(`16:${cc - 4}.fader`))
+    const name = tagName(cc === 12 ? 'g.fader' : `16:${cc - 4}.fader`)
+    setText(f.querySelector('.lab'), name || 'free'); f.classList.toggle('free', !name)
   })
   document.querySelectorAll('.bt').forEach(b => {
     const cc = +b.dataset.cc, top = cc <= 44, n = cc - (top ? 36 : 44)
@@ -239,7 +246,7 @@ const update = () => {
       text = now || tagName(`16:${n}.b1`); next = !!nxt && nxt !== now; on = now === 'muted'
       if (next) text = now + ' → ' + nxt
     } else { text = st.labels?.[cc] ?? tagName(`16:${n}.b2`); on = !!st.on?.[cc] }
-    setText(b, text); b.classList.toggle('on', on); b.classList.toggle('next', next)
+    setText(b, text || 'free'); b.classList.toggle('free', !text); b.classList.toggle('on', on); b.classList.toggle('next', next)
   })
 }
 const showBeat = () => { const b = $('beat'); if (b && S.beat) b.textContent = `bar ${S.beat.bar + 1} · ${S.beat.beat + 1}` }
