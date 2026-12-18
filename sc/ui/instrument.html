@@ -45,7 +45,7 @@ body{text-transform:lowercase;color:var(--text);font-family:var(--font);display:
 .box{border:1px solid var(--edge);border-radius:calc(var(--u) * .2)}
 .lc,.lp{display:grid;grid-template-columns:repeat(9, var(--u));column-gap:var(--g);padding:var(--p)}
 .lp{grid-auto-rows:var(--u);row-gap:var(--g)}
-.colname{text-overflow:ellipsis;text-align:center;font-size:var(--fsS);color:var(--off);white-space:nowrap;overflow:hidden;align-self:center}
+.colname{text-overflow:clip;text-align:center;font-size:var(--fsS);color:var(--off);white-space:nowrap;overflow:hidden;align-self:center}
 .colname.free{opacity:.45}
 .colname.muted{opacity:.3}.colname.soloed{color:var(--accent);font-weight:600}
 .colname.next{text-decoration:underline dashed;text-underline-offset:3px}
@@ -67,18 +67,18 @@ body{text-transform:lowercase;color:var(--text);font-family:var(--font);display:
 .kn .t{stroke:var(--track);stroke-width:2.6;fill:none;stroke-linecap:round}.kn .v{stroke:var(--accent);stroke-width:2.6;fill:none;stroke-linecap:round}
 /* a knob's own name only where it differs from its row (page 2, edit focus) */
 .kn .lab{flex:none;height:calc(var(--u) * .2);line-height:calc(var(--u) * .2);font-size:clamp(7px, calc(var(--u) * .15), 11px);color:var(--off);white-space:nowrap;
-  max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  max-width:100%;overflow:hidden;text-overflow:clip}
 .free{opacity:.4}
 .fd{flex-direction:row;gap:calc(var(--u) * .08);cursor:pointer;touch-action:none}
 .fd{padding:calc(var(--u) * .03) 0}
 .fd .slot{flex:none;position:relative;width:calc(var(--u) * .17);height:calc(var(--u) * 1.18);border-radius:calc(var(--u) * .09);background:var(--track);overflow:hidden}
 .fd .fill{position:absolute;left:0;right:0;bottom:0;background:var(--accent);border-radius:calc(var(--u) * .09)}   /* round on top too, like the slot */
 .fd .lab{writing-mode:vertical-rl;transform:rotate(180deg);font-size:clamp(7px, calc(var(--u) * .18), 12px);color:var(--off);white-space:nowrap;
-  max-height:calc(var(--u) * 1.18);min-width:0;overflow:hidden;text-overflow:ellipsis;align-self:flex-end}
-/* the LC's buttons as text (as before): on = bright on a dark fill, pending = dashed underline; ellipsis when long */
+  max-height:calc(var(--u) * 1.18);min-width:0;overflow:hidden;text-overflow:clip;align-self:flex-end}
+/* the LC's buttons as text (as before): on = bright on a dark fill, pending = dashed underline; long text shrinks (never …) */
 .bt{border:0;background:transparent;color:var(--off);font:inherit;font-size:var(--fsS);width:100%;height:100%;min-width:0;min-height:0;
   border-radius:calc(var(--u) * .08);cursor:pointer;white-space:nowrap;overflow:hidden;padding:0 2px;display:flex;align-items:center;justify-content:center}
-.bt .tx{display:block;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.bt .tx{display:block;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:clip;text-align:center}
 .bt.free{opacity:.4}
 .bt.on{color:var(--text);background:var(--track)}
 .bt.next .tx{text-decoration:underline dashed;text-underline-offset:3px}
@@ -89,7 +89,7 @@ body{text-transform:lowercase;color:var(--text);font-family:var(--font);display:
 .spec{flex:1;position:relative;min-height:0}
 .spec canvas{position:absolute;left:var(--p);top:var(--p);width:calc(100% - 2 * var(--p));height:calc(100% - 2 * var(--p));display:block}
 .line{display:flex;align-items:center;justify-content:space-between;font-size:var(--fs);line-height:1;height:calc(var(--u) * .3)}
-.line .what{color:var(--text);opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.line .what{color:var(--text);opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:clip}
 .line .count{display:flex;align-items:center;gap:calc(var(--u) * .3)}
 .line .bars,.line .beats{display:flex;align-items:center;gap:calc(var(--u) * .1)}
 .line .bars i{width:calc(var(--u) * .38);height:calc(var(--u) * .1);border-radius:calc(var(--u) * .05);background:var(--track)}
@@ -255,6 +255,7 @@ const build = () => {
   document.body.append(stage)
   new ResizeObserver(() => { fit(liveCv); fit(histCv); drawHist() }).observe(stage)
   update(); showBeat()
+  requestAnimationFrame(() => document.querySelectorAll('.colname, .kn .lab, .fd .lab, .bt .tx, .line .what').forEach(fitText))
 }
 
 // ---- drawing the values and states ----
@@ -268,7 +269,15 @@ const paint = () => {
     node.classList.toggle('flash', chan === 1); node.classList.toggle('pulse', chan === 2)
   })
 }
-const setText = (node, text) => { if (node && node.textContent !== text) node.textContent = text }
+// a label never ends in "…" (user, 2026-12-18): a text that does not fit shrinks until it fits (6 px at least)
+const fitText = node => {
+  if (!node || getComputedStyle(node).overflow !== 'hidden') return
+  node.style.fontSize = ''
+  let fs = parseFloat(getComputedStyle(node).fontSize)
+  while ((node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > node.clientHeight + 1) && fs > 6) { fs -= 0.5; node.style.fontSize = fs + 'px' }
+}
+const setText = (node, text) => { if (node && node.textContent !== text) { node.textContent = text; fitText(node) } }
+addEventListener('resize', () => document.querySelectorAll('.colname, .kn .lab, .fd .lab, .bt .tx, .line .what').forEach(fitText))
 const lower = t => (t ?? '').toString().toLowerCase()
 const update = () => {
   const st = S.state ?? {}
