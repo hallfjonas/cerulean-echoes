@@ -101,6 +101,8 @@
 		lpFocus: frame[\lpFocus] !? { |f| { |t, row, col| f.(frame, t, row, col) } },
 		lpLeds: frame[\lpLeds] !? { |f| { |t| f.(frame, t) } }, lpView: frame[\lpView] !? { |f| { |t| f.(frame, t) } },
 		lkPadNames: frame[\lkPadNames], lkPadToggle: frame[\lkPadToggle], lkPadColours: frame[\lkPadColours], lkPadKnobNames: frame[\lkPadKnobNames], lkKeys: frame[\lkKeys], lkKeysSlot: frame[\lkKeys] !? { |k| k[\start] },
+		// the Launchkey knobs' names when they change with the play (8 × [name, about]; 019-lsd-opus-lp: the active stem's)
+		lkKnobNames: frame[\lkKnobNames] !? { |f| { |t| f.(frame, t) } },
 		global: frame[\global] ?? { if(frame[\masterless] == true) { (fog: glob.fog, thin: glob.thin, tension: glob.tension) } {
 			(fog: glob.fog, thin: glob.thin, tension: glob.tension, master: glob.master) } },
 		tensionEchoAmt: frame[\tensionEchoAmt], tensionRoomAmt: frame[\tensionRoomAmt], globalOrbit: frame[\globalOrbit],

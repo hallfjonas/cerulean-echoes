@@ -780,7 +780,9 @@ const draw = () => {
     const ks = S.state?.keys
     for (const el of lk.querySelectorAll('[data-kn]')) {
       const kn = el.dataset.kn, padKnob = !bankB && S.state?.lkTarget != null ? S.layout?.lkPadKnobs?.[kn - 1] : null
-      const [tagName, desc] = padKnob ? [padKnob, padName(S.state.lkTarget)] : tagOf((bankB ? 'pad.k' : 'k') + kn)
+      // a track whose knob names change with the play (lkNames: the active stem's, 019-lsd-opus-lp) names them itself
+      const own = !bankB && !padKnob ? S.state?.lkNames?.[kn - 1] : null
+      const [tagName, desc] = padKnob ? [padKnob, padName(S.state.lkTarget)] : own ? own : tagOf((bankB ? 'pad.k' : 'k') + kn)
       el.dataset.lk = (bankB ? 30 : 20) + +kn
       const name = !padKnob && ks && +el.dataset.lk === ks.cc ? ks.label : tagName
       setText(el.querySelector('.kl'), name || '–'); el.title = (tagName || '–') + (desc ? ': ' + desc : '')

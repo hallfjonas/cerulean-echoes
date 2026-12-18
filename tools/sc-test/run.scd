@@ -764,8 +764,11 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		check.("% Launchkey knob 1 (CC 21) reaches the track".format(name), {
 			var ce = ~lastCe, keys = ce.track[\lkKeys];
 			ce.setLkCC(21, 0.7, {});
-			if(keys.notNil and: { keys[\cc] == 21 }) { ce.lkColumnChoices.includes(ce.track[\lkKeysSlot]) } {
-				ce.stateVal[\lkBright] == 0.7 } });
+			case
+			{ keys.notNil and: { keys[\cc] == 21 } } { ce.lkColumnChoices.includes(ce.track[\lkKeysSlot]) }
+			// knobs on the active stem (lkKnobNames, 019-lsd-opus-lp): knob 1 is its level, the column the keys play
+			{ ce.track[\lkKnobNames].notNil } { (ce.val(ce.track.columns[ce.track[\lkKeysSlot]][\ccs][\fader]) - 0.7).abs < 1e-6 }
+			{ ce.stateVal[\lkBright] == 0.7 } });
 		if((~lastCe !? { |c| c.track !? { |t| t[\lkKeys] } }).notNil) {
 			check.("% Launchkey keys play the chosen column into its strip, silent at level 0".format(name), {
 				var ce = ~lastCe, t = ce.track, lv = t[\lkKeys][\level], was = ce.stateVal[lv], r, silent;
@@ -806,6 +809,37 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			var pos = line.split($ )[2].split($.)[0].split($:), cc = 36 + pos[1].asInteger + (if(pos[0] == "2") { 48 } { 0 });
 			pressed = play.(file, 4, [[1.5, cc]]);
 			(~sig.(log, 8) != ~sig.(pressed, 8)) and: { ~sig.(log, 0).keep(~sig.(log, 0).count { |s| s.split($ )[0].asFloat < 6 }) == ~sig.(pressed, 0).keep(~sig.(pressed, 0).count { |s| s.split($ )[0].asFloat < 6 }) } });
+		// a stem track whose Launchpad plays its stems and whose Launchkey knobs follow the active one (019-lsd-opus-lp):
+		// row 1 of a column unmutes its stem at the next bar and makes it active (keys, knob names, knob 1 = its fader,
+		// knob 2 = its k1); a row below picks its pattern at the next bar; a press takes the knobs back from a drum pad;
+		// the lights and the view's names are there
+		if((~lastCe !? { |c| c.track !? { |t| t[\lkKnobNames] !? { t[\lpPress] } } }).notNil) {
+			check.("% Launchpad starts a stem at the next bar, picks patterns; Launchkey knobs on the active stem".format(name), {
+				var ce = loadCe.value, t = ce.loadTrack(file), send = { |m| }, steps = List[], slot, col, l, names, leds;
+				var tap = { |row, c| ce.lpIn(\note, ce.lpNote(row, c), 100); ce.lpIn(\note, ce.lpNote(row, c), 0) };
+				ce.prepare(ScoreStreamPlayer.new, t); ce.patterns; t[\start] !? { |st| ce.applyStart(st, send) }; ce.tickLatches(0);
+				slot = '2:2'; col = t.columns[slot];
+				steps.add(t.mix.muted.includes(slot));
+				// the keys follow the active stem when it can play keys (lkColumnPlayable), else they stay where they were
+				tap.(1, 2); steps.add(t.mix.muted.includes(slot)); steps.add(t.mix.pend.includes("mute 2:2"));
+				steps.add(t[\lkKeysSlot] == if(ce.lkColumnPlayable(col)) { slot } { '2:5' });
+				steps.add(t[\lkKnobNames].(t)[0][0] == col[\stem][\controls][\fader][\label].asString);
+				steps.add(t[\lkKnobNames].(t)[1][0] == col[\stem][\controls][\k1][\label].asString);
+				ce.setLkCC(22, 0.6, send); steps.add((ce.val(col[\ccs][\k1]) - 0.6).abs < 1e-6);
+				ce.setLkCC(21, 0.4, send); steps.add((ce.val(col[\ccs][\fader]) - 0.4).abs < 1e-6);
+				ce.mixBar(t, slot, 1); steps.add(t.mix.muted.includes(slot).not);
+				leds = t[\lpLeds].(t); steps.add(leds[ce.lpNote(1, 2)].notNil); steps.add(leds[ce.lpNote(1, 1)].notNil);
+				l = col[\patLatch]; names = col[\pats];
+				if(names.size > 1) { tap.(3, 2); steps.add(l.pending == 1); steps.add(l.now == 0);
+					ce.tickLatches(2); steps.add(l.now == 1) };
+				tap.(1, 4); steps.add(t[\lkKeysSlot] == if(ce.lkColumnPlayable(t.columns['2:4'])) { '2:4' } { '2:5' });
+				tap.(1, 3); steps.add(ce.lkCC[22] == ce.val(t.columns['2:3'][\ccs][\k1]));
+				// a drum pad that has the knobs gives them back to the active stem on a Launchpad press
+				ce.lkTarget = 36; tap.(2, 3); steps.add(ce.lkTarget.isNil);
+				ce.setLkCC(22, 0.3, send); steps.add((ce.val(t.columns['2:3'][\ccs][\k1]) - 0.3).abs < 1e-6);
+				steps.add(t[\lpView].(t)[\columns][1][\variants].size >= 2);
+				steps.every(_.value) or: { "  steps: %".format(steps).postln; false } });
+		};
 	};
 
 	// --- every instrument (sc/tracks/<id>/<id>.instrument, sc/lib/instrument.scd; or only those named) ---

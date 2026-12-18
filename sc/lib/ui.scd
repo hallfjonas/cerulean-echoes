@@ -66,6 +66,7 @@
 		++ (self.track[\uiCols] !? { |f| f.(self.track, self) } ? ())
 		++ (self.track[\lkKeys] !? { |k| (keys: (slot: self.track[\lkKeysSlot].asString, label: self.lkColumnLabel,
 			cc: k[\cc])) } ? ())
+		++ (self.track[\lkKnobNames] !? { |f| (lkNames: f.(self.track)) } ? ())
 		++ (self.track[\mix] !? { |m| self.mixUi(m) } ? ())
 		++ (if(self.track[\lkPadToggle] ? false) { (lkOn: self.lkOn.keys.asArray.sort) ++ (self.lkTarget !? { |n| (lkTarget: n) } ? ()) } { () })
 };
