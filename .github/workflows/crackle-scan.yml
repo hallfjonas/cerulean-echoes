@@ -75,6 +75,13 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
           node tools/sc-port/crackle-scan.mjs out/clean-*.wav out/real-*.wav --list 60
           node tools/sc-port/crackle-scan.mjs out/clean-*.wav out/real-*.wav --json > out/scan.json
+      # the same numbers as annotations, one per WAV (readable through the API: check-runs/<job>/annotations)
+      - name: Numbers as annotations
+        run: |
+          for f in out/clean-*.wav out/real-*.wav; do
+            text=$(node tools/sc-port/crackle-scan.mjs "$f" --list 40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::notice title=crackle $(basename "$f")::$text"
+          done
       - name: WAVs to 16 bit
         run: |
           mkdir -p dist
