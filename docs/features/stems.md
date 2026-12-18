@@ -378,7 +378,7 @@ computed from the track files, never stored.
 On the LC a column has up to three knob pages (Edit: Shift + button 2, then Page ▲ / ▼; [controllers.md](controllers.md)).
 - Page 1 is the stem's three controls (`k1`-`k3`, above).
 - Pages 2 and 3 are knob groups from `sc/stems/knob-groups.json`, named by the stem's `pages` (up to two, a name or
-  `{ group, defaults }`). Without `pages` the stem has one extra page, *strip* (low cut, pan, echo send). Groups: strip,
+  `{ group, defaults }`). Without `pages` the stem has one extra page, *strip* (HPF, pan, echo send). Groups: strip,
   filter, drive, envelope, rhythm (hits, swing). A strip knob acts at once; a sound knob acts from the next note.
 - A knob starts at its default: the track's `defaults` (only for the stem the track file names; a swapped-in stem
   does not inherit them), else the stem's (`default` of a control, `defaults` of a page), else the group's, else 0.
