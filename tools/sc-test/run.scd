@@ -817,7 +817,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		check.("% every sample file it loads exists".format(name), {
 			var m = missing.(~lastCe); if(m.notEmpty) { ("  missing: " ++ m.join(", ")).postln }; m.isEmpty });
 		// a tap on the (virtual) Launchpad: a stem variant's mute or a pad voice switches at once; a press held past
-		// lpHoldSeconds switches nothing (it is adjust mode); every variant is lit, rows 7-8 are dark
+		// lpHoldSeconds switches nothing (it is adjust mode); every variant is lit, rows 7-8 of columns 1-7 and row 7 of
+		// column 8 are dark
 		check.("% Launchpad: a tap switches a variant at once, a long press does not, every variant is lit".format(name), {
 			var ce = ~lastCe, t = ce.track, cols = t.inst.columns, at = { |test| var pos;
 				cols.do { |c, ci| c[\variants].do { |v, ri| if(pos.isNil and: { test.(v) }) { pos = [ri + 1, ci + 1] } } }; pos };
@@ -825,7 +826,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			var tap = { |pos| ce.lpIn(\note, ce.lpNote(*pos), 100); ce.lpIn(\note, ce.lpNote(*pos), 0) };
 			var flipped = { |pos, fn| var v = ce.instVariant(*pos), was = ce.instOn(v); fn.value; ce.instOn(v) != was };
 			var held, leds = ce.instLeds, lit = cols.every { |c, ci| c[\variants].every { |v, ri| leds[ce.lpNote(ri + 1, ci + 1)].notNil } };
-			var dark = (1..8).every { |col| leds[ce.lpNote(7, col)].isNil and: { leds[ce.lpNote(8, col)].isNil } };
+			var dark = (1..7).every { |col| leds[ce.lpNote(7, col)].isNil and: { leds[ce.lpNote(8, col)].isNil } }
+				and: { leds[ce.lpNote(7, 8)].isNil };
 			var slotOk = slotPos.isNil or: { flipped.(slotPos, { tap.(slotPos) })
 				and: { t.mix.pend.includes("mute " ++ ce.instVariant(*slotPos)[\slot]).not } };
 			var padOk = padPos.isNil or: { flipped.(padPos, { tap.(padPos) }) };
@@ -865,6 +867,63 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			steps.add(c[\soloL].pending == 1); steps.add(pressed == 1);
 			ce.tickLatches(1000); steps.add(near.(ce.val(fader), 0)); steps.add(ce.instMix[\mix][\soloed] == ["1:" ++ n]);
 			steps.every(_.value) or: { "  steps: %".format(steps).postln; false } });
+		// Launchpad column 8 and the side buttons (a frame with lpPad8, 030's): mood / home at the next bar (Chapter steps
+		// the same moods), a chord pad moves the root at the next bar and stays, the lit one again goes back to chord 1;
+		// every mood (the 5-step one too) gives scale notes for any degree; build raises Tension (its own CC, the fader
+		// untouched) and the release brings it back; echo throw and fog sweep likewise
+		if(~lastCe.track[\frame][\lpPad8].notNil) {
+			check.("% Launchpad column 8: mood, home and Chapter switch at the next bar".format(name), {
+				var ce = loadCe.value, t = ce.loadTrack(file), send = { |m| }, steps = List[], n = ce.readJSON(file)[\chapters].size;
+				var tap = { |row| ce.lpIn(\note, ce.lpNote(row, 8), 100); ce.lpIn(\note, ce.lpNote(row, 8), 0) };
+				ce.prepare(ScoreStreamPlayer.new, t); ce.patterns; ce.tickLatches(0);
+				steps.add(t.chapter.now == 0); steps.add(n == 6);
+				tap.(1); steps.add(t.chapter.now == 0); steps.add(t.chapter.pending == 1);
+				steps.add(ce.instLeds[ce.lpNote(1, 8)][1] == 1);
+				ce.tickLatches(1); steps.add(t.chapter.now == 1); steps.add(ce.instLeds[ce.lpNote(1, 8)][1] == 0);
+				tap.(1); tap.(1); ce.tickLatches(2); steps.add(t.chapter.now == 3);
+				tap.(2); steps.add(t.chapter.now == 3); ce.tickLatches(3); steps.add(t.chapter.now == 0);
+				ce.setCC(44, 1, send); ce.setCC(44, 0, send); ce.tickLatches(4); steps.add(t.chapter.now == 1);
+				(n - 1).do { tap.(1) }; ce.tickLatches(5); steps.add(t.chapter.now == 0);
+				steps.every(_.value) or: { "  steps: %".format(steps).postln; false } });
+			check.("% Launchpad chord pads: the root moves at the next bar and stays; the lit pad again: chord 1".format(name), {
+				var ce = loadCe.value, t = ce.loadTrack(file), steps = List[], fr;
+				var tap = { |row| ce.lpIn(\note, ce.lpNote(row, 8), 100); ce.lpIn(\note, ce.lpNote(row, 8), 0) };
+				ce.prepare(ScoreStreamPlayer.new, t); ce.patterns; fr = t[\frame]; ce.tickLatches(0);
+				steps.add(fr.rootAt(t, 0) == 0);
+				tap.(4); steps.add(fr.rootAt(t, 0) == 0); steps.add(ce.instLeds[ce.lpNote(4, 8)][1] == 1);
+				steps.add(fr.rootAt(t, 1) == 3); steps.add(fr.rootAt(t, 9) == 3);
+				steps.add(ce.instLeds[ce.lpNote(4, 8)] == [ce.instColours[7][1], 0]);
+				tap.(6); steps.add(fr.rootAt(t, 9) == 3); steps.add(fr.rootAt(t, 10) == -2);
+				tap.(6); steps.add(fr.rootAt(t, 10) == -2); steps.add(fr.rootAt(t, 11) == 0); steps.add(t.chordL.now == 1);
+				steps.add((3..6).every { |r| ce.instLeds[ce.lpNote(r, 8)][0] == ce.instColours[7][0] });
+				steps.every(_.value) or: { "  steps: %".format(steps).postln; false } });
+			check.("% every mood gives scale notes for any degree; the 5-step mood plays".format(name), {
+				var moods = ~lastCe.readJSON(file)[\chapters], bare = moods.indexOfEqual("Bare"), log, fr, ok;
+				log = play.(file, 4, [[0, { var t = ~lastCe.track; t.chapter.pending = bare; t.chordL.pending = 4 }]]);
+				fr = ~lastCe.track[\frame];
+				ok = moods.size.collect { |m| (-12..24).collect { |d| fr.degMidi(d, 3, m) } }.every { |ns| ns.every(_.isNumber) };
+				ok = ok and: { (-12..24).every { |d|
+					[0, 3, 5, 7, 10].includesEqual((fr.degMidi(d, 3, bare) - fr.degMidi(0, 3, bare)).round.asInteger % 12) } };
+				ok and: { ~lastCe.track.chapter.now == bare } and: { log.size > 0 }
+					and: { (~lastCe.track.columns.values ++ ~lastCe.track.backing.values).every { |c| c[\failed].isNil } } });
+			check.("% build raises Tension to full and the release brings it back; echo throw and fog sweep".format(name), {
+				var ce = loadCe.value, t = ce.loadTrack(file), send = { |m| }, steps = List[], k = 0, fr, g = t[\global], mid;
+				var near = { |a, b| (a - b).abs < 1e-6 }, run = { |n| n.do { fr.instStep(t, k); k = k + 1 } };
+				ce.prepare(ScoreStreamPlayer.new, t); ce.patterns; fr = t[\frame];
+				steps.add(g[\tension] != 10);
+				ce.setCC(10, 0.3, send); steps.add(near.(ce.val(g[\tension]), 0.3));
+				ce.lpIn(\note, ce.lpNote(8, 8), 100); steps.add(ce.instLeds[ce.lpNote(8, 8)][0] == ce.instColours[7][1]);
+				run.(64); mid = ce.val(g[\tension]); steps.add(mid > 0.4 and: { mid < 0.9 });
+				run.(70); steps.add(near.(ce.val(g[\tension]), 1)); steps.add(near.(ce.val(10), 0.3));
+				ce.lpIn(\note, ce.lpNote(8, 8), 0); run.(20); steps.add(near.(ce.val(g[\tension]), 0.3));
+				ce.setCC(10, 0.6, send); steps.add(near.(ce.val(g[\tension]), 0.6));
+				ce.setCC(9, 0.2, send); ce.lpIn(\cc, ce.lpCC(\side, 1), 127); steps.add(near.(ce.val(g[\delay]), 1));
+				ce.lpIn(\cc, ce.lpCC(\side, 1), 0); steps.add(near.(ce.val(g[\delay]), 0.2));
+				ce.setCC(5, 0.1, send); ce.lpIn(\cc, ce.lpCC(\side, 2), 127); run.(1); steps.add(ce.val(g[\fog]) > 0.1);
+				run.(10); steps.add(near.(ce.val(g[\fog]), 1));
+				ce.lpIn(\cc, ce.lpCC(\side, 2), 0); run.(10); steps.add(near.(ce.val(g[\fog]), 0.1)); steps.add(near.(ce.val(5), 0.1));
+				steps.every(_.value) or: { "  steps: %".format(steps).postln; false } });
+		};
 		// Density (knob 2 of every column): at 0 fewer notes than as written, at 1 more
 		check.("% Density thins out and adds notes".format(name), {
 			var density = { |v| play.(file, 4, [[0, { (21..27).do { |cc| ~lastCe.setCC(cc, v, { |m| }) } }]]).size };

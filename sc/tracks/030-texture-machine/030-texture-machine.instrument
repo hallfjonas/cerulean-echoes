@@ -9,7 +9,10 @@
   "chapters": [
     "Dark",
     "Tight",
-    "Warm"
+    "Warm",
+    "Eastern",
+    "Bare",
+    "Edge"
   ],
   "slots": {
     "1:1": "sdSynthMod/sd-synth-mod-brightness-space-punch-pattern-drop-out-5.stem",

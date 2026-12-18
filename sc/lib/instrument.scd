@@ -41,8 +41,14 @@
 //                          Launchkey pad tap (~ce.lkToggle; the frame starts it on the next 16th)
 //   hold a variant + turn the column's knob 1: that variant's gain (the knob shows it while held)
 //   long press (≥ ~ce.lpHoldSeconds; virtual: right-click)   adjust mode on that variant (it pulses); again: off
+//   column 8, side buttons the frame's (optional): lpPad8: { |frame, track, row, down| } a pad of column 8 pressed /
+//                          let go; lpSide: { |frame, track, n, down| } a round side button (n 1-8 from the top);
+//                          lpLeds8: { |frame, track| } → their lights (number → [colour, channel]); lpLabels: (pads:
+//                          [8 names of column 8, from the top], side: [8 names of the side buttons]) for the view;
+//                          ccStart: (cc: value) start values of CCs only the frame sets
 // Lights (~ce.instLeds): a variant that plays stands bright in its column's colour, one that is off is dim, the
-// adjusted one pulses; rows 7-8 and the round buttons are dark (no job yet).
+// adjusted one pulses; rows 7-8 of columns 1-7 and the top buttons are dark (no job yet); column 8 and the side
+// buttons as the frame lights them.
 (
 ~ce.lpHoldSeconds = 0.4;
 ~ce.instShift = 256;
@@ -81,6 +87,7 @@
 			cc[f.asSymbol] = level; if(v[\on].not) { mute = mute.add(s.asString) } } } } };
 	(1..7).do { |n| (1..3).do { |k| track.ccStart[self.instKnobCC(n, k)] = [level, 0.5, 0.5][k - 1] } };
 	(5..12).do { |f| track.ccStart[f] = 0 };
+	(track[\frame][\ccStart] ? ()).keysValuesDo { |c, v| track.ccStart[c.asInteger] = v };
 	track.start = start.put(\cc, cc).put(\mute, mute);
 	// adjust: the variant in adjust mode (nil: none); bySlot: a stem variant by its slot (Density)
 	track.inst = (columns: cols, level: level, bySlot: ());
@@ -91,10 +98,12 @@
 	track[\slotStep] = { |t, slot, k| ce.instDense(t, slot, k, step.(t, slot, k)) };
 	build = track[\build];
 	track[\build] = { |t, ce2| build.(t, ce2); ce.instBuild(t); ce2.lpRepaint };
-	track[\lpPress] = { |t, row, col, vel| ce.instVariant(row, col) !? { |v| var c = cols[col - 1];
+	track[\lpPress] = { |t, row, col, vel| if(col == 8) { ce.instPad8(t, row, true) } { ce.instVariant(row, col) !? { |v|
+		var c = cols[col - 1];
 		held[ce.lpNote(row, col)] = (vel: vel, at: Main.elapsedTime);
-		c[\last] = v; c[\held] = (v: v, turned: false); ce.instShow(c) } };
+		c[\last] = v; c[\held] = (v: v, turned: false); ce.instShow(c) } } };
 	track[\lpRelease] = { |t, row, col| var c = cols[col - 1];
+		if(col == 8) { ce.instPad8(t, row, false) };
 		held.removeAt(ce.lpNote(row, col)) !? { |press| ce.instVariant(row, col) !? { |v|
 			var turned = c[\held] !? { |h| h[\turned] } ? false;
 			if(c[\held] !? { |h| h[\v] === v } ? false) { c[\held] = nil; ce.instShow(c) };
@@ -104,9 +113,14 @@
 			{ ce.instToggle(v) } } } };
 	// the virtual Launchpad's right-click: adjust mode on (or off) at once
 	track[\lpFocus] = { |t, row, col| ce.instVariant(row, col) !? { |v| cols[col - 1][\last] = v; ce.instAdjustToggle(v) } };
+	// the round side buttons: the frame's
+	track[\lpButton] = { |t, where, n, down| if(where == \side) { t[\frame][\lpSide] !? { |f| f.(t[\frame], t, n, down) } } };
 	track[\lpLeds] = { |t| ce.instLeds };
-	track[\lpView] = { |t| (name: t.name, columns: cols.collect { |c| (name: c[\name], variants: c[\variants].collect { |v| v[\name] }) },
-		rows: "" ! 8, top: ["impulse", "dice", "", "", "", "", "", ""]) };
+	// the view's names: column 8's and the side buttons' from the frame (lpLabels)
+	track[\lpView] = { |t| var lb = t[\frame][\lpLabels] ? ();
+		(name: t.name, columns: cols.collect { |c, ci| (name: c[\name], variants: if(ci == 7 and: { lb[\pads].notNil }) { lb[\pads] } {
+			c[\variants].collect { |v| v[\name] } }) },
+		rows: "" ! 8, top: ["impulse", "dice", "", "", "", "", "", ""], side: lb[\side] ?? { "" ! 8 }) };
 	track[\uiCols] = { |t, ce2| ce.instUi };
 	// the lights follow what changes elsewhere: a mute that waited for the bar, a Launchkey pad; the LC view's mutes are
 	// the columns' (the stems' own mutes are the variants' on / off, shown on the Launchpad)
@@ -291,6 +305,8 @@
 	{ out ++ out.select { |n| note.(n) and: { (n[\at] ? 0) < 1 } and: { self.rand((k + (n[\at] ? 0) + 0.5) / 16 + seed) < ((d - 0.5) * 2) } }
 		.collect { |n| n.copy.put(\at, (n[\at] ? 0) + 1).put(\post, (n[\post] ? 1) * 0.5) } } };
 
+// a pad of column 8 pressed (down) or let go: the frame's job (lpPad8)
+~ce.instPad8 = { |self, t, row, down| t[\frame][\lpPad8] !? { |f| f.(t[\frame], t, row, down) } };
 ~ce.instVariant = { |self, row, col| self.track[\inst] !? { |i| i.columns[col - 1] !? { |c| c[\variants][row - 1] } } };
 // a variant plays
 ~ce.instOn = { |self, v| var t = self.track;
@@ -317,11 +333,13 @@
 		self.uiSend('/ce/act', \mute, slot.asString);
 		self.mixMsgs(t, slot).do { |e| self.server.sendMsg(*e[\msg]) };
 		self.mixChanged } };
-// every variant's pad: on bright, off dim, the adjusted one pulsing (rows 7-8: dark, no job yet)
-~ce.instLeds = { |self| var leds = (), a = self.instAdjusted;
-	self.track.inst.columns.do { |c, ci| var colour = self.instColours[ci];
+// every variant's pad: on bright, off dim, the adjusted one pulsing (rows 7-8: dark, no job yet); column 8 and the
+// side buttons: the frame's (lpLeds8)
+~ce.instLeds = { |self| var leds = (), a = self.instAdjusted, t = self.track;
+	t.inst.columns.do { |c, ci| var colour = self.instColours[ci];
 		c[\variants].do { |v, ri|
 			leds[self.lpNote(ri + 1, ci + 1)] = [colour[self.instOn(v).binaryValue], if(a === v) { 2 } { 0 }] } };
+	t[\frame][\lpLeds8] !? { |f| leds.putAll(f.(t[\frame], t)) };
 	leds };
 
 // The LC view (sc/ui/instrument.html, ~ce.uiState):
