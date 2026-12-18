@@ -47,6 +47,10 @@ body{text-transform:lowercase;color:var(--text);font-family:var(--font);display:
 .lp{grid-auto-rows:var(--u);row-gap:var(--g)}
 .colname{text-align:center;font-size:var(--fsS);color:var(--off);white-space:nowrap;overflow:hidden;align-self:center}
 .colname.free{opacity:.45}
+.colname.muted{opacity:.3}.colname.soloed{color:var(--accent);font-weight:600}
+.colname.next{text-decoration:underline dashed;text-underline-offset:3px}.colname.hide{visibility:hidden}
+.adjtitle{grid-column:1 / 9;grid-row:1;align-self:center;text-align:center;color:var(--accent);font-size:var(--fsS);white-space:nowrap;overflow:hidden}
+.adjtitle.hide{display:none}
 .pad,.rb{border:0;padding:calc(var(--u) * .05);font:inherit;color:var(--text);background:var(--padF);cursor:pointer;display:flex;
   align-items:center;justify-content:center;text-align:center;overflow:hidden;font-size:clamp(8px, calc(var(--u) * .19), 13px);
   line-height:1.15;touch-action:none;transition:background-color .25s}
@@ -165,6 +169,7 @@ const flush = async () => {
 const tagName = key => ((S.layout?.tags ?? {})[key] ?? '').split(' | ')[0]
 const KCC = [12, 20, 28]
 const rowName = k => tagName(`16:1.k${k}`) || ['level', 'density', 'complexity'][k - 1]
+const btnName = b => tagName(`16:1.b${b}`) || ['pattern', 'adjust'][b - 1]
 
 // a knob (arc as index.html's minimal knob), a fader, a button
 const polar = (r, deg) => { const a = deg * Math.PI / 180; return [12 + r * Math.cos(a), 12 + r * Math.sin(a)] }
@@ -201,24 +206,27 @@ let built = null
 const build = () => {
   const lp = S.lp
   if (!lp) return
-  const key = JSON.stringify([lp.name, lp.columns, lp.rows, lp.top, S.layout?.tags])
+  const key = JSON.stringify([lp.name, lp.columns, lp.rows, lp.top, lp.side, S.layout?.tags])
   if (built === key) return
   built = key
   document.body.replaceChildren()
   const stage = el('div', 'stage')
   // the row names, once, on the LC's and the Launchpad's row lines
   const rail1 = el('div', 'rail lcrows')
-  rail1.append(el('span'), ...[1, 2, 3].map(k => el('span', '', rowName(k))), el('span', '', 'global'), el('span', '', 'mute'), el('span', '', 'page'))
+  rail1.append(el('span'), ...[1, 2, 3].map(k => el('span', '', rowName(k))), el('span', '', 'global'), el('span', '', btnName(1)), el('span', '', btnName(2)))
   const rail2 = el('div', 'rail lprows')
   rail2.append(el('span', '', 'gestures'), el('span', '', 'variants'), ...[3, 4, 5, 6].map(() => el('span')),
     el('span', '', lp.rows?.[6] ?? ''), el('span', '', lp.rows?.[7] ?? ''))
   // the LC: column names, three knob rows, the faders (the whole mix), mute, page; column 8 = Chapter and Break
   const lc = el('div', 'box lc lcrows')
   const row = make => { for (let n = 1; n <= 8; n++) lc.append(make(n)); lc.append(el('div')) }
-  row(n => { const name = n === 8 ? 'global' : lp.columns[n - 1]?.name ?? ''; return el('div', name && n < 8 ? 'colname' : 'colname free', name) })
+  row(n => { const name = n === 8 ? 'global' : lp.columns[n - 1]?.name ?? ''; const d = el('div', name && n < 8 ? 'colname' : 'colname free', name)
+    d.dataset.col = n; return d })
+  // adjust mode: one line over the title row ("adjust: <variant>"), shown by update()
+  const adj = el('div', 'adjtitle'); adj.id = 'adjtitle'; lc.append(adj)
   for (const k of [1, 2, 3]) row(n => knob(KCC[k - 1] + n))
   row(n => fader(4 + n))
-  row(n => button(36 + n, n < 8))
+  row(n => button(36 + n, false))
   row(n => button(44 + n, false))
   // the Launchpad
   const grid = el('div', 'box lp')
@@ -230,12 +238,12 @@ const build = () => {
   grid.append(el('div'))   // the logo
   for (let r = 1; r <= 8; r++) {
     for (let col = 1; col <= 8; col++) {
-      const c = lp.columns[col - 1], label = r <= 6 ? c?.variants?.[r - 1] : (c?.variants?.length ? lp.rows?.[r - 1] : '')
+      const c = lp.columns[col - 1], label = col === 8 ? c?.variants?.[r - 1] : r <= 6 ? c?.variants?.[r - 1] : (c?.variants?.length ? lp.rows?.[r - 1] : '')
       const p = el('button', 'pad', label ?? ''); p.dataset.num = padNote(r, col)
       press(p, v => post({ note: [padNote(r, col), v] }), heightVelocity(p), () => post({ focus: [padNote(r, col), 127] }))
       grid.append(p)
     }
-    const s = el('button', 'rb'); s.dataset.num = sideCc(r)
+    const s = el('button', 'rb', lp.side?.[r - 1] || ''); s.dataset.num = sideCc(r)
     press(s, v => post({ cc: [sideCc(r), v ? 127 : 0] }), () => 127); grid.append(s)
   }
   // right: live spectrum, history, the line
@@ -292,7 +300,7 @@ const update = () => {
       if (next) text = g[0] + ' → ' + g[1]
     } else if (top) {
       const [now, nxt] = st.rows?.['foundation:' + n] ?? []
-      on = now === 'muted'; next = !!nxt && nxt !== now; title = now && (next ? now + ' → ' + nxt : now)
+      next = !!nxt && nxt !== now; text = next ? now + ' → ' + nxt : now ?? ''; title = text
     } else {
       const lab = st.labels?.[cc] ?? tagName(`16:${n}.b2`) ?? ''
       text = lab.replace(/^page\s*/, ''); on = !!st.on?.[cc]; title = lab
@@ -301,6 +309,17 @@ const update = () => {
     if (title) b.title = title
     b.classList.toggle('free', !text && b.classList.contains('txt')); b.classList.toggle('on', on); b.classList.toggle('next', next)
   })
+  // column titles: muted = dim, soloed = accent, a press waiting for the bar = dashed; adjust mode: one line instead
+  const mix = st.mix ?? {}, has = (list, k) => (list ?? []).includes(k), ad = st.inst?.adjust
+  document.querySelectorAll('.colname[data-col]').forEach(d => {
+    const k = '1:' + d.dataset.col
+    d.classList.toggle('muted', has(mix.muted, k)); d.classList.toggle('soloed', has(mix.soloed, k))
+    d.classList.toggle('next', has(mix.pending, 'mute ' + k) || has(mix.pending, 'solo ' + k))
+    d.classList.toggle('hide', !!ad)
+  })
+  const at = $('adjtitle')
+  if (at) { const v = ad && S.lp?.columns?.[ad[0] - 1]?.variants?.[ad[1] - 1]
+    setText(at, ad ? 'adjust: ' + (v || S.lp?.columns?.[ad[0] - 1]?.name || '') : ''); at.classList.toggle('hide', !ad) }
   showWhat()
 }
 
