@@ -2,8 +2,9 @@
 // LC: Mode 1 as in 019 (foundation, columns 7 and 8 global). LAUNCHPAD: columns 1-6 are the Mode 2 stems (2:1-2:6);
 // row 1 starts / stops the column's stem (its mute, at the next bar) and makes it the active stem; rows 2-8 pick its
 // pattern (the pump pad: its progression) at the next bar and make it active too. Columns 7-8 and the round buttons
-// have no job. LAUNCHKEY: knobs 1-7 are every control of the active stem (its three knobs, Level = its fader, then its
-// page knobs: Low cut, Pan, Delay), knob 8 the key pan; the keys play the active stem if it can (2:4 acid stab, 2:5
+// have no job. LAUNCHKEY: knobs 1-7 are every control of the active stem, the same layout for every stem: 1 Level (its
+// fader), 2-4 its three knobs (as on the LC), 5-7 its strip (Low cut, Pan, Delay); knob 8 the key pan; the keys
+// play the active stem if it can (2:4 acid stab, 2:5
 // mallets), else stay on the last one that can; the drum pads as in 019.
 // The Mode 2 stems start muted at Level 75 %, the FM mallets loop (2:5) active.
 // 019-lsd-opus's notes follow.
@@ -38,10 +39,10 @@
 // @ctl g.b1 Chapter | mood: dark → tense → warm, at the next bar.
 // @ctl g.b2 Break | 1st: low end out. 2nd: all back on the one.
 // @lk level Keys Level | mod wheel: volume of the keys, apart from the column's fader.
-// @lk k1 Stem 1 | the active Launchpad stem's first knob.
-// @lk k2 Stem 2 | the active Launchpad stem's second knob.
-// @lk k3 Stem 3 | the active Launchpad stem's third knob.
-// @lk k4 Level | the active Launchpad stem's level.
+// @lk k1 Level | the active Launchpad stem's level.
+// @lk k2 Stem 1 | the active Launchpad stem's first knob.
+// @lk k3 Stem 2 | the active Launchpad stem's second knob.
+// @lk k4 Stem 3 | the active Launchpad stem's third knob.
 // @lk k5 Low cut | the active Launchpad stem: full ↔ thin.
 // @lk k6 Pan | the active Launchpad stem: left ↔ right.
 // @lk k7 Delay | the active Launchpad stem: dry ↔ echo.
@@ -62,10 +63,11 @@ var anyChord = ~ce.chordOf("Fm7", "f1", "c4 eb4 f4 ab4", "f g ab bb c db eb");
 // [off, on] (Launchpad X palette, launchpad-x.scd)
 var lpSlots = ['2:1', '2:2', '2:3', '2:4', '2:5', '2:6'], active = '2:5';
 var lpColours = [[7, 5], [11, 9], [15, 13], [23, 21], [39, 37], [47, 45]];
-// the active stem's controls on the Launchkey knobs 1-7: (name, about, cc | page id)
+// the active stem's controls on the Launchkey knobs 1-7, one layout for every stem: Level, its k1-k3, its page knobs
+// (Low cut, Pan, Delay): (name, about, cc | page id)
 var lkJobs = { |track| var col = track.columns[active], jobs = List[];
 	col !? { var c = col[\stem][\controls];
-		[\k1, \k2, \k3, \fader].do { |kk| jobs.add((name: c[kk][\label].asString, about: c[kk][\about].asString, cc: col[\ccs][kk])) };
+		[\fader, \k1, \k2, \k3].do { |kk| jobs.add((name: c[kk][\label].asString, about: c[kk][\about].asString, cc: col[\ccs][kk])) };
 		(ce.pageCount(col) - 1).do { |i| var page = i + 2; (1..3).do { |n| ce.pageKnob(col, page, n) !? { |k|
 			jobs.add((name: k[\label], about: k[\about], page: ce.pageId(active, page, n))) } } } };
 	jobs.keep(7) };
