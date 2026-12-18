@@ -26,7 +26,8 @@ Main plan: `sc/PLAN-SOUND-QUALITY.md`. Built: 48 kHz in the player and club outp
 #216) with 019's levels from it (#211).
 
 Next, in this order (texture-machine epic):
-- **B2 delay crackle** on a BPM change: PR #212 (draft), needs a listen (a BPM sweep and one steady track).
+- **B2 delay crackle (must fix):** a BPM change must never crackle. Fix in PR #212 (draft, CI green), needs a
+  listen (a BPM sweep in 019 and one steady track against main).
 - **B4 mastering:** pads too quiet, sparse / ticky stems too loud. Run `stem-loudness.mjs` on the track, gains from
   the table, new stem versions only; copy the levels to 030. Goal: semi-automated mastering for every stem track.
 - **B3 better reverb:** `\ce_reverb_jp` (JPverb) and `\ce_reverb_nh` (NHHall) beside the IR reverb, track option
