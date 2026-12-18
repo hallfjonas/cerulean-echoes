@@ -44,7 +44,7 @@
 
 ~ce.loadInstrument = { |self, path, slots|
 	var ce = self, json = self.readJSON(path), shift = self.instShift, slotCCs = self[\slotCCs], track, cols, level;
-	var start, cc, mute, build, step, held = (), lkLeds = self[\lkLeds], mixChanged = self[\mixChanged];
+	var start, cc, mute, build, step, held = (), lkLeds = self[\lkLeds], mixChanged = self[\mixChanged], applyStart = self[\applyStart];
 	var column = { |c, ci| (name: c[\name] ? "", n: ci + 1, page: 1, density: 0.5,
 		vals: [[level, 0.5, 0.5], [0.5, 0.5, 0]], variants: (c[\variants] ? []).keep(6).collect { |v|
 			(name: v[\name] ? "", ci: ci, slot: v[\slot] !? { |s| s.asSymbol }, pad: v[\pad] !? { |p| p.asInteger },
@@ -98,6 +98,8 @@
 	// the columns' (the stems' own mutes are the variants' on / off, shown on the Launchpad)
 	self.mixChanged = { |s| mixChanged.value(s); s.lpRepaint };
 	self.lkLeds = { |s| lkLeds.value(s); s.lpRepaint };
+	// the start's mutes take over at once (pause.scd) without a mixChanged: lights anew, else they flash on
+	self.applyStart = { |s, st, send| applyStart.value(s, st, send); s.lpRepaint };
 	self.mixUi = { |s, m| s.instMix };
 	track
 };

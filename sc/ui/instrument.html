@@ -3,16 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>Launchpad X</title>
+<title>Texture machine</title>
 <style>
-/* The view of an instrument (sc/lib/instrument.scd, PRD coupled-instrument): its 8 columns on a virtual Launchpad X.
-   A click sends what the real one sends in Programmer mode (sc/lib/launchpad-x.scd): a pad its note 11-88 (row 1 at the
-   bottom, as the device numbers them), the round buttons their CC (top 91-98, right 89 … 19); the press with a velocity
-   from the click's height in the pad (low = soft), the release with 0. The lights come from SC, the very notes a real
-   Launchpad gets (colour from the device's palette; channel 1 static, 2 flashing, 3 pulsing). A right-click on a pad
-   asks for edit focus on its variant (/sc/lp focus; on the device: a long press). Under it the Launch Control view
-   (index.html, the very view of every live track), which the instrument fills with its own names (~ce.instUi); the
-   player's messages (theme, keys, settings) are passed on to it. Tokens as in index.html. */
+/* The view of an instrument (sc/lib/instrument.scd, PRD coupled-instrument): one board in one column grid, the virtual
+   Launchpad X on top and the Launch Control under it, each LC column under its Launchpad column.
+   Launchpad: a click sends what the real one sends in Programmer mode (sc/lib/launchpad-x.scd): a pad its note 11-88 (row
+   1 at the bottom, as the device numbers them), the round buttons their CC (top 91-98, right 89 … 19); the press with a
+   velocity from the click's height in the pad (low = soft), the release with 0. A right-click on a pad asks for edit
+   focus on its variant (/sc/lp focus; on the device: a long press). The lights come from SC, the very notes a real
+   Launchpad gets (colour from the device's palette; channel 1 static, 2 flashing, 3 pulsing), shown calm: a soft fade,
+   no hard blink.
+   Launch Control (one page, Mode 1): knobs, faders and buttons send their CC (POST /sc/cc) as the LC does; names and
+   states come from SC (the track's @ctl tags, ~ce.instUi: knob names per page and focus, mute, page). Tokens as in
+   index.html. */
 body,body[data-theme=minimal]{--bg:#0b0b0b;--text:#F1EFE8;--off:#5F5E5A;--track:#2C2C2A;--accent:#F1EFE8;--edge:#2C2C2A;--padF:#1c1c1b;
   --font:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace}
 body[data-theme=retro]{--bg:#D3D1C7;--text:#2C2C2A;--off:#888780;--track:#B4B2A9;--accent:#D85A30;--edge:#B4B2A9;--padF:#B4B2A9;
@@ -21,45 +24,61 @@ body[data-theme=minimal][data-tone=light]{--bg:#F4F3EE;--text:#1A1A18;--off:#8A8
 body[data-theme=retro][data-tone=dark]{--bg:#232321;--text:#F1EFE8;--off:#888780;--track:#3D3C39;--accent:#D85A30;--edge:#3D3C39;--padF:#3D3C39}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
-body{text-transform:lowercase;color:var(--text);font-family:var(--font);display:flex;flex-direction:column;align-items:center;
-  user-select:none;-webkit-user-select:none;--u:min(calc(92vw / 10), calc(50vh / 11.2))}
-#lp{height:54vh;display:flex;align-items:center;justify-content:center}
-#lc{width:100%;height:46vh;border:0;display:block}
-.wait{color:var(--accent);font-size:14px}
-.board{display:flex;flex-direction:column;gap:calc(var(--u) * .18)}
-.head{display:flex;gap:1em;align-items:baseline;font-size:clamp(12px, calc(var(--u) * .26), 22px)}
+body{text-transform:lowercase;color:var(--text);font-family:var(--font);display:flex;align-items:center;justify-content:center;
+  user-select:none;-webkit-user-select:none;--u:min(calc(94vw / 9.8), calc(94vh / 16.4));--g:calc(var(--u) * .1)}
+.wait{color:var(--off);font-size:14px}
+.board{display:flex;flex-direction:column;gap:calc(var(--u) * .16)}
+.head{display:flex;gap:1.2em;align-items:baseline;font-size:clamp(11px, calc(var(--u) * .2), 18px);padding:0 calc(var(--u) * .18)}
 .head .name{font-weight:500}.head .beat,.head .hint{color:var(--off)}.head .hint{margin-left:auto}
-.grid{display:grid;grid-template-columns:repeat(9, var(--u));grid-auto-rows:var(--u);gap:calc(var(--u) * .1);
+.cols{display:grid;grid-template-columns:repeat(9, var(--u));column-gap:var(--g);padding:0 calc(var(--u) * .18)}
+.colname{text-align:center;font-size:clamp(9px, calc(var(--u) * .14), 14px);color:var(--off);white-space:nowrap;overflow:hidden}
+.lp{display:grid;grid-template-columns:repeat(9, var(--u));grid-auto-rows:var(--u);gap:var(--g);
   padding:calc(var(--u) * .18);border:1px solid var(--edge);border-radius:calc(var(--u) * .16)}
-.colname{display:flex;align-items:end;justify-content:center;font-size:clamp(10px, calc(var(--u) * .2), 18px);color:var(--off);
-  height:calc(var(--u) * .4);overflow:hidden;white-space:nowrap}
-.names{display:grid;grid-template-columns:repeat(9, var(--u));gap:calc(var(--u) * .1);padding:0 calc(var(--u) * .18)}
-.pad,.btn{border:0;padding:calc(var(--u) * .06);font:inherit;color:var(--text);background:var(--padF);cursor:pointer;display:flex;
-  align-items:center;justify-content:center;text-align:center;overflow:hidden;font-size:clamp(9px, calc(var(--u) * .17), 15px);
-  line-height:1.1;word-break:break-word;touch-action:none}
+.pad,.rb{border:0;padding:calc(var(--u) * .05);font:inherit;color:var(--text);background:var(--padF);cursor:pointer;display:flex;
+  align-items:center;justify-content:center;text-align:center;overflow:hidden;font-size:clamp(9px, calc(var(--u) * .15), 13px);
+  line-height:1.15;touch-action:none;transition:background-color .25s}
 .pad{border-radius:calc(var(--u) * .1)}
-.btn{border-radius:50%;width:76%;height:76%;margin:auto;font-size:clamp(8px, calc(var(--u) * .14), 13px)}
-.pad.lit,.btn.lit{color:#111}
-.pad.dim{color:var(--text)}
-.pad.down,.btn.down{outline:2px solid var(--accent);outline-offset:-2px}
-.flash{animation:flash .5s steps(1) infinite}.pulse{animation:pulse 1s ease-in-out infinite alternate}
-@keyframes flash{50%{filter:brightness(.35)}}@keyframes pulse{from{filter:brightness(.4)}to{filter:brightness(1)}}
+.rb{border-radius:50%;width:74%;height:74%;margin:auto;font-size:clamp(7px, calc(var(--u) * .13), 12px)}
+.pad.lit,.rb.lit{color:#111}
+.pad.down,.rb.down{outline:2px solid var(--accent);outline-offset:-2px}
+/* waiting for the bar: a slow, soft fade; edit focus: a slow breath (both calm, no hard blink) */
+.flash{animation:fade 1.2s ease-in-out infinite alternate}.pulse{animation:breath 2s ease-in-out infinite alternate}
+@keyframes fade{to{filter:brightness(.6)}}@keyframes breath{from{filter:brightness(.55)}to{filter:brightness(1.1)}}
+@media (prefers-reduced-motion:reduce){.flash,.pulse{animation:none}.flash{filter:brightness(.75)}.pulse{box-shadow:inset 0 0 0 2px var(--text)}}
 .empty{visibility:hidden}
+/* the Launch Control, column under column */
+.lc{display:grid;grid-template-columns:repeat(9, var(--u));column-gap:var(--g);row-gap:calc(var(--u) * .08);
+  padding:calc(var(--u) * .14) calc(var(--u) * .18);border:1px solid var(--edge);border-radius:calc(var(--u) * .16)}
+.lc .sect{grid-column:1 / -1;font-size:clamp(8px, calc(var(--u) * .13), 12px);color:var(--off)}
+.kn{display:flex;flex-direction:column;align-items:center;cursor:ns-resize;touch-action:none}
+.kn svg{width:calc(var(--u) * .5);height:calc(var(--u) * .5)}
+.kn .t{stroke:var(--track);stroke-width:2.6;fill:none;stroke-linecap:round}.kn .v{stroke:var(--accent);stroke-width:2.6;fill:none;stroke-linecap:round}
+.lab{font-size:clamp(9px, calc(var(--u) * .13), 12px);color:var(--off);white-space:nowrap;overflow:hidden;max-width:100%;text-align:center;
+  line-height:1.3}
+.kn.focus .lab{color:var(--text)}
+.fd{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u) * .05);cursor:pointer;touch-action:none}
+.fd .slot{position:relative;width:calc(var(--u) * .2);height:calc(var(--u) * 1.05);border-radius:calc(var(--u) * .1);background:var(--track);overflow:hidden}
+.fd .fill{position:absolute;left:0;right:0;bottom:0;background:var(--accent);opacity:.85}
+.bt{border:1px solid var(--edge);background:transparent;color:var(--text);font:inherit;font-size:clamp(8px, calc(var(--u) * .13), 12px);
+  height:calc(var(--u) * .36);border-radius:calc(var(--u) * .08);cursor:pointer;white-space:nowrap;overflow:hidden;padding:0 2px}
+.bt.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.bt.next{border-style:dashed;border-color:var(--text)}
+.bt.down{outline:2px solid var(--accent);outline-offset:-2px}
 </style>
 </head>
 <body data-theme="minimal">
-<div id="lp"><div class="wait">waiting for the instrument …</div></div>
-<iframe id="lc" src="./" title="Launch Control"></iframe>
+<div class="wait" id="wait">waiting for the instrument …</div>
 <script>
 'use strict'
 // the Launchpad X palette numbers the engine uses (Programmer's reference p. 12), as CSS colours; others: grey
-const PALETTE = { 1: '#b3b3b3', 3: '#ffffff', 5: '#ff4d4d', 7: '#7a2a2a', 9: '#ffa64d', 11: '#7a4f2a', 13: '#ffff4d',
+const PALETTE = { 1: '#3a3a38', 3: '#ffffff', 5: '#ff4d4d', 7: '#7a2a2a', 9: '#ffa64d', 11: '#7a4f2a', 13: '#ffff4d',
   15: '#7a7a2a', 21: '#4dff4d', 23: '#2a7a2a', 37: '#4dffff', 39: '#2a7a7a', 45: '#4d4dff', 47: '#2a2a7a', 53: '#ff4dff',
   55: '#7a2a7a' }
-const BRIGHT = new Set([1, 3, 5, 9, 13, 21, 37, 45, 53])
-const S = { lp: null, beat: null, name: '' }
+const BRIGHT = new Set([3, 5, 9, 13, 21, 37, 45, 53])
+const S = { lp: null, beat: null, layout: null, state: null, cc: [] }
 const $ = id => document.getElementById(id)
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
+const clamp = v => Math.min(1, Math.max(0, v))
 
 // ---- theme: the player's style and tone (index.html keeps them in localStorage and posts changes) ----
 const applyTheme = t => {
@@ -68,21 +87,13 @@ const applyTheme = t => {
   document.body.dataset.theme = style; document.body.dataset.tone = tone
 }
 applyTheme()
-// messages pass through: the player's (theme, settings, keys) on to the LC view, the LC view's (MIDI ports, controls,
-// presses) up to the player
-addEventListener('message', e => {
-  if (e.origin !== location.origin) return
-  if (e.source === $('lc').contentWindow) { if (parent !== window) parent.postMessage(e.data, location.origin); return }
-  if (e.data?.theme) applyTheme(e.data.theme)
-  $('lc').contentWindow?.postMessage(e.data, location.origin)
-})
+addEventListener('message', e => { if (e.origin === location.origin && e.data?.theme) applyTheme(e.data.theme) })
 
-// ---- what a click sends: the Programmer-mode number, as the device ----
+// ---- Launchpad: what a click sends, the Programmer-mode number, as the device ----
 const post = body => fetch('lp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   .catch(() => {})
 const padNote = (row, col) => (9 - row) * 10 + col          // row 1 = the top row
 const topCc = n => 90 + n, sideCc = row => (9 - row) * 10 + 9
-
 const press = (node, send, velocityOf, onRight) => {
   node.addEventListener('contextmenu', e => { e.preventDefault(); onRight?.() })
   node.addEventListener('pointerdown', e => {
@@ -90,31 +101,80 @@ const press = (node, send, velocityOf, onRight) => {
     node.setPointerCapture(e.pointerId); node.classList.add('down')
     send(velocityOf(e))
   })
-  const up = e => { if (!node.classList.contains('down')) return; node.classList.remove('down'); send(0) }
+  const up = () => { if (!node.classList.contains('down')) return; node.classList.remove('down'); send(0) }
   node.addEventListener('pointerup', up); node.addEventListener('pointercancel', up)
 }
 // the strength of a press: the click's height in the pad, low = soft (20 … 127)
 const heightVelocity = node => e => { const r = node.getBoundingClientRect()
   return Math.max(20, Math.min(127, Math.round(20 + 107 * (1 - (e.clientY - r.top) / r.height)))) }
 
-// ---- build the board from the instrument's layout (SSE lp) ----
+// ---- Launch Control: CCs out (coalesced per frame: a knob's or fader's last value, every button press) ----
+let outbox = [], flushing = false
+const mine = {}   // cc → time of the own last move: SC's echo of an older value must not pull a dragged control back
+const sendCc = (cc, v, button = false) => {
+  S.cc[cc] = v; mine[cc] = performance.now()
+  const last = outbox[outbox.length - 1]
+  if (!button && last && last[0] === cc) last[1] = v; else outbox.push([cc, v])
+  update()
+  if (!flushing) { flushing = true; requestAnimationFrame(flush) }
+}
+const flush = async () => {
+  const batch = outbox; outbox = []
+  try { await fetch('cc', { method: 'POST', body: JSON.stringify(batch), keepalive: true }) } catch (e) {}
+  flushing = false
+  if (outbox.length) { flushing = true; requestAnimationFrame(flush) }
+}
+const tagName = key => ((S.layout?.tags ?? {})[key] ?? '').split(' | ')[0]
+const KCC = [12, 20, 28]
+
+// a knob (arc as index.html's minimal knob), a fader, a button
+const polar = (r, deg) => { const a = deg * Math.PI / 180; return [12 + r * Math.cos(a), 12 + r * Math.sin(a)] }
+const arc = (a0, a1) => { const [x0, y0] = polar(9, a0), [x1, y1] = polar(9, a1)
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)}A9 9 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}` }
+const knob = cc => {
+  const k = el('div', 'kn'); k.dataset.cc = cc
+  k.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path class=t d="${arc(135, 405)}"/><path class=v d=""/></svg><span class=lab></span>`
+  let y0 = 0, v0 = 0
+  k.addEventListener('pointerdown', e => { e.preventDefault(); k.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = S.cc[cc] ?? 0 })
+  k.addEventListener('pointermove', e => { if (k.hasPointerCapture(e.pointerId)) sendCc(cc, clamp(v0 + (y0 - e.clientY) / (e.shiftKey ? 800 : 200))) })
+  k.addEventListener('wheel', e => { e.preventDefault(); sendCc(cc, clamp((S.cc[cc] ?? 0) - Math.sign(e.deltaY) * (e.shiftKey ? 0.005 : 0.02))) }, { passive: false })
+  return k
+}
+const fader = cc => {
+  const f = el('div', 'fd'); f.dataset.cc = cc
+  f.innerHTML = '<div class=slot><div class=fill></div></div><span class=lab></span>'
+  const slot = f.querySelector('.slot'), at = e => { const r = slot.getBoundingClientRect(); return clamp((r.bottom - e.clientY) / r.height) }
+  f.addEventListener('pointerdown', e => { e.preventDefault(); f.setPointerCapture(e.pointerId); sendCc(cc, at(e)) })
+  f.addEventListener('pointermove', e => { if (f.hasPointerCapture(e.pointerId)) sendCc(cc, at(e)) })
+  return f
+}
+const button = cc => {
+  const b = el('button', 'bt'); b.dataset.cc = cc
+  b.addEventListener('pointerdown', e => { if (e.button !== 0) return; b.setPointerCapture(e.pointerId); b.classList.add('down'); sendCc(cc, 1, true) })
+  const up = () => { if (!b.classList.contains('down')) return; b.classList.remove('down'); sendCc(cc, 0, true) }
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up)
+  return b
+}
+
+// ---- the board, built from the instrument's layout (SSE lp) and the LC tags (SSE layout) ----
 let built = null
 const build = () => {
   const lp = S.lp
-  const key = JSON.stringify([lp.name, lp.columns, lp.rows, lp.top])
+  if (!lp) return
+  const key = JSON.stringify([lp.name, lp.columns, lp.rows, lp.top, S.layout?.tags])
   if (built === key) return
   built = key
-  $('lp').replaceChildren()
+  document.body.replaceChildren()
   const board = el('div', 'board')
   const head = el('div', 'head')
   head.append(el('span', 'name', lp.name), Object.assign(el('span', 'beat'), { id: 'beat' }),
     el('span', 'hint', 'click: on / off · right-click: focus · hold + knob 1: level'))
-  const names = el('div', 'names')
+  const names = el('div', 'cols')
   lp.columns.forEach(c => names.append(el('div', 'colname', c.name)))
   names.append(el('div', 'colname'))
-  const grid = el('div', 'grid')
+  const grid = el('div', 'lp')
   for (let n = 1; n <= 8; n++) {
-    const b = el('button', 'btn', lp.top?.[n - 1] || ''); b.dataset.num = topCc(n)
+    const b = el('button', 'rb', lp.top?.[n - 1] || ''); b.dataset.num = topCc(n)
     press(b, v => post({ cc: [topCc(n), v ? 127 : 0] }), () => 127); grid.append(b)
   }
   grid.append(el('div', 'empty'))   // the logo
@@ -125,12 +185,24 @@ const build = () => {
       press(p, v => post({ note: [padNote(row, col), v] }), heightVelocity(p), () => post({ focus: [padNote(row, col), 127] }))
       grid.append(p)
     }
-    const s = el('button', 'btn'); s.dataset.num = sideCc(row)
+    const s = el('button', 'rb'); s.dataset.num = sideCc(row)
     press(s, v => post({ cc: [sideCc(row), v ? 127 : 0] }), () => 127); grid.append(s)
   }
-  board.append(head, names, grid)
-  $('lp').append(board)
+  // the LC: knob rows, the faders (the whole mix), the two button rows; column 8 = Chapter and Break
+  const lc = el('div', 'lc')
+  const cell = (n, make) => { const d = el('div'); if (make) d.append(make); lc.append(d); return d }
+  const lcRow = make => { for (let n = 1; n <= 9; n++) cell(n, n <= 8 ? make(n) : null) }
+  for (const k of [1, 2, 3]) lcRow(n => n <= 7 ? knob(KCC[k - 1] + n) : null)
+  lc.append(el('div', 'sect', 'faders: the whole mix'))
+  lcRow(n => tagName(`16:${n}.fader`) ? fader(4 + n) : null)
+  lcRow(n => n <= 7 || tagName('g.b1') ? button(36 + n) : null)
+  lcRow(n => n <= 7 || tagName('g.b2') ? button(44 + n) : null)
+  board.append(head, names, grid, lc)
+  document.body.append(board)
+  update()
 }
+
+// ---- drawing the values and states ----
 // the lights: number → [palette colour, channel 0 static | 1 flashing | 2 pulsing]
 const paint = () => {
   const lit = S.lp?.lit ?? {}
@@ -138,8 +210,36 @@ const paint = () => {
     const [colour, chan] = lit[node.dataset.num] ?? [0, 0]
     node.style.background = colour ? (PALETTE[colour] ?? '#808080') : ''
     node.classList.toggle('lit', colour > 0 && BRIGHT.has(colour))
-    node.classList.toggle('dim', colour > 0 && !BRIGHT.has(colour))
     node.classList.toggle('flash', chan === 1); node.classList.toggle('pulse', chan === 2)
+  })
+}
+const setText = (node, text) => { if (node && node.textContent !== text) node.textContent = text }
+const update = () => {
+  const st = S.state ?? {}
+  document.querySelectorAll('.kn').forEach(k => {
+    const cc = +k.dataset.cc, v = clamp(S.cc[cc] ?? 0), n = cc - KCC[Math.floor((cc - 13) / 8)]
+    const row = Math.floor((cc - 13) / 8) + 1
+    k.querySelector('.v').setAttribute('d', v > 0.001 ? arc(135, 135 + 270 * v) : '')
+    setText(k.querySelector('.lab'), st.names?.[cc] ?? tagName(`16:${n}.k${row}`))
+  })
+  document.querySelectorAll('.fd').forEach(f => {
+    const cc = +f.dataset.cc
+    f.querySelector('.fill').style.height = (clamp(S.cc[cc] ?? 0) * 100) + '%'
+    setText(f.querySelector('.lab'), tagName(`16:${cc - 4}.fader`))
+  })
+  document.querySelectorAll('.bt').forEach(b => {
+    const cc = +b.dataset.cc, top = cc <= 44, n = cc - (top ? 36 : 44)
+    let text, on = false, next = false
+    if (n === 8) {
+      const g = st.global?.[top ? 'b1' : 'b2'] ?? []
+      text = g[0] || tagName(top ? 'g.b1' : 'g.b2'); next = !!g[1] && g[1] !== g[0]
+      on = !top && !!st.global?.b2on
+    } else if (top) {
+      const [now, nxt] = st.rows?.['foundation:' + n] ?? []
+      text = now || tagName(`16:${n}.b1`); next = !!nxt && nxt !== now; on = now === 'muted'
+      if (next) text = now + ' → ' + nxt
+    } else { text = st.labels?.[cc] ?? tagName(`16:${n}.b2`); on = !!st.on?.[cc] }
+    setText(b, text); b.classList.toggle('on', on); b.classList.toggle('next', next)
   })
 }
 const showBeat = () => { const b = $('beat'); if (b && S.beat) b.textContent = `bar ${S.beat.bar + 1} · ${S.beat.beat + 1}` }
@@ -148,8 +248,13 @@ const connect = () => {
   const es = new EventSource('events')
   es.onmessage = e => {
     const { type, data } = JSON.parse(e.data)
+    const fresh = cc => !(performance.now() - (mine[cc] ?? -1e9) < 300)
     if (type === 'lp' && data?.columns) { S.lp = data; build(); paint(); showBeat() }
-    if (type === 'beat') { S.beat = data; showBeat() }
+    else if (type === 'layout') { S.layout = data; build() }
+    else if (type === 'state') { S.state = data; update() }
+    else if (type === 'ccs' && Array.isArray(data)) { data.forEach((v, i) => { if (fresh(i)) S.cc[i] = v }); update() }
+    else if (type === 'cc') { for (const [cc, v] of Object.entries(data ?? {})) if (fresh(cc)) S.cc[+cc] = v; update() }
+    else if (type === 'beat') { S.beat = data; showBeat() }
   }
 }
 connect()
