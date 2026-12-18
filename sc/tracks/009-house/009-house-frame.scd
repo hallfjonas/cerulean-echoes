@@ -13,9 +13,9 @@
 // @ctl g.b2 Break | 1st: kick, pump, sub, bass out. 2nd: all back on the one.
 // @lk level Keys Level | mod wheel: volume of the keys (× master).
 // @lk k1 Brightness | dull ↔ bright; harder keys brighter.
-// @lk k2 Piano → Rhodes | off → piano → Rhodes → off.
-// @lk k3 B3 → M1 | off → organ B3 → M1 → off.
-// @lk k4 Vibes → Marimba | off → vibraphone → marimba → off.
+// @lk k2 Piano | off → piano → Rhodes → off.
+// @lk k3 Organ | off → organ B3 → M1 → off.
+// @lk k4 Mallets | off → vibraphone → marimba → off.
 // @lk k5 Length | short notes ↔ long.
 // @lk k6 Space | a little air ↔ room.
 // @lk k7 Echo | dry ↔ long echo.
@@ -149,6 +149,6 @@ lkNote: { |ce, note, vel, chan|
 	}
 },
 lkPadNames: ["Brace", "Paper", "Wine", "Evening", "Wiese", "Creatures", "No end", "Vast", "Clap", "Open hat", "Rim echo",
-	"Low tom", "Voice ooh", "Crash reverse", "Vibraphone", "Snare"]
+	"Low tom", "Ooh", "Crash", "Vibra", "Snare"]
 )
 )
