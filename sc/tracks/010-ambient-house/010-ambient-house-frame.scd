@@ -7,7 +7,7 @@
 // @col 2:8 8 Global
 // @ctl g.k1 Fog | clear ↔ muffled (all low-passes down).
 // @ctl g.k2 Thin | full ↔ thin (all high-passes up).
-// @ctl g.k3 Tension | build-up: delay, reverb, open filters; the end adds a snare roll.
+// @ctl g.k3 Tension | build-up: echo, reverb, open filters; the end adds a snare roll.
 // @ctl g.fader Master | volume of everything.
 // @ctl g.b1 Chapter | next chord progression for all, at the next 4-bar phrase.
 // @ctl g.b2 Break | 1st: low end out. 2nd: all back on the one.
@@ -17,8 +17,8 @@
 // @lk k3 Organ | off → organ B3 → M1 → off.
 // @lk k4 Mallets | off → vibraphone → marimba → off.
 // @lk k5 Length | short notes ↔ long.
-// @lk k6 Reverb | a little air ↔ reverb.
-// @lk k7 Delay | dry ↔ long delay.
+// @lk k6 Space | a little air ↔ room.
+// @lk k7 Echo | dry ↔ long echo.
 // @lk k8 Key Pan | keys: all in the middle ↔ low keys left, high keys right Starts at 100 %.
 // @lk pad.k1 Pitch | drum pads (bank B): natural ↔ an octave down.
 // @lk pad.k2 Pad Fog | drum pads: clear ↔ muffled, like the global Fog.
@@ -138,7 +138,7 @@ lkNote: { |ce, note, vel, chan|
 		}
 	}
 },
-lkPadNames: ["Brace", "Paper", "Wine", "Evening", "Meadow", "Creatures", "No end", "Vast", "Rim delay", "Marimba D",
-	"Glockenspiel", "Shaker", "Vibraphone", "Wind", "Crash reverse", "Voice ooh"],
+lkPadNames: ["Brace", "Paper", "Wine", "Evening", "Meadow", "Creatures", "No end", "Vast", "Rim echo", "Marimba D",
+	"Glockenspiel", "Shaker", "Vibra", "Wind", "Crash", "Ooh"],
 )
 )

@@ -190,17 +190,18 @@ const jsonFiles = dir => fs.existsSync(dir)
 export const scriptFiles = trackId => jsonFiles(path.join(PERFORM, trackId))
 const takeFiles = trackId => jsonFiles(path.join(PERFORM, trackId, 'takes'))
 
-// a stem track (<id>.track) or an instrument (<id>.instrument: a stem track with a Launchpad layout)
-const stemTrackOf = trackId => ['.track', '.instrument'].map(ext => path.join(repo, 'sc', 'tracks', trackId, trackId + ext))
-  .find(file => fs.existsSync(file)) ?? null
+const stemTrackOf = trackId => {
+  const file = path.join(repo, 'sc', 'tracks', trackId, trackId + '.track')
+  return fs.existsSync(file) ? file : null
+}
 export const trackFileOf = stemTrackOf
 // The SuperCollider version of a track (its .scd, else its stem track), or null
 export const scTrackFileOf = trackId => {
   const file = path.join(repo, 'sc', 'tracks', trackId, trackId + '.scd')
   return fs.existsSync(file) ? file : stemTrackOf(trackId)
 }
-// a stem track's (and an instrument's) controls come from its stems and frame (stem-tags.mjs), an SC track's from its comments
-export const tagSource = file => /\.(track|instrument)$/.test(file) ? trackTags(file) : fs.readFileSync(file, 'utf8')
+// a stem track's controls come from its stems and frame (stem-tags.mjs), an SC track's from its comments
+export const tagSource = file => file.endsWith('.track') ? trackTags(file) : fs.readFileSync(file, 'utf8')
 
 // { file: errors[] } for every script and take of the track
 export const checkTrack = file => {

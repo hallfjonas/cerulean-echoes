@@ -8,9 +8,9 @@ Deprecated features: `DEPRECATION.md`. Read it before building any feature; neve
 
 ## Labels
 Everything the player reads is English and short: `@ctl` texts, control and option names, the live view (`▣ LC big`), the status box.
-One name per job in every track: row 1 Brightness, row 2 Reverb, fader Level, button 1 Pattern (Chords on a harmony column),
+One name per job in every track: row 1 Brightness, row 2 Space, fader Level, button 1 Pattern (Chords on a harmony column),
 global column Fog / Thin / Tension / Master / Chapter / Break. Row 3 and button 2 are named for what they do (Length, Complexity,
-Octave, Delay throw, Lift). A `@ctl` text is one short line (about 50 characters): what the control does, no ranges or history.
+Octave, Echo throw, Lift). A `@ctl` text is one short line (about 50 characters): what the control does, no ranges or history.
 No pattern strings (x..x) in the live view.
 User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms" = Master fader, "LK" = Launchkey,
 "keys" = the Launchkey keys, "drum C1 / E1" = Launchkey pad by Novation note name (C1 = note 36, E1 = 40).
@@ -19,7 +19,8 @@ User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms
 - `sc/tracks/<id>/<id>.scd` — the live tracks (source of truth), `<id>.track` = a stem track (stem versions on the
   14 slots, frame `<id>-frame.scd`); `sc/lib/` the engine core (`ce.scd`), `sc/engine.scd` what the player starts,
   `sc/live.scd` the IDE start; `sc/sounds/` one sound per file (`sc/sounds/README.md`); `sc/samples/` samples and
-  reverb IRs (`CREDITS.md`); porting notes `sc/PORTING.md`
+  reverb IRs (`CREDITS.md`); porting notes `sc/PORTING.md`; `sc/devices/` one JSON per controller (layout, MIDI,
+  lights, screen; `docs/reference/devices.md`), checked against the drivers by `tools/sc-test/devices.test.mjs`
 - `tracks/` — removed 2026-11-22: every Strudel track (001/002, 007-010, 016, historic, set 011) is in git history;
   the tracks live in `sc/tracks/`
 - `midi-layouts/` — device list and the two custom modes (`lcxl3-mode1.syx` / `-mode2.syx`)
@@ -47,7 +48,7 @@ User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms
 - No file over 10 MB in git (a PreToolUse hook refuses the commit); recordings stay small or outside the repo.
 
 ## Live tracks (SuperCollider)
-All live tracks play on SC (`sc/tracks/<id>/<id>.scd`: 001, 002, 007, 008, 009, 010, 016, 017; stem tracks 009-house-2/3, 009-house-lp (with a Launchpad), 019-lsd-opus(-lp: LC Mode 1 + Launchpad stems + Launchkey knobs), 017-lsd-fx(-2), 018-acid-tech-house),
+All live tracks play on SC (`sc/tracks/<id>/<id>.scd`: 001, 002, 007, 008, 009, 010, 016, 017; stem tracks 009-house-2/3, 017-lsd-fx(-2), 018-acid-tech-house),
 every controller optional. Edit the `.scd`; a new version goes into a new folder (e.g. `009-house-2`).
 - Rows and columns: Mode 1 = foundation, Mode 2 = colour (CC + 48) on columns 1-7, column 8 global on
   both. Same row meaning everywhere; Mode 1's button 1 has at most 3 patterns; every stem sounds good at its knob defaults (0 unless the stem or track says otherwise).

@@ -6,7 +6,6 @@ related. New here? Start with [getting started](../getting-started.md).
 - [Player](player.md) - plays any live track on localhost (SuperCollider), with the visuals
 - [Live mode](live-mode.md) - a guide to playing a stem track by hand: buttons, pages, mute and solo, stem swap
 - [Live tracks](live-tracks.md) - the SuperCollider tracks you play with the controllers
-- [Texture machine](texture-machine.md) - eight layers with variants, played on a Launchpad grid (on screen or a Launchpad X)
 - [Controllers](controllers.md) - the Launch Control XL 3 and the Launchkey, and what the knobs mean
 - [Auto-perform](auto-perform.md) - a script plays a track without hardware
 - [Bindings](bindings.md) - a Fade or an LFO latched onto a control, from the LC, a track file or a script

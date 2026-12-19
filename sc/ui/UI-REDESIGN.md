@@ -56,7 +56,7 @@ screen. Do not copy the physical ratio.
 |---|---|---|
 | Column name | stem name, e.g. `kick` | `--fs-name`, weight 500 |
 | Knob row 1 | Brightness | knob component, label `bright` under it |
-| Knob row 2 | Reverb | knob component, label `reverb` under it |
+| Knob row 2 | Space | knob component, label `space` under it |
 | Knob row 3 | per-track name (Length, Complexity …) | knob component, its name under it (e.g. `length`, `decay`) |
 | Fader | Level | fader component |
 | Button 1 | **name of the active pattern**, e.g. `16th` | text only, `--fs-btn` |
@@ -152,7 +152,7 @@ radius 4 to radius 10 at angle 135° + 270° × value.
 | Row | Fill | Ring | Pointer |
 |---|---|---|---|
 | 1 Brightness | `#378ADD` | `#378ADD` | `#F1EFE8` |
-| 2 Reverb | `#1D9E75` | `#1D9E75` | `#F1EFE8` |
+| 2 Space | `#1D9E75` | `#1D9E75` | `#F1EFE8` |
 | 3 (and all Launchkey knobs) | `#F1EFE8` | `#888780` | `#2C2C2A` |
 
 Known trade-off, accepted on purpose: the pointer is less precise to read than the arc. Do not "fix" it by adding
@@ -181,7 +181,7 @@ off state.
 ## Launchkey strip
 
 Same tokens and components as the active theme, on the same 8-column grid as the LC panel above it:
-- Mod wheel (CC 1, keys level) as a fader, labelled `mod`, left of the grid.
+- Mod wheel (CC 1, keys level) as a fader, labelled `level` (its job; was `mod`, changed 2026-12-18), left of the grid.
 - 8 knobs (CC 31–38), one per column, each with its label; in TE the row-3 disc.
 - 16 drum pads as 2 × 8, two per column under its knob. Black: square outline in `off`, filled `text` while hit.
   TE: round, filled `track`, `#D85A30` while hit. Hit = short flash.
@@ -295,6 +295,8 @@ cross data (halo in background colour if it must sit on top).
 - Minimum text size 11 px; lower case labels as in the mockup.
 - Draw knobs as SVG. Update values in a `requestAnimationFrame` loop, not on every MIDI message.
 - **Every label is one line, one or two words, as short as possible.** Never wrap, never shrink the font to fit.
+  Exception (user, 2026-12-18): Launchkey knob and pad names come from the track and may wrap at spaces to two
+  lines, then shrink (to 8 px at most); never an ellipsis.
   Limits: column name ≤ 7 characters, pattern name ≤ 6, button 2 name ≤ 6, knob row names ≤ 10.
   A label over its limit is not truncated silently: list it in your report so a shorter name can be chosen.
 - No element may overlap or overflow at any window size; check 1280×800, 1920×1080, 2560×1440, 3840×2160.
@@ -317,6 +319,41 @@ cross data (halo in background colour if it must sit on top).
 - Where the status strip sits exactly (not in the mockup).
 - Spectrum data from SC (see "Spectrum").
 - Set view: see "Open points (set view)".
+
+## Decisions 2026-12-18 (from the LC + LP + LK sketch)
+
+Worked out with the user on a sketch of a view with one LC page, a Launchpad and a Launchkey (reference:
+`sc/ui/reference/lc-lp-lk-mockup.html`, a copy of this view with demo data from 009-house-3).
+
+**For every view (done in `index.html`):**
+- Launchkey wheel labelled `level`, not `mod` (it sets the keys' level).
+- The Launchkey's knob text (`knobs: pads (bank B)`, `knobs: pad <name>`) shows only when the knobs are not on the
+  keys; on the keys it is empty. The hint reads `keys A–K · octave Z / X` (no "computer").
+- Launchkey knob and pad names fit: they wrap at spaces to two lines (pads 38 units high for it), then a word too
+  wide gets a smaller font. No ellipsis.
+- Minutes with a plain apostrophe (`37'`): the prime (`′`) reads as an accent in the monospace font.
+- The spectrum and set view canvases are sized again whenever their box changes (ResizeObserver): a buffer sized
+  for an older box was drawn squeezed (oval ring, frequency labels twice).
+- Minimal faders: the fill keeps the slot's round shape at every value and is cut from the top with a round edge
+  (it was a shorter pill with the full radius, squashed at low values).
+- Track tags: Launchkey knob names are one word (`Piano`, `Organ`, `Mallets`, as in every track), no arrows;
+  the whole path (off → piano → Rhodes → off) stays in the description, shown on hover. Pad names short: `Ooh`
+  (was Voice ooh), `Crash` (Crash reverse), `Vibra` (Vibraphone), in every track.
+- Work from the existing view: a new layout starts as a copy of `index.html` with demo data, never a redrawn
+  mockup; components (Launchkey, bar marks, set view) are reused as they are.
+
+**For the LC + LP + LK view (sketch only, not built):**
+- Top row: the LC page (Mode 1 only) and the Launchpad; the Launchpad square and as high as the LC panel, the two
+  together fill the width (the LC takes what the Launchpad leaves).
+- Launchpad (MK3 / X): 8 × 8 pads; the outer buttons square, as large as the pads, dark with their printed name
+  (▲ ▼ ◀ ▶ session note custom capture; volume pan send a send b stop mute solo arm); pads look like the Launchkey's.
+- Bottom row: Launchkey and spectrum + set view in two halves, each with its outline. The set view's box square, the
+  spectrum takes the rest, 20 units between them (as between all boxes). Spectrum with 48 dot columns (one per band).
+- Under spectrum + set view one line: tempo · mood · chord on the left, level with the frequency labels; this
+  view's own bar marks and beat dots under the set view box, as wide as it; the set view's switch dots not on the
+  board (the view is chosen in Settings, key C).
+- Panel names say the job, not the device: LC `drum machine`, Launchpad `bass · melody · texture`, Launchkey `keys`.
+  Whether `mode 1 · foundation` goes everywhere is open.
 
 ## Done when
 
@@ -367,18 +404,18 @@ cross data (halo in background colour if it must sit on top).
   their limits below clip.
 - **Labels over the limits** (column ≤ 7, pattern ≤ 6, button 2 ≤ 6, knob ≤ 10). Runtime = loaded in SC (the state
   at load), static = from the track file.
-  - 007: columns `Sea / Wind`, `Wood / Drops`, `Eno / Shimmer`; button 2 `Drop out`, `Delay throw` (×3), `Full choir`,
+  - 007: columns `Sea / Wind`, `Wood / Drops`, `Eno / Shimmer`; button 2 `Drop out`, `Echo throw` (×3), `Full choir`,
   `Stutter`; patterns `Heartbeat`, `Quarters`, `Very high`, `Rocking 3-3-2`, `I–iii–IV–ii`, `I–vi–IV–vii`; chapter
   `D Floating` (and the other `D …` moods). Without names: Mode 1 col 2, 4, 5, 7.
-  - 008: columns `Bassline`, `Percussion`, `Sequence`, `Dark Perc`, `FX / Breath`; button 2 `Drop out`, `Delay throw`
+  - 008: columns `Bassline`, `Percussion`, `Sequence`, `Dark Perc`, `FX / Breath`; button 2 `Drop out`, `Echo throw`
   (×2); patterns `4/4 (held: 8/4)`, `Fm → D♭`, `Driving`, `Open + 16ths`, `Rolling`, `Syncopated`. Without names:
   Mode 2 col 1, 3, 4, 5, 6.
   - 009: columns `Noise Pump`, `Hats / Shaker`, `Vibraphone`; knobs `Hats ↔ Shaker`, `Strings ↔ B3`; button 2
-  `Delay throw` (×3), texts `Lift 0 %` (cols 5-7, Mode 2); patterns `Off-beat`, `Delay stab`, `Stardust`, `+ 16ths`,
+  `Echo throw` (×3), texts `Lift 0 %` (cols 5-7, Mode 2); patterns `Off-beat`, `Echo stab`, `Stardust`, `+ 16ths`,
   `Driving`, `Rolling`; knob renames with Sound on `Piano → Rhodes` etc.
   - 010: columns `Noise Pump`, `Bassline`, `Clap / Rim`, `Deep Chords`, `Pluck Arp`, `Glockenspiel`; button 2
-  `Drop out`, `Delay throw`; patterns `Straight`, `Rolling`, `Off-beat`, `Melodic`, `Shuffle`. Without names: Mode 2 col 2-7.
-  - 016 (static only, not on this branch): columns `Percussion`, `Stab Shape`; button 2 `Drop out`, `Delay throw` (×2),
+  `Drop out`, `Echo throw`; patterns `Straight`, `Rolling`, `Off-beat`, `Melodic`, `Shuffle`. Without names: Mode 2 col 2-7.
+  - 016 (static only, not on this branch): columns `Percussion`, `Stab Shape`; button 2 `Drop out`, `Echo throw` (×2),
   `Ratchet`; patterns `Syncopated`, `Stab in`, `Stab out`, `16 bars`. Without names: Stab, Answer, Accents.
   - Launchkey knobs (008, 009, 010, 016): `Piano → Rhodes`, `Vibes → Marimba`.
 - **Open points.** Shorter names for the labels above (and names for the unnamed patterns). The live spectrum with

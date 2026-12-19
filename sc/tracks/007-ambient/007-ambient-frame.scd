@@ -5,8 +5,8 @@
 // @col 16:8 8 Global
 // @col 2:8 8 Global
 // @ctl g.k1 Fog | clear ↔ muffled (all low-passes down).
-// @ctl g.k2 Reverb | 0 = each sound's own reverb (row 2), up = everything drowns in reverb.
-// @ctl g.k3 Tension | build-up: delay, reverb, open filters; the end adds a snare roll.
+// @ctl g.k2 Room | 0 = each sound's own room (row 2), up = everything drowns in reverb.
+// @ctl g.k3 Tension | build-up: echo, reverb, open filters; the end adds a snare roll.
 // @ctl g.fader Master | volume of everything.
 // @ctl g.b1 Chapter | mood: floating → melancholic → strange, at the next bar.
 // @ctl g.b2 Break | 1st: low end out. 2nd: all back on the one.
@@ -16,8 +16,8 @@
 // @lk k3 Attack | instant ↔ very slow swell (4 s).
 // @lk k4 Length | short notes (¼ bar) ↔ long (2 bars).
 // @lk k5 Detune | one clean voice ↔ wide and wobbly (two detuned voices around it).
-// @lk k6 Reverb | much reverb ↔ far away (it is ambient: never dry).
-// @lk k7 Delay | dry ↔ long delay.
+// @lk k6 Space | much reverb ↔ far away (it is ambient: never dry).
+// @lk k7 Echo | dry ↔ long echo.
 // @lk k8 Key Pan | keys: all in the middle ↔ low keys left, high keys right Starts at 100 %.
 // @lk pad.k1 Pitch | drum pads (bank B): natural ↔ an octave down.
 // @lk pad.k2 Pad Fog | drum pads: clear ↔ muffled, like the global Fog.
@@ -147,6 +147,6 @@ lkNote: { |ce, note, vel, chan|
 },
 // web UI: the names of the 16 drum pads (pads 1-8 = notes 36-43, 9-16 = 44-51)
 lkPadNames: ["Brace", "Paper", "Wine", "Evening", "Meadow", "Creatures", "No end", "Vast", "Glockenspiel", "Bowed vibe",
-	"Choir aah", "Voice ooh", "Wind", "Space", "Noise swell", "Crash reverse"],
+	"Choir aah", "Ooh", "Wind", "Space", "Noise swell", "Crash"],
 )
 )

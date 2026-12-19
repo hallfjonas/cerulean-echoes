@@ -23,10 +23,10 @@ One English name per concept. Use these terms in notes, comments, labels and fil
 | Ebene | layer |
 | Takt(e) | bar(s) |
 | Hall | reverb |
-| Echo, Verzögerung | delay |
+| Echo, Verzögerung | delay / echo |
 | Lautstärke | level |
 | Helligkeit | brightness |
-| Raum | reverb |
+| Raum | space |
 | Nebel | fog |
 | Spannung | tension |
 | Übergabe | handover |

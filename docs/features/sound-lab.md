@@ -54,10 +54,10 @@ The old Strudel lab boards were retired ([Lab boards](lab-boards.md)); new sound
    `meta.displayVersion` (what the swap menu shows; a copy of a library stem keeps the parent's, which promote refuses:
    give it a new `displayVersion`), or promote from the terminal with both. A stem that is in the library already has nothing to
    promote: the symbol is grayed out. A draft appears when you change a knob (next step).
-6. **Knobs**: click a knob's name in the panel to open the knob editor. Pick a parameter of the stem's sound (or Reverb,
-   Delay, Pan), the bounds the knob moves it between, the curve and the knob's default position; a preset
+6. **Knobs**: click a knob's name in the panel to open the knob editor. Pick a parameter of the stem's sound (or Space,
+   Echo, Pan), the bounds the knob moves it between, the curve and the knob's default position; a preset
    (`sc/stems/knobs.json`) fills the fields. Apply writes the knob into a draft of the column (a library stem stays
-   as it is). Knob 1 and 2 keep the names Brightness and Reverb while they drive brightness and reverb, else they get a name of
+   as it is). Knob 1 and 2 keep the names Brightness and Space while they drive brightness and space, else they get a name of
    their own. A stem with column code (brass, strings …) reads
    its knobs itself (knob 1 = brightness and level): the editor marks the knob `"override": true`, so the code reads
    it as its middle position and the new parameter is applied to every note the code makes (pan moves the code's own
@@ -128,7 +128,7 @@ The stem keeps the fixed row meanings, so the player never has to relearn a colu
 | Control | Plaits stem | Rings stem | Clouds stem |
 |---|---|---|---|
 | Row 1 Brightness | Timbre (+ LPG colour) | Brightness | texture/filter |
-| Row 2 Reverb | Reverb | Reverb | Reverb (+ Clouds' own reverb) |
+| Row 2 Space | Space | Space | Space (+ Clouds' own reverb) |
 | Row 3 (named) | Morph | Structure | Density |
 | Fader Level | Level | Level | Level |
 | Button 1 Pattern | Pattern | Pattern | Pattern / Freeze |

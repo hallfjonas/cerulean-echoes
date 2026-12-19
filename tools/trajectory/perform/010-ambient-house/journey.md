@@ -16,7 +16,7 @@ Status: proposal, waiting for the user's approval (Loop 1 / Round 1).
 ## Sections
 | Section | Bars | LC controls (by @ctl name) | Launchkey | Intent |
 |---|---|---|---|---|
-| Pad | 1-4 | Master 0.8; Mode 2 col 1 Level 0.7 ramp 4, Reverb 0.5 | - | Fade in the pad alone |
+| Pad | 1-4 | Master 0.8; Mode 2 col 1 Level 0.7 ramp 4, Space 0.5 | - | Fade in the pad alone |
 | Layers | 5-20 | Level up one by one: kick (5), sub (9), hats (13), clap and congas (17) | - | Beat and bass join, one stem at a time |
 | Chords | 21-28 | Mode 2 col 2 Level 0.6 | - | Deep chords colour the groove |
 | Build | 29-36 | Tension 0 -> 0.9 ramp 8; noise Level 0.5 | - | Lift into the drop |

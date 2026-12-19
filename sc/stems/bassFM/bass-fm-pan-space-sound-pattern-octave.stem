@@ -94,7 +94,7 @@
   ],
   "controls": {
     "k1": { "label": "Pan", "about": "left ↔ right", "param": "pan", "range": [-1, 1], "default": 0.5 },
-    "k2": { "label": "Reverb", "about": "dry ↔ reverb.", "param": "space", "range": [0, 1] },
+    "k2": { "label": "Space", "about": "dry ↔ room.", "param": "space", "range": [0, 1] },
     "k3": { "label": "Sound", "about": "FM → M1 organ → analog." },
     "fader": { "label": "Level", "about": "bass line on the chords." },
     "b1": { "label": "Pattern", "about": "7 lines, 3-3-2 first." },

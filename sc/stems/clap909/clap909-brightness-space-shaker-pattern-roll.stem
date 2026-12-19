@@ -39,8 +39,8 @@
   "controls": {
     "k1": { "label": "Brightness", "about": "soft ↔ sharp.", "param": "bright", "range": [0, 1] },
     "k2": {
-      "label": "Reverb",
-      "about": "dry ↔ reverb.",
+      "label": "Space",
+      "about": "dry ↔ room.",
       "targets": [{ "param": "space", "range": [0, 1] }, { "param": "echo", "range": [0, 0.4] }]
     },
     "k3": { "label": "Shaker", "about": "clap → clap + shaker → shaker." },

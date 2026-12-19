@@ -75,10 +75,10 @@ const STEMS = [
     + 'tempo, chapters and backing stems, the project\'s columns on their slots.',
     'A changed stem (a draft) cannot go into a track: the player offers to export it to the library first.',
     'The new track shows on the Live page.'] },
-  { heading: 'Knobs', text: 'The knob editor picks a parameter of the stem\'s sound (or Reverb, Delay, Pan), the two '
+  { heading: 'Knobs', text: 'The knob editor picks a parameter of the stem\'s sound (or Space, Echo, Pan), the two '
     + 'bounds the knob moves it between, the curve, the default position of the knob and its name. A preset fills the '
     + 'fields. Apply writes it into a draft of that stem: the library stem stays as it is. Knob 1 and 2 keep the '
-    + 'names Brightness and Reverb while they drive brightness and reverb; drive something else and give them a name '
+    + 'names Brightness and Space while they drive brightness and space; drive something else and give them a name '
     + 'of their own.' },
   { heading: 'Promote', text: 'A stem you changed (a draft) is not in the library yet. The export symbol above its '
     + 'title writes it into the library as a new stem version and puts that version on the slot. A stem that is in '

@@ -2,7 +2,7 @@
   "format": 2,
   "name": "sd-synth-mod-tune-space-punch-pattern-drop-out",
   "parent": "sdSynthMod/sd-synth-mod-brightness-space-punch-pattern-drop-out-3.stem",
-  "about": "Bass synth kick: tune, reverb and punch for all three.",
+  "about": "Bass synth kick: tune, space and punch for all three.",
   "meta": {
     "displayName": "Techno kick",
     "displayVersion": "Bass synth",
@@ -48,8 +48,8 @@
       "default": 0.5
     },
     "k2": {
-      "label": "Reverb",
-      "about": "kick, rumble and sub: dry ↔ reverb.",
+      "label": "Space",
+      "about": "kick, rumble and sub: dry ↔ room.",
       "default": 0
     },
     "k3": {

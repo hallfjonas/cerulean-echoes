@@ -2,7 +2,7 @@
   "format": 2,
   "name": "sd-synth-mod-brightness-space-pump-chords-colour-pad-synth",
   "parent": "sdSynthMod/sd-synth-mod-brightness-space-pump-chords-colour-2.stem",
-  "about": "Pump pads: brightness, reverb, pump for pads and strings.",
+  "about": "Pump pads: brightness, space, pump for pads and strings.",
   "meta": {
     "displayName": "Pump pad",
     "displayVersion": "Pad synth",
@@ -39,8 +39,8 @@
       "about": "pads and strings: dull ↔ bright."
     },
     "k2": {
-      "label": "Reverb",
-      "about": "pads and strings: dry ↔ reverb."
+      "label": "Space",
+      "about": "pads and strings: dry ↔ room."
     },
     "k3": {
       "label": "Pump",

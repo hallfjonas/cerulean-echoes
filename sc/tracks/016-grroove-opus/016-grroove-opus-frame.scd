@@ -8,18 +8,18 @@
 // @col 2:8 8 Global
 // @ctl g.k1 Fog | clear ↔ muffled (all low-passes down).
 // @ctl g.k2 Thin | full ↔ thin (all high-passes up).
-// @ctl g.k3 Tension | density: pads and strings in, delay, reverb; the end adds a wood roll.
+// @ctl g.k3 Tension | density: pads and strings in, echo, reverb; the end adds a wood roll.
 // @ctl g.fader Wumms | more low end, punch and drive.
 // @ctl g.b1 Chapter | mood: dark → tense → warm, at the next bar.
 // @ctl g.b2 Break | 1st: low end out. 2nd: all back on the one.
 // @lk level Keys Level | mod wheel: volume of the keys.
 // @lk k1 Brightness | dull ↔ bright; harder keys brighter.
-// @lk k2 Piano → Rhodes | off → piano → Rhodes → off.
-// @lk k3 B3 → M1 | off → organ B3 → M1 → off.
-// @lk k4 Vibes → Marimba | off → vibraphone → marimba → off.
+// @lk k2 Piano | off → piano → Rhodes → off.
+// @lk k3 Organ | off → organ B3 → M1 → off.
+// @lk k4 Mallets | off → vibraphone → marimba → off.
 // @lk k5 Length | short notes ↔ long.
-// @lk k6 Reverb | a little air ↔ reverb.
-// @lk k7 Delay | dry ↔ long delay.
+// @lk k6 Space | a little air ↔ room.
+// @lk k7 Echo | dry ↔ long echo.
 // @lk k8 Key Pan | keys: all in the middle ↔ low keys left, high keys right Starts at 100 %.
 // @lk pad.k1 Pitch | drum pads (bank B): natural ↔ an octave down.
 // @lk pad.k2 Pad Fog | drum pads: clear ↔ muffled, like the global Fog.
@@ -150,7 +150,7 @@ lkNote: { |ce, note, vel, chan|
 	}
 },
 // web UI: the names of the 16 drum pads (pads 1-8 = notes 36-43, 9-16 = 44-51)
-lkPadNames: ["Brace", "Paper", "Wine", "Forest", "Meadow", "Creatures", "No end", "Vast", "Low tom", "Rim delay",
-	"Braaam", "Open hat", "Crash reverse", "Shaker", "Space", "Wind"],
+lkPadNames: ["Brace", "Paper", "Wine", "Forest", "Meadow", "Creatures", "No end", "Vast", "Low tom", "Rim echo",
+	"Braaam", "Open hat", "Crash", "Shaker", "Space", "Wind"],
 )
 )

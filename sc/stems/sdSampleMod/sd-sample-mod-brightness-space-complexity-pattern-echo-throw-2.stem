@@ -51,8 +51,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Reverb",
-      "about": "dry ↔ delay + reverb."
+      "label": "Space",
+      "about": "dry ↔ echo + room."
     },
     "k3": {
       "label": "Complexity",
@@ -67,8 +67,8 @@
       "about": "cycles → canon → cells → Euclid → build-up."
     },
     "b2": {
-      "label": "Delay throw",
-      "about": "long dotted-8th delay while held.",
+      "label": "Echo throw",
+      "about": "long dotted-8th echo while held.",
       "mode": "hold"
     }
   },

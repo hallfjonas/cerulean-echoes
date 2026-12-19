@@ -75,10 +75,10 @@ Werte.
 
 | Spalte | Reihe 3 | Taste 1 | Taste 2 |
 |---|---|---|---|
-| 1 Harmony | Streicher ↔ B3-Orgel | Chords: nächste der 10 Akkordfolgen (ab der nächsten 8-Takt-Phrase) | Delay-Wurf (halten) |
+| 1 Harmony | Streicher ↔ B3-Orgel | Chords: nächste der 10 Akkordfolgen (ab der nächsten 8-Takt-Phrase) | Echo-Wurf (halten) |
 | 2 Keys | Length: kurz ↔ lang | 6 Rhythmen auf Am9 → 5 Riffs mit eigenen Akkorden | Sound (an/aus, s. u.) |
-| 3 Vibraphone | Complexity: Kern → Figur → Füller → Doppelte | Offbeat → Tresillo → Ruf-Echo | Delay-Wurf (halten) |
-| 4 Flute | Complexity: Kern → + Nachbarn → + Triller | 3-3-2 → Ruf + Antwort → gleichmäßige Achtel | Delay-Wurf (halten) |
+| 3 Vibraphone | Complexity: Kern → Figur → Füller → Doppelte | Offbeat → Tresillo → Ruf-Echo | Echo-Wurf (halten) |
+| 4 Flute | Complexity: Kern → + Nachbarn → + Triller | 3-3-2 → Ruf + Antwort → gleichmäßige Achtel | Echo-Wurf (halten) |
 | 5 Brass | Complexity: Kern → + Auftakte → + Extra-Stöße | 9 Figuren, die sparsamen zuletzt | Lift (halten) |
 | 6 Strings | Complexity: unisono → Oktave → Terzen → Celli | 5 Figuren | Lift (halten) |
 | 7 Guitar | Complexity: Linie → Dead Notes → Variation → Motor + Fill | 8 Linien | Lift: Phaser, heller |
@@ -89,7 +89,7 @@ Werte.
   ihm, solange der Keys-Fader oben ist.
 - **Lift (Brass, Strings, Guitar):** halten = die Gruppe wächst über zwei Takte (mehr Stimmen, heller, bis +3 dB),
   loslassen = sie geht über einen Takt zurück. Die Ansicht zeigt `Lift NN %`.
-- **Delay-Wurf:** solange gehalten, ein langes punktiertes Achtel-Echo.
+- **Echo-Wurf:** solange gehalten, ein langes punktiertes Achtel-Echo.
 
 ### Spalte 8 – global (beide Seiten)
 

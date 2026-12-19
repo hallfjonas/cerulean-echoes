@@ -21,7 +21,7 @@ test('every preset builds a knob', () => {
 
 test('buildKnob takes a preset and what the user changed, and refuses broken knobs', () => {
   const knob = buildKnob('k3', { preset: 'echo', label: 'Wet', range: [0, 0.5], default: 0.25 })
-  assert.deepEqual(knob, { label: 'Wet', about: 'dry ↔ delay.', param: 'echo', range: [0, 0.5], default: 0.25 })
+  assert.deepEqual(knob, { label: 'Wet', about: 'dry ↔ echo.', param: 'echo', range: [0, 0.5], default: 0.25 })
   assert.throws(() => buildKnob('k3', { preset: 'echo', range: [0, 0] }), /same/)
   assert.throws(() => buildKnob('k3', { preset: 'echo', curve: 'exp', range: [0, 1] }), /above 0/)
   assert.throws(() => buildKnob('k3', { preset: 'echo', default: 2 }), /default/)

@@ -66,7 +66,6 @@
 		++ (self.track[\uiCols] !? { |f| f.(self.track, self) } ? ())
 		++ (self.track[\lkKeys] !? { |k| (keys: (slot: self.track[\lkKeysSlot].asString, label: self.lkColumnLabel,
 			cc: k[\cc])) } ? ())
-		++ (self.track[\lkKnobNames] !? { |f| (lkNames: f.(self.track)) } ? ())
 		++ (self.track[\mix] !? { |m| self.mixUi(m) } ? ())
 		++ (if(self.track[\lkPadToggle] ? false) { (lkOn: self.lkOn.keys.asArray.sort) ++ (self.lkTarget !? { |n| (lkTarget: n) } ? ()) } { () })
 };
@@ -181,8 +180,6 @@
 	// the Launchkey row: a knob / the mod wheel, a key or pad (velocity 0-127, chan 0-based: 9 = pads)
 	OSCdef(\ce_ui_lkcc, { |msg| self.setLkCC(msg[1].asInteger, msg[2].asFloat.clip(0, 1), { |m| self.server.sendMsg(*m) }) }, '/ce/lkcc').permanent_(true);
 	OSCdef(\ce_ui_lknote, { |msg| self.lkFire(msg[1].asInteger, msg[2].asInteger.clip(1, 127) / 127, msg[3].asInteger) }, '/ce/lknote').permanent_(true);
-	// the Live page's virtual Launchpad X: note | cc, its Programmer-mode number, value 0-127 (0: released; launchpad-x.scd)
-	OSCdef(\ce_ui_lp, { |msg| { self.lpIn(msg[1].asSymbol, msg[2].asInteger, msg[3].asInteger.clip(0, 127)) }.try { |e| e.reportError } }, '/ce/lp').permanent_(true);
 	self.uiHello;
 	self.uiBeatStart;
 };
@@ -204,8 +201,7 @@
 	self.uiSend('/ce/lkccs', self.toJSON(([1] ++ (21..28) ++ (31..38)).collect { |n| n -> self.lkCC[n] }.asDict));
 	self.uiPush;
 	self.uiPorts;
-	self.lpRepaint;   // also draws the lights anew: a load's start mutes are applied without a repaint
 };
 ~ce.stopUI = { |self| self.uiOn = false; self.uiBeat !? (_.stop); self.uiSpecStop;
-	[\ce_ui_cc, \ce_ui_hello, \ce_ui_act, \ce_ui_lkcc, \ce_ui_lknote, \ce_ui_lp].do { |k| OSCdef(k).free } };
+	[\ce_ui_cc, \ce_ui_hello, \ce_ui_act, \ce_ui_lkcc, \ce_ui_lknote].do { |k| OSCdef(k).free } };
 );

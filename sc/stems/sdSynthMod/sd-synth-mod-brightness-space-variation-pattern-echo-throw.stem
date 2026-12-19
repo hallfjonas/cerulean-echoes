@@ -61,8 +61,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Reverb",
-      "about": "dry ↔ delay + reverb."
+      "label": "Space",
+      "about": "dry ↔ echo + room."
     },
     "k3": {
       "label": "Variation",
@@ -77,8 +77,8 @@
       "about": "next of 8 stab figures."
     },
     "b2": {
-      "label": "Delay throw",
-      "about": "long delay on the stab while held.",
+      "label": "Echo throw",
+      "about": "long echo on the stab while held.",
       "mode": "hold"
     }
   }

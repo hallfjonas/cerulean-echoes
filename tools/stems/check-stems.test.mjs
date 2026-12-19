@@ -57,7 +57,7 @@ test('every stem and stem track in the library passes', () => {
 test('the file name comes from sample and labels', () => {
   assert.equal(kebab('bassWarm'), 'bass-warm')
   assert.equal(kebab('Hats ↔ Shaker'), 'hats-shaker')
-  assert.equal(kebab('Delay throw'), 'delay-throw')
+  assert.equal(kebab('Echo throw'), 'echo-throw')
   assert.match(brokenStem(() => {}, KICK, ref => ref.replace('punch', 'kick')), /name should be/)
   assert.match(brokenStem(stem => { stem.controls.k3.label = 'Drive' }), /name should be ".*-drive-/)
   assert.deepEqual(brokenStem(stem => { stem.name += '-2' }, KICK, ref => ref.replace('.stem', '-2.stem')), '')
@@ -73,7 +73,7 @@ test('the stem lives in its sample folder and the sample exists', () => {
 
 test('labels follow the label rules', () => {
   assert.match(brokenStem(stem => { stem.controls.k1.label = 'Bright' }), /k1 label must be "Brightness"/)
-  assert.match(brokenStem(stem => { stem.controls.k2.label = 'Room' }), /k2 label must be "Reverb"/)
+  assert.match(brokenStem(stem => { stem.controls.k2.label = 'Room' }), /k2 label must be "Space"/)
   assert.match(brokenStem(stem => { stem.controls.fader.label = 'Volume' }), /controls\.fader\.label: must be "Level"/)
   assert.match(brokenStem(stem => { stem.controls.b1.label = 'Chords' }), /only on a chords stem/)
   assert.match(brokenStem(stem => { stem.controls.k3.label = 'Tension' }), /reserved/)

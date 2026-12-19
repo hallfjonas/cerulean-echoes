@@ -2,7 +2,7 @@
   "format": 2,
   "name": "sd-synth-mod-brightness-space-complexity-pattern-octave-2",
   "parent": null,
-  "about": "Hypnotic FM mallet loop on the chord, with delay.",
+  "about": "Hypnotic FM mallet loop on the chord, with echo.",
   "meta": {
     "displayName": "FM mallets",
     "displayVersion": "loop",
@@ -61,8 +61,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Reverb",
-      "about": "dry ↔ delay + reverb."
+      "label": "Space",
+      "about": "dry ↔ echo + room."
     },
     "k3": {
       "label": "Complexity",

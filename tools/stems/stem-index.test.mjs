@@ -38,7 +38,7 @@ function fixtureLibrary() {
     about: 'Airy flute line.', sample: { name: 'flute' },
     meta: { role: 'lead', genres: ['ambient', 'house'], energy: 2, tags: ['airy'], harmony: 'scale' },
     controls: { ...bass.controls, k3: { ...bass.controls.k3, label: 'Complexity' },
-      b2: { ...bass.controls.b2, label: 'Delay throw', addon: 'echoThrow' } } })
+      b2: { ...bass.controls.b2, label: 'Echo throw', addon: 'echoThrow' } } })
   fs.writeFileSync(stemFile('flute/broken.stem'), '{ not json')
   const track = (name, slots) => writeJson(path.join(root, 'sc', 'tracks', name, `${name}.track`),
     { format: 1, name, about: 'Test.', tempo: 124, genre: 'house', frame: `${name}-frame.scd`, chapters: ['Vamp'],

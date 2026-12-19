@@ -51,8 +51,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Reverb",
-      "about": "dry ↔ reverb."
+      "label": "Space",
+      "about": "dry ↔ room."
     },
     "k3": {
       "label": "Bow",
@@ -67,8 +67,8 @@
       "about": "next move: lift · sink · line up · line down · chain."
     },
     "b2": {
-      "label": "Delay throw",
-      "about": "long delay on the strings while held.",
+      "label": "Echo throw",
+      "about": "long echo on the strings while held.",
       "mode": "hold"
     }
   }

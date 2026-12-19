@@ -19,21 +19,21 @@ Bars are 1-based. Column names are the stems of the track: Kick 1:1, Rumble 1:2,
 | Section | Bars | LC controls | Launchkey | Intent |
 |---|---|---|---|---|
 | Foundation | 1-4 | Wumms 0.7 at 1; Kick Level 0.9 at 1; Sub Level 0.6 at 1; Bass Level 0.5 at 3; Rumble Level 0 -> 0.4 over 3-4 | - | Heavy kick, sub and bass, a driving beat from the first bar |
-| Metal | 5-8 | Metal Level 0.6 at 4 (its first hit is bar 5), Weight 0.6, Reverb 0.6 | - | The main character arrives |
+| Metal | 5-8 | Metal Level 0.6 at 4 (its first hit is bar 5), Weight 0.6, Space 0.6 | - | The main character arrives |
 | Hats | 9-12 | Hats Pattern -> Open at 8, Hats Level 0 -> 0.5 over 9-10, Hats Pattern -> Groove at 10 (lands on 11) | - | Open hats in over 2 cycles, then the full groove |
-| Congas | 13-16 | Congas Level 0 -> 0.5 over 13, rolling, Brightness / Reverb / Complexity at 0.5 | - | Congas in quickly |
+| Congas | 13-16 | Congas Level 0 -> 0.5 over 13, rolling, Brightness / Space / Complexity at 0.5 | - | Congas in quickly |
 | Groove | 17-32 | nothing new until 29; Metal hits at 21 and 29; Metal Rewind held 29-32 | - | The main character over the full groove |
 | Chords | 33-48 | Metal Level 0 at 32 (out before its bar-37 hit); Pads Level 0 -> 0.55 over 33-36, Bow 0.3; Chords Level 0 -> 0.5 at 35; Chords Pattern -> next at 40 (lands 41) | - | The second character takes over |
 | Build | 49-64 | Hats Pattern -> Fast at 56 (lands 57); Claps Level 0 -> 0.5 at 57 (Clean); Chapter press at 56 (Tight, lands 57); Tension 0 -> 0.05 over 57-64; Break press 1 at 63 (low end out in 64); no Thin | - | Simple, driven build by layers; the break holds the last bar |
 | Drop | 65-96 | Break press 2 at 64 (all back on 65); Wumms 0.9; Claps Pattern -> Groove at 63 (lands 65); from 81: Leads Level 0.5 (Duo), Accents Level 0.4; Radio Level 0.4 from 85; Risers Level 0.4 from 87; Leads -> next Duo and Claps -> Bounce at 88 (land 89) | - | High-energy groove 65-80, bells and whistles 81-96 |
 | Strip | 97-104 | Leads, Accents, Radio, Risers Level to 0 over 97-98; Pads and Chords Level to 0 over 97-104; Claps Pattern -> Clean | - | Second character and bells and whistles out |
-| Down | 105-112 | Wumms 0.9 -> 0.7 over 105-108; Congas and Claps Level to 0 over 105-108; Hats -> Groove; Metal Brightness 0, Reverb 0, Weight 0.6 (your keys' sound); Kick, Rumble and Sub out at 112 | mod wheel 0 -> 0.6 over 111-112; Key Tone 0.5 | Take it down to kick, sub, bass, hats; the beat breaks for the turn |
+| Down | 105-112 | Wumms 0.9 -> 0.7 over 105-108; Congas and Claps Level to 0 over 105-108; Hats -> Groove; Metal Brightness 0, Space 0, Weight 0.6 (your keys' sound); Kick, Rumble and Sub out at 112 | mod wheel 0 -> 0.6 over 111-112; Key Tone 0.5 | Take it down to kick, sub, bass, hats; the beat breaks for the turn |
 | Keys | 113-128 | Metal Level 0 (the keys are the metal); Hats Level 0.35; Kick, Rumble and Sub back at 114 | your melody from the clean take, 16 bars (random figure per press) | The main character on your keys, the first cell without kick and sub |
 | Rebuild | 129-160 | Hats Level 0.5 at 129; Congas Level 0.5 at 133; Accents and Risers Level 0.4 at 137; Claps Level 0.5 at 145; Tension 0.05 -> 0.1 over 153-160; NO Pads, NO Chords | your melody twice more (129-144, 145-160), the last 8 bars an octave up | The groove builds under the keys, by layers |
-| Keys alone | 161-164 | every stem Level to 0 at 161 (Kick, Rumble, Sub, Bass, Hats, Congas, Claps, Accents, Risers); Metal Reverb 0.9 | the first two cells of your melody, then the echo rings | The line-up drops, only the metal keys remain |
+| Keys alone | 161-164 | every stem Level to 0 at 161 (Kick, Rumble, Sub, Bass, Hats, Congas, Claps, Accents, Risers); Metal Space 0.9 | the first two cells of your melody, then the echo rings | The line-up drops, only the metal keys remain |
 | Final drop | 165-196 | at 165: Kick, Rumble, Sub, Bass, Hats (Groove), Congas, Claps (0.3, quieter) and Metal, Radio, Accents, Risers at full (Level 1); Wumms 0.95; no Pads, Chords, Leads. Played with: Accents Burst 168, 184, 196; Radio Tune 171-172, 187-188; Metal Rewind 173-176, 189-196; Accents Rate 0.3 -> 0.7 over 173-180; Risers Riser held 177-180, 193-196; Radio Static 0 -> 0.5 over 177-184, 0.2 at 191; Metal Pattern Clank from 181, Ting from 189; Metal Weight 0.6 -> 0.9 over 181-188, 0.6 at 191; Claps Pattern -> Groove at 172 | mod wheel 0 at 165 | The groove plus the four fx at full, played with |
 | Fade | 197-220 | out gradually, in this order: Accents, Risers, Radio 197-198; Hats 197-202; Claps, Congas 203-208; Bass 209-212; Sub 209-214; Rumble, Kick 215-220; Wumms 0.95 -> 0.5 over 197-220 | - | Everything leaves, one stem at a time |
-| Last | 221-228 | Metal Level 0.7, Rewind held 225-228; Radio Level 0.6, Reverb 0.8 | - | Metal and radio only |
+| Last | 221-228 | Metal Level 0.7, Rewind held 225-228; Radio Level 0.6, Space 0.8 | - | Metal and radio only |
 | The end | 229-232 | Metal and Radio Level to 0 over 231-232 | - | The end |
 
 Tension: 0 until bar 57, 0 -> 0.05 over 57-64 (first peak), stays 0.05; 0.05 -> 0.1 over 153-160 (final peak), stays
@@ -70,7 +70,7 @@ lights its keys) at velocity 0.01, MIDI 1, the lowest a script can send: about 4
 steps stay: 0.6 over 111-112 opens your keys, 0 at 165 closes them (moving the wheel yourself takes it over).
 
 Played 16 bars in Keys (113-128), twice in Rebuild (129-144, 145-160; the last 8 bars an octave up), the first two
-cells in Keys alone (161-164). Your keys' sound: Metal Brightness 0, Reverb 0, Weight 0.6 (Reverb 0.9 only in Keys alone, for the
+cells in Keys alone (161-164). Your keys' sound: Metal Brightness 0, Space 0, Weight 0.6 (Space 0.9 only in Keys alone, for the
 echo), Key Tone 0.5.
 
 ## Risks

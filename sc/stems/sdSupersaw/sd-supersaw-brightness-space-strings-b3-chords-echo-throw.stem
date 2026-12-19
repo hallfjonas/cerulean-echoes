@@ -87,8 +87,8 @@
       ]
     },
     "k2": {
-      "label": "Reverb",
-      "about": "dry ↔ delay + reverb.",
+      "label": "Space",
+      "about": "dry ↔ echo + room.",
       "targets": [
         {
           "param": "room",
@@ -152,8 +152,8 @@
       "about": "next of 10 (at the next 8 bars)."
     },
     "b2": {
-      "label": "Delay throw",
-      "about": "long delay while held.",
+      "label": "Echo throw",
+      "about": "long echo while held.",
       "addon": "echoThrow",
       "mode": "hold",
       "args": {

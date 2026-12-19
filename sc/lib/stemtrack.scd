@@ -12,9 +12,6 @@
 //   lkKeys: (slots: ['2:1', …], start: '2:4', cc: 21, level: \lkLevel, tone: \lkBright)   the keys play one of
 //                                            these columns through its own strip (~ce.lkColumnNotes; lkNote then gets
 //                                            the pads only), the Launchkey knob `cc` picks it; level, tone: state buses
-//   lpPress, lpRelease, lpButton, lpFocus, lpLeds, lpView: { |frame, track, …| }   the Launchpad, as in
-//                                            launchpad-x.scd (there without the frame argument); with lpView the Live
-//                                            page shows the Launchpad in Mode 2's place (sc/ui/index.html)
 //   build: { |frame, track, ce| }            more latches or buttons, after the stem columns
 //   global: (fog: cc, thin: cc, tension: cc, master: cc)   the CCs the strips read instead of column 8's Fog, Thin,
 //                                            Tension and Master (007: its Room knob is the strips' Tension, no Thin);
@@ -47,12 +44,7 @@
 // patterns; the frame's lkNote plays their keys hook (~ce.fxPad), into their own strip.
 //   (the Chapter and Break buttons stay free for the designer, the master fader and button 1 of column 8 set the
 //   level of everything, of the columns or of the backing, see stemlab.scd), chapter (the start chapter)
-// an instrument (*.instrument, PRD coupled-instrument) is a stem track with a Launchpad layout (instrument.scd)
-~ce.loadTrack = { |self, path, slots|
-	case
-	{ path.endsWith(".track") } { self.loadStemTrack(path, slots) }
-	{ path.endsWith(".instrument") } { self.loadInstrument(path, slots) }
-	{ path.load } };
+~ce.loadTrack = { |self, path, slots| if(path.endsWith(".track")) { self.loadStemTrack(path, slots) } { path.load } };
 // A Stem Designer project (track.lab) has the global level (the master fader) and one of its own for the columns and
 // one for the backing: virtual CCs the designer sets from the master fader (stemlab.scd), the strips and the gate read them
 ~ce.labLevelCc = (stems: 200, context: 201);
@@ -95,14 +87,7 @@
 		slots: (), columns: (), backing: (), pending: (), lab: json[\lab] == true, undo: (),
 		mix: (muted: Set[], soloed: Set[], pend: Set[], bar: -inf, gains: ()),
 		ccCount: json[\ccCount] ?? { if(json[\fx].notNil) { 256 } }, ccStart: (), lkNote: frame[\lkNote], lkCtl: frame[\lkCtl], lkStart: frame[\lkStart],
-		lpPress: frame[\lpPress] !? { |f| { |t, row, col, vel| f.(frame, t, row, col, vel) } },
-		lpRelease: frame[\lpRelease] !? { |f| { |t, row, col| f.(frame, t, row, col) } },
-		lpButton: frame[\lpButton] !? { |f| { |t, where, n, down| f.(frame, t, where, n, down) } },
-		lpFocus: frame[\lpFocus] !? { |f| { |t, row, col| f.(frame, t, row, col) } },
-		lpLeds: frame[\lpLeds] !? { |f| { |t| f.(frame, t) } }, lpView: frame[\lpView] !? { |f| { |t| f.(frame, t) } },
 		lkPadNames: frame[\lkPadNames], lkPadToggle: frame[\lkPadToggle], lkPadColours: frame[\lkPadColours], lkPadKnobNames: frame[\lkPadKnobNames], lkKeys: frame[\lkKeys], lkKeysSlot: frame[\lkKeys] !? { |k| k[\start] },
-		// the Launchkey knobs' names when they change with the play (8 × [name, about]; 019-lsd-opus-lp: the active stem's)
-		lkKnobNames: frame[\lkKnobNames] !? { |f| { |t| f.(frame, t) } },
 		global: frame[\global] ?? { if(frame[\masterless] == true) { (fog: glob.fog, thin: glob.thin, tension: glob.tension) } {
 			(fog: glob.fog, thin: glob.thin, tension: glob.tension, master: glob.master) } },
 		tensionEchoAmt: frame[\tensionEchoAmt], tensionRoomAmt: frame[\tensionRoomAmt], globalOrbit: frame[\globalOrbit],
@@ -192,7 +177,6 @@
 				ce.onPress(cc[\b1], { self.columns[slot].pressB1 });
 			};
 			frame[\build] !? { |f| f.(frame, self, ce) };
-			ce.lpRepaint;   // the Launchpad as this track lights it (dark without lpLeds), and the Live page's view of it
 		}
 	);
 	json[\slots].keysValuesDo { |slot, ref| track.slots[slot] = ref };
@@ -313,9 +297,9 @@
 		"// @mode 2 Mode 2 — Colour"];
 	self.stemSlots.do { |slot| track[\columns][slot] !? { |col|
 		var s = slot.asString, mode = if(s[0] == $1) { "16" } { "2" }, n = s[2], stem = col[\stem];
-		// the column's name: the stem's role (Fx), short for the column head; the swap menu shows its displayName
-		var role = stem[\meta][\role].asString;
-		lines.add("// @col %:% % %".format(mode, n, n, role[0].toUpper.asString ++ role.drop(1)));
+		// the column's name: the stem's own name from its file (meta.displayName, e.g. 'Rim click'); its role if it has none
+		var name = (stem[\meta][\displayName] ? stem[\meta][\role]).asString;
+		lines.add("// @col %:% % %".format(mode, n, n, name[0].toUpper.asString ++ name.drop(1)));
 		[\k1, \k2, \k3, \fader, \b1, \b2].do { |kk| var c = stem[\controls][kk];
 			lines.add("// @ctl %:%.% % | %".format(mode, n, kk, c[\label], c[\about])) };
 		col[\pages].do { |g, i| var at = "%:%.p%".format(mode, n, i + 2);

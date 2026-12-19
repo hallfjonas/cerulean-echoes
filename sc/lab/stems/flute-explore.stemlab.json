@@ -50,7 +50,7 @@
       ],
       "controls": {
         "k1": { "label": "Brightness", "about": "dull ↔ bright.", "param": "lpq", "range": [0, 1], "default": 0.57 },
-        "k2": { "label": "Reverb", "about": "dry ↔ delay + reverb." },
+        "k2": { "label": "Space", "about": "dry ↔ echo + room." },
         "k3": { "label": "Complexity", "about": "line → dead notes → variation → motor + fill." },
         "fader": { "label": "Level", "about": "plucked guitar." },
         "b1": { "label": "Pattern", "about": "8 lines." },
@@ -86,8 +86,8 @@
         { "label": "Swell + push" }
       ],
       "controls": {
-        "k1": { "label": "Brightness", "about": "dry ↔ delay.", "param": "echo", "range": [0, 1], "default": 0 },
-        "k2": { "label": "Reverb", "about": "dry ↔ delay + reverb." },
+        "k1": { "label": "Brightness", "about": "dry ↔ echo.", "param": "echo", "range": [0, 1], "default": 0 },
+        "k2": { "label": "Space", "about": "dry ↔ echo + room." },
         "k3": { "label": "Complexity", "about": "core → + pickups → + extra hits." },
         "fader": { "label": "Level", "about": "brass section." },
         "b1": { "label": "Pattern", "about": "9 figures, the sparse ones last." },
@@ -195,7 +195,7 @@
             { "param": "trim", "range": [1.2312087, 1.9513344], "curve": "exp" }
           ]
         },
-        "k2": { "label": "Delay", "about": "dry ↔ delay.", "param": "echo", "range": [0, 1], "default": 0.44 },
+        "k2": { "label": "Echo", "about": "dry ↔ room.", "param": "echo", "range": [0, 1], "default": 0.44 },
         "k3": { "label": "Sound", "about": "FM → M1 organ → analog." },
         "fader": { "label": "Level", "about": "bass line on the chords." },
         "b1": { "label": "Pattern", "about": "7 lines, 3-3-2 first." },

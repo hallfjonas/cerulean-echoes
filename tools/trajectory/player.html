@@ -725,9 +725,7 @@ const attachPanel = () => {
   // the LC view of sc/ui/index.html (state from SC), loaded once, shown once a track has played
   $('scPanel').hidden = !onSc()
   if (!onSc()) return
-  // an instrument (catalogue view 'instrument') has its own view: the virtual Launchpad (sc/ui/instrument.html)
-  const src = entryOf(playingId)?.view === 'instrument' ? 'sc/instrument' : 'sc/'
-  if ($('scPanel').getAttribute('src') !== src) $('scPanel').src = src
+  if (!$('scPanel').getAttribute('src')) $('scPanel').src = 'sc/'
   $('panelEmpty').hidden = true
 }
 let settingsOpen = false

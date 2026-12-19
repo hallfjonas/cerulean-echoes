@@ -2,7 +2,7 @@
   "format": 2,
   "name": "sd-synth-mod-brightness-space-complexity-pattern-octave-9",
   "parent": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-6.stem",
-  "about": "Lead synth loop: FM mallets; brightness, reverb, complexity.",
+  "about": "Lead synth loop: FM mallets; brightness, space, complexity.",
   "meta": {
     "displayName": "FM loop",
     "displayVersion": "Lead synth",
@@ -49,8 +49,8 @@
       "default": 0
     },
     "k2": {
-      "label": "Reverb",
-      "about": "loop and blips: dry ↔ delay + reverb.",
+      "label": "Space",
+      "about": "loop and blips: dry ↔ echo + room.",
       "default": 0
     },
     "k3": {

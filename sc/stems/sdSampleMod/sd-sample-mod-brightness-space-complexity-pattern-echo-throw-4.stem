@@ -43,8 +43,8 @@
       "about": "soft ↔ crisp."
     },
     "k2": {
-      "label": "Reverb",
-      "about": "dry ↔ reverb."
+      "label": "Space",
+      "about": "dry ↔ room."
     },
     "k3": {
       "label": "Complexity",
@@ -59,8 +59,8 @@
       "about": "16ths → rock → off-beat."
     },
     "b2": {
-      "label": "Delay throw",
-      "about": "dotted-8th delay on the shakers while held.",
+      "label": "Echo throw",
+      "about": "dotted-8th echo on the shakers while held.",
       "mode": "hold"
     }
   },

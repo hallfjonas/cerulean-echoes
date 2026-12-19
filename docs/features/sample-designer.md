@@ -40,7 +40,7 @@ From the terminal (in `tools/`): `npm run sample-lab -- check`, `npm run sample-
 | Control | Columns 1-7: one block each, in signal order | Column 8 |
 |---|---|---|
 | Knob row 1 | the block's main parameter (Pitch, Cutoff, Amount …) | Accent: even hits ↔ strong accents |
-| Knob row 2 | shape and time (Bend, Decay, Resonance …) | Reverb: dry ↔ reverb |
+| Knob row 2 | shape and time (Bend, Decay, Resonance …) | Space: dry ↔ room |
 | Knob row 3 | fine and modulation (Bend time, Detune, Env amount …) | Length of the audition notes |
 | Fader | block level (sources, envelope), Mix (effects), Depth (LFO) | Master |
 | Button 1 | block on / off | Pattern: next audition pattern at the next bar |

@@ -19,9 +19,9 @@ Bars are 1-based. Column names are the stems of the track: Kick 1:1, Rumble 1:2,
 | Section | Bars | LC controls | Launchkey | Intent |
 |---|---|---|---|---|
 | Foundation | 1-4 | Wumms 0.7 at 1; Kick Level 0.9 at 1; Sub Level 0.6 at 1; Bass Level 0.5 at 3; Rumble Level 0 -> 0.4 over 3-4 | - | Heavy kick, sub and bass from the first bar |
-| Metal | 5-8 | Metal Level 0.6 at 4 (hit at 5), Weight 0.6, Reverb 0.6; Break press 1 at 7 (low end out in 8); Metal Rewind held in 8; Break press 2 at 8 (all back on 9); Hats Level 0.45 at the end of 8 | - | The main character arrives; bar 8 is a 1-bar break with only the metal |
+| Metal | 5-8 | Metal Level 0.6 at 4 (hit at 5), Weight 0.6, Space 0.6; Break press 1 at 7 (low end out in 8); Metal Rewind held in 8; Break press 2 at 8 (all back on 9); Hats Level 0.45 at the end of 8 | - | The main character arrives; bar 8 is a 1-bar break with only the metal |
 | Hats | 9-12 | Hats in at a solid 0.45 on the one, Groove, with the low end | - | Hats land after the break, no fade |
-| Congas | 13-16 | Congas Level 0 -> 0.4 over 13-16, Brightness / Reverb 0.5, Complexity 0.3 | - | Congas slide in under the hats |
+| Congas | 13-16 | Congas Level 0 -> 0.4 over 13-16, Brightness / Space 0.5, Complexity 0.3 | - | Congas slide in under the hats |
 | Groove | 17-32 | Radio Level 0.35 at 17 (its signals at 22 and 30); percussion drift starts (see Drift); no Metal Rewind | - | The metal over the full groove, the radio as its first answer |
 | Chords | 33-40 | Metal and Radio Level 0 at 32; Pads Pattern -> Sink at 31 (silent); Pads Level 0 -> 0.45 over 33-34, Bow 0.3; Chords Level 0.45 at 33 (Stab 1); Accents Level 0.3 at 35; Hats and Congas drift down to 0.35 | - | The second character, short: 8 bars instead of 24 |
 | Build | 41-56 | Chords Level 0 over 41-42; Pads 0.45 -> 0.2 over 41-48, 0 over 49-50; Accents 0 at 41; Metal Level 0.5 at 40 (hits 45, 53); Chords Pattern -> Stab 2 at 44 (silent); Risers Level 0.4 at 44; Hats Pattern -> Fast at 48 (lands 49); Chapter press at 48 (Tight, lands 49); Claps Level 0.25 at 49 (Clean); Tension 0 -> 0.05 over 49-56; Risers Riser held 53-56; Break press 1 at 55 (low end out in 56) | - | The fx carry the build: metal and risers, layers in |
@@ -29,13 +29,13 @@ Bars are 1-based. Column names are the stems of the track: Kick 1:1, Rumble 1:2,
 | Leads | 73-80 | Leads Pattern -> Duo 1 at 70 (silent); Pads Pattern -> Line up at 71 (silent); Leads Level 0.45 at 73; Pads Level 0 -> 0.35 over 73-74; Claps drift down to 0.2; Pads Level 0 over 79-80 | - | The leads with a rising string line under them |
 | Chords back | 81-88 | Leads Level 0 over 81-82; Pads Pattern -> Line down at 81 (silent); Chords Level 0.4 at 81 (Stab 2, set at 44); Pads Level 0 -> 0.35 over 83-84; Claps stay 0.2 | - | The stab returns, a little different, with a falling string line |
 | Strip | 89-96 | Chords, Pads Level to 0 over 89-92; Claps Pattern -> Clean at 88; Radio Level 0.35 at 89 (signal at 94) | - | Second character out, the radio answers |
-| Down | 97-104 | Wumms 0.9 -> 0.7 over 97-100; Congas, Claps Level to 0 over 97-100; Hats Pattern -> Groove at 96; Metal Brightness 0, Reverb 0, Weight 0.6 (your keys' sound); Radio Level 0 over 101-102; Kick, Rumble and Sub out at 104 | you: mod wheel up (about 0.6) | Take it down to kick, sub, bass, hats; the beat breaks for the turn |
+| Down | 97-104 | Wumms 0.9 -> 0.7 over 97-100; Congas, Claps Level to 0 over 97-100; Hats Pattern -> Groove at 96; Metal Brightness 0, Space 0, Weight 0.6 (your keys' sound); Radio Level 0 over 101-102; Kick, Rumble and Sub out at 104 | you: mod wheel up (about 0.6) | Take it down to kick, sub, bass, hats; the beat breaks for the turn |
 | Keys | 105-120 | Metal Level 0 (the keys are the metal); Hats Level 0.35; Kick, Rumble and Sub back at 106 | you: your melody | The main character on your keys |
 | Rebuild | 121-152 | Hats Level 0.45 at 121; Break press 1 at 124 and Hats Level 0 (2-bar break 125-126: your keys alone); Break press 2 at 126, Hats 0.45 and Congas 0.45 at the end of 126 (all on 127); Accents Level 0.35 at 129; Claps Level 0.25 at 137; Risers Level 0.4 at 145; Tension 0.05 -> 0.1 over 145-152; no Pads, Chords, Leads | you: your melody twice more | Congas land after a 2-bar break, then the groove builds under the keys |
-| Keys alone | 153-156 | every stem Level to 0 at 153 (Kick, Rumble, Sub, Bass, Hats, Congas, Claps, Accents, Risers); Metal Reverb 0.9 | you: the first two cells, then the echo rings | The line-up drops, only your keys remain |
+| Keys alone | 153-156 | every stem Level to 0 at 153 (Kick, Rumble, Sub, Bass, Hats, Congas, Claps, Accents, Risers); Metal Space 0.9 | you: the first two cells, then the echo rings | The line-up drops, only your keys remain |
 | Final drop | 157-188 | at 157: Kick, Rumble, Sub, Bass, Hats (Groove), Congas 0.45, Claps 0.25 and Metal, Accents at Level 1; Radio, Risers at Level 1 from 165; Wumms 0.95; no Pads, Chords, Leads. Played with (Metal Mix's gestures, 8 bars earlier): Accents Burst 160, 176, 188; Claps Pattern -> Groove at 164; Accents Rate 0.3 -> 0.7 over 165-172; Metal Rewind 165-168, 185-188; Risers Riser held 169-172, 185-188; Radio Static 0 -> 0.5 over 169-176, 0.2 at 183; Metal Pattern Clank from 173, Ting from 181; Metal Weight 0.6 -> 0.9 over 173-180, 0.6 at 183; Radio Tune 179-180 | you: mod wheel down | The groove plus the four fx, two of them first, then all four |
 | Fade | 189-212 | out gradually: Accents, Risers, Radio 189-190; Hats 189-194; Claps, Congas 195-200; Bass 201-204; Sub 201-206; Metal 1 -> 0.6 at 189, to 0 over 205-212; Rumble, Kick 207-212; Wumms 0.95 -> 0.5 over 189-212 | - | Everything leaves, one stem at a time |
-| Last | 213-220 | Radio Level 0.6, Reverb 0.8; Metal stays out (no figure, no Rewind) | - | The radio alone |
+| Last | 213-220 | Radio Level 0.6, Space 0.8; Metal stays out (no figure, no Rewind) | - | The radio alone |
 | The end | 221-224 | Radio Level to 0 over 223-224 | - | The end |
 
 Tension: 0 until bar 49, 0 -> 0.05 over 49-56 (first peak), stays 0.05; 0.05 -> 0.1 over 145-152 (final peak), stays
@@ -76,7 +76,7 @@ and never changes under you:
 ## Launchkey
 You play the keys; the script sends nothing to the Launchkey (no keys, no mod wheel, no knobs). The track starts with the
 mod wheel at 0.34 (its start value): raise it to about 0.6 in Down (97-104) and pull it down at the Final drop (157).
-The metal's sound for your keys is set by the script at 97 (Brightness 0, Reverb 0, Weight 0.6; Reverb 0.9 in Keys alone).
+The metal's sound for your keys is set by the script at 97 (Brightness 0, Space 0, Weight 0.6; Space 0.9 in Keys alone).
 
 ## Risks
 - CPU peak: Final drop (165-188), all rhythm stems, the four fx and the reverb orbits at once.

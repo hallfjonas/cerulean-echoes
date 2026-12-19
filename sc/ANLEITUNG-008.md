@@ -12,7 +12,7 @@ Einrichten, Starten, Stoppen und Probleme wie bei 009 (`sc/ANLEITUNG.md`). Unter
 
 ## Was sofort wirkt
 
-- **Immer sofort**, auch auf klingende Töne: Space (Hall), Delay-Würfe, die globale Spalte (Fog, Thin, Tension,
+- **Immer sofort**, auch auf klingende Töne: Space (Hall), Echo-Würfe, die globale Spalte (Fog, Thin, Tension,
   Master).
 - **Fader und Modrad ab dem nächsten Ton** (wie in Strudel): klingende Töne behalten ihre Lautstärke, der nächste
   Anschlag kommt lauter oder leiser. Nur Master wirkt sofort (Notbremse).

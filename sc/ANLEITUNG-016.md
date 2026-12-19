@@ -16,7 +16,7 @@ Einrichten, Starten, Stoppen und Probleme wie bei 009 (`sc/ANLEITUNG.md`). Unter
 
 ## Was sofort wirkt
 
-- **Immer sofort**, auch auf klingende Töne: Space (Hall), Delay-Würfe (Strings, Stab), die globale Spalte (Fog,
+- **Immer sofort**, auch auf klingende Töne: Space (Hall), Echo-Würfe (Strings, Stab), die globale Spalte (Fog,
   Thin, Tension). **Tension blendet Pads und Strings live ein** (Pads 30 % → voll über die erste Hälfte, Strings ab
   0,2, voll ab 0,7): ein schon klingender Akkord wird lauter (in Strudel erst der nächste).
 - **Fader, Modrad und Wumms ab dem nächsten Ton** (wie in Strudel): klingende Töne behalten ihre Lautstärke.

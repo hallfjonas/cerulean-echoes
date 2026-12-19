@@ -15,7 +15,7 @@
   ],
   "controls": {
     "k1": { "label": "Brightness", "about": "dull ↔ bright.", "param": "bright", "range": [0, 1] },
-    "k2": { "label": "Reverb", "about": "dry ↔ reverb.", "param": "space", "range": [0, 0.3] },
+    "k2": { "label": "Space", "about": "dry ↔ room.", "param": "space", "range": [0, 0.3] },
     "k3": { "label": "Length", "about": "short ↔ long.", "param": "hold", "range": [0.08, 0.4], "curve": "exp" },
     "fader": { "label": "Level", "about": "bass line on the chords." },
     "b1": { "label": "Pattern", "about": "3-3-2 → off-beat → octaves." },

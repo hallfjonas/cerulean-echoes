@@ -2,7 +2,7 @@
   "format": 2,
   "name": "sd-synth-mod-brightness-space-decay-pattern-echo-throw",
   "parent": null,
-  "about": "Organ stab on the chord, with a delay throw.",
+  "about": "Organ stab on the chord, with an echo throw.",
   "meta": {
     "displayName": "Organ stab",
     "displayVersion": "80s",
@@ -44,8 +44,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Reverb",
-      "about": "dry ↔ delay + reverb."
+      "label": "Space",
+      "about": "dry ↔ echo + room."
     },
     "k3": {
       "label": "Decay",
@@ -60,8 +60,8 @@
       "about": "stab → call → off-beat."
     },
     "b2": {
-      "label": "Delay throw",
-      "about": "long delay on the stab while held.",
+      "label": "Echo throw",
+      "about": "long echo on the stab while held.",
       "mode": "hold"
     }
   }

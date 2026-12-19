@@ -1,0 +1,39 @@
+# Pictures of the live view (sc/ui/index.html) for a pull request that changes it: headless Chromium (Playwright) opens the
+# page with mock state (tools/ui-screenshots/shoot.mjs, 1440x900) and the PNGs are uploaded as the artifact `ui-screenshots`
+# (gh run download <run> -n ui-screenshots). No comparison: somebody looks at them. Playwright is installed here only,
+# tools/ has no packages.
+name: ui-screenshots
+on:
+  pull_request:
+    paths:
+      - 'sc/ui/**'
+      - 'sc/devices/**'
+      - 'tools/trajectory/**'
+      - 'tools/ui-screenshots/**'
+      - '.github/workflows/ui-screenshots.yml'
+  workflow_dispatch:
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright (outside the repo)
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm install playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Take the pictures
+        env:
+          PLAYWRIGHT_DIR: ${{ runner.temp }}/pw
+        run: node tools/ui-screenshots/shoot.mjs "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-screenshots
+          path: ${{ runner.temp }}/shots/*.png
+          if-no-files-found: error
