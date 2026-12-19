@@ -7,7 +7,9 @@
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { floatParityErrors } from './scd-parity.mjs'
 
+export { floatParityErrors }
 export const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 export const STEM_PARAMS = ['space', 'echo', 'pan']
@@ -262,6 +264,10 @@ function referenceErrors(file, stem, context) {
   const codeExists = (where, code) => {
     if (code && !fs.existsSync(path.join(dir, code))) {
       errors.push(`${where}: code file "${code}" not found next to the stem`)
+    } else if (code) {
+      for (const error of floatParityErrors(fs.readFileSync(path.join(dir, code), 'utf8'))) {
+        errors.push(`${where}: ${code}: ${error}`)
+      }
     }
   }
   const sound = soundInfo(context.root, stem.sample.name)

@@ -328,6 +328,7 @@ import { createRecorder, surfaceMessage } from './take.mjs'
 import { createScAuto, createScTap } from './sc-auto.mjs'
 import { createScRecorder } from './recorder-sc.mjs'
 import { recordAction, recordButtonState } from './record-arm.mjs'
+import { toggleFullscreen } from './fullscreen.mjs'
 import { createSelection, columnSelection } from './selection.mjs'
 import { mountStemDrawer } from './stem-drawer.mjs'
 import { mountKnobEditor } from './knob-editor.mjs'
@@ -894,7 +895,6 @@ const showStatus = () => {
 }
 showStatus()
 
-const toggleFullscreen = () => document.fullscreenElement ? document.exitFullscreen() : document.body.requestFullscreen()
 function onKey(event) {
   const { tagName, type } = event.target
   if (tagName === 'SELECT' || (tagName === 'INPUT' && !['checkbox', 'range'].includes(type))) return

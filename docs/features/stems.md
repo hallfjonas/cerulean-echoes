@@ -511,6 +511,11 @@ Strudel forerunner, set 011, was removed with sc-migration 010 ([sets](sets.md))
   exist, label rules, mini-notation brackets; format 2: format 2 fields only with `"format": 2`, layer sounds in the
   sample or `extra`, parameters of each layer's sound, kit files of the sample and kit keys in the notes, points going
   up, a knob or button 2 without mapping only when a layer reads it.
+- Column code: `check-stems` flags `.odd` / `.even` (and `odd(x)`) on anything not known to be an Integer
+  (`tools/stems/scd-parity.mjs`, a heuristic). Only Integers know them; on a Float, such as the bar
+  `b = (k / 16).floor`, the code throws and the column goes silent (the crash of 2026-12-18). It catches that pattern
+  and its common variants; write `b.asInteger.odd`. Known Integers: integer literals, `.asInteger`, `.size`, `div:`,
+  `+ - * %` of Integers, the step number `k` of `|col, k|`, loop counters, an `x.isInteger` test before.
 - The schemas' genre list must match the `##` headings of [genres.md](../reference/genres.md); `npm test` checks it.
 - Feature tests: `tools/stems/check-stems.test.mjs` (a broken copy of an example per rule), `tools/stems/stem-index.test.mjs` (the library index),
   `tools/stems/stem-tags.test.mjs` (the `@ctl` lines of a stem track), and in `tools/sc-test/run.scd`: a stem loads,

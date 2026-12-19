@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
-import { checkFiles, groupLibraryErrors, kebab, libraryFiles, readGroups, repoRoot } from './check-stems.mjs'
+import { checkFiles, floatParityErrors, groupLibraryErrors, kebab, libraryFiles, readGroups, repoRoot } from './check-stems.mjs'
 
 const KICK = 'kick909/kick909-brightness-space-punch-pattern-drop-out.stem'
 const BASS = 'bassWarm/bass-warm-brightness-space-length-pattern-octave.stem'
@@ -105,6 +105,34 @@ test('only a stem with column code may leave knobs and button 2 to the code', ()
   fs.writeFileSync(path.join(root, 'sc', 'stems', 'kick909', 'kick.scd'), '(notes: { |col, k| [] })\n')
   const file = writeJson(path.join(root, 'sc', 'stems', KICK), stem)
   assert.deepEqual(checkFiles([file], root)[0].errors, [])
+})
+
+// the crash of 2026-12-18 (030-texture-machine, slot b:4): acid-shakers asked the bar number, a Float, for .odd
+test('column code never asks a Float for odd / even', () => {
+  const crashed = 'notes: { |col, k|\n\tvar b = (k / 16).floor, t = k / 16, s16 = k % 16, kk = col.knob(\\k3);\n' +
+    '\tif(kk > 0.5 and: { s16 == 12 } and: { b.odd }) { [1] } { [] } }'
+  const flagged = code => floatParityErrors(code).length > 0
+  assert.match(floatParityErrors(crashed).join('\n'), /"b\.odd": b is not known to be an Integer \(a heuristic\)/)
+  assert.deepEqual(floatParityErrors(crashed.replace('b.odd', 'b.asInteger.odd')), [])
+  // common variants of the 2026-12-18 pattern are caught
+  for (const code of ['var b; b = (k/16).floor; b.odd', '~b = (k/16).floor; ~b.odd', 'var b = (k*0.0625).floor; b.odd',
+    '((k/16).floor % 2).odd', 'var b = (k/16).asInteger / 2; b.odd', 'odd(b)', 'var x = (knob * 8).round; x.even',
+    'notes: { |col, k| var t = k / 16; t.even }', '{ |t| t.odd }']) assert.ok(flagged(code), code)
+  // known Integers pass: reassignment, an isInteger test, scopes, loop counters, the step number k
+  for (const code of ['var b = k/16; b = b.asInteger; b.odd', 'b.isInteger and: { b.odd }',
+    'notes: { |col, k| var t = k / 16; (0..3).do { |t| t.odd } }', 'notes: { |col, k| var s = k % 16; s.round.odd; k.even }',
+    'notes: { |col, k| var b = k div: 16; b.odd; (k / 16).asInteger.odd; odd(k) }', '[1, 2].do { |x, i| i.odd }',
+    '4.do { |i| i.even }', 'var n = 0; n = n + 1; n.odd', '// b.odd in a comment, "b.odd" in a string\nvar b = k / 16;'])
+    assert.deepEqual(floatParityErrors(code), [], code)
+  // acid-shakers' notes function as it was before aa2bd48 (git show aa2bd48^:sc/stems/sdSampleMod/acid-shakers.scd)
+  const before = "notes: { |col, k|\n\tvar ce = col[\\ce], kit = ce.kitOf(col), tr = col[\\track], b = (k / 16).floor, t = k / 16, s16 = k % 16;\n\tvar kk = col.knob(\\k3), out = List[], vel, up = s16.odd, rr = (b % 2).asInteger + 1, swing = if(up) { 0.1 } { 0 };\n\tvar lp = (lpOn: 1, bright: col.knob(\\k1), lo: 2000, hi: 16000, tone: kit[\\tone]);\n\tvar hit = { |rel, g, args| out.add(kit[\\smp].(rel, rel.basename, g, lp ++ args, \\sdSampleMod)) };\n\tif(tr.breakAt(b)) { [] } {\n\t\tvel = figs[col[\\patLatch].atBar(b)][s16];\n\t\tif(vel <= 0 and: { kk > 0.02 } and: { ce.rand(t) >= (1 - (0.6 * kk)) }) { vel = 0.12 };\n\t\tif(vel > 0) {\n\t\t\thit.(file.(if(vel > 0.6) { \"HighFaster\" } { \"Double\" }, up, rr), 3 * vel, (at: swing, pan: 0.62)) };\n\t\tif(s16 == 7 or: { s16 == 15 }) { hit.(file.(\"LowFaster\", true, rr), 3 * 0.35, (at: swing, pan: 0.3)) };\n\t\tif(kk > 0.5 and: { s16 == 12 } and: { b.odd }) { hit.(cabasa[(b / 2).floor.asInteger % 2], 2.2, (pan: 0.4)) };\n\t\tout\n\t}\n}"
+  assert.match(floatParityErrors(before).join('\n'), /"b\.odd"/)
+  const root = sandbox()
+  const stem = readStem(root, KICK)
+  stem.code = 'kick.scd'
+  fs.writeFileSync(path.join(root, 'sc', 'stems', 'kick909', 'kick.scd'), `(notes: { |col, k| ${crashed} })\n`)
+  const file = writeJson(path.join(root, 'sc', 'stems', KICK), stem)
+  assert.match(checkFiles([file], root)[0].errors.join('\n'), /code: kick\.scd: "b\.odd"/)
 })
 
 test('a wrapper sound has the parameters of the voice it wraps', () => {
