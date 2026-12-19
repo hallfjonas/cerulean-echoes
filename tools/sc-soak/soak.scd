@@ -5,7 +5,8 @@
 // watchers that never touch the sound:
 //   - a monitor synth at the tail of the master group (added again after every load): CheckBadValues on the master's
 //     input (before Sanitize) and on its output, 4 times a second; the first NaN / inf of a track prints `SOAK nan`
-//   - the server's status (avg / peak CPU, synth count) once a second, and whether the server still runs
+//   - the server's status (avg / peak CPU, synth count) once a second, whether the server still runs and whether it
+//     answers (`unresponsive`: serverRunning stays true while a hung server misses its status pings)
 //   - how late the language's 0.25 s tick comes (a busy language = late bundles = timing glitches)
 // and three messages from the driver:
 //   /soak/reset <track>   start the counters for a track
@@ -14,11 +15,13 @@
 // Everything the driver needs comes as lines starting with `SOAK ` on stdout, next to the server's own messages.
 (
 var root = thisProcess.nowExecutingPath.dirname.dirname.dirname;
-var st, reset, lastCe, monSent = false, startMon, wasRunning = false, server, line;
+var st, reset, lastCe, monSent = false, startMon, wasRunning = false, wasUnresponsive = false, server, line;
 line = { |kind, text| ("SOAK " ++ kind ++ " " ++ text).postln };
 reset = { |name|
 	st = (name: name, windows: 0, badPre: 0, badPost: 0, denorm: 0, peakPre: 0, peakPost: 0, cpuPeak: 0, cpuAvgSum: 0,
-		cpuN: 0, synthsStart: -1, synthsMax: 0, synthsEnd: 0, stallMax: 0, monitors: 0)
+		cpuN: 0, synthsStart: -1, synthsMax: 0, synthsEnd: 0, stallMax: 0, monitors: 0,
+		// the synth count of the load is read 2 s after the reset: the status poll (every 0.7 s) has caught up by then
+		startAt: Main.elapsedTime + 2)
 };
 reset.("boot");
 
@@ -90,11 +93,14 @@ Routine {
 		};
 		if(server.serverRunning) { wasRunning = true } {
 			if(wasRunning) { wasRunning = false; line.("serverdown", "the server stopped running") } };
+		if((server.unresponsive ? false) != wasUnresponsive) {
+			wasUnresponsive = server.unresponsive ? false;
+			if(wasUnresponsive) { line.("unresponsive", "the server misses its status pings") } { line.("responsive", "the server answers again") } };
 		if(server.serverRunning and: { n % 4 == 0 }) {
 			st.cpuPeak = max(st.cpuPeak, server.peakCPU ? 0);
 			st.cpuAvgSum = st.cpuAvgSum + (server.avgCPU ? 0);
 			st.cpuN = st.cpuN + 1;
-			if(st.synthsStart < 0) { st.synthsStart = server.numSynths };
+			if(st.synthsStart < 0 and: { Main.elapsedTime >= st.startAt }) { st.synthsStart = server.numSynths };
 			st.synthsMax = max(st.synthsMax, server.numSynths);
 			st.synthsEnd = server.numSynths;
 		};

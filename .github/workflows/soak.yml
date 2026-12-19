@@ -2,7 +2,8 @@
 # knobs, faders, buttons, tempo changes, stem swaps, Launchkey pads and a pause / resume drive it. Fails on a crash,
 # a server error or a NaN / inf on the master; the summary is in the job's log, its step summary and annotations.
 # Nightly and on demand, not on every pull request: only a pull request that changes the soak itself runs it.
-# Three shards in parallel (every third stem track each), so each job stays near 5 min of soak.
+# Three shards in parallel (every third stem track each), so each job stays near 5 min of soak; SOAK_BUDGET caps a
+# long dispatch (seconds per track) so it fits the job's time limit.
 name: soak
 on:
   schedule:
@@ -15,10 +16,15 @@ on:
       seed:
         description: random seed (the same seed plays the same events)
         default: '1'
+      strict:
+        description: '1 = stem errors and language errors during play fail too'
+        default: '0'
   pull_request:
     paths:
       - .github/workflows/soak.yml
       - tools/sc-soak/**
+      - tools/trajectory/osc.mjs
+      - sc/engine.scd
 jobs:
   soak:
     name: soak (${{ matrix.shard }}/3)
@@ -36,6 +42,9 @@ jobs:
       SOAK_SHARD: ${{ matrix.shard }}/3
       SOAK_SECONDS: ${{ github.event.inputs.seconds || '50' }}
       SOAK_SEED: ${{ github.event.inputs.seed || '1' }}
+      SOAK_STRICT: ${{ github.event.inputs.strict || '0' }}
+      # the whole run must end inside timeout-minutes (25): longer seconds per track are cut to fit 22 min
+      SOAK_BUDGET: '1320'
     defaults:
       run:
         working-directory: tools

@@ -3,14 +3,18 @@
 // SOAK_SECONDS moves random knobs and faders, presses buttons, changes the tempo, swaps stems from the library,
 // fires Launchkey pads and pauses / resumes once. It fails on a crash (sclang or the server ends), a server error
 // (FAILURE IN SERVER, a real-time alloc failure, an exceeded server limit), a NaN / inf on the master, or a load that
-// fails or times out. Stem errors, swap errors, language errors, late bundles and the wake watchdog are warnings.
+// fails or times out, an unresponsive server, a NaN monitor that reported too little, a missing report, or sclang not
+// ending cleanly. Stem errors, swap errors, language errors, late bundles and the wake watchdog are warnings
+// (SOAK_STRICT=1: stem errors and language errors during play fail too). Peak levels are information only.
 // Nothing here changes a sound: it only drives the tracks. A CI job (.github/workflows/soak.yml) runs it nightly and
 // on demand; it prints a summary to stdout, to $GITHUB_STEP_SUMMARY and as GitHub annotations.
 //   node sc-soak/soak.mjs              (in tools/; needs sclang, else it says so and exits 0)
 //   node sc-soak/soak.mjs --plan       print the tracks and the first events, start nothing
 // Environment: SOAK_SECONDS (per track, default 50), SOAK_SHARD (e.g. 2/3: every third track from the second),
 // SOAK_SEED (default 1: the same events every run), SOAK_TRACKS (comma-separated ids, default all), SOAK_OSC / SOAK_SERVER
-// (UDP ports, default 57191 / 57192), SCLANG.
+// (UDP ports, default 57191 / 57192), SOAK_STRICT (1 = stem and language errors fail), SOAK_ALLOW (a regular expression:
+// language errors that never fail, even strict), SOAK_BUDGET (seconds for the whole run; SOAK_SECONDS shrinks to fit),
+// SCLANG.
 import { spawn } from 'child_process'
 import dgram from 'dgram'
 import fs from 'fs'
@@ -22,6 +26,10 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const repo = path.resolve(here, '..', '..')
 const env = process.env
 const SECONDS = Number(env.SOAK_SECONDS ?? 50)
+const STRICT = env.SOAK_STRICT === '1'
+// language errors that are known and never fail, even strict (none yet); SOAK_ALLOW adds a regular expression
+const ALLOW = [...env.SOAK_ALLOW ? [new RegExp(env.SOAK_ALLOW)] : []]
+const BUDGET = env.SOAK_BUDGET ? Number(env.SOAK_BUDGET) : null
 const SEED = Number(env.SOAK_SEED ?? 1)
 const OSC_PORT = Number(env.SOAK_OSC ?? 57191), SERVER_PORT = Number(env.SOAK_SERVER ?? 57192)
 const [SHARD, SHARDS] = (env.SOAK_SHARD ?? '1/1').split('/').map(Number)
@@ -35,6 +43,7 @@ export const rng = seed => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
 
+const runInfo = { seconds: SECONDS }
 const hash = text => [...text].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7)
 
 // the LC layout every stem track uses (CLAUDE.md, Controller mapping): columns 1-7 on Mode 1 and Mode 2 (+ 48),
@@ -63,7 +72,7 @@ export const classify = line => {
   if (/alloc failed|exceeded number of|too many nodes|FIFO full|exception in real ?time|out of real ?time memory/i.test(line))
     return { kind: 'fail', what: 'server limit', text: line }
   if (/Segmentation fault|core dumped|^Aborted/.test(line)) return { kind: 'fail', what: 'crash', text: line }
-  // known, see docs/research/robustness.md (R1): the reverb's head convolution cannot run at fftSize = 2 × blockSize
+  // known, see docs/research/robustness.md (risk 5): the reverb's head convolution cannot run at fftSize = 2 × blockSize
   if (/PartConv Error/.test(line)) return { kind: 'known', what: 'PartConv error (reverb head silent)', text: line }
   if ((m = line.match(/^late (\d+(\.\d+)?)/))) return { kind: 'late', value: Number(m[1]) }
   if (/woke up after/.test(line)) return { kind: 'warn', what: 'wake watchdog reload', text: line }
@@ -88,10 +97,10 @@ const libraryStems = () => {
   })
 }
 // stems known to fail in a frame (tools/sc-test/stem-frames-known.json) are never swapped into it
-const knownBad = (() => { try { return JSON.parse(fs.readFileSync(path.join(repo, 'tools', 'sc-test', 'stem-frames-known.json'), 'utf8')) } catch { return {} } })()
+export const knownBad = (() => { try { return JSON.parse(fs.readFileSync(path.join(repo, 'tools', 'sc-test', 'stem-frames-known.json'), 'utf8')) } catch { return {} } })()
 
 // the events of one track: [ms, kind, …args], sorted by time
-export const planTrack = (id, stems, random, seconds = SECONDS) => {
+export const planTrack = (id, stems, random, seconds = SECONDS, bad = knownBad) => {
   const ms = seconds * 1000, events = [], pick = list => list[Math.floor(random() * list.length)]
   const value = {}
   for (let t = 300; t < ms; t += 80) {
@@ -103,13 +112,22 @@ export const planTrack = (id, stems, random, seconds = SECONDS) => {
   }
   for (let t = 1500; t < ms; t += 3000) events.push([t, 'press', pick(CONTROLS.buttons)])
   for (let t = 5000; t < ms; t += 10000) events.push([t, 'bpm', 70 + Math.round(random() * 100)])
-  const candidates = stems.filter(ref => !knownBad[id]?.[ref])
+  const candidates = stems.filter(ref => !bad[id]?.[ref])
   for (let t = 7000; t < ms; t += 15000) if (candidates.length) events.push([t, 'swap', pick(SLOTS), pick(candidates)])
   for (let t = 2000; t < ms; t += 2000) events.push([t, 'pad', 36 + Math.floor(random() * 16)])
   for (let t = 2500; t < ms; t += 5000) events.push([t, 'lkcc', pick([1, 21, 22, 23, 24, 25, 26, 27, 28]), random()])
   events.push([Math.round(ms / 2), 'pause'], [Math.round(ms / 2) + 1500, 'resume'])
   return events.sort((a, b) => a[0] - b[0])
 }
+
+// strict mode: does this language error fail the run? (not when an allowlist entry matches)
+export const strictError = (line, allow = ALLOW) => /^ERROR:/.test(line) && !allow.some(re => re.test(line))
+// the seconds per track that fit a time budget (each track also needs up to ~60 s to load and report, the run ~180 s)
+export const fitSeconds = (seconds, tracks, budget) => budget == null || tracks === 0 ? seconds
+  : Math.max(10, Math.min(seconds, Math.floor((budget - 180) / tracks) - 60))
+// the monitor reports 4 times a second from the reset (after the load) until the report (SOAK_SECONDS + 1 s): fewer
+// than 80 % of that means the server stopped answering for a while
+export const minWindows = seconds => Math.floor(0.8 * 4 * (seconds + 1))
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 const findSclang = () => {
@@ -120,15 +138,19 @@ const findSclang = () => {
 
 const main = async () => {
   const files = trackFiles(), stems = libraryStems()
+  const seconds = fitSeconds(SECONDS, files.length, BUDGET)
   // each track's events depend on the seed and the track only (not on the shard it runs in)
-  const plans = files.map(file => { const id = path.basename(file, '.track'); return [file, planTrack(id, stems, rng(SEED + hash(id)))] })
-  console.log(`soak: shard ${SHARD}/${SHARDS}, seed ${SEED}, ${SECONDS} s per track, ${files.length} tracks: ${files.map(f => path.basename(f, '.track')).join(', ')}`)
+  const plans = files.map(file => { const id = path.basename(file, '.track'); return [file, planTrack(id, stems, rng(SEED + hash(id)), seconds)] })
+  console.log(`soak: shard ${SHARD}/${SHARDS}, seed ${SEED}, ${seconds} s per track${seconds < SECONDS ? ` (asked ${SECONDS}, cut to fit ${BUDGET} s)` : ''}, ${STRICT ? 'strict, ' : ''}${files.length} tracks: ${files.map(f => path.basename(f, '.track')).join(', ')}`)
+  runInfo.seconds = seconds
   if (process.argv.includes('--plan')) {
     for (const [file, events] of plans) console.log(path.basename(file), events.length, 'events, first:', JSON.stringify(events.slice(0, 4)))
     return 0
   }
   const sclang = findSclang()
-  if (!sclang) { console.log('soak: no sclang, nothing to do'); return 0 }
+  // in CI a missing sclang or no tracks must not pass as green
+  if (!sclang) { console.log('soak: no sclang, nothing to do'); return env.GITHUB_ACTIONS ? 1 : 0 }
+  if (files.length === 0) { console.log('soak: no stem tracks in this shard'); return 1 }
 
   const result = { tracks: [], fails: [], warns: [], known: {}, late: { count: 0, max: 0 }, events: 0, exit: null }
   const fail = (what, text) => { result.fails.push({ what, text: String(text).slice(0, 300) }); console.log(`FAIL ${what}: ${text}`) }
@@ -154,7 +176,11 @@ const main = async () => {
     scAddr = { address: rinfo.address, port: rinfo.port }
     const row = current
     if (row) {
-      if (m.address === '/ce/stemerror') { row.stemErrors++; warn('stem error', `${row.name} ${m.args.join(' ')}`) }
+      if (m.address === '/ce/stemerror') {
+        row.stemErrors++
+        // swaps skip the stems known to fail in this frame, so any stem error is unexpected; it fails when strict
+        if (STRICT) fail('stem error', `${row.name} ${m.args.join(' ')}`); else warn('stem error', `${row.name} ${m.args.join(' ')}`)
+      }
       if (m.address === '/ce/swapped') row.swapOk++
       if (m.address === '/ce/swapReload') row.swapReload++
       if (m.address === '/ce/swapError') { row.swapError++; warn('swap error', `${row.name} ${m.args.join(' ')}`) }
@@ -178,11 +204,13 @@ const main = async () => {
     if (env.SOAK_VERBOSE === '1' || /^SOAK |FAILURE|ERROR|exited|late|PartConv|woke/.test(line)) console.log('sc| ' + line)
     const c = classify(line)
     if (c?.kind === 'fail' || (c?.kind === 'exit' && !finished)) fail(c.what, `${current?.name ?? '-'}: ${c.text}`)
+    else if (STRICT && current?.playing && strictError(line)) fail('language error', `${current.name}: ${line}`)
     else if (c?.kind === 'warn') warn(c.what, `${current?.name ?? '-'}: ${c.text}`)
     else if (c?.kind === 'known') result.known[c.what] = (result.known[c.what] ?? 0) + 1
     else if (c?.kind === 'late') { result.late.count++; result.late.max = Math.max(result.late.max, c.value); if (current) current.late++ }
     else if (c?.kind === 'soak') {
       if (c.what === 'nan') fail('NaN / inf', c.text)
+      if (c.what === 'unresponsive' && !finished) fail('server unresponsive', `${current?.name ?? '-'}: ${c.text}`)
       if (c.what === 'serverdown' && !finished) fail('server down', `${current?.name ?? '-'}: ${c.text}`)
       if (c.what === 'bpm' && current) current.bpmOk++
       if (c.what === 'bpmerror') warn('bpm error', `${current?.name ?? '-'}: ${c.text}`)
@@ -216,6 +244,7 @@ const main = async () => {
       if (loaded.address === '/ce/error') continue   // counted by the listener
       row.loadMs = Date.now() - t0
       toSc('/soak/reset', name)
+      row.playing = true
       const start = Date.now()
       for (const [at, kind, a, b] of events) {
         if (exited) return
@@ -233,17 +262,18 @@ const main = async () => {
       }
       result.events += row.events
       await sleep(1000)
+      row.playing = false
       const report = waitLine((line, c) => c?.kind === 'soak' && c.what === 'track', 10e3)
       toSc('/soak/report')
       const got = await report
-      if (got) Object.assign(row, fields(got.c.text), { name })
-      else warn('no report', name)
-      // a watcher that never reported would make a pass meaningless
-      if (got && !(row.windows > 0)) fail('monitor silent', `${name}: the NaN monitor sent nothing`)
+      // no report = sclang no longer answers; too few monitor windows = the server stopped answering for a while
+      if (!got) { fail('no report', `${name}: sclang did not answer /soak/report within 10 s`); continue }
+      Object.assign(row, fields(got.c.text), { name })
+      if (!(row.windows >= minWindows(seconds))) fail('monitor short', `${name}: ${row.windows} monitor windows, expected at least ${minWindows(seconds)}`)
     }
     current = null
   }
-  const timeout = (files.length * (SECONDS + 60) + 180) * 1000
+  const timeout = (files.length * (seconds + 60) + 180) * 1000
   const timer = setTimeout(() => { fail('timeout', `the soak took longer than ${timeout / 1000} s`); child.kill('SIGTERM') }, timeout)
   await Promise.race([run(), exitedP])
   clearTimeout(timer)
@@ -251,8 +281,9 @@ const main = async () => {
   if (!exited) {
     toSc('/ce/quit')
     await Promise.race([exitedP, sleep(8000)])
-    if (!exited) child.kill('SIGKILL')
+    if (!exited) { fail('quit', 'sclang did not end within 8 s of /ce/quit: killed'); child.kill('SIGKILL'); await exitedP }
   }
+  if (result.exit && result.exit.code !== 0) fail('exit', `sclang ended with ${JSON.stringify(result.exit)}`)
   udp.close()
   return report(result)
 }
@@ -264,7 +295,9 @@ export const report = result => {
   const warnKinds = [...new Set(result.warns.map(w => w.what))]
   const rows = result.tracks.map(t => `| ${t.name} | ${t.loadMs ?? '-'} | ${t.events} | ${t.swapOk}/${t.swapReload}/${t.swapError} | ${t.stemErrors} | ${t.badPre ?? '-'}/${t.badPost ?? '-'} | ${t.peakPre ?? '-'} | ${t.cpuPeak ?? '-'} | ${t.synthsStart ?? '-'}→${t.synthsMax ?? '-'}→${t.synthsEnd ?? '-'} | ${t.stallMax ?? '-'} | ${t.late} |`)
   const md = [
-    `## Soak ${ok ? 'passed' : 'FAILED'} (shard ${SHARD}/${SHARDS}, seed ${SEED}, ${SECONDS} s per track)`,
+    `## Soak ${ok ? 'passed' : 'FAILED'} (shard ${SHARD}/${SHARDS}, seed ${SEED}, ${runInfo.seconds} s per track${STRICT ? ', strict' : ''})`,
+    '',
+    'Peak levels are information only (levels are set by ear); nothing passes or fails on them.',
     '',
     `${result.tracks.length} tracks, ${result.events} events; failures ${result.fails.length}; warnings ${result.warns.length} (${warnKinds.map(k => `${k} ${n(result.warns, k)}`).join(', ') || 'none'}); late bundles ${result.late.count} (max ${result.late.max.toFixed(3)} s); known: ${Object.entries(result.known).map(([k, v]) => `${k} × ${v}`).join(', ') || 'none'}; sclang exit ${JSON.stringify(result.exit)}`,
     '',
