@@ -21,6 +21,8 @@ const VIEWS = [
   { name: '02-track-stem', track: '018-acid-tech-house', about: 'another stem track, other stems and labels' },
   { name: '03-lc-lk', track: '017-lsd-fx-2', about: 'two LC pages + Launchkey with keys column (lkKeys)' },
   { name: '04-lc-lp-lk', track: '017-lsd-fx-2', page: 'sc/ui/reference/lc-lp-lk-mockup.html', about: 'the LC + Launchpad + Launchkey mockup page (the Launchpad is only a mockup so far)' },
+  { name: '06-stem-names-007', track: '007-ambient', about: 'column heads are the stems\' display names' },
+  { name: '07-stem-names-010', track: '010-ambient-house', about: 'column heads are the stems\' display names' },
 ]
 // The texture machine (030) is not on every branch: its view appears once the track exists.
 if (fs.existsSync(path.join(root, 'sc/tracks/030-texture-machine'))) {
@@ -40,9 +42,11 @@ const layoutOf = ({ track }) => {
   const list = key => { const m = frame.match(new RegExp(key + ':\\s*(\\[[^\\]]*\\])')); return m ? JSON.parse(m[1]) : undefined }
   // like SC (sc/lib/ui.scd): the pad and pad-knob names of the frame are always sent
   const layout = { name: spec.name, bpm: spec.tempo, tags, lkPads: list('lkPadNames'), lkPadKnobs: list('lkPadKnobNames'), aliases: {} }
-  // like SC: state.keys = the column the keys play (lkKeys: start slot, knob CC), its label = the role in that slot's @col tag
+  // like SC: state.keys = the column the keys play (lkKeys: start slot, knob CC), its label = the stem's role, capitalised (as ~ce.lkColumnLabel, not the displayName of the @col head)
   const keys = frame.match(/lkKeys:\s*\([^)]*?start:\s*'([^']+)'[^)]*?cc:\s*(\d+)/s)
-  const label = keys && tags[(keys[1][0] === '1' ? '16' : '2') + ':' + keys[1][2]]?.replace(/^\S+\s+/, '')
+  const stemFile = keys && spec.slots[keys[1]]
+  const role = stemFile && JSON.parse(fs.readFileSync(path.join(root, 'sc/stems', stemFile), 'utf8')).meta.role
+  const label = role && role[0].toUpperCase() + role.slice(1)
   return { layout, keys: keys ? { slot: keys[1], label: label ?? '–', cc: +keys[2] } : undefined }
 }
 
