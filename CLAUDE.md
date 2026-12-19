@@ -1,7 +1,7 @@
 # cerulean-echoes
 
 Live-performed tracks on SuperCollider (SC), played with Novation Launch Control XL 3s and a Launchkey MK4 25
-(devices: `midi-layouts/devices.md`) through the player (`tools/trajectory/`). The Strudel tracks are removed (git history).
+(devices: `midi-layouts/devices.md`) through the player (`tools/trajectory/`).
 Talk to the user in English; code comments are English too. Explain audio basics plainly.
 Docs for people: `docs/README.md`; contribution rules: `CONTRIBUTING.md`.
 Deprecated features: `DEPRECATION.md`. Read it before building any feature; never extend a deprecated feature (Strudel is deprecated, new work goes to SuperCollider).
@@ -20,8 +20,6 @@ User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms
   14 slots, frame `<id>-frame.scd`); `sc/lib/` the engine core (`ce.scd`), `sc/engine.scd` what the player starts,
   `sc/live.scd` the IDE start; `sc/sounds/` one sound per file (`sc/sounds/README.md`); `sc/samples/` samples and
   reverb IRs (`CREDITS.md`); porting notes `sc/PORTING.md`
-- `tracks/` — removed 2026-11-22: every Strudel track (001/002, 007-010, 016, historic, set 011) is in git history;
-  the tracks live in `sc/tracks/`
 - `midi-layouts/` — device list and the two custom modes (`lcxl3-mode1.syx` / `-mode2.syx`)
 - `docs/reference/genres.md` — what each genre is (tempo, must-have / must-not-have, groove techno stem by stem); use it
   to pick a track's genre and to judge a stem

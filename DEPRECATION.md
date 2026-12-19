@@ -23,7 +23,8 @@ separate decision, made with the user.
 - **Still there:** the files Strudel made, kept as assets: the measured reverb impulse responses (`sc/samples/ir/`), the
   noise buffers and the gm soundfont zones (`sc/samples/`), and the generators `soundfont-extract.py` and
   `noise-buffers.py` in `tools/sc-port/`. Nothing in the player or the tools runs Strudel.
-- **Removed on 2026-11-22** (decided with the user, sc-migration 010): set 011, the historic tracks 000-006, the
+- **Removed on 2026-11-22** (decided with the user, sc-migration 010): every Strudel track (001/002, 007-010, 016; the live tracks live in
+  `sc/tracks/`), set 011, the historic tracks 000-006, the
   Strudel checks (`verify`, `compare`, `audibility`, `measure`, `scenario`, `check-sounds`, the sound list) and the
   skills `/strudel-mix` and `/strudel-optimize`.
 - **Removed on 2026-11-26** (decided with the user): the lab tutorials (`lab/tutorials/`), `snippets/`,

@@ -15,7 +15,7 @@ github: (not synced; issue sync is off, see CONTRIBUTING.md)
 Make SuperCollider the engine for every live track and every player feature, port the three Strudel-only tracks,
 start an SC lab, and retire the Strudel parts that cost upkeep. The player (`tools/trajectory/`) stays the one front
 end; SC becomes a second engine behind its existing engine interface. Supersedes the phase list in
-`sc/PLAN-SC-ENGINE.md` (its decisions, tool table and test scope stay valid; the file is removed with this epic).
+the old phase plan (its decisions D1-D3 are in this epic, the tool table in CLAUDE.md; the file was removed on 2026-12-19, git history keeps it).
 
 ## Architecture Decisions
 
@@ -119,7 +119,7 @@ Estimated total effort: 107 hours
 - 010 built (2026-11-22): set 011, historic 000-006, the Strudel checks and skills removed; `npm run verify-sc`;
   CLAUDE.md, CONTRIBUTING.md, docs and skills on the SC workflow. Its last box (epic closed, removal PR) waits.
 - The epic stays in-progress until 006, 007 and 008 close (people, not code). Then: the removal PR
-  `chore/remove-sc-migration-epic` (deletes this folder, the PRD and `sc/PLAN-SC-ENGINE.md`; move what is worth
+  `chore/remove-sc-migration-epic` (deletes this folder and the PRD; move what is worth
   keeping to `docs/` first, CONTRIBUTING.md "Closing").
 - Merged into `main` on 2026-11-22 with #91 (the whole branch `epic/sc-migration-next`, merged with the maintainers' sound lab
   and player pages first; it replaced #77-#81 and contained #82, #83, #85). `npm test` 113/113, muted; CI green.
@@ -133,6 +133,14 @@ Estimated total effort: 107 hours
 - Known: `sc/samples/voice/david.flac` (44 MB) is not in git (over the 10 MB limit; 007's voice and sample check fail on
   other checkouts). The auto-perform test at 24 bars/s was flaky under load.
 - Tests and trial runs start SC with `CE_SC_MUTE=1` (master to a silent bus).
+
+## Check of 2026-12-19
+- Code of every task checked against `main`: `engine-sc.mjs`, `Cerulean Echoes.app` + `tools/launcher/`, `sc/tracks/001-groove`,
+  `002-groove`, `016-grroove-opus` (frames and `.track` files), the Strudel engine, the strudel-sim tool and the Strudel tracks folder are gone.
+  006, 007, 008 and 010 are built; the epic is not closed, because their remaining boxes need people, not code:
+  006 one first-time user tries the launcher, 007 and 008 the players approve by ear, 010 the epic's close.
+- The old plan file (PLAN-SC-ENGINE) removed (git history keeps it). The Strudel retirement list below is history: it is done
+  (see `DEPRECATION.md`).
 
 ## Strudel retirement: what is left (2026-11-22, evening)
 - **Not merged yet, in this order:**

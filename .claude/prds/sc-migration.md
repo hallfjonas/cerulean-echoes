@@ -14,7 +14,7 @@ prior knowledge. Today it runs on two engines: Strudel (browser) and a SuperColl
 project makes SC the one engine for live play: the player (track list, MIDI panel, auto-perform, takes, recording,
 and the visuals as a playground) runs on SC, the remaining Strudel-only tracks are ported, sound development moves to a new SC lab, and
 Strudel parts that need upkeep are retired. Background and earlier decisions: `SC-MIGRATION.md`,
-`sc/PLAN-SC-ENGINE.md`, `sc/PLAN-UI.md`, `sc/PLAN-STEM-LIBRARY.md`.
+`sc/PLAN-UI.md`, `sc/PLAN-STEM-LIBRARY.md`.
 
 ## Problem Statement
 
