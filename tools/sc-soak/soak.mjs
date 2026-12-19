@@ -184,6 +184,7 @@ const main = async () => {
     else if (c?.kind === 'soak') {
       if (c.what === 'nan') fail('NaN / inf', c.text)
       if (c.what === 'serverdown' && !finished) fail('server down', `${current?.name ?? '-'}: ${c.text}`)
+      if (c.what === 'bpm' && current) current.bpmOk++
       if (c.what === 'bpmerror') warn('bpm error', `${current?.name ?? '-'}: ${c.text}`)
     }
     for (const w of [...lineWaiters]) if (w.test(line, c)) { lineWaiters.delete(w); w.resolve({ line, c }) }
@@ -203,7 +204,7 @@ const main = async () => {
     for (const [file, events] of plans) {
       if (exited) return
       const name = path.basename(file, '.track')
-      const row = { name, loadMs: null, events: 0, swapOk: 0, swapReload: 0, swapError: 0, stemErrors: 0, late: 0 }
+      const row = { name, loadMs: null, events: 0, swapOk: 0, swapReload: 0, swapError: 0, stemErrors: 0, late: 0, bpmOk: 0 }
       result.tracks.push(row)
       current = row
       const t0 = Date.now()
@@ -237,6 +238,8 @@ const main = async () => {
       const got = await report
       if (got) Object.assign(row, fields(got.c.text), { name })
       else warn('no report', name)
+      // a watcher that never reported would make a pass meaningless
+      if (got && !(row.windows > 0)) fail('monitor silent', `${name}: the NaN monitor sent nothing`)
     }
     current = null
   }
@@ -279,6 +282,8 @@ export const report = result => {
     for (const f of result.fails.slice(0, 10)) console.log(`::error title=soak ${SHARD}/${SHARDS}: ${esc(f.what)}::${esc(f.text)}`)
     for (const k of warnKinds) console.log(`::warning title=soak ${SHARD}/${SHARDS}: ${esc(k)}::${n(result.warns, k)} × e.g. ${esc(result.warns.find(w => w.what === k).text)}`)
     for (const [k, v] of Object.entries(result.known)) console.log(`::warning title=soak ${SHARD}/${SHARDS}: known::${esc(k)} × ${v}`)
+    // one line per track (annotations are what an agent without log access can read)
+    for (const t of result.tracks) console.log(`::notice title=soak ${SHARD}/${SHARDS}: ${t.name}::load ${t.loadMs} ms, ${t.events} events, swaps ${t.swapOk}/${t.swapReload}/${t.swapError} (ok/reload/error), bpm ${t.bpmOk}, stem errors ${t.stemErrors}, NaN windows ${t.badPre}/${t.badPost} of ${t.windows} (monitors ${t.monitors}), denormal windows ${t.denorm}, peak pre ${t.peakPre}, CPU peak ${t.cpuPeak} % avg ${t.cpuAvg} %, synths ${t.synthsStart}→${t.synthsMax}→${t.synthsEnd}, stall ${t.stallMax} s, late ${t.late}`)
     const cpu = Math.max(0, ...result.tracks.map(t => Number(t.cpuPeak) || 0))
     const stall = Math.max(0, ...result.tracks.map(t => Number(t.stallMax) || 0))
     console.log(`::notice title=soak ${SHARD}/${SHARDS}: ${ok ? 'passed' : 'FAILED'}::${result.tracks.length} tracks, ${result.events} events, ${result.fails.length} failures, ${result.warns.length} warnings, late ${result.late.count} (max ${result.late.max.toFixed(3)} s), CPU peak ${cpu} %, stall max ${stall} s, known ${Object.values(result.known).reduce((a, b) => a + b, 0)}`)
