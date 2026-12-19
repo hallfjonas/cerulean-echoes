@@ -371,40 +371,52 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			and: { got.size == 2 } });
 
 	// the track option reverb (setup.scd, mixer.scd): which return synth each orbit gets. JPverb / NHHall where
-	// sc3-plugins are installed (CI), else the convolution; a missing class (its SynthDef not built) falls back to the
-	// convolution and says so in the event log
-	check.("reverb option: ir, jp, nh load; a missing plugin or an unknown name falls back to the convolution", {
+	// sc3-plugins are installed (CI's tracks job), else the convolution; a missing plugin (its SynthDef not built) or an
+	// unknown name falls back to the convolution, keeps a note and sends it to the event log after startUI
+	check.("reverb option: ir, jp, nh load; a missing plugin or an unknown name falls back, the note reaches the log", {
 		var mk = { |kind| (name: "reverb-test", bpm: 120, stems: [], global: (fog: 20, thin: 12, tension: 11),
 			orbits: (1: (ir: "ir/orbit-1.6.wav"), 2: (ir: "ir/orbit-4.wav")), reverb: kind) };
-		var returns = { |ce, kind, logged| var msgs;
-			ce.logEvent = { |self, k, text| logged.add([k, text]) };
-			msgs = ce.prepare(ScoreStreamPlayer.new, mk.(kind));
-			msgs.select { |m| (m[0] == \s_new) and: { m[1].asString.beginsWith("ce_reverb") } }.collect { |m| m[1].asSymbol } };
-		var r = List[], logged = List[], ce = loadCe.value;
-		r.add(returns.(ce, nil, logged) == [\ce_reverb, \ce_reverb]);           // no key: the convolution
-		r.add(returns.(ce, "ir", logged) == [\ce_reverb, \ce_reverb]);
-		r.add(logged.every { |l| l[0] != \reverb });
-		[["jp", \ce_reverb_jp, \JPverb], ["nh", \ce_reverb_nh, \NHHall]].do { |x|
-			var want = if(x[2].asClass.notNil) { x[1] } { \ce_reverb };
-			r.add(returns.(ce, x[0], List[]) == [want, want]);
-			r.add((x[2].asClass.isNil) or: { ce.reverb == x[0].asSymbol });
+		var isRet = { |m| (m[0] == \s_new) and: { m[1].asString.beginsWith("ce_reverb") } };
+		var prep = { |ce, track| ce.prepare(ScoreStreamPlayer.new, track) };
+		var returns = { |msgs| msgs.select(isRet).collect { |m| m[1].asSymbol } };
+		var defsSent = { |msgs| msgs.count { |m| m[0] == \d_recv } };
+		// the gain (dB) of orbit n's return (found by its input bus: the orbits' order in msgs is not fixed)
+		var gainOf = { |ce, msgs, n| var m = msgs.select(isRet).detect { |x| x[x.indexOf(\in) + 1] == ce.orbitBus[n] };
+			m[m.indexOf(\gain) + 1].ampdb };
+		var r = List[], logged = List[], ce = loadCe.value, msgs, base;
+		ce.logEvent = { |self, k, text| logged.add([k, text]) };
+		msgs = prep.(ce, mk.(nil)); base = defsSent.(msgs);
+		r.add(returns.(msgs) == [\ce_reverb, \ce_reverb]);                  // no key: the convolution
+		r.add(returns.(prep.(ce, mk.("ir"))) == [\ce_reverb, \ce_reverb]);
+		r.add(ce.reverbNote.isNil);
+		[["jp", \ce_reverb_jp, \JPverb, -6.9], ["nh", \ce_reverb_nh, \NHHall, -8.1]].do { |x|
+			if(x[2].asClass.notNil) {
+				var track = mk.(x[0]);
+				msgs = prep.(ce, track);
+				r.add(returns.(msgs) == [x[1], x[1]]);
+				r.add(ce.reverb == x[0].asSymbol);
+				r.add(defsSent.(msgs) == (base + 1));                         // its SynthDef only when picked
+				r.add((gainOf.(ce, msgs, 1) - x[3]).abs < 0.01);                    // no reverbGain: the room's trim
+				track[\reverbGain] = Dictionary["1" -> -3];                     // per orbit, the rest by trim
+				msgs = prep.(ce, track);
+				r.add((gainOf.(ce, msgs, 1) + 3).abs < 0.01);
+				track[\reverbGain] = -6;
+				msgs = prep.(ce, track);
+				r.add((gainOf.(ce, msgs, 2) + 6).abs < 0.01);
+			} {
+				r.add(returns.(prep.(ce, mk.(x[0]))) == [\ce_reverb, \ce_reverb]);
+			}
 		};
-		// the plugin missing: the convolution, one event-log line
-		ce = loadCe.value; ce.defs.removeAt(\ce_reverb_jp); logged = List[];
-		r.add(returns.(ce, "jp", logged) == [\ce_reverb, \ce_reverb]);
-		r.add((ce.reverb == \ir) and: { logged.any { |l| l[0] == \reverb } });
-		// an unknown name: the convolution too
-		logged = List[];
-		r.add((returns.(ce, "plate", logged) == [\ce_reverb, \ce_reverb]) and: { logged.any { |l| l[0] == \reverb } });
-		// reverbGain reaches an algorithmic return as a linear gain
-		ce = loadCe.value;
-		if(\NHHall.asClass.notNil) {
-			var track = mk.("nh"), msgs, msg, i;
-			track[\reverbGain] = -6;
-			msgs = ce.prepare(ScoreStreamPlayer.new, track);
-			msg = msgs.detect { |m| (m[0] == \s_new) and: { m[1] == \ce_reverb_nh } };
-			i = msg.indexOf(\gain);
-			r.add((msg[i + 1] - (-6).dbamp).abs < 1e-4) };
+		// the plugin missing: the convolution; a note, sent to the event log by sendReverbNote (after startUI)
+		ce = loadCe.value; ce.reverbDefs.removeAt(\ce_reverb_jp); logged = List[];
+		ce.logEvent = { |self, k, text| logged.add([k, text]) };
+		msgs = prep.(ce, mk.("jp"));
+		r.add(returns.(msgs) == [\ce_reverb, \ce_reverb]);
+		r.add((ce.reverb == \ir) and: { ce.reverbNote.notNil } and: { defsSent.(msgs) == base });
+		ce.sendReverbNote;
+		r.add(logged.any { |l| (l[0] == \reverb) and: { l[1] == ce.reverbNote } });
+		// an unknown name: the convolution too, with a note
+		r.add((returns.(prep.(ce, mk.("plate"))) == [\ce_reverb, \ce_reverb]) and: { ce.reverbNote.notNil });
 		if(r.every(_ == true).not) { "reverb option, each part: %".format(r.asArray).postln };
 		r.every(_ == true) });
 

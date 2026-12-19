@@ -53,6 +53,7 @@ s.waitForBoot {
 	TempoClock.default.tempo = ~track.bpm / 60;
 	~ce.player = ~ce.patterns.play(TempoClock.default, quant: 4);
 	~ce.startUI;
+	~ce.sendReverbNote;
 	~ce.startBridge;
 	"▶ % — % BPM. Master fader (column 8) up to hear it.".format(~track.name, ~track.bpm).postln;
 	"Audio: % Hz (asked for %), output: %, input: %".format(s.actualSampleRate.round, s.options.sampleRate,

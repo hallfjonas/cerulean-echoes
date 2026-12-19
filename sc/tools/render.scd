@@ -28,7 +28,8 @@ track = case
 if(only.notNil) { var names = only.split($,).collect(_.asSymbol); track.stems = track.stems.select { |s| names.includes(s.name) } };
 // scenario "reverb": "ir" | "jp" | "nh" and "reverbGain" (dB) instead of the track's own (setup.scd, an A/B)
 scen["reverb"] !? { |r| track[\reverb] = r };
-scen["reverbGain"] !? { |g| track[\reverbGain] = num.(g) };
+// reverbGain: a number, or { "<orbit>": dB } (a per-room match)
+scen["reverbGain"] !? { |g| track[\reverbGain] = if(g.isKindOf(Dictionary)) { g } { num.(g) } };
 server = ScoreStreamPlayer.new;
 bps = num.(scen["bpm"] ? track.bpm) / 60;
 cycles = num.(scen["cycles"] ? 8);

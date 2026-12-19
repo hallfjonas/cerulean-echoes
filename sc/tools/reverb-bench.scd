@@ -7,6 +7,9 @@
 // noise sources without a reverb (the baseline to subtract). Prints "KIND <asked> <got>" (got = ir: the plugin is
 // missing, the convolution played) and the scsynth output (PartConv / memory errors show there).
 // Same SynthDefs and arguments as a track gets: each score is made by ~ce.prepare from a track with no stems.
+// A kind given as <kind>=<dB>,<dB>,<dB>,<dB> (one gain per room, reverbGain) renders only the pink noise, with those
+// gains: <dir>/<kind>-check-<size>.wav, to check a level match room by room.
+// The bench renders get no reverbGain unless given: 0 dB, not the room trims of ~ce.reverbTrim (the raw level).
 // usage: sclang sc/tools/reverb-bench.scd <out dir> <kind> …   (kinds: none ir jp nh); tools/sc-port/reverb-ab.mjs
 (
 var here = thisProcess.nowExecutingPath.dirname, args = thisProcess.argv;
@@ -24,11 +27,11 @@ var srcDefs = [
 		var env = EnvGen.kr(Env([0, 1, 1, 0], [0.01, dur, 0.01]), doneAction: 2);
 		Out.ar(out, [PinkNoise.ar(amp), PinkNoise.ar(amp)] * env) })];
 // one NRT render: the track's returns for `rooms` (sizes), a source per room; answers [wall seconds, reverb played]
-var render = { |kind, rooms, src, srcArgs, dur, path|
+var render = { |kind, rooms, src, srcArgs, dur, path, gainDb = 0|
 	var orbits = (), track, msgs, cond = Condition(false), t0, score, got, outs;
 	rooms.do { |size, i| orbits[i + 1] = (ir: "ir/orbit-" ++ size ++ ".wav") };
 	track = (name: "reverb-bench", bpm: 120, stems: [], global: (fog: 20, thin: 12, tension: 11),
-		orbits: if(kind == "none") { () } { orbits }, reverb: if(kind == "none") { "ir" } { kind });
+		orbits: if(kind == "none") { () } { orbits }, reverb: if(kind == "none") { "ir" } { kind }, reverbGain: gainDb);
 	msgs = srcDefs.collect { |d| [\d_recv, d.asBytes] } ++ ce.prepare(ScoreStreamPlayer.new, track);
 	got = if(kind == "none") { "none" } { ce.reverb.asString };
 	// sources at the head of the source group (before the returns), one per room; "none": into the master input
@@ -46,8 +49,16 @@ ce.quiet = true; ce.trimDb = 0; ce.limit = 0; ce.safety = 0;   // the bare retur
 SystemClock.sched(1500, { "BENCH TIMEOUT".postln; 1.exit });
 Routine {
 	{
-		kinds.do { |kind|
-			var got;
+		kinds.do { |spec|
+			var got, kind = spec.split($=)[0], gains = spec.split($=)[1];
+			if(gains.notNil) {
+				gains = gains.split($,).collect(_.asFloat);
+				sizes.do { |size, i|
+					"BEGIN % check %".format(kind, size).postln;
+					got = render.(kind, [size], \rb_noise, [\dur, 3], 12, dir +/+ kind ++ "-check-" ++ size, gains[i])[1];
+				};
+				"CHECKED % %".format(kind, got).postln;
+			} {
 			if(kind != "none") {
 				sizes.do { |size|
 					var p = dir +/+ kind ++ "-imp-" ++ size;
@@ -63,7 +74,8 @@ Routine {
 				"BEGIN % cpu %".format(kind, run).postln;
 				r = render.(kind, sizes ++ sizes, \rb_noise, [\dur, 30], 30.5, p);
 				File.delete(p ++ ".wav");
-				"CPU % % %".format(kind, run, r[0].round(0.001)).postln;
+				"CPU % % % %".format(kind, run, r[0].round(0.001), 30.5).postln;
+			};
 			};
 		};
 		"BENCH DONE".postln;

@@ -11,6 +11,8 @@ on:
       - '.github/workflows/reverb-ab.yml'
       - 'sc/tools/reverb-bench.scd'
       - 'tools/sc-port/reverb-ab.mjs'
+permissions:
+  contents: read
 jobs:
   reverb-ab:
     runs-on: ubuntu-latest
