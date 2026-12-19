@@ -4,7 +4,7 @@
   "parent": null,
   "about": "A spoken voice looping with the clock.",
   "meta": {
-    "displayName": "Radio voice",
+    "displayName": "Voice",
     "displayVersion": "loop",
     "role": "texture",
     "genres": [

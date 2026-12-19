@@ -4,7 +4,7 @@
   "parent": "synthBass/synth-bass-brightness-space-complexity-pattern-octave.stem",
   "about": "Bass on the chord root: sparse, bouncy or groovy.",
   "meta": {
-    "displayName": "Groove bass",
+    "displayName": "Groove",
     "displayVersion": "grooves",
     "role": "bass",
     "genres": [

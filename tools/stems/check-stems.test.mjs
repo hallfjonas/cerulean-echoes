@@ -179,3 +179,8 @@ test('track defaults: a track starts the knobs of a slot elsewhere; only knobs a
   assert.match(track(data => { data.defaults = { '1:1': { k1: 2 } } }), /above 1/)
 })
 
+
+test('a displayName is at most 7 characters (it must fit the live view column head)', () => {
+  assert.equal(brokenStem(stem => { stem.meta.displayName = 'Kick 99' }), '')
+  assert.match(brokenStem(stem => { stem.meta.displayName = 'Kick 909' }), /displayName.*8 characters, at most 7/)
+})

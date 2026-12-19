@@ -4,7 +4,7 @@
   "parent": "pumpPad/pump-pad-brightness-space-pump-chords-colour-pad-synth.stem",
   "about": "Pump pads: brightness, reverb, pump for pads and strings.",
   "meta": {
-    "displayName": "Pump pad",
+    "displayName": "Pump",
     "displayVersion": "Louder 2",
     "role": "chords",
     "genres": [

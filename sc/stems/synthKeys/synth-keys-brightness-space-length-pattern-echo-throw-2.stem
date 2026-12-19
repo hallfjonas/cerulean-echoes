@@ -4,7 +4,7 @@
   "parent": "synthKeys/synth-keys-brightness-space-length-pattern-echo-throw.stem",
   "about": "Bouncing synth keys: swung stabs, accents, ghosts.",
   "meta": {
-    "displayName": "Synth keys",
+    "displayName": "Synth",
     "displayVersion": "bounce",
     "role": "keys",
     "genres": [

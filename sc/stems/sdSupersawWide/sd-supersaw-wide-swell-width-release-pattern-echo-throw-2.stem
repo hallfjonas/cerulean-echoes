@@ -4,7 +4,7 @@
   "parent": "sdSupersawWide/sd-supersaw-wide-swell-width-release-pattern-echo-throw.stem",
   "about": "Strings: swell, width, release for strings and pads.",
   "meta": {
-    "displayName": "JX strings",
+    "displayName": "Strings",
     "displayVersion": "Louder",
     "role": "pad",
     "genres": [

@@ -16,7 +16,7 @@
       "required": ["displayName", "displayVersion", "role", "genres", "energy", "tags", "harmony"],
       "additionalProperties": false,
       "properties": {
-        "displayName": {"type": "string", "minLength": 1, "maxLength": 12, "pattern": "^[ -~]+$"},
+        "displayName": {"type": "string", "minLength": 1, "maxLength": 7, "pattern": "^[ -~]+$"},
         "displayVersion": {"type": "string", "minLength": 1, "maxLength": 10, "pattern": "^[ -~]+$"},
         "role": {
           "enum": ["kick", "perc", "hats", "clap", "sub", "bass", "keys", "chords", "pad", "lead", "texture", "fx"]
