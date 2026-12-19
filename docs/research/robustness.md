@@ -215,7 +215,51 @@ CI: `.github/workflows/soak.yml`, nightly at 03:30 and by `workflow_dispatch` (s
 shards of six tracks (about 6 min of soak each), not on ordinary pull requests: only one that changes the soak itself.
 The summary goes to the log, the job's step summary and annotations.
 
-SOAK_RESULT_PLACEHOLDER
+### First result (CI run 50493005268, seed 1, 50 s per track, PR #232)
+
+The job was started by its `pull_request` trigger (paths: the workflow and `tools/sc-soak/`), standing in for
+`workflow_dispatch`, which GitHub offers only once the workflow is on the default branch. An earlier run of the first
+version (50468021661) passed the same way.
+
+**Passed on all three shards: 18 stem tracks, 12 294 events, no crash, no server error, no NaN or inf** before or after
+the master (204 monitor windows per track, the monitor ran on every track). Per track (from the job annotations):
+
+| shard | track | load ms | swaps live / reload | CPU peak / avg % | synths start → max → end | late | peak before master |
+|---|---|---|---|---|---|---|---|
+| 1 | 001-groove | 508 | 1 / 2 | 54.2 / 24.0 | 30 → 100 → 65 | 0 | 1.84 |
+| 1 | 008-groove-techno | 505 | 0 / 3 | 50.3 / 41.9 | 0 → 175 → 143 | 0 | 1.76 |
+| 1 | 009-house-3 | 1202 | 1 / 2 | 30.4 / 23.7 | 100 → 123 → 123 | 0 | 3.26 |
+| 1 | 016-grroove-opus | 629 | 0 / 3 | 44.4 / 37.7 | 33 → 130 → 86 | 0 | 1.44 |
+| 1 | 017-lsd-fx-2 | 665 | 1 / 2 | 30.1 / 23.5 | 65 → 73 → 62 | 0 | 1.95 |
+| 1 | 019-lsd-opus-lp | 761 | 0 / 3 | 52.7 / 44.8 | 76 → 145 → 89 | 31 (max 0.093 s) | 0.73 |
+| 2 | 002-groove | 499 | 2 / 1 | 26.9 / 22.5 | 33 → 103 → 90 | 0 | 1.70 |
+| 2 | 009-house | 1319 | 0 / 3 | 30.9 / 21.2 | 0 → 148 → 98 | 0 | 5.69 |
+| 2 | 009-house-lp | 1399 | 0 / 3 | 22.5 / 17.6 | 96 → 115 → 77 | 0 | 3.13 |
+| 2 | 017-groove-lsd | 666 | 0 / 3 | 32.5 / 27.2 | 59 → 130 → 79 | 0 | 0.94 |
+| 2 | 018-acid-tech-house | 669 | 2 / 1 | 29.6 / 25.0 | 75 → 111 → 81 | 0 | 1.76 |
+| 2 | 090-stem-demo | 401 | 0 / 3 | 25.7 / 5.0 | 11 → 14 → 12 | 0 | 0.59 |
+| 3 | 007-ambient | 730 | 1 / 2 | 66.4 / 52.5 | 0 → 178 → 120 | 0 | 1.51 |
+| 3 | 009-house-2 | 1590 | 0 / 3 | 44.1 / 31.0 | 95 → 169 → 85 | 37 (max 0.008 s) | 1.45 |
+| 3 | 010-ambient-house | 728 | 0 / 3 | 34.5 / 29.6 | 0 → 97 → 76 | 0 | 0.48 |
+| 3 | 017-lsd-fx | 719 | 1 / 2 | 25.6 / 23.6 | 37 → 60 → 57 | 0 | 1.58 |
+| 3 | 019-lsd-opus | 677 | 1 / 2 | 55.6 / 47.9 | 90 → 142 → 79 | 0 | 2.52 |
+| 3 | 091-soft-tom-demo | 510 | 0 / 3 | 39.8 / 8.0 | 13 → 17 → 16 | 0 | 0.67 |
+
+Every track also took 5 tempo changes, 0 stem errors, 0 swap errors; the language's longest stall was 0.048 s.
+What it shows:
+
+- **No crash path found** under random controls, tempo changes and pause / resume, on Linux with a dummy audio driver.
+- **Risk 5 confirmed for every stem track:** 106 PartConv errors over 18 loads (2 per room), so every reverb's head is
+  silent, not only 019's.
+- **Late bundles come with loads**, not from stalls during play: 31 and 37 on two tracks, while the language's longest
+  tick delay during play stayed under 0.05 s (risk 3: the heavy moment is the load and the first bar after it).
+- **The master input runs hot at extreme settings:** up to 5.7 (+15 dBFS) before the trim (−9 dB) and the limiter, with
+  faders up and knobs jumping to their ends. The limiter catches it; nothing clips, but the limiter works hard then.
+- **Synth counts go up and come back** on every track (no node leak in 50 s; a longer run would show a slow one).
+- **Gaps of the soak itself:** only 10 of 54 swaps took over live (44 needed a reload, since random library stems
+  rarely fit the slot's kind), so live swaps are lightly covered; a next step is to swap stems of the slot's own kind.
+  The CI runner is Linux x86 with a dummy driver: no denormals (flushed there), no real audio device, no macOS UDP
+  limits. A soak on the Mac itself would cover those.
 
 ## Sources
 
