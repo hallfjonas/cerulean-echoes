@@ -169,7 +169,7 @@ Guard: a test that measures the largest `/ce/layout` and `/ce/snapshot` of every
 
 `s.newAllocators` on every load reuses buffer, bus and node numbers (`sc/engine.scd`), which keeps the counts bounded.
 Buffers above the new track's highest number stay allocated (sample memory, not the real-time pool) until something
-reuses them. No evidence of a node leak yet; the soak's synth counts per track will show one.
+reuses them. The soak's synth counts per track (load, peak, end of 50 s) are the first data; see its result below.
 
 ### 10. The wake watchdog restarts with defaults
 
@@ -206,56 +206,64 @@ one in five a jump to 0 or 1), a button press every 3 s, a tempo change every 10
 every 5 s, and one pause / resume. The events depend only on the seed and the track, so a failure repeats with
 `SOAK_SEED`.
 
-It fails on: sclang or the server ending, `FAILURE IN SERVER` (except a late `/n_set` to a node that already ended),
-`alloc failed` or an exceeded limit, a NaN / inf before or after the master, a load error or timeout. Warnings: stem
-errors, swap errors, language `ERROR:` lines, the wake watchdog, late bundles. Known (counted, not failing): the
-PartConv error (risk 5).
+It fails on: sclang or the server ending, sclang not answering a report or not ending cleanly after `/ce/quit`, the
+server missing its status pings (`unresponsive`) or the NaN monitor reporting less than 80 % of its expected 4 windows
+a second (a hung server), `FAILURE IN SERVER` (except a late `/n_set` to a node that already ended), `alloc failed` or
+an exceeded limit, a NaN / inf before or after the master, a load error or timeout, and, in CI, no sclang or no
+tracks. Warnings: stem errors, swap errors, language `ERROR:` lines, the wake watchdog, late bundles; with
+`SOAK_STRICT=1` (a dispatch input) stem errors and language errors during play fail too, except those an allowlist
+(`SOAK_ALLOW`) names. Known (counted, not failing): the PartConv error (risk 5). Peak levels are printed as
+information only: levels are set by ear, and nothing passes or fails on them.
 
-CI: `.github/workflows/soak.yml`, nightly at 03:30 and by `workflow_dispatch` (seconds and seed as inputs), three
-shards of six tracks (about 6 min of soak each), not on ordinary pull requests: only one that changes the soak itself.
+CI: `.github/workflows/soak.yml`, nightly at 03:30 and by `workflow_dispatch` (seconds, seed and strict as inputs),
+three shards of six tracks (about 6 min of soak each; longer seconds per track are cut to fit the job's 25 min), not on
+ordinary pull requests: only one that changes the soak, `tools/trajectory/osc.mjs` or `sc/engine.scd`.
 The summary goes to the log, the job's step summary and annotations.
 
-### First result (CI run 50493005268, seed 1, 50 s per track, PR #232)
+### Result (CI run 50495029053, seed 1, 50 s per track, PR #232)
 
-The job was started by its `pull_request` trigger (paths: the workflow and `tools/sc-soak/`), standing in for
-`workflow_dispatch`, which GitHub offers only once the workflow is on the default branch. An earlier run of the first
-version (50468021661) passed the same way.
+The job was started by its `pull_request` trigger (paths: the workflow, `tools/sc-soak/`, `tools/trajectory/osc.mjs`,
+`sc/engine.scd`), standing in for `workflow_dispatch`, which GitHub offers only once the workflow is on the default
+branch. Three earlier runs of the first versions (50468021661, 50493005268, 50493822321) passed the same way.
 
-**Passed on all three shards: 18 stem tracks, 12 294 events, no crash, no server error, no NaN or inf** before or after
-the master (204 monitor windows per track, the monitor ran on every track). Per track (from the job annotations):
+**Passed on all three shards: 18 stem tracks, 12 294 events, no crash, no hung server, no server error, no NaN or
+inf** before or after the master (204 of 204 expected monitor windows on every track). Per track (from the job
+annotations; the peak column is information only, see above):
 
-| shard | track | load ms | swaps live / reload | CPU peak / avg % | synths start → max → end | late | peak before master |
+| shard | track | load ms | swaps live / reload | CPU peak / avg % | synths load → max → end | late | peak before master |
 |---|---|---|---|---|---|---|---|
-| 1 | 001-groove | 508 | 1 / 2 | 54.2 / 24.0 | 30 → 100 → 65 | 0 | 1.84 |
-| 1 | 008-groove-techno | 505 | 0 / 3 | 50.3 / 41.9 | 0 → 175 → 143 | 0 | 1.76 |
-| 1 | 009-house-3 | 1202 | 1 / 2 | 30.4 / 23.7 | 100 → 123 → 123 | 0 | 3.26 |
-| 1 | 016-grroove-opus | 629 | 0 / 3 | 44.4 / 37.7 | 33 → 130 → 86 | 0 | 1.44 |
-| 1 | 017-lsd-fx-2 | 665 | 1 / 2 | 30.1 / 23.5 | 65 → 73 → 62 | 0 | 1.95 |
-| 1 | 019-lsd-opus-lp | 761 | 0 / 3 | 52.7 / 44.8 | 76 → 145 → 89 | 31 (max 0.093 s) | 0.73 |
-| 2 | 002-groove | 499 | 2 / 1 | 26.9 / 22.5 | 33 → 103 → 90 | 0 | 1.70 |
-| 2 | 009-house | 1319 | 0 / 3 | 30.9 / 21.2 | 0 → 148 → 98 | 0 | 5.69 |
-| 2 | 009-house-lp | 1399 | 0 / 3 | 22.5 / 17.6 | 96 → 115 → 77 | 0 | 3.13 |
-| 2 | 017-groove-lsd | 666 | 0 / 3 | 32.5 / 27.2 | 59 → 130 → 79 | 0 | 0.94 |
-| 2 | 018-acid-tech-house | 669 | 2 / 1 | 29.6 / 25.0 | 75 → 111 → 81 | 0 | 1.76 |
-| 2 | 090-stem-demo | 401 | 0 / 3 | 25.7 / 5.0 | 11 → 14 → 12 | 0 | 0.59 |
-| 3 | 007-ambient | 730 | 1 / 2 | 66.4 / 52.5 | 0 → 178 → 120 | 0 | 1.51 |
-| 3 | 009-house-2 | 1590 | 0 / 3 | 44.1 / 31.0 | 95 → 169 → 85 | 37 (max 0.008 s) | 1.45 |
-| 3 | 010-ambient-house | 728 | 0 / 3 | 34.5 / 29.6 | 0 → 97 → 76 | 0 | 0.48 |
-| 3 | 017-lsd-fx | 719 | 1 / 2 | 25.6 / 23.6 | 37 → 60 → 57 | 0 | 1.58 |
-| 3 | 019-lsd-opus | 677 | 1 / 2 | 55.6 / 47.9 | 90 → 142 → 79 | 0 | 2.52 |
-| 3 | 091-soft-tom-demo | 510 | 0 / 3 | 39.8 / 8.0 | 13 → 17 → 16 | 0 | 0.67 |
+| 1 | 001-groove | 463 | 1 / 2 | 28.0 / 21.6 | 87 → 103 → 60 | 0 | 1.71 |
+| 1 | 008-groove-techno | 484 | 0 / 3 | 48.3 / 39.4 | 108 → 171 → 133 | 0 | 1.39 |
+| 1 | 009-house-3 | 1152 | 1 / 2 | 29.1 / 23.6 | 94 → 111 → 85 | 0 | 3.38 |
+| 1 | 016-grroove-opus | 580 | 0 / 3 | 42.3 / 36.1 | 90 → 132 → 95 | 0 | 1.44 |
+| 1 | 017-lsd-fx-2 | 568 | 1 / 2 | 27.1 / 21.6 | 59 → 73 → 63 | 0 | 1.71 |
+| 1 | 019-lsd-opus-lp | 660 | 0 / 3 | 52.8 / 42.5 | 103 → 145 → 114 | 31 (max 0.072 s) | 0.86 |
+| 2 | 002-groove | 490 | 2 / 1 | 28.9 / 24.2 | 83 → 106 → 106 | 0 | 1.78 |
+| 2 | 009-house | 1421 | 0 / 3 | 34.8 / 23.3 | 92 → 171 → 107 | 13 | 5.40 |
+| 2 | 009-house-lp | 1525 | 0 / 3 | 24.9 / 19.8 | 93 → 110 → 78 | 38 | 3.12 |
+| 2 | 017-groove-lsd | 752 | 0 / 3 | 34.9 / 30.2 | 91 → 129 → 76 | 0 | 1.10 |
+| 2 | 018-acid-tech-house | 709 | 2 / 1 | 32.9 / 26.5 | 80 → 113 → 87 | 0 | 1.74 |
+| 2 | 090-stem-demo | 405 | 0 / 3 | 26.6 / 5.3 | 12 → 14 → 12 | 0 | 0.59 |
+| 3 | 007-ambient | 707 | 1 / 2 | 57.5 / 45.1 | 78 → 177 → 120 | 0 | 1.50 |
+| 3 | 009-house-2 | 1452 | 0 / 3 | 37.1 / 26.2 | 83 → 161 → 87 | 0 | 1.32 |
+| 3 | 010-ambient-house | 666 | 0 / 3 | 32.4 / 25.5 | 69 → 102 → 91 | 0 | 0.49 |
+| 3 | 017-lsd-fx | 650 | 1 / 2 | 24.6 / 21.2 | 49 → 60 → 49 | 0 | 1.61 |
+| 3 | 019-lsd-opus | 599 | 1 / 2 | 47.6 / 41.3 | 80 → 134 → 94 | 0 | 2.48 |
+| 3 | 091-soft-tom-demo | 498 | 0 / 3 | 30.5 / 7.2 | 12 → 17 → 16 | 0 | 0.65 |
 
-Every track also took 5 tempo changes, 0 stem errors, 0 swap errors; the language's longest stall was 0.048 s.
-What it shows:
+Every track also took 5 tempo changes, 0 stem errors, 0 swap errors; the language's longest stall during play was
+0.034 s. What it shows:
 
 - **No crash path found** under random controls, tempo changes and pause / resume, on Linux with a dummy audio driver.
-- **Risk 5 confirmed for every stem track:** 106 PartConv errors over 18 loads (2 per room), so every reverb's head is
-  silent, not only 019's.
-- **Late bundles come with loads**, not from stalls during play: 31 and 37 on two tracks, while the language's longest
-  tick delay during play stayed under 0.05 s (risk 3: the heavy moment is the load and the first bar after it).
-- **The master input runs hot at extreme settings:** up to 5.7 (+15 dBFS) before the trim (−9 dB) and the limiter, with
-  faders up and knobs jumping to their ends. The limiter catches it; nothing clips, but the limiter works hard then.
-- **Synth counts go up and come back** on every track (no node leak in 50 s; a longer run would show a slow one).
+- **The PartConv error appears in all three shards** (38 / 36 / 32 per shard, 106 in all). That *every* stem track's
+  reverb head is silent follows from the code (`sc/lib/setup.scd`: every orbit gets a head with `headSize = 2 × bs`),
+  not from the soak's numbers, which are per shard.
+- **Late bundles on 3 of 18 tracks** (31, 38, 13; at most 0.072 s), while the language's longest tick delay during
+  play stayed under 0.035 s. *Inference, not measured:* they come from the load and the first bars after it, not from
+  stalls during play (the late count runs from the load on, the stall count only from the end of the load).
+- **Synth counts:** on 12 of 18 tracks the count at the end is above the count 2 s after the load (up to +42 on
+  007-ambient), on 6 it is below. 50 s cannot tell held notes and long tails from a slow leak; a longer run (a dispatch
+  with more seconds) would.
 - **Gaps of the soak itself:** only 10 of 54 swaps took over live (44 needed a reload, since random library stems
   rarely fit the slot's kind), so live swaps are lightly covered; a next step is to swap stems of the slot's own kind.
   The CI runner is Linux x86 with a dummy driver: no denormals (flushed there), no real audio device, no macOS UDP
