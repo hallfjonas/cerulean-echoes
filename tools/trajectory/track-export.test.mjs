@@ -10,7 +10,7 @@ const makeRepo = () => {
   const dir = path.join(repo, 'sc', 'tracks', '009-house')
   fs.mkdirSync(dir, { recursive: true })
   const source = { format: 1, name: '009-house', about: 'House.', tempo: 124, genre: 'house',
-    frame: '009-house-frame.scd', chapters: ['Vamp'], slots: { '1:1': 'kick909/a.stem', '1:2': 'sdNoise/b.stem' } }
+    frame: '009-house-frame.scd', chapters: ['Vamp'], slots: { '1:1': 'kick909/a.stem', '1:2': 'noisePump/b.stem' } }
   fs.writeFileSync(path.join(dir, '009-house.track'), JSON.stringify(source))
   fs.writeFileSync(path.join(dir, '009-house-frame.scd'), '(chordAt: { })')
   return { repo, sourceFile: path.join(dir, '009-house.track'), source }

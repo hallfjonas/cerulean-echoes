@@ -50,7 +50,7 @@ test('the move script rewrites whole refs only, the longer one first', () => {
   assert.deepEqual(rewriteRefs([file], { 'v/a-b.stem': 'n/new.stem' }), [], 'nothing left to rewrite')
 })
 
-test('the real list: every new ref exists, no old ref exists, no track names an old ref', () => {
+test('the real list: every new ref exists, no old ref exists, no track or instrument names an old ref', () => {
   const renamed = renamedStems(repoRoot)
   for (const [old, now] of Object.entries(renamed)) {
     assert.ok(fs.existsSync(path.join(repoRoot, 'sc', 'stems', now)), `${old} → ${now}: the new stem is missing`)
@@ -58,7 +58,7 @@ test('the real list: every new ref exists, no old ref exists, no track names an 
   }
   const tracks = path.join(repoRoot, 'sc', 'tracks')
   for (const dir of fs.readdirSync(tracks)) {
-    for (const file of fs.readdirSync(path.join(tracks, dir)).filter(f => f.endsWith('.track'))) {
+    for (const file of fs.readdirSync(path.join(tracks, dir)).filter(f => /\.(track|instrument)$/.test(f))) {
       const text = fs.readFileSync(path.join(tracks, dir, file), 'utf8')
       for (const old of Object.keys(renamed)) assert.ok(!text.includes(old), `${file} names the old ${old}`)
     }
