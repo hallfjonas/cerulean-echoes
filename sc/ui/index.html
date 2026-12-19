@@ -10,7 +10,7 @@
    units and scaled as one piece (--px = one unit in CSS px); only text has a floor and a ceiling. Two styles, "minimal"
    (Torso-like, default) and "retro" (Teenage Engineering-like), each dark or light (data-tone): only tokens and the knob
    component differ.
-   Flat: no gradients, shadows, glow or blur. Nothing dims except button text. */
+   Flat: no soft gradients, glow or blur. Nothing dims except button text. */
 :root{--W:1360;--H:900}
 body,body[data-theme=minimal]{--bg:#0b0b0b;--text:#F1EFE8;--off:#5F5E5A;--track:#2C2C2A;--accent:#F1EFE8;--handle:#F1EFE8;
   --edge:#2C2C2A;--frame:#F1EFE8;--hit:#F1EFE8;--keyW:#2C2C2A;--keyB:#0b0b0b;--keyLine:transparent;--keyLab:#8A8A8A;--padF:#2C2C2A;--padLine:transparent;--wheelF:#8A8A8A;
@@ -65,7 +65,7 @@ body:not(.noframe) .pn.live{border-color:var(--frame)}
 .name.add{color:var(--off);cursor:pointer}.name.add:hover{color:var(--text)}
 /* the column the Launchkey keys play (a stem track's lkKeys) */
 .name.kpick{background:var(--text);color:var(--bg);box-shadow:calc(3 * var(--px)) 0 0 var(--text), calc(-3 * var(--px)) 0 0 var(--text);border-radius:calc(2 * var(--px))}
-/* labels shrink to fit (CEParts.fit), never an ellipsis; an empty one keeps its line, so a box never changes its size */
+/* labels shrink to fit (CEParts.fit), shrink first, then clipped at 8 px, never an ellipsis; an empty one keeps its line, so a box never changes its size */
 .name,.kl,.btn{white-space:nowrap;overflow:hidden;text-overflow:clip;min-height:1lh}
 .name,.kl,.b2{text-transform:lowercase}
 .kw{display:flex;flex-direction:column;align-items:center;gap:calc(3 * var(--px));min-width:0;max-width:100%}
@@ -84,11 +84,11 @@ body:not(.noframe) .pn.live{border-color:var(--frame)}
 .fader.ghosted .ghost{display:block}
 .fader .handle{position:absolute;left:0;width:100%;height:calc(12 * var(--px));border-radius:1px;background:var(--handle);
   bottom:calc(var(--v, 0) * (100% - 12 * var(--px)))}
-/* minimal: the fader is a slim slot that fills from the bottom (a sliver at 0); same box as Retro, so a theme
+/* minimal: the fader is a slim slot that fills from the bottom (empty at 0); same box as Retro, so a theme
    switch moves nothing */
 body:not([data-theme=retro]) .fader .bar{width:calc(12 * var(--px));background:var(--track);border-radius:calc(6 * var(--px))}
 /* the fill is the slot itself: one element, a gradient from the bottom up to the value. The slot's round bottom is the
-   fill's round bottom at every value (a sliver at 0 is a clean cut of it), and there is no second shape on top of the
+   fill's round bottom at every value (a low value is a clean cut of it), and there is no second shape on top of the
    slot whose antialiased edge could show the slot's colour as a light line at its side */
 body:not([data-theme=retro]) .fader .bar{background:linear-gradient(to top, var(--handle) calc(var(--v, 0) * 100%), var(--track) 0)}
 body:not([data-theme=retro]) .fader .handle{display:none}
@@ -423,9 +423,20 @@ const lkHtml = () => {
 // board's texts changed (a rename, a new pattern name)
 const lkFit = () => P.fit(document)
 addEventListener('resize', () => requestAnimationFrame(lkFit))
-let fitQueued = false
-new MutationObserver(() => { if (!fitQueued) { fitQueued = true; requestAnimationFrame(() => { fitQueued = false; lkFit() }) } })
-  .observe(document.getElementById('lc'), { subtree: true, childList: true, characterData: true })
+// only the labels a change touched are fitted again, at once (before the frame is drawn); the header line (#head) and the
+// .lab lines are not labels of the board. A width change without a text change (data-pg, shape view) is caught too.
+const fitTouched = recs => {
+  const els = new Set()
+  for (const r of recs) {
+    const t = r.target.nodeType === 3 ? r.target.parentElement : r.target
+    if (!t || t.closest('#head, .lab')) continue
+    const own = t.closest(P.FIT); if (own) els.add(own)
+    if (r.type === 'childList') t.querySelectorAll(P.FIT).forEach(e => els.add(e))
+  }
+  if (els.size) P.fit(document, 8, [...els])
+}
+new MutationObserver(fitTouched).observe(document.getElementById('lc'),
+  { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-pg'] })
 let lkFitKey = null   // the knob names change with the bank and the picked pad: fit again then
 const lkAttach = root => {
   for (const el of root.querySelectorAll('[data-lk]')) {
@@ -1115,6 +1126,7 @@ let shapeAllowed = true, designer = null
 const syncShape = () => {
   const on = !!designer && !designer.slots && shapeAllowed
   document.body.classList.toggle('shape-on', on)
+  lkFit()   // --px changes with the shape view: the labels fit again
   if (!on) { wanted = drawn = last = null; return }
   const next = JSON.stringify(designer)
   if (next !== wanted) failures = 0

@@ -109,25 +109,37 @@
   }).join('')
 
   // ---- fit ----
-  // Labels shrink to fit their box, never an ellipsis: the font goes down in half pixels until the text fits, to `min` px.
+  // Labels shrink to fit their box: the font goes down in half pixels until the text fits, to `min` px (8). At the floor
+  // a label that still does not fit is clipped (text-overflow: clip), never an ellipsis.
   // A one-line label keeps its box height while it shrinks (height and line-height pinned), so nothing below it moves;
-  // a label that wraps (Launchkey knob names, pad names) is measured against its parent. Run again after a resize or
-  // when a text changed.
+  // a label that wraps (Launchkey knob names, pad names) is measured against its parent.
+  // fit(root, min, els): els = only these elements (the ones a change touched); a label whose text, box width and
+  // page number are the same as at its last fit is skipped, so a run on an unchanged board is cheap.
   const FIT = '.name, .kl, .btn, .pad span, .sq'
-  const fit = (root = document, min = 8) => {
-    const els = [...root.querySelectorAll(FIT)]
-    for (const el of els) { el.style.fontSize = ''; el.style.lineHeight = ''; el.style.height = '' }
-    for (const el of els) {
-      if (!el.textContent) continue
-      const pad = el.tagName === 'SPAN' && el.parentElement.classList.contains('pad')
-      const wraps = getComputedStyle(el).whiteSpace === 'normal'
-      const box = pad || wraps ? el.parentElement : el
-      const over = () => el.scrollWidth > (pad ? box.clientWidth - 4 : box.clientWidth) + .5 || (pad && el.scrollHeight > box.clientHeight + .5)
-      if (!over()) continue
-      const h = pad || wraps ? 0 : el.offsetHeight
-      let fs = parseFloat(getComputedStyle(el).fontSize)
-      while (over() && fs > min) { fs -= .5; el.style.fontSize = fs + 'px' }
-      if (h) { el.style.height = h + 'px'; el.style.lineHeight = h + 'px' }
+  const fit = (root = document, min = 8, els = null) => {
+    const list = (els ?? [...root.querySelectorAll(FIT)]).filter(el => {
+      const box = el.classList.contains('sq') ? el : el.parentElement
+      const key = el.textContent + '|' + (el.dataset?.pg ?? '') + '|' + box.clientWidth + '|' + box.clientHeight
+      if (el._fitKey === key) return false
+      el._fitKey = null
+      return true
+    })
+    for (const el of list) { el.style.fontSize = ''; el.style.lineHeight = ''; el.style.height = '' }
+    for (const el of list) {
+      if (el.textContent) {
+        const pad = el.tagName === 'SPAN' && el.parentElement.classList.contains('pad')
+        const wraps = getComputedStyle(el).whiteSpace === 'normal'
+        const box = pad || wraps ? el.parentElement : el
+        const over = () => el.scrollWidth > (pad ? box.clientWidth - 4 : box.clientWidth) + .5 || (pad && el.scrollHeight > box.clientHeight + .5)
+        if (over()) {
+          const h = pad || wraps ? 0 : el.getBoundingClientRect().height
+          let fs = parseFloat(getComputedStyle(el).fontSize)
+          while (over() && fs > min) { fs = Math.max(min, fs - .5); el.style.fontSize = fs + 'px' }
+          if (h) { el.style.height = h + 'px'; el.style.lineHeight = h + 'px' }
+        }
+      }
+      const kb = el.classList.contains('sq') ? el : el.parentElement
+      el._fitKey = el.textContent + '|' + (el.dataset?.pg ?? '') + '|' + kb.clientWidth + '|' + kb.clientHeight
     }
   }
 
@@ -146,5 +158,5 @@
   const what = ({ bpm, mood, chord } = {}) => [bpm && bpm + ' bpm', mood, chord].filter(Boolean).join(' · ')
 
   globalThis.CEParts = { esc, loadDevices, lcRows, lkLayout, lpCells, knob, setKnob, knobCell, fader, setFader, setButton,
-    pad, setPad, keys, lpGrid, fit, marks, beatLine, bpmOf, what }
+    pad, setPad, keys, lpGrid, fit, FIT, marks, beatLine, bpmOf, what }
 })()
