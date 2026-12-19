@@ -87,10 +87,10 @@ body:not(.noframe) .pn.live{border-color:var(--frame)}
 /* minimal: the fader is a slim slot that fills from the bottom (empty at 0); same box as Retro, so a theme
    switch moves nothing */
 body:not([data-theme=retro]) .fader .bar{width:calc(12 * var(--px));background:var(--track);border-radius:calc(6 * var(--px))}
-/* the fill is the slot itself: one element, a gradient from the bottom up to the value. The slot's round bottom is the
-   fill's round bottom at every value (a low value is a clean cut of it), and there is no second shape on top of the
-   slot whose antialiased edge could show the slot's colour as a light line at its side */
-body:not([data-theme=retro]) .fader .bar{background:linear-gradient(to top, var(--handle) calc(var(--v, 0) * 100%), var(--track) 0)}
+/* the fill is a pill, the slot's ::after: as wide as the slot, round at both ends, as high as the slot is wide plus the
+   value of the rest (empty at 0 = a dot). It lives inside the slot, so no second shape beside it can show a light line */
+body:not([data-theme=retro]) .fader .bar::after{content:'';position:absolute;left:0;right:0;bottom:0;
+  height:calc(12 * var(--px) + var(--v, 0) * (100% - 12 * var(--px)));border-radius:calc(6 * var(--px));background:var(--handle)}
 body:not([data-theme=retro]) .fader .handle{display:none}
 /* buttons: text only; button 1 = the active pattern, button 2 = its function */
 .btns{display:flex;flex-direction:column;align-items:center;gap:calc(4 * var(--px));min-width:0;max-width:100%}

@@ -211,9 +211,9 @@ body.shape-on #shape{display:flex;flex-direction:column;gap:4px}
 .lk .kl{white-space:normal;text-align:center;line-height:1.1}
 .lkpads{grid-template-rows:repeat(2,calc(38 * var(--px)))}
 .pad span{white-space:normal;line-height:1.05;text-overflow:clip;overflow:visible}
-/* minimal faders: the fill is the slot itself, a gradient from the bottom up to the value (round bottom at every value,
-   no second shape whose edge could show the slot's colour as a light line) */
-body:not([data-theme=retro]) .fader .bar{background:linear-gradient(to top, var(--handle) calc(var(--v, 0) * 100%), var(--track) 0)}
+/* minimal faders: the fill is a pill (the bar's ::after, round at both ends) from the bottom up to the value; at 0 it is a dot */
+body:not([data-theme=retro]) .fader .bar::after{content:'';position:absolute;left:0;right:0;bottom:0;
+  height:calc(12 * var(--px) + var(--v, 0) * (100% - 12 * var(--px)));border-radius:calc(6 * var(--px));background:var(--handle)}
 body:not([data-theme=retro]) .fader .handle{display:none}
 /* the set view's box square (as wide as it is high, measured), the spectrum takes the rest; the gap as between the boxes */
 .duo{grid-template-columns:minmax(0,1fr) var(--setw, calc(300 * var(--px)));column-gap:calc(20 * var(--px))}
