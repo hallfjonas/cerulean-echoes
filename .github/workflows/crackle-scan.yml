@@ -1,5 +1,6 @@
 # Crackle scan: renders the echo under a BPM sweep on two refs (default main, and main with PR #212's branch merged in on
-# the runner, so only the PR's change differs; merge_b false = the second ref as it is) and counts the clicks
+# the runner, so only the PR's change differs; merge_b false = the second ref as it is) and counts the clicks. A ref is a
+# branch, tag, SHA or pull/N/head; the job stops when the second ref is already part of the first (e.g. #212 merged).
 # (tools/sc-port/crackle-scan.mjs). Four renders per ref, 45 s each: the echo alone on a 110 Hz sine (sweep, steady;
 # sc/tools/crackle-clean.scd) and 019-lsd-opus with the delay up (sweep, steady; sc/tools/render.scd). The numbers go
 # to the job summary, the WAVs (16-bit) to the artifact crackle-wavs. Not a test (no sound measuring in `npm test`):
@@ -43,12 +44,27 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends supercollider-language supercollider-server xvfb
       - name: Check out both refs
         run: |
-          git worktree add --detach "$RUNNER_TEMP/$LABEL_A" "origin/$REF_A"
+          # a branch, tag, SHA or pull/N/head → a commit
+          resolve() {
+            local r="$1" c cand
+            for cand in "origin/$r" "$r"; do
+              if c=$(git rev-parse -q --verify "$cand^{commit}"); then echo "$c"; return; fi
+            done
+            if git fetch -q origin "$r" 2>/dev/null && c=$(git rev-parse -q --verify "FETCH_HEAD^{commit}"); then echo "$c"; return; fi
+            echo "::error::cannot find '$r' (a branch, tag, SHA or pull/N/head)" >&2; return 1
+          }
+          A=$(resolve "$REF_A")
+          B=$(resolve "$REF_B")
+          if git merge-base --is-ancestor "$B" "$A"; then
+            echo "::error::$REF_B is already part of $REF_A (merged?): nothing to compare. Run the job by hand with other refs."
+            exit 1
+          fi
+          git worktree add --detach "$RUNNER_TEMP/$LABEL_A" "$A"
           if [ "$MERGE_B" = true ]; then
-            git worktree add --detach "$RUNNER_TEMP/$LABEL_B" "origin/$REF_A"
-            git -C "$RUNNER_TEMP/$LABEL_B" -c user.name=ci -c user.email=ci@localhost merge --no-edit "origin/$REF_B"
+            git worktree add --detach "$RUNNER_TEMP/$LABEL_B" "$A"
+            git -C "$RUNNER_TEMP/$LABEL_B" -c user.name=ci -c user.email=ci@localhost merge --no-edit "$B"
           else
-            git worktree add --detach "$RUNNER_TEMP/$LABEL_B" "origin/$REF_B"
+            git worktree add --detach "$RUNNER_TEMP/$LABEL_B" "$B"
           fi
           echo "what differs in sc/:"; git diff --no-index --stat "$RUNNER_TEMP/$LABEL_A/sc" "$RUNNER_TEMP/$LABEL_B/sc" || true
           for l in "$LABEL_A" "$LABEL_B"; do echo "$l: $(git -C "$RUNNER_TEMP/$l" log --oneline -1)"; done
@@ -75,27 +91,38 @@ jobs:
           ls -la out
       - name: Scan
         run: |
+          scan() { node tools/sc-port/crackle-scan.mjs "$@" --windows "$MOVES"; }
+          A="$LABEL_A"; B="$LABEL_B"
+          clean="out/clean-sweep-$A.wav out/clean-sweep-$B.wav out/clean-steady-$A.wav out/clean-steady-$B.wav"
+          # real: the sweep minus every click the steady render has within ±5 ms (the notes), then the plain renders
+          real="out/real-sweep-$A.wav=out/real-steady-$A.wav out/real-sweep-$B.wav=out/real-steady-$B.wav"
+          real="$real out/real-sweep-$A.wav out/real-sweep-$B.wav out/real-steady-$A.wav out/real-steady-$B.wav"
           {
-            echo "## Crackle scan: $LABEL_A ($REF_A) vs $LABEL_B ($REF_B$([ "$MERGE_B" = true ] && echo " merged into $REF_A"))"
+            echo "## Crackle scan: $A ($REF_A) vs $B ($REF_B$([ "$MERGE_B" = true ] && echo " merged into $REF_A"))"
             echo
-            echo "A click = a window of 2.7 ms whose level above 6 kHz is 10 dB over the median of the second around it and"
-            echo "above -90 dBFS. clean = the echo alone on a 110 Hz sine (any high end is a click); real = 019, bass line and"
-            echo "pump pad, delay up. sweep = the BPM knob moves at 6, 10, 14-22 and 26-32 s; steady = it does not."
-            echo "In the real renders the notes' own attacks count too: compare sweep with steady in the knob-move column."
+            echo "A click = a 2.7 ms window whose level above 6 kHz is 10 dB over both the loudest window of the 20 ms before"
+            echo "it and the median of the second around it; windows closer than 10 ms are one click. Counted where the knob"
+            echo "moves ($MOVES s), at two floors. sweep = the BPM knob moves; steady = it does not."
             echo
-            node tools/sc-port/crackle-scan.mjs out/clean-*.wav out/real-*.wav --md --windows "$MOVES"
-          } | tee -a "$GITHUB_STEP_SUMMARY"
-          node tools/sc-port/crackle-scan.mjs out/clean-*.wav out/real-*.wav --list 60 --windows "$MOVES"
-          node tools/sc-port/crackle-scan.mjs out/clean-*.wav out/real-*.wav --json --windows "$MOVES" > out/scan.json
-      # the same numbers as annotations, one per WAV (readable through the API: check-runs/<job>/annotations)
+            echo "### Clean: the echo alone on a 110 Hz sine (any high end is a click)"
+            echo
+            scan $clean --md --floors -90,-80
+            echo
+            echo "### 019: bass line and pump pad, delay up (\"minus\" = clicks the steady render does not have within ±5 ms)"
+            echo
+            scan $real --md --floors -90,-80
+          } | tee -a "$GITHUB_STEP_SUMMARY" out/table.md
+          scan $clean $real --list 60
+          scan $clean $real --json > out/scan.json
+      # the numbers as annotations too (readable through the API: check-runs/<job>/annotations); at most 10 a step
       - name: Numbers as annotations
         run: |
-          for f in out/clean-*.wav out/real-*.wav; do
-            text=$(node tools/sc-port/crackle-scan.mjs "$f" --list 40 --windows "$MOVES" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
-            echo "::notice title=crackle $(basename "$f")::$text"
+          esc() { sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}'; }
+          echo "::notice title=crackle table::$(esc < out/table.md)"
+          for f in "out/clean-sweep-$LABEL_A.wav" "out/clean-sweep-$LABEL_B.wav" \
+            "out/real-sweep-$LABEL_A.wav=out/real-steady-$LABEL_A.wav" "out/real-sweep-$LABEL_B.wav=out/real-steady-$LABEL_B.wav"; do
+            echo "::notice title=crackle $(basename "${f%%=*}")::$(node tools/sc-port/crackle-scan.mjs "$f" --list 40 --windows "$MOVES" | esc)"
           done
-          table=$(node tools/sc-port/crackle-scan.mjs out/clean-*.wav out/real-*.wav --md --windows "$MOVES" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
-          echo "::notice title=crackle table::$table"
       - name: WAVs to 16 bit
         run: |
           mkdir -p dist

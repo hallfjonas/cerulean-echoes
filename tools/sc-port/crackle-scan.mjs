@@ -1,15 +1,18 @@
 // Crackle scan: finds clicks in a render. A click is a sudden burst of high frequencies (above ~6 kHz) in a few
-// milliseconds: the signal is high-passed, its level measured in short windows, and a window counts when it is well
-// above the level around it (the running median of the last and next half second) and above a floor. Neighbouring
-// windows are one click. A tool and PR evidence (e.g. the BPM crackle, PR #212), not a test: no sound measuring in
-// `npm test`.
-// usage (in tools/): node sc-port/crackle-scan.mjs <file.wav…> [--hp 6000] [--win 2.67] [--rise 10] [--floor -90]
-//   [--from 0] [--to end] [--windows 6-7.5,10-11.6] [--list 20] [--json] [--md] [--save16 <out.wav>]
-//   --hp: high-pass corner (Hz); --win: window (ms); --rise: dB above the running median that counts as a click;
-//   --floor: dBFS a click must reach; --from/--to: seconds; --windows: also count the clicks inside these time
-//   ranges (seconds; e.g. where a knob moves, to compare with a render where it does not); --list: clicks listed per file; --json: one JSON object
-//   per file; --md: a Markdown table of all files; --save16: write the (one) file as 16-bit PCM, mono when its
-//   channels are equal (a smaller WAV to share).
+// milliseconds: the signal is high-passed, its level measured in short windows (2.7 ms), and a window counts when it
+// is well above both the level just before it (the loudest window of the last 20 ms: a buzzy note repeats its burst
+// every pitch period, so it does not count) and the level around it (the median of the half second before and after),
+// and above a floor. Windows closer than 10 ms are one click. A tool and PR evidence (e.g. the BPM crackle, PR #212),
+// not a test: no sound measuring in `npm test`.
+// usage (in tools/): node sc-port/crackle-scan.mjs <file.wav | file.wav=reference.wav …> [options]
+//   file.wav=reference.wav: leave out every click that the reference (the same render without the knob moves) has
+//   within ±5 ms (--ref-ms): what is left comes from the moves, not from the notes
+//   --hp 6000: high-pass corner (Hz); --win 2.67: window (ms); --rise 10: dB above both baselines;
+//   --prior 20: the "just before" span (ms); --gap 10: windows closer than this are one click (ms);
+//   --floor -90: dBFS a click must reach; --floors -90,-80: count columns at these levels in --md;
+//   --from/--to: seconds; --windows 6-7.5,10-11.6: also count (and find the loudest click) inside these time ranges;
+//   --list 20: clicks listed per file; --json: one JSON object per file; --md: a Markdown table of all files;
+//   --save16 <out.wav>: write the (one) file as 16-bit PCM, mono when its channels are equal (a smaller WAV to share).
 // node sc-port/crackle-scan.mjs --make-scenarios <dir>: writes the BPM sweep scenarios (019-bpm-sweep.json,
 //   019-bpm-steady.json; sc/tools/render.scd and sc/tools/crackle-clean.scd read them).
 // WAV: PCM 16/24/32-bit or 32/64-bit float, also WAVE_FORMAT_EXTENSIBLE. No packages.
@@ -82,15 +85,16 @@ function highPass(x, rate, hz) {
 const db = x => x > 1e-8 ? 20 * Math.log10(x) : -160
 const median = a => { const s = Float64Array.from(a).sort(); return s.length ? s[s.length >> 1] : -160 }
 
-export function scan(wav, { hp = 6000, win = 2.67, rise = 10, floor = -90, from = 0, to = Infinity } = {}) {
+export function scan(wav, { hp = 6000, win = 2.67, rise = 10, floor = -90, from = 0, to = Infinity, prior = 20, gap = 10 } = {}) {
   const { rate, channels } = wav
   const n = channels[0].length, i0 = Math.max(0, Math.round(from * rate)), i1 = Math.min(n, Math.round(Math.min(to, n / rate) * rate))
   const w = Math.max(16, Math.round(win / 1000 * rate)), nw = Math.max(0, Math.floor((i1 - i0) / w))
-  // per window: the loudest channel's high-passed RMS (dBFS); also the overall RMS and peak of the plain signal
+  // per window: the loudest channel's high-passed RMS (dBFS); also the overall RMS and peak of the plain signal.
+  // The whole channel is filtered, then sliced: a filter started at --from would ring like a click.
   const lev = new Float64Array(nw).fill(-160)
   let sum = 0, peak = 0, hfSum = 0
   for (const x of channels) {
-    const h = highPass(x.subarray(i0, i1), rate, hp)
+    const h = highPass(x, rate, hp).subarray(i0, i1)
     let hs = 0
     for (let k = 0; k < nw; k++) {
       let s = 0
@@ -101,25 +105,31 @@ export function scan(wav, { hp = 6000, win = 2.67, rise = 10, floor = -90, from 
     hfSum = Math.max(hfSum, hs)
     for (let i = i0; i < i1; i++) { sum += x[i] * x[i]; peak = Math.max(peak, Math.abs(x[i])) }
   }
-  // the running median of ±0.5 s around each window (a step of a few windows: medians change slowly)
+  // baselines: the median of ±0.5 s (a step of a few windows: medians change slowly) and the loudest window of the
+  // last `prior` ms; a window counts when it is `rise` dB above the larger of the two
   const half = Math.round(0.5 * rate / w), step = Math.max(1, Math.round(half / 8)), base = new Float64Array(nw)
   for (let k = 0; k < nw; k += step) {
     const m = median(lev.subarray(Math.max(0, k - half), Math.min(nw, k + half + 1)))
     for (let j = k; j < Math.min(nw, k + step); j++) base[j] = m
   }
+  const back = Math.max(1, Math.round(prior / 1000 * rate / w)), gapW = Math.max(1, Math.round(gap / 1000 * rate / w))
   const clicks = []
   let cur = null
   for (let k = 0; k < nw; k++) {
-    const hit = lev[k] > floor && lev[k] > base[k] + rise
-    if (hit) {
-      const t = (i0 + k * w) / rate
-      if (cur && k - cur.lastK <= 2) {
-        cur.lastK = k; cur.end = t + w / rate
-        if (lev[k] > cur.level) { cur.level = lev[k]; cur.rise = lev[k] - base[k] }
-      } else {
-        cur = { t, end: t + w / rate, level: lev[k], rise: lev[k] - base[k], lastK: k }
-        clicks.push(cur)
-      }
+    let before = -160
+    for (let j = Math.max(0, k - back); j < k; j++) before = Math.max(before, lev[j])
+    // in the first `prior` ms of a click, compare with what was before it (else its own first window hides the
+    // rest); later the click's own level is the reference, so a note that starts and holds is one short click
+    if (cur && k - cur.lastK <= gapW && k - cur.startK <= back) before = Math.min(before, cur.before)
+    const ref = Math.max(base[k], before), hit = lev[k] > floor && lev[k] > ref + rise
+    if (!hit) continue
+    const t = (i0 + k * w) / rate
+    if (cur && k - cur.lastK <= gapW) {
+      cur.lastK = k; cur.end = t + w / rate
+      if (lev[k] > cur.level) { cur.level = lev[k]; cur.rise = lev[k] - ref }
+    } else {
+      cur = { t, end: t + w / rate, level: lev[k], rise: lev[k] - ref, lastK: k, startK: k, before }
+      clicks.push(cur)
     }
   }
   const len = (i1 - i0) / rate
@@ -128,8 +138,19 @@ export function scan(wav, { hp = 6000, win = 2.67, rise = 10, floor = -90, from 
     rmsDb: db(Math.sqrt(sum / Math.max(1, (i1 - i0) * channels.length))), peakDb: db(peak),
     hfRmsDb: db(Math.sqrt(hfSum / Math.max(1, nw * w))),
     clicks: clicks.map(({ t, end, level, rise }) => ({ t: +t.toFixed(3), ms: +((end - t) * 1000).toFixed(1), level: +level.toFixed(1), rise: +rise.toFixed(1) })),
-    worst: clicks.length ? +Math.max(...clicks.map(c => c.level)).toFixed(1) : null,
   }
+}
+
+// the clicks of `r` with no click of the reference `ref` within ±ms
+export function notIn(r, ref, ms = 5) {
+  const ts = ref.clicks.map(c => c.t), tol = ms / 1000
+  return { ...r, clicks: r.clicks.filter(c => !ts.some(t => Math.abs(t - c.t) <= tol)) }
+}
+
+// count, loudest and the clicks themselves, inside time ranges (null = everywhere) and at or above a level
+export function summary(clicks, windows = null, minLevel = -Infinity) {
+  const cs = clicks.filter(c => c.level >= minLevel && (!windows || windows.some(([a, b]) => c.t >= a && c.t < b)))
+  return { count: cs.length, loudest: cs.length ? Math.max(...cs.map(c => c.level)) : null, clicks: cs }
 }
 
 // --- the BPM sweep scenarios -------------------------------------------------------------------------------------
@@ -169,7 +190,8 @@ export function sweepScenario({ bpm = 134, steady = false } = {}) {
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 if (isMain) {
   const args = process.argv.slice(2)
-  const valued = ['--hp', '--win', '--rise', '--floor', '--from', '--to', '--windows', '--list', '--save16', '--make-scenarios']
+  const valued = ['--hp', '--win', '--rise', '--floor', '--floors', '--from', '--to', '--prior', '--gap', '--ref-ms',
+    '--windows', '--list', '--save16', '--make-scenarios']
   const opt = (name, dflt) => { const i = args.indexOf(name); return i < 0 ? dflt : args[i + 1] }
   const files = args.filter((a, i) => !a.startsWith('--') && !valued.includes(args[i - 1]))
   if (opt('--make-scenarios')) {
@@ -180,43 +202,54 @@ if (isMain) {
     }
     process.exit(0)
   }
-  if (!files.length) { console.error('usage: node sc-port/crackle-scan.mjs <file.wav…> [--hp 6000] [--rise 10] [--floor -90] [--json] [--md]'); process.exit(2) }
+  if (!files.length) { console.error('usage: node sc-port/crackle-scan.mjs <file.wav | file.wav=reference.wav …> [--floor -90] [--windows a-b,…] [--json] [--md]'); process.exit(2) }
   const o = {
     hp: Number(opt('--hp', 6000)), win: Number(opt('--win', 2.67)), rise: Number(opt('--rise', 10)),
     floor: Number(opt('--floor', -90)), from: Number(opt('--from', 0)), to: Number(opt('--to', Infinity)),
+    prior: Number(opt('--prior', 20)), gap: Number(opt('--gap', 10)),
   }
-  const list = Number(opt('--list', 20))
+  const list = Number(opt('--list', 20)), refMs = Number(opt('--ref-ms', 5))
   const windows = opt('--windows') ? opt('--windows').split(',').map(w => w.split('-').map(Number)) : null
-  const inWindows = r => r.clicks.filter(c => windows.some(([a, b]) => c.t >= a && c.t < b)).length
+  const floors = (opt('--floors') ?? String(o.floor)).split(',').map(Number)
   const rows = []
-  for (const f of files) {
-    const wav = readWav(f), r = scan(wav, o)
-    if (windows) r.inWindows = inWindows(r)
-    rows.push({ file: path.basename(f), ...r })
+  for (const arg of files) {
+    const [f, refFile] = fs.existsSync(arg) ? [arg] : arg.split('=')
+    const wav = readWav(f)
+    let r = scan(wav, o)
+    if (refFile) r = notIn(r, scan(readWav(refFile), o), refMs)
+    const name = path.basename(f) + (refFile ? ` minus ${path.basename(refFile)}` : '')
+    const all = summary(r.clicks), inW = windows && summary(r.clicks, windows)
+    rows.push({ file: name, ...r, loudest: all.loudest, ...(windows ? { inWindows: inW.count, loudestInWindows: inW.loudest } : {}) })
     if (opt('--save16')) {
       const [a, b] = wav.channels, same = b && a.every((x, i) => Math.abs(x - b[i]) < 1e-6)
       writeWav16(opt('--save16'), wav.rate, same ? [a] : wav.channels)
     }
-    if (args.includes('--json')) { console.log(JSON.stringify({ file: f, ...r })); continue }
+    if (args.includes('--json')) { console.log(JSON.stringify(rows.at(-1))); continue }
     if (args.includes('--md')) continue
-    console.log(`${path.basename(f)}: ${r.clicks.length} clicks${windows ? ` (${r.inWindows} in ${opt('--windows')} s)` : ''}, worst ${r.worst ?? '-'} dBFS (high-passed at ${o.hp} Hz), ` +
-      `${r.seconds.toFixed(1)} s, level ${r.rmsDb.toFixed(1)} dBFS RMS, peak ${r.peakDb.toFixed(1)} dBFS, high end ${r.hfRmsDb.toFixed(1)} dBFS RMS`)
+    const fmt = x => x === null ? '-' : x.toFixed(1)
+    console.log(`${name}: ${all.count} clicks, loudest ${fmt(all.loudest)} dBFS` +
+      (windows ? `; in ${opt('--windows')} s: ${inW.count}, loudest ${fmt(inW.loudest)} dBFS` : '') +
+      ` (above ${o.hp} Hz, floor ${o.floor} dBFS); ${r.seconds.toFixed(1)} s, level ${r.rmsDb.toFixed(1)} dBFS RMS, ` +
+      `peak ${r.peakDb.toFixed(1)} dBFS, high end ${r.hfRmsDb.toFixed(1)} dBFS RMS`)
     for (const c of r.clicks.slice(0, list)) console.log(`  ${c.t.toFixed(3)} s  ${c.level.toFixed(1)} dBFS  +${c.rise.toFixed(1)} dB  ${c.ms} ms`)
     if (r.clicks.length > list) console.log(`  … ${r.clicks.length - list} more`)
   }
   if (args.includes('--md')) {
     const when = cs => {
-      // the clicks grouped by whole second: "6 (12), 10 (3)"
+      // the clicks grouped by whole second: "6s×12 10s×3"
       const by = new Map()
       for (const c of cs) by.set(Math.floor(c.t), (by.get(Math.floor(c.t)) ?? 0) + 1)
       const s = [...by].map(([t, k]) => `${t}s${k > 1 ? `×${k}` : ''}`)
-      return s.length > 14 ? `${s.slice(0, 14).join(' ')} …` : s.join(' ') || '-'
+      return s.length > 12 ? `${s.slice(0, 12).join(' ')} …` : s.join(' ') || '-'
     }
-    const w = windows ? [` in ${opt('--windows')} s |`, '---:|'] : ['', '']
-    console.log(`| file | clicks |${w[0]} worst (dBFS, > 6 kHz) | level (dBFS RMS) | when (second × count) |`)
-    console.log(`|---|---:|${w[1]}---:|---:|---|`)
+    const fmt = x => x === null ? '-' : x.toFixed(1)
+    const scope = windows ? ` (in ${opt('--windows')} s)` : ''
+    console.log(`| file | ${floors.map(f => `clicks ≥ ${f} dBFS${scope}`).join(' | ')} | loudest${scope} (dBFS) | level (dBFS RMS) | when${scope} |`)
+    console.log(`|---|${floors.map(() => '---:|').join('')}---:|---:|---|`)
     for (const r of rows) {
-      console.log(`| ${r.file} | ${r.clicks.length} |${windows ? ` ${r.inWindows} |` : ''} ${r.worst ?? '-'} | ${r.rmsDb.toFixed(1)} | ${when(r.clicks)} |`)
+      const counts = floors.map(f => summary(r.clicks, windows, f).count)
+      const s = summary(r.clicks, windows)
+      console.log(`| ${r.file} | ${counts.join(' | ')} | ${fmt(s.loudest)} | ${r.rmsDb.toFixed(1)} | ${when(s.clicks)} |`)
     }
   }
 }
