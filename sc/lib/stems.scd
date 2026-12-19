@@ -36,13 +36,27 @@
 ~ce.readJSON = { |self, path| self.jsonEvent(File.readAllString(path).parseJSON) };
 ~ce.numOf = { |self, x| if(x.isString) { x.asFloat } { x } };
 
+// A stem that moved (sc/stems/renamed.json: old ref → new ref, chains followed) still loads under its old ref: old
+// takes, projects and tracks keep working. tools/stems/renamed.mjs resolves the same way.
+~ce.stemRef = { |self, ref|
+	var map = self[\stemRenames] ?? {
+		var file = self.root +/+ "stems" +/+ "renamed.json";
+		self[\stemRenames] = if(File.exists(file)) { self.readJSON(file)[\renamed] ? () } { () } };
+	var out = ref.asString, steps = 0;
+	while { out.beginsWith("draft:").not and: { File.exists(self.root +/+ "stems" +/+ out).not }
+		and: { map[out.asSymbol].notNil } and: { steps <= map.size } } { out = map[out.asSymbol].asString; steps = steps + 1 };
+	out
+};
+
 // ref "draft:<id>": a stem inside a Stem Designer project (self.stemDrafts, stemlab.scd); its code files lie next to
 // its parent stem, else next to the project
 ~ce.loadStem = { |self, ref|
-	var path = self.root +/+ "stems" +/+ ref, stem;
+	var path, stem;
+	ref = self.stemRef(ref);
+	path = self.root +/+ "stems" +/+ ref;
 	if(ref.beginsWith("draft:")) {
 		stem = self.stemDrafts[ref.drop(6).asSymbol].deepCopy;
-		stem[\dir] = stem[\parent] !? { |p| (self.root +/+ "stems" +/+ p).dirname } ? (self.root +/+ "lab" +/+ "stems")
+		stem[\dir] = stem[\parent] !? { |p| (self.root +/+ "stems" +/+ self.stemRef(p)).dirname } ? (self.root +/+ "lab" +/+ "stems")
 	} {
 		stem = self.readJSON(path);
 		stem[\dir] = path.dirname
