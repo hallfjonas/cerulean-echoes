@@ -11,11 +11,38 @@ import { fileURLToPath } from 'url'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const defaultRoot = path.resolve(here, '..', '..')
 
-// Keys every stem track has (sc/lib/stemtrack.scd, ~ce.loadStemTrack and its build): not a frame's to offer
-export const CORE_TRACK_KEYS = new Set(['name', 'bpm', 'swing', 'frame', 'frameFile', 'slots', 'columns', 'backing',
-  'pending', 'lab', 'undo', 'mix', 'ccCount', 'ccStart', 'global', 'tensionEchoAmt', 'tensionRoomAmt', 'globalOrbit',
-  'aliases', 'orbits', 'samples', 'maps', 'states', 'stems', 'chapterAt', 'chordAt', 'chordAtK', 'breakAt', 'uiHead',
-  'uiGlobal', 'uiChordAt', 'ce', 'chapter', 'breakL', 'fileSlots', 'defaults', 'tagLines', 'lkKeys', 'lkKeysSlot'])
+// Keys every stem track has, read from sc/lib/stemtrack.scd: the top-level keys of the track Event ~ce.loadStemTrack
+// makes, the keys its methods set on it (`self.chapter = …`) and the keys set on `track` (or `t`) anywhere in the file
+// (`track.genre = …`, ~ce.liveBpm's `track[\bpm0]`). Not a frame's to offer, so never a stem's need.
+export function stemTrackKeys(source) {
+  const text = stripComments(source)
+  const keys = new Set()
+  const start = text.search(/\btrack = \(/)
+  if (start >= 0) {
+    let depth = 0, prev = ''
+    for (let i = text.indexOf('(', start); i < text.length; i++) {
+      const c = text[i]
+      if ('([{'.includes(c)) depth++
+      else if (')]}'.includes(c)) { if (--depth === 0) break }
+      else if (depth === 1 && /[a-zA-Z]/.test(c) && /[(,]/.test(prev)) {
+        const m = text.slice(i).match(/^([a-zA-Z]\w*):(?!:)/)
+        if (m) keys.add(m[1])
+      }
+      if (!/\s/.test(c)) prev = c
+    }
+    const block = text.slice(start)
+    for (const m of block.matchAll(/(?<![\w.])self\.([a-zA-Z]\w*)\s*=(?!=)/g)) keys.add(m[1])
+  }
+  for (const m of text.matchAll(/(?<![\w.])(?:track|t)(?:\.([a-zA-Z]\w*)|\[\\([a-zA-Z]\w*)\])\s*=(?!=)/g)) keys.add(m[1] ?? m[2])
+  return keys
+}
+const coreCache = new Map()
+export const coreTrackKeys = (root = defaultRoot) => {
+  if (!coreCache.has(root)) {
+    coreCache.set(root, stemTrackKeys(fs.readFileSync(path.join(root, 'sc', 'lib', 'stemtrack.scd'), 'utf8')))
+  }
+  return coreCache.get(root)
+}
 // The frame keys stemtrack.scd itself reads (its header): the frame's own keys are the others
 export const STANDARD_FRAME_KEYS = new Set(['chordAt', 'chordAtK', 'nextChords', 'chapterBars', 'orbits', 'states',
   'samples', 'maps', 'stems', 'build', 'global', 'globalOrbit', 'aliases', 'masterless', 'tensionEchoAmt',
@@ -79,7 +106,7 @@ export function argCount(text, open) {
 // `fr`, `frame`, `tr[\frame]` or any variable bound to one of these; the track as `tr`, `track`, `col[\track]` or a
 // variable bound to it. A key that is tested first (`fr[\stabGap].notNil`, `fr[\x] !? …`) is optional, not a need;
 // a key the code writes (`tr.kept = …`) is the stem's own.
-export function codeNeeds(source) {
+export function codeNeeds(source, core = coreTrackKeys()) {
   const text = stripComments(source)
   const trackRoots = ['tr', 'track', 'col[\\track]']
   const frameRoots = ['fr', 'frame', ...trackRoots.map(root => `${root}[\\frame]`)]
@@ -107,7 +134,7 @@ export function codeNeeds(source) {
   }
   const fromFrame = collect(frames, 'fr', () => false)
   // tr[\frame].x is counted above
-  const fromTrack = collect(tracks, 'tr', key => CORE_TRACK_KEYS.has(key))
+  const fromTrack = collect(tracks, 'tr', key => core.has(key))
   return [...new Set([...fromFrame, ...fromTrack])].sort()
 }
 
@@ -128,7 +155,7 @@ export function stemNeeds(file, stem = JSON.parse(fs.readFileSync(file, 'utf8'))
 // The frame's own top-level keys (the outermost Event's keys at the start of a line, minus the standard ones; a
 // function as "fr.<name>/<n>", n = its arguments without a default value, the frame not counted) and the track keys
 // its code puts on the track (`track.colour = …`), as "tr.<name>"
-export function frameDefines(source) {
+export function frameDefines(source, core = coreTrackKeys()) {
   const text = stripComments(source)
   const own = [...text.matchAll(/^([a-zA-Z]\w*):[ \t]*(\{[ \t]*(?:\|([^|]*)\||arg\b([^;]*);)?)?/gm)]
     .filter(m => !STANDARD_FRAME_KEYS.has(m[1]))
@@ -139,7 +166,7 @@ export function frameDefines(source) {
       return `fr.${m[1]}/${params.filter(p => !p.includes('=')).length}`
     })
   const onTrack = [...text.matchAll(/(?<![\w.])track(?:\.([a-zA-Z]\w*)|\[\\([a-zA-Z]\w*)\])\s*=(?!=)/g)]
-    .map(m => m[1] ?? m[2]).filter(key => !CORE_TRACK_KEYS.has(key))
+    .map(m => m[1] ?? m[2]).filter(key => !core.has(key))
   return [...new Set([...own, ...onTrack.map(key => `tr.${key}`)])].sort()
 }
 
@@ -184,13 +211,15 @@ export function trackFrame(trackFile) {
   return path.join(path.dirname(trackFile), track.frame)
 }
 
-// Every library stem's needs that misfit a frame: { ref: reason }
+// Every library stem's needs that misfit a frame: { ref: reason }; a stem file that is not valid JSON is left out
+// (check-stems names it)
 export function frameMisfits(frameFile, root = defaultRoot) {
   const offers = frameOffers(frameFile)
   const out = {}
   for (const file of libraryStems(root)) {
-    const stem = JSON.parse(fs.readFileSync(file, 'utf8'))
-    const why = misfit(stem.needs, offers)
+    let stem
+    try { stem = JSON.parse(fs.readFileSync(file, 'utf8')) } catch { continue }
+    const why = misfit(stem?.needs, offers)
     if (why) out[path.relative(path.join(root, 'sc', 'stems'), file).split(path.sep).join('/')] = why
   }
   return out

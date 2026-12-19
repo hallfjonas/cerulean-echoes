@@ -6,7 +6,8 @@
 // track or project has loaded, so the stem drawer (stem-drawer.mjs) usually finds it done.
 //   GET /stems/fit?track=<id>   (a stem track, or a Stem Designer project: its context track) → { misfits: { ref:
 //                               reason } }, after the check (a few seconds the first time); without sclang the
-//                               declared misfits only; { misfits: <declared>, error } when the SC check could not run
+//                               declared misfits only; `declared: true` when the declarations were compared;
+//                               { misfits: <declared>, declared: true, error } when the SC check could not run
 import { spawn } from 'child_process'
 import crypto from 'crypto'
 import fs from 'fs'
@@ -51,13 +52,21 @@ export const createStemFit = ({ repo, find, sclang }) => {
     })
   })
 
+  // declared: true when the declarations were compared (the drawer then says only the SC check is missing on an error)
   const fitOf = async id => {
     const file = trackFileOf(id), key = keyOf(file)
     if (!checks.has(key)) {
-      const declared = frameMisfits(trackFrame(file), repo)
-      checks.set(key, (sclang ? check(file) : Promise.resolve({ misfits: {} }))
-        .then(({ misfits }) => ({ misfits: { ...misfits, ...declared } }))
-        .catch(error => { checks.delete(key); return { misfits: declared, error: error.message } }))
+      let declared = null, declaredError = null
+      try { declared = frameMisfits(trackFrame(file), repo) } catch (error) { declaredError = error.message }
+      const sc = sclang ? check(file) : Promise.resolve(null)
+      checks.set(key, sc.then(result => {
+        if (declared) return { misfits: { ...result?.misfits, ...declared }, declared: true }
+        if (result) return { misfits: result.misfits }
+        throw new Error(`the declared needs could not be read: ${declaredError}; SuperCollider is not installed`)
+      }).catch(error => {
+        checks.delete(key)
+        return declared ? { misfits: declared, declared: true, error: error.message } : { misfits: {}, error: error.message }
+      }))
     }
     return checks.get(key)
   }

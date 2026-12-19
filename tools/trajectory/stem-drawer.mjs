@@ -88,7 +88,8 @@ export const mountStemDrawer = ({ selection, onSaved = () => {} }) => {
         ? 'Pick a stem: it plays from the next bar.' : 'Press Play to swap; the list shows the file.') }))
   }
 
-  const fitNote = () => fit?.error ? `Only the stems' declared needs were checked: ${fit.error}` : ''
+  const fitNote = () => !fit?.error ? '' : fit.declared
+    ? `Only the stems' declared needs were checked: ${fit.error}` : `Not checked which stems fit: ${fit.error}`
   const loadFit = track => {
     fit = { track }
     const done = result => { if (fit?.track === track) { fit = { track, ...result }; if (current) show() } }

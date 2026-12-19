@@ -345,8 +345,8 @@ needs and the frame says what it offers; a stem whose needs the frame does not o
 
 - **Stem**: `"needs": ["fr.degMidi/3", "fr.rootAt/2", "tr.colour"]`. `fr.<name>` is a frame key, `/n` = a function the
   code calls with n arguments (the fewest it uses; the frame itself is not counted), without `/n` = data the code reads
-  (`fr.padColours`). `tr.<name>` is a track key that is not part of every stem track (`chapterAt`, `breakAt`, `bpm`,
-  `global` are). A key the code tests first (`fr[\stabGap].notNil and: { … }`) is optional and not listed. No code
+  (`fr.padColours`). `tr.<name>` is a track key that is not part of every stem track (the keys `sc/lib/stemtrack.scd` gives
+  every track, such as `chapterAt`, `breakAt`, `bpm`, `global`, are read from that file and never needed). A key the code tests first (`fr[\stabGap].notNil and: { … }`) is optional and not listed. No code
   call, no `needs`.
 - **Frame**: one comment line in its header, `// offers: fr.degMidi/3 fr.rootAt/2 tr.colour` (`// offers: none` for a
   frame with nothing of its own): its own top-level keys (not the standard ones of `sc/lib/stemtrack.scd`), a
@@ -363,7 +363,7 @@ needs and the frame says what it offers; a stem whose needs the frame does not o
   stricter than that run: a call behind a knob the run leaves at 0 (e.g. the `techno-breath` chords) counts too.
 - **Drawer**: the player's stem drawer greys out a stem whose needs the frame does not offer, with the reason ("the
   frame has no moodAt", "the frame's degMidi wants 3 arguments, the stem gives 2"); without SuperCollider these
-  declarations alone decide.
+  declarations alone decide. A stem file that is not valid JSON is left out of this check (check-stems names it).
 
 ## Loudness
 Stems from different tracks meet in a swap or a comparison, so each `gain` brings its stem to a common target, measured

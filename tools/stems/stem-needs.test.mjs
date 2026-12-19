@@ -4,11 +4,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'fs'
+import os from 'os'
 import path from 'path'
 import { repoRoot } from './check-stems.mjs'
 import {
-  argCount, codeNeeds, frameDeclared, frameDefines, frameMisfits, misfit, needsReport, stripComments, trackFrame,
-  withNeeds, withOffers
+  argCount, codeNeeds, coreTrackKeys, frameDeclared, frameDefines, frameMisfits, misfit, needsReport, stemTrackKeys,
+  stripComments, trackFrame, withNeeds, withOffers
 } from './stem-needs.mjs'
 
 test('a stem\'s code: frame calls with their fewest arguments, frame data and track keys; comments, guarded and core keys left out', () => {
@@ -95,4 +96,33 @@ test('every known failure in stem-frames-known.json is a declared misfit, with t
     }
   }
   assert.deepEqual(unexplained, [], 'a stem fails in a frame for a reason its needs do not say')
+})
+
+test('the keys every stem track has come from sc/lib/stemtrack.scd, so a new one there is never a need', () => {
+  const core = coreTrackKeys()
+  for (const key of ['frame', 'chapterAt', 'breakAt', 'bpm', 'bpm0', 'global', 'ce', 'chapter', 'breakL', 'genre', 'start',
+    'slotStep', 'switchSlot', 'columnFailed', 'lkNote', 'lpPress', 'tagLines']) assert.ok(core.has(key), key)
+  for (const key of ['colour', 'rhythm', 'prog', 'kept', 'fog', 'ir']) assert.ok(!core.has(key), `${key} is a frame's or nested`)
+  const source = `~ce.loadStemTrack = { |self, path|
+	var track;
+	track = (name: 1, orbits: (1: (ir: 2)), newKey: { |self| self.later = 3 },
+		other: 4);
+	track.genre = 5; track[\\extra] = 6;
+};`
+  assert.deepEqual([...stemTrackKeys(source)].sort(), ['extra', 'genre', 'later', 'name', 'newKey', 'orbits', 'other'])
+  assert.deepEqual(codeNeeds('{ |col| var tr = col[\\track]; tr.newKey; tr.colour.atBar(0) }', stemTrackKeys(source)),
+    ['tr.colour'])
+})
+
+test('a stem file that is not valid JSON is left out of the misfits, the others are still checked', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stem-needs-'))
+  try {
+    fs.mkdirSync(path.join(root, 'sc', 'stems', 'x'), { recursive: true })
+    fs.writeFileSync(path.join(root, 'sc', 'stems', 'x', 'bad.stem'), '{ "needs": [')
+    fs.writeFileSync(path.join(root, 'sc', 'stems', 'x', 'good.stem'), JSON.stringify({ needs: ['fr.moodAt/2'] }))
+    fs.writeFileSync(path.join(root, 'frame.scd'), '// offers: none\n()\n')
+    assert.deepEqual(frameMisfits(path.join(root, 'frame.scd'), root), { 'x/good.stem': 'the frame has no moodAt' })
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
 })
