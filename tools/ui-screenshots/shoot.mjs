@@ -23,6 +23,7 @@ const VIEWS = [
   { name: '04-lc-lp-lk', track: '017-lsd-fx-2', page: 'sc/ui/reference/lc-lp-lk-mockup.html', about: 'the LC + Launchpad + Launchkey mockup page (the Launchpad is only a mockup so far)' },
   { name: '06-stem-names-007', track: '007-ambient', about: 'column heads are the stems\' display names' },
   { name: '07-stem-names-010', track: '010-ambient-house', about: 'column heads are the stems\' display names' },
+  { name: '08-fader-low', track: '009-house', lowFaders: true, about: 'faders at 0, 1, 2, 4, 8, 16, 32 percent: round bottom, clean sliver, no light line at the side' },
 ]
 // The texture machine (030) is not on every branch: its view appears once the track exists.
 if (fs.existsSync(path.join(root, 'sc/tracks/030-texture-machine'))) {
@@ -56,6 +57,9 @@ const state = { rows: Object.fromEntries([1, 2, 3, 4, 5, 6, 7].flatMap(n => [['f
 const midi = [{ name: 'LCXL3 1', kind: 'lc', via: 'daw', mode: 1, modeName: 'Foundation' }, { name: 'Launchkey MK4 25', kind: 'lk' }]
 const lkCcs = Object.fromEntries([1, 21, 22, 23, 24, 25, 26, 27, 28].map(k => [k, Math.round(rng() * 127) / 127]))
 
+// view.lowFaders: the stem faders (CC 5-11, Mode 2: + 48) at 0 and the small values the fill must draw cleanly
+const ccsOf = view => !view.lowFaders ? ccs : ccs.map((v, i) => { const k = (i - 5) % 48; return i >= 5 && i <= 59 && k >= 0 && k < 7 ? [0, .01, .02, .04, .08, .16, .32][k] : v })
+
 const serve = (view, { layout, keys }) => {
   const send = (res, type, data) => res.write('data: ' + JSON.stringify({ type, data }) + '\n\n')
   return http.createServer((req, res) => {
@@ -63,7 +67,7 @@ const serve = (view, { layout, keys }) => {
     if (url.pathname === '/') return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(fs.readFileSync(path.join(root, view.page ?? 'sc/ui/index.html')))
     if (url.pathname === '/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' })
-      send(res, 'layout', layout); send(res, 'ccs', ccs); send(res, 'state', keys ? { ...state, keys } : state); send(res, 'beat', { bar: 9, beat: 2, chord: 'Am' })
+      send(res, 'layout', layout); send(res, 'ccs', ccsOf(view)); send(res, 'state', keys ? { ...state, keys } : state); send(res, 'beat', { bar: 9, beat: 2, chord: 'Am' })
       send(res, 'midi', midi); send(res, 'sc', true); send(res, 'lk', lkCcs)
       const t = setInterval(() => send(res, 'spectrum', Array.from({ length: 48 }, (_, i) => Math.max(0, 0.75 - i / 70 + 0.1 * Math.sin(Date.now() / 300 + i)))), 100)
       req.on('close', () => clearInterval(t)); return
