@@ -211,6 +211,8 @@ body.shape-on #shape{display:flex;flex-direction:column;gap:4px}
 // (also every move on a Launch Control); a click sends the same CC a Launch Control would send, so for the track it
 // makes no difference where a move comes from. Layout and look: UI-REDESIGN.md. Computer keyboard as one more Launch
 // Control (arrows = Page / Track, Shift, [ = Solo, ] = Mute): sc/lib/lcxl3-keyboard.scd.
+// without the shared parts (a player or bridge started before parts.js existed does not serve it) say so and stop
+if (typeof CEParts === 'undefined') { document.querySelector('#lc .wait').textContent = 'parts.js missing: restart the player / bridge'; throw new Error('parts.js missing') }
 // ---- theme: style 'minimal' or 'retro' (body data-theme), tone 'auto' | 'dark' | 'light'. Chosen on the player's
 // page only (sidebar, Theme), saved in localStorage ce.style / ce.tone; the panel follows (message, storage event).
 const STYLES = ['minimal', 'retro'], TONES = ['auto', 'dark', 'light']
@@ -429,7 +431,7 @@ let lkFitKey = null   // the knob names change with the bank and the picked pad:
 const lkAttach = root => {
   for (const el of root.querySelectorAll('[data-lk]')) {
     const n = +el.dataset.lk
-    if (n === 1) {   // the mod wheel: a fader
+    if (n === LK.wheel) {   // the mod wheel: a fader
       const bar = el.querySelector('.fader')
       const at = e => { const r = bar.getBoundingClientRect(), h = r.width * 12 / 28
         return Math.min(1, Math.max(0, (r.bottom - h / 2 - e.clientY) / (r.height - h))) }
