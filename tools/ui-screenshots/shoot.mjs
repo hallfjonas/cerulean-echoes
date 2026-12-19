@@ -21,6 +21,8 @@ const VIEWS = [
   { name: '02-track-stem', track: '018-acid-tech-house', about: 'another stem track, other stems and labels' },
   { name: '03-lc-lk', track: '017-lsd-fx-2', about: 'two LC pages + Launchkey with keys column (lkKeys)' },
   { name: '04-lc-lp-lk', track: '017-lsd-fx-2', page: 'sc/ui/reference/lc-lp-lk-mockup.html', about: 'the LC + Launchpad + Launchkey mockup page (the Launchpad is only a mockup so far)' },
+  { name: '06-stem-names-007', track: '007-ambient', about: 'column heads are the stems\' display names' },
+  { name: '07-stem-names-010', track: '010-ambient-house', about: 'column heads are the stems\' display names' },
 ]
 // The texture machine (030) is not on every branch: its view appears once the track exists.
 if (fs.existsSync(path.join(root, 'sc/tracks/030-texture-machine'))) {
