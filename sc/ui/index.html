@@ -204,12 +204,15 @@ body.shape-on #shape{display:flex;flex-direction:column;gap:4px}
 <div id=lc><div class=wait>Waiting for the bridge …</div></div>
 <div id=keys hidden></div>
 <div id=shape><div class=numbers></div><div class=plots></div></div>
+<script src=parts.js></script>
 <script>
 // LC view for the SuperCollider version, interactive: drag knobs (up/down; Shift = fine; double-click = 0), click or
 // drag faders, press buttons (Shift-click = keep the button held until the next click). Values come from SuperCollider
 // (also every move on a Launch Control); a click sends the same CC a Launch Control would send, so for the track it
 // makes no difference where a move comes from. Layout and look: UI-REDESIGN.md. Computer keyboard as one more Launch
 // Control (arrows = Page / Track, Shift, [ = Solo, ] = Mute): sc/lib/lcxl3-keyboard.scd.
+// without the shared parts (a player or bridge started before parts.js existed does not serve it) say so and stop
+if (typeof CEParts === 'undefined') { document.querySelector('#lc .wait').textContent = 'parts.js missing: restart the player / bridge'; throw new Error('parts.js missing') }
 // ---- theme: style 'minimal' or 'retro' (body data-theme), tone 'auto' | 'dark' | 'light'. Chosen on the player's
 // page only (sidebar, Theme), saved in localStorage ce.style / ce.tone; the panel follows (message, storage event).
 const STYLES = ['minimal', 'retro'], TONES = ['auto', 'dark', 'light']
@@ -246,24 +249,12 @@ addEventListener('message', e => {
 })
 const retro = () => document.body.dataset.theme === 'retro', light = () => document.body.dataset.tone === 'light'
 
-// ---- knob: Minimal = arc (viewBox 24, radius 9, 135° → 405°), Retro = disc with pointer (viewBox 26, radius 12) ----
-const polar = (c, r, deg) => { const a = deg * Math.PI / 180; return [c + r * Math.cos(a), c + r * Math.sin(a)] }
-const arc = (a0, a1) => { const [x0, y0] = polar(12, 9, a0), [x1, y1] = polar(12, 9, a1)
-  return 'M' + x0.toFixed(2) + ' ' + y0.toFixed(2) + 'A9 9 0 ' + (a1 - a0 > 180 ? 1 : 0) + ' 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2) }
-const knobSvg = () => retro()
-  ? '<svg class=knob viewBox="0 0 26 26" aria-hidden="true"><circle class=kb-disc cx=13 cy=13 r=12 /><line class=kb-ptr x1=13 y1=13 x2=13 y2=13 /></svg>'
-  : '<svg class=knob viewBox="0 0 24 24" aria-hidden="true"><path class=kb-track d="' + arc(135, 405) + '"/><path class=kb-val d=""/></svg>'
-const setKnob = (el, v) => {
-  v = Math.min(1, Math.max(0, +v || 0))
-  if (el._v === v) return
-  el._v = v
-  const a = 135 + 270 * v, val = el.querySelector('.kb-val'), ptr = el.querySelector('.kb-ptr')
-  if (val) val.setAttribute('d', v > 0.001 ? arc(135, a) : '')
-  if (ptr) { const [x1, y1] = polar(13, 4, a), [x2, y2] = polar(13, 10, a); ptr.setAttribute('x1', x1); ptr.setAttribute('y1', y1); ptr.setAttribute('x2', x2); ptr.setAttribute('y2', y2) }
-}
+// ---- knob, fader, button, pad, keys, status line: the shared parts (parts.js, CEParts); the devices from sc/devices ----
+const P = CEParts, DEV = {}   // DEV: the device files by id, read before connect() (end of this script)
+const knobSvg = () => P.knob(retro()), setKnob = P.setKnob
 
-const ROWS = ['k1', 'k2', 'k3', 'fader', 'b1', 'b2']
-const CC_ROW = { k1: 12, k2: 20, k3: 28, fader: 4, b1: 36, b2: 44 }   // CC = row base + column (Mode 1)
+// the LC column's rows and their CC bases (CC = row base + column, Mode 1), from sc/devices/lcxl3.json
+let ROWS = [], CC_ROW = {}
 const PAGES = ['foundation', 'colour'], PREFIX = { foundation: '16', colour: '2' }
 const S = { phys: {}, layout: null, cc: Array(128).fill(0), state: null, beat: null, midi: [], sc: false, page: 'foundation', bridge: false,
   lk: {}, lkBase: 48, lkLit: new Map(), lkLive: -1e9, lkPad: null,   // Launchkey: control values, keyboard window, lit keys/pads
@@ -399,35 +390,30 @@ const lkNote = (note, chan) => {   // chan 0-based: 9 = drum pads; velocity 100
   fetch('lk', { method: 'POST', body: JSON.stringify({ note: [note, 100, chan] }), keepalive: true }).catch(() => {})
 }
 const hasLk = () => Object.keys(tags()).some(k => k.startsWith('lk.'))
-const LK_KNOBS = [1, 2, 3, 4, 5, 6, 7, 8].map(n => ['k' + n, 20 + n])   // knobs: CC 21-28 (the Launchkey's default)
+let LK = null   // knobs, pad rows, wheel CC, key count: sc/devices/launchkey-mk4-25.json (P.lkLayout)
 const BLACK = [1, 3, 6, 8, 10]
 // computer keyboard (physical keys, any layout): the A row = white keys from C, the row above = black keys
 const KEYMAP = { KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5, KeyT: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11,
   KeyK: 12, KeyO: 13, KeyL: 14, KeyP: 15, Semicolon: 16 }
-// pads as on the device: top row 40-43 + 48-51, bottom row 36-39 + 44-47; column i holds top[i] over bottom[i]
-const PADS_TOP = [40, 41, 42, 43, 48, 49, 50, 51], PADS_BOTTOM = [36, 37, 38, 39, 44, 45, 46, 47]
+// pads as on the device (LK.padsTop / padsBottom): top row 40-43 + 48-51, bottom row 36-39 + 44-47; column i holds top[i] over bottom[i]
 const padName = n => S.layout?.lkPads?.[n - 36] ?? 'pad ' + (n - 35)
 const lkLight = key => { S.lkLit.set(key, performance.now()); update(); setTimeout(update, 220) }
 const lkHtml = () => {
   const tag = key => (tags()['lk.' + key] ?? key).split(' | ')
   const knob = ([key, n]) => { const [name, desc] = tag(key)
-    return '<div class="kw r3 ctl" data-lk="' + n + '" data-kn="' + (n - 20) + '" title="' + esc(name + (desc ? ': ' + desc : '')) + '">' + knobSvg() + '<span class=kl>' + esc(name) + '</span></div>' }
-  const pad = n => '<div class=pad data-pad="' + n + '" title="' + esc(padName(n)) + ' (note ' + n + ')">' +
-    (S.layout?.lkPads?.[n - 36] ? '<span>' + esc(padName(n)) + '</span>' : '') + '</div>'
+    return '<div class="kw r3 ctl" data-lk="' + n + '" data-kn="' + (n - 20) + '" title="' + esc(name + (desc ? ': ' + desc : '')) + '">' + P.knobCell(retro(), name) + '</div>' }
+  const pad = n => P.pad({ attrs: 'data-pad="' + n + '" title="' + esc(padName(n)) + ' (note ' + n + ')"', name: S.layout?.lkPads?.[n - 36] ? padName(n) : '' })
   // a two-octave keyboard from C (the window always starts on a C): 15 white keys, the black keys shorter, between them
-  const WHITE = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24], w = 100 / 15
-  const keys = WHITE.map((k, i) => '<i class=wht data-wi="' + i + '" data-key="' + k + '" style="left:' + (i * w) + '%"></i>').join('') +
-    WHITE.slice(0, -1).flatMap((k, i) => { const b = (k + 1) % 12, shift = { 1: -0.06, 6: -0.06, 3: 0.06, 10: 0.06 }[b] ?? 0
-      return BLACK.includes(b) ? ['<i class=blk data-bi="' + (i + 1) + '" data-sh="' + shift + '" data-key="' + (k + 1) + '" style="left:' + ((i + 1) * w - w * 0.29 + w * shift) + '%"></i>'] : [] }).join('')
+  const keys = P.keys(LK.keys)
   const [wheelName, wheelDesc] = tag('level')
   return '<section class=lkbox><p class=lab><span>launchkey</span><span class=pad-name id=lkPad></span><span class=pad-name id=lkBank></span>' +
     '<span class=hint>keys A–K · octave Z / X</span></p><div class="pn lk" id=lk>' +
     // as on the Launchkey 25: knobs over a tight 2 x 8 pad block, the keys at the bottom with the mod wheel left of them
     '<div class=oct><span class=ol>oct <b id=octv>0</b></span><div class=row><button id=octDown data-oct="-24" title="two octaves down (Z)" aria-label="two octaves down"><svg viewBox="0 0 7 12"><polyline points="6,1 1,6 6,11"/></svg></button><button id=octUp data-oct="24" title="two octaves up (X)" aria-label="two octaves up"><svg viewBox="0 0 7 12"><polyline points="1,1 6,6 1,11"/></svg></button></div></div>' +
-    '<div class="gr lkknobs">' + LK_KNOBS.map(knob).join('') + '</div>' +
-    '<div class="gr lkpads">' + [...PADS_TOP, ...PADS_BOTTOM].map(pad).join('') + '</div>' +
-    '<div class="wheel ctl" data-lk="1" title="' + esc(wheelName + (wheelDesc ? ': ' + wheelDesc : '')) + '">' +
-    '<span class=btn>level</span><div class=fader><div class=bar></div><div class=handle></div><div class=ghost></div></div></div>' +
+    '<div class="gr lkknobs">' + LK.knobs.map(knob).join('') + '</div>' +
+    '<div class="gr lkpads">' + [...LK.padsTop, ...LK.padsBottom].map(pad).join('') + '</div>' +
+    '<div class="wheel ctl" data-lk="' + LK.wheel + '" title="' + esc(wheelName + (wheelDesc ? ': ' + wheelDesc : '')) + '">' +
+    '<span class=btn>level</span><div class=fader>' + P.fader() + '</div></div>' +
     '<div class=keys>' + keys + '</div></div></section>'
 }
 // a Launchkey knob or pad name that is too wide (or, on a pad, too high) for its place: font down in half pixels, to 8 px
@@ -445,7 +431,7 @@ let lkFitKey = null   // the knob names change with the bank and the picked pad:
 const lkAttach = root => {
   for (const el of root.querySelectorAll('[data-lk]')) {
     const n = +el.dataset.lk
-    if (n === 1) {   // the mod wheel: a fader
+    if (n === LK.wheel) {   // the mod wheel: a fader
       const bar = el.querySelector('.fader')
       const at = e => { const r = bar.getBoundingClientRect(), h = r.width * 12 / 28
         return Math.min(1, Math.max(0, (r.bottom - h / 2 - e.clientY) / (r.height - h))) }
@@ -508,8 +494,7 @@ const build = () => {
     div.title = c.tip = name ? name + (desc ? ': ' + desc : '') : ''
     const kind = row === 'fader' ? 'fader' : row[0] === 'k' ? 'knob' : 'btn'
     div.className = (kind === 'knob' ? 'kw r' + row[1] : kind === 'btn' ? 'btn ' + row : 'fader') + (c.on ? ' ctl' : ' off')
-    div.innerHTML = kind === 'fader' ? '<div class=bar></div><div class=handle></div><div class=ghost></div>'
-      : kind === 'knob' ? knobSvg() + '<span class=kl>' + esc(name) + '</span>' : esc(name)
+    div.innerHTML = kind === 'fader' ? P.fader() : kind === 'knob' ? P.knobCell(retro(), name) : esc(name)
     if (c.on || kind === 'btn') attach(c, kind)
     cells.push(c)
   }
@@ -632,15 +617,11 @@ const draw = () => {
       // the coming one); button 2: its function name (or the track's text: Sound on, Lift 40 %), in accent while active
       const waiting = c.row === 'b1' && next !== undefined && next !== '' && next !== now
       const text = c.row === 'b1' ? patName(waiting ? next : now) || name || c.name : (S.state?.labels?.[c.cc] ?? name ?? c.name)
-      if (c.row === 'b2') c.el.classList.toggle('on', on || held.has(c.cc))
-      else c.el.classList.toggle('dim', !!S.state?.dim?.[c.cc])
-      c.el.classList.toggle('blink', waiting)
-      setText(c.el, text)
+      P.setButton(c.el, c.row === 'b2' ? { on: on || held.has(c.cc), blink: waiting, text } : { dim: !!S.state?.dim?.[c.cc], blink: waiting, text })
       continue
     }
     const sv = shownOf(c.cc)
-    if (c.row === 'fader') { c.el.style.setProperty('--v', sv); const g = S.phys['c' + c.cc]
-      c.el.classList.toggle('ghosted', g != null); if (g != null) c.el.style.setProperty('--g', g) }
+    if (c.row === 'fader') P.setFader(c.el, sv, S.phys['c' + c.cc])
     else {
       const pk = pageKnobOf(c)
       c.el.classList.toggle('paged', !!pk)
@@ -685,15 +666,14 @@ const draw = () => {
     if (fitKey !== lkFitKey) { lkFitKey = fitKey; requestAnimationFrame(lkFit) }
     setText(document.getElementById('lkBank'), bankB ? 'knobs: pads (bank B)'
       : S.state?.lkTarget != null ? 'knobs: pad ' + padName(S.state.lkTarget) : '')
-    for (const el of lk.querySelectorAll('[data-lk]')) { const v = S.lk[el.dataset.lk] ?? 0; if (el.dataset.lk === '1') { const f = el.querySelector('.fader'), g = S.phys.lk1; f.style.setProperty('--v', v)
-      f.classList.toggle('ghosted', g != null); if (g != null) f.style.setProperty('--g', g) } else setKnob(el, v) }
+    for (const el of lk.querySelectorAll('[data-lk]')) { const v = S.lk[el.dataset.lk] ?? 0; if (+el.dataset.lk === LK.wheel) P.setFader(el.querySelector('.fader'), v, S.phys['lk' + LK.wheel]); else setKnob(el, v) }
     for (const el of lk.querySelectorAll('[data-key]')) {
       const m = S.lkBase + +el.dataset.key
       el.className = (BLACK.includes(m % 12) ? 'blk' : 'wht') + (lit('k' + m) ? ' on' : '')
       setText(el, m % 12 === 0 ? 'C' + (m / 12 - 1) : '')
     }
-    for (const el of lk.querySelectorAll('[data-pad]')) { el.classList.toggle('on', lit('p' + el.dataset.pad) || !!S.state?.lkOn?.includes(+el.dataset.pad))
-      el.classList.toggle('target', S.state?.lkTarget === +el.dataset.pad) }
+    for (const el of lk.querySelectorAll('[data-pad]')) P.setPad(el, { on: lit('p' + el.dataset.pad) || !!S.state?.lkOn?.includes(+el.dataset.pad),
+      target: S.state?.lkTarget === +el.dataset.pad })
     const o = (S.lkBase - 48) / 12; setText(document.getElementById('octv'), o > 0 ? '+' + o : String(o))
     const dn = document.getElementById('octDown'), up = document.getElementById('octUp')
     dn.disabled = S.lkBase <= 24; up.disabled = S.lkBase >= 96; dn.classList.toggle('on', o < 0); up.classList.toggle('on', o > 0)
@@ -705,10 +685,7 @@ const draw = () => {
   // status (its own line under the spectrum): only what shows nowhere else (user, 2026-11-21): a warning when SC or the bridge is missing, the 8 bar
   // marks and 4 beat dots (no 'bar n / 8' text: the marks say it), the chord of the bar. The track's head line
   // (chords / colour) and the global knob values are on the buttons and knobs already.
-  const marks = (cls, n, on) => '<span class="marks ' + cls + '">' + [...Array(n).keys()].map(k => '<i' + (k === on ? ' class=on' : '') + '></i>').join('') + '</span>'
-  const bt = S.beat
-  const beat = !bt ? '' : marks('bars', 8, bt.bar % 8) + marks('beats', 4, bt.beat) +
-    '<span class=chord>' + esc(bt.chord ?? '') + '</span>'
+  const beat = P.beatLine(S.beat)
   showDevices()
   const head = document.getElementById('head')
   head.title = 'drag knobs · click faders · Shift-click holds a button' + (hasLk() ? ' · computer keys A–K, octave Z / X' : '')
@@ -1098,7 +1075,11 @@ const connect = () => {
   }
 }
 applyTheme(readTheme())
-connect()
+// the device files first (rows, CCs, pads and keys come from them), then the live state
+P.loadDevices(['lcxl3', 'launchkey-mk4-25']).then(d => {
+  Object.assign(DEV, d); ({ rows: ROWS, ccRow: CC_ROW } = P.lcRows(d.lcxl3)); LK = P.lkLayout(d['launchkey-mk4-25'])
+  connect()
+}, e => setText(document.querySelector('#lc .wait'), 'device files not readable: ' + e.message))
 </script>
 <script type=module>
 // Sample Designer: the shape of the sound under the LCs (one hit rendered by the player's server, sample-shape.mjs),

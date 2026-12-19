@@ -7,6 +7,7 @@ on:
   pull_request:
     paths:
       - 'sc/ui/**'
+      - 'sc/devices/**'
       - 'tools/trajectory/**'
       - 'tools/ui-screenshots/**'
       - '.github/workflows/ui-screenshots.yml'

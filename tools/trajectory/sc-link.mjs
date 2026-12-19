@@ -5,6 +5,7 @@
 // The controllers never go through here: MIDI goes straight to SC, so a crash of Node or the browser stops neither
 // the music nor the controllers.
 //   GET  /sc/         the LC view of the SC track (sc/ui/index.html), shown in the player's MIDI panel
+//   GET  /sc/parts.js, /sc/device/<id>.json   the view's shared parts (sc/ui/parts.js) and device files (sc/devices)
 //   GET  /sc/events   live state: layout, ccs, cc, state, beat, midi, lk, lkcc, lknote, pages, page, surface,
 //                     act, spectrum (48 bands 0..1), plus host
 //                     ({ running, ready, track, error }); for the set view: sethistory (every set sample of this server
@@ -55,6 +56,16 @@ import path from 'path'
 import { encode, decode } from './osc.mjs'
 import { exportTrack } from './track-export.mjs'
 import { MIC_GAIN_RANGE, MIC_GAIN_DEFAULT } from './mic-gain.mjs'
+
+// the live view's own files beside the page (sc/ui/index.html): its shared parts (parts.js) and the device files it
+// draws from (device/<id>.json = sc/devices/<id>.json); { type, body } for a route relative to the page, else null.
+// The player (below), the stand-alone bridge (sc/ui/bridge.mjs) and the screenshot server (tools/ui-screenshots) serve them.
+export const uiFile = (repo, route) => {
+  const device = /^\/device\/([a-z0-9-]+)\.json$/.exec(route)
+  const file = route === '/parts.js' ? path.join(repo, 'sc', 'ui', 'parts.js') : device ? path.join(repo, 'sc', 'devices', device[1] + '.json') : null
+  if (!file || !fs.existsSync(file)) return null
+  return { type: device ? 'application/json' : 'text/javascript; charset=utf-8', body: fs.readFileSync(file) }
+}
 
 // SC's own events (/ce/log kind text k) as an event of the log: { text, k }
 export const scLogEvent = ([kind, text, k]) => ({ kind: String(kind), data: { text: String(text), k } })
@@ -478,6 +489,8 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
         .end(fs.readFileSync(viewFile))
     }
+    const own = request.method === 'GET' && uiFile(repo, route)
+    if (own) return response.writeHead(200, { 'Content-Type': own.type, 'Cache-Control': 'no-store' }).end(own.body)
     if (request.method === 'GET' && route === '/events') {
       response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' })
       response.write('retry: 1000\n\n')

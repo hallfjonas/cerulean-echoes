@@ -12,7 +12,7 @@ import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { encode, decode } from '../../tools/trajectory/osc.mjs'
-import { setSample, setFastSample, FAST_KEEP } from '../../tools/trajectory/sc-link.mjs'
+import { setSample, setFastSample, FAST_KEEP, uiFile } from '../../tools/trajectory/sc-link.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const HTTP_PORT = Number(process.argv[2] ?? 7770), OSC_PORT = 57130
@@ -62,9 +62,13 @@ udp.on('error', e => { console.error('OSC port ' + OSC_PORT + ': ' + e.message);
 udp.bind(OSC_PORT, '127.0.0.1', () => toSc('/ce/hello'))   // if SC already runs, it sends everything
 
 const server = http.createServer((req, res) => {
+  const own = req.method === 'GET' && uiFile(path.join(here, '..', '..'), req.url)   // parts.js, device/<id>.json
   if (req.method === 'GET' && (req.url === '/' || req.url === '/index.html')) {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
     res.end(fs.readFileSync(path.join(here, 'index.html')))
+  } else if (own) {
+    res.writeHead(200, { 'content-type': own.type, 'cache-control': 'no-store' })
+    res.end(own.body)
   } else if (req.method === 'GET' && req.url === '/events') {
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' })
     res.write('retry: 1000\n\n')
