@@ -389,7 +389,7 @@ Worked out with the user on a sketch of a view with one LC page, a Launchpad and
   the player's LC frame setting is on.
   - Launchkey knobs are CC 21-28 (the brief's 31-38 is outdated). Launchkey box: inner gaps 10 / 6 (mockup 12) and keys
   44 units, so the board stays under 900 units with the brief's 14-unit column gap (the mockup uses 10).
-  - Labels are clipped with an ellipsis (visible, not silent) when over their width; names, knob labels and button 2
+  - Labels shrink to fit their box (`CEParts.fit`, down to 8 px) and are clipped without an ellipsis only below that; names, knob labels and button 2
   are shown in lower case, and since 2026-11-20 button 1 (pattern / chapter / chord names) and everything else too.
   - Fader names (Level, Master, Overtones) are not drawn (as in the mockup), they are in the tooltip. Pad sample
   names are in the pad tooltip and after `launchkey ·` when hit, not under the pads (no room on the board).
@@ -399,9 +399,9 @@ Worked out with the user on a sketch of a view with one LC page, a Launchpad and
   state, so "column off" never applies; a switch waiting for its bar / phrase blinks with the coming name. 008's
   kick button 1 is a hold (one name `4/4 (held: 8/4)`).
 - **Fonts at small sizes.** In the player at 1280 × 800 with the sidebar open the panel gets 980 × 754 px
-  (`--px` 0.59): the 11-13 px floors then make knob labels like `brightness` and 7-character names clip with an
-  ellipsis (the board still fits, no scrollbars). With the sidebar closed, or at 1920 and up, only the labels over
-  their limits below clip.
+  (`--px` 0.59): the 11-13 px floors then make knob labels like `brightness` and 7-character names shrink (down to 8 px;
+  the board still fits, no scrollbars). With the sidebar closed, or at 1920 and up, only the labels over
+  their limits below shrink.
 - **Labels over the limits** (column ≤ 7, pattern ≤ 6, button 2 ≤ 6, knob ≤ 10). Runtime = loaded in SC (the state
   at load), static = from the track file.
   - 007: columns `Sea / Wind`, `Wood / Drops`, `Eno / Shimmer`; button 2 `Drop out`, `Echo throw` (×3), `Full choir`,
