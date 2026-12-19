@@ -9,8 +9,11 @@ its lights and its screen are driven.
 | `sc/devices/launchpad-x.json` | Novation Launchpad X, Programmer mode | `sc/lib/launchpad-x.scd` |
 | `sc/devices/launchkey-mk4-25.json` | Novation Launchkey MK4 25 | `sc/lib/launchkey-mk4.scd` |
 
-**Stage 1 (now):** the files describe what the drivers do; nothing reads them yet except the test. The drivers keep their
-own numbers. The live view is meant to draw the three devices from the `layout` part and the `controls` list.
+**Stage 1 (now):** the files describe what the drivers do. The drivers keep their own numbers. The live view draws
+from them: `sc/ui/parts.js` (the shared parts: knob, fader, button, pad, keys, status line) reads the LC's rows and CCs,
+the Launchkey's knobs, pads, wheel and keys, and the Launchpad's grid (the mockup `sc/ui/reference/lc-lp-lk-mockup.html`)
+out of `controls`; the page fetches them as `device/<id>.json` beside it (player, bridge and screenshot server serve
+them, `uiFile` in `tools/trajectory/sc-link.mjs`). `tools/sc-test/ui-parts.test.mjs` checks the reading.
 **Stage 2 (later, with a hardware test):** the drivers read their numbers from these files.
 
 Every number comes from a driver or a doc (`docs/reference/lcxl3-daw-mode.md`, `midi-layouts/devices.md`), not from
@@ -79,7 +82,7 @@ into `unknown`.
 
 ## The three grids
 - **LC** (8 × 6): one column per strip, rows k1, k2, k3, fader, b1 (top buttons, CC 37-44), b2 (bottom buttons,
-  CC 45-52), in the order the live view draws a column (`ROWS` in `sc/ui/index.html`). That is the drawing order,
+  CC 45-52), in the order the live view draws a column (it takes `ROWS` from here). That is the drawing order,
   not a measured photo of the device. Page, Track, Solo/Arm, Mute/Select, Record, Play, the small button, Shift,
   Mode and the screen have no known place.
 - **LP** (9 × 9): the round top buttons in row 1, the logo top right, the 8 × 8 pads in rows 2-9 (pad row 1 = the top

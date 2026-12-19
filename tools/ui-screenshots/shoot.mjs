@@ -8,6 +8,7 @@ import path from 'path'
 import { createRequire } from 'module'
 import { fileURLToPath } from 'url'
 import { trackTags } from '../stems/stem-tags.mjs'
+import { uiFile } from '../trajectory/sc-link.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const out = path.resolve(process.argv[2] ?? 'ui-screenshots')
@@ -65,6 +66,8 @@ const serve = (view, { layout, keys }) => {
       const t = setInterval(() => send(res, 'spectrum', Array.from({ length: 48 }, (_, i) => Math.max(0, 0.75 - i / 70 + 0.1 * Math.sin(Date.now() / 300 + i)))), 100)
       req.on('close', () => clearInterval(t)); return
     }
+    const own = req.method === 'GET' && uiFile(root, url.pathname)   // the view's parts.js and device/<id>.json
+    if (own) return res.writeHead(200, { 'Content-Type': own.type }).end(own.body)
     const local = path.join(root, 'tools/trajectory', path.basename(url.pathname))   // the page's module imports
     if (req.method === 'GET' && fs.existsSync(local) && fs.statSync(local).isFile())
       return res.writeHead(200, { 'Content-Type': 'text/javascript' }).end(fs.readFileSync(local))
