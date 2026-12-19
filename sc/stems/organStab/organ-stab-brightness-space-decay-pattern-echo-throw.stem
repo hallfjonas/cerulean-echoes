@@ -1,0 +1,71 @@
+{
+  "format": 2,
+  "name": "organ-stab-brightness-space-decay-pattern-echo-throw",
+  "parent": null,
+  "about": "Organ stab on the chord, with a delay throw.",
+  "meta": {
+    "displayName": "Organ stab",
+    "displayVersion": "80s",
+    "role": "chords",
+    "genres": [
+      "house"
+    ],
+    "energy": 3,
+    "tags": [
+      "organ",
+      "stab",
+      "80s"
+    ],
+    "harmony": "chords"
+  },
+  "sample": {
+    "name": "organStab"
+  },
+  "pitch": "none",
+  "orbit": 2,
+  "code": "groove-organ.scd",
+  "needs": [
+    "fr.tonesAt/4"
+  ],
+  "frame": {
+    "thin": false
+  },
+  "patterns": [
+    {
+      "label": "Stab"
+    },
+    {
+      "label": "Call"
+    },
+    {
+      "label": "Off-beat"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Brightness",
+      "about": "dull ↔ bright."
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
+    },
+    "k3": {
+      "label": "Decay",
+      "about": "short stab ↔ ringing organ."
+    },
+    "fader": {
+      "label": "Level",
+      "about": "organ stab, follows the chords."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "stab → call → off-beat."
+    },
+    "b2": {
+      "label": "Delay throw",
+      "about": "long delay on the stab while held.",
+      "mode": "hold"
+    }
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "format": 2,
+  "name": "laser-zaps-brightness-space-rate-pattern-ping",
+  "parent": "laserZaps/laser-zaps-brightness-space-rate-pattern-ping-pong.stem",
+  "about": "Laser zaps on the left, once per 8-bar phrase.",
+  "meta": {
+    "displayName": "Laser zaps",
+    "displayVersion": "ping",
+    "role": "fx",
+    "genres": [
+      "groove-techno"
+    ],
+    "energy": 3,
+    "tags": [
+      "laser",
+      "zap",
+      "sci-fi",
+      "left"
+    ],
+    "harmony": "scale"
+  },
+  "sample": {
+    "name": "laserZaps"
+  },
+  "pitch": "none",
+  "orbit": 3,
+  "code": "lsd-zap-2.scd",
+  "needs": [
+    "fr.degMidi/3"
+  ],
+  "frame": {
+    "thin": false
+  },
+  "patterns": [
+    {
+      "label": "Random"
+    },
+    {
+      "label": "Pew"
+    },
+    {
+      "label": "Zip"
+    },
+    {
+      "label": "Pewpew"
+    },
+    {
+      "label": "Triple"
+    },
+    {
+      "label": "Bounce"
+    },
+    {
+      "label": "Dive"
+    },
+    {
+      "label": "Chirp"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Brightness",
+      "about": "dull ↔ bright."
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "some delay ↔ reverb and long delay."
+    },
+    "k3": {
+      "label": "Rate",
+      "about": "one figure per phrase ↔ four, in bars 2, 6, 4, 8."
+    },
+    "fader": {
+      "label": "Level",
+      "about": "laser zaps, left, in bar 2 of each phrase."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "a random figure each phrase, then the seven in turn."
+    },
+    "b2": {
+      "label": "Ping",
+      "about": "zaps every bar, bouncing right ↔ left, while held.",
+      "mode": "hold"
+    }
+  },
+  "gain": 0.95
+}

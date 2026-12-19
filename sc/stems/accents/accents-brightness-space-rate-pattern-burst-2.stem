@@ -1,0 +1,87 @@
+{
+  "format": 2,
+  "name": "accents-brightness-space-rate-pattern-burst-2",
+  "parent": "accents/accents-brightness-space-rate-pattern-burst.stem",
+  "about": "Rare short high one-shots with their own delay.",
+  "meta": {
+    "displayName": "Accents",
+    "displayVersion": "echo",
+    "role": "fx",
+    "genres": [
+      "groove-techno"
+    ],
+    "energy": 3,
+    "tags": [
+      "accents",
+      "random",
+      "echo"
+    ],
+    "harmony": "none"
+  },
+  "sample": {
+    "name": "accents",
+    "extra": [
+      "modalPerc"
+    ]
+  },
+  "pitch": "none",
+  "orbit": 2,
+  "code": "lsd-accents.scd",
+  "frame": {
+    "thin": false
+  },
+  "patterns": [
+    {
+      "label": "Series 1"
+    },
+    {
+      "label": "Series 2"
+    },
+    {
+      "label": "Series 3"
+    },
+    {
+      "label": "Series 4"
+    },
+    {
+      "label": "Series 5"
+    },
+    {
+      "label": "Series 6"
+    },
+    {
+      "label": "Series 7"
+    },
+    {
+      "label": "Series 8"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Brightness",
+      "about": "dull ↔ bright."
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "some delay ↔ reverb and long delay."
+    },
+    "k3": {
+      "label": "Rate",
+      "about": "one hit in about 2 bars ↔ about 2 per bar."
+    },
+    "fader": {
+      "label": "Level",
+      "about": "rare high accents with their own delay."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "next of 8 random series."
+    },
+    "b2": {
+      "label": "Burst",
+      "about": "a quick scatter of accents while held.",
+      "mode": "hold"
+    }
+  },
+  "gain": 1.6
+}

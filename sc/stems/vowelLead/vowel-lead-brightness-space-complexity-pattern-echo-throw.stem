@@ -1,0 +1,91 @@
+{
+  "format": 2,
+  "name": "vowel-lead-brightness-space-complexity-pattern-echo-throw",
+  "parent": null,
+  "about": "Slow lead through an \"o\" vowel, with vibrato.",
+  "meta": {
+    "displayName": "Vowel lead",
+    "displayVersion": "vibrato",
+    "role": "lead",
+    "genres": [
+      "ambient-house"
+    ],
+    "energy": 2,
+    "tags": [
+      "lead",
+      "vowel",
+      "vibrato"
+    ],
+    "harmony": "chords"
+  },
+  "sample": {
+    "name": "vowelLead",
+    "extra": [
+      "sdSynthFx"
+    ]
+  },
+  "pitch": "none",
+  "orbit": 2,
+  "code": "amb-lead.scd",
+  "needs": [
+    "fr.degMidi/2",
+    "fr.rootAt/2"
+  ],
+  "frame": {
+    "thin": false,
+    "tension": false
+  },
+  "patterns": [
+    {
+      "label": "Melody 1"
+    },
+    {
+      "label": "Melody 2"
+    },
+    {
+      "label": "Melody 3"
+    },
+    {
+      "label": "Melody 4"
+    },
+    {
+      "label": "Melody 5"
+    },
+    {
+      "label": "Melody 6"
+    },
+    {
+      "label": "Melody 7"
+    },
+    {
+      "label": "Melody 8"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Brightness",
+      "about": "dull ↔ bright."
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
+    },
+    "k3": {
+      "label": "Complexity",
+      "about": "line → + 3rd voice → + octave delay."
+    },
+    "fader": {
+      "label": "Level",
+      "about": "slow lead on the chord."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "next of 8 melodies."
+    },
+    "b2": {
+      "label": "Delay throw",
+      "about": "long delay on the lead while held.",
+      "mode": "hold"
+    }
+  }
+}

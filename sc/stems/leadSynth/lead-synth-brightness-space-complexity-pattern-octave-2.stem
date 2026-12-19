@@ -1,0 +1,86 @@
+{
+  "format": 2,
+  "name": "lead-synth-brightness-space-complexity-pattern-octave-2",
+  "parent": "leadSynth/lead-synth-brightness-space-complexity-pattern-octave.stem",
+  "about": "The loop and the answer blips of 017, alone or together.",
+  "meta": {
+    "displayName": "FM mallets",
+    "displayVersion": "+ blips",
+    "role": "lead",
+    "genres": [
+      "groove-techno"
+    ],
+    "energy": 3,
+    "tags": [
+      "sequence",
+      "fm",
+      "mallet",
+      "blips",
+      "answer"
+    ],
+    "harmony": "scale"
+  },
+  "sample": {
+    "name": "leadSynth"
+  },
+  "pitch": "none",
+  "orbit": 2,
+  "code": "lsd-leads.scd",
+  "needs": [
+    "fr.degMidi/3",
+    "fr.rootAt/2"
+  ],
+  "frame": {
+    "thin": false
+  },
+  "patterns": [
+    {
+      "label": "Loop"
+    },
+    {
+      "label": "Blips"
+    },
+    {
+      "label": "Duo 1"
+    },
+    {
+      "label": "Duo 2"
+    },
+    {
+      "label": "Duo 3"
+    },
+    {
+      "label": "Duo 4"
+    },
+    {
+      "label": "Trade"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Brightness",
+      "about": "dull ↔ bright."
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
+    },
+    "k3": {
+      "label": "Complexity",
+      "about": "loop fills in; blips add third, fifth, 7th."
+    },
+    "fader": {
+      "label": "Level",
+      "about": "mallet loop and counter blips."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "loop → blips → four duos → trade."
+    },
+    "b2": {
+      "label": "Octave",
+      "about": "the loop one octave up while held.",
+      "mode": "hold"
+    }
+  }
+}

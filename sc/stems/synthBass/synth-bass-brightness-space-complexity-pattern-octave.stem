@@ -1,0 +1,73 @@
+{
+  "format": 2,
+  "name": "synth-bass-brightness-space-complexity-pattern-octave",
+  "parent": null,
+  "about": "Short sparse bass figure on the chord root.",
+  "meta": {
+    "displayName": "Sparse bass",
+    "displayVersion": "root",
+    "role": "bass",
+    "genres": [
+      "groove-techno"
+    ],
+    "energy": 3,
+    "tags": [
+      "bass",
+      "sparse",
+      "wumms"
+    ],
+    "harmony": "scale"
+  },
+  "sample": {
+    "name": "synthBass"
+  },
+  "pitch": "none",
+  "orbit": 1,
+  "code": "opus-bass.scd",
+  "needs": [
+    "fr.degMidi/3",
+    "fr.rootAt/2"
+  ],
+  "frame": {
+    "thin": false
+  },
+  "patterns": [
+    {
+      "label": "Sparse"
+    },
+    {
+      "label": "Call"
+    },
+    {
+      "label": "Roll"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Brightness",
+      "about": "dull ↔ bright."
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
+    },
+    "k3": {
+      "label": "Complexity",
+      "about": "the figure as written ↔ + a few ghost notes."
+    },
+    "fader": {
+      "label": "Level",
+      "about": "sparse bass figure, follows the chords."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "sparse → call → roll."
+    },
+    "b2": {
+      "label": "Octave",
+      "about": "one octave up while held.",
+      "mode": "hold"
+    }
+  },
+  "gain": 0.6
+}

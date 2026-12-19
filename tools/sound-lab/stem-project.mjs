@@ -8,6 +8,7 @@ import path from 'path'
 import { checkFiles, kebab, repoRoot, stemBaseName, validate } from '../stems/check-stems.mjs'
 import { withKnob } from '../stems/knob.mjs'
 import { stemNeeds } from '../stems/stem-needs.mjs'
+import { resolveStemRef } from '../stems/renamed.mjs'
 import { pretty } from './sample-project.mjs'
 
 export { repoRoot }
@@ -22,7 +23,22 @@ export const listProjects = (root = repoRoot) => fs.existsSync(stemLabDir(root))
   : []
 export const SLOTS = ['1:1', '1:2', '1:3', '1:4', '1:5', '1:6', '1:7', '2:1', '2:2', '2:3', '2:4', '2:5', '2:6', '2:7']
 
-export const readProject = (name, root = repoRoot) => readJson(projectFile(name, root))
+// A project written before stems moved (sc/stems/renamed.json): its column refs and draft parents become the new refs,
+// and a draft on its parent's old folder takes the new folder as its sample (the wrapper of the same voice: same sound)
+export function migrateProject(project, root = repoRoot) {
+  if (!project || typeof project !== 'object') return project
+  const out = structuredClone(project)
+  for (const [slot, ref] of Object.entries(out.columns ?? {})) out.columns[slot] = resolveStemRef(ref, root)
+  for (const draft of Object.values(out.drafts ?? {})) {
+    const moved = typeof draft?.parent === 'string' ? resolveStemRef(draft.parent, root) : draft?.parent
+    if (!draft?.parent || moved === draft.parent) continue
+    if (draft.sample?.name === path.dirname(draft.parent)) draft.sample.name = path.dirname(moved)
+    draft.parent = moved
+  }
+  return out
+}
+
+export const readProject = (name, root = repoRoot) => migrateProject(readJson(projectFile(name, root)), root)
 
 const draftErrors = (id, draft, root) => {
   if (!draft?.sample?.name) return [`draft "${id}": no sample.name`]
@@ -32,7 +48,7 @@ const draftErrors = (id, draft, root) => {
     stem.name = stemBaseName(stem)
     const file = path.join(dir, stem.sample.name, `${stem.name}.stem`)
     fs.mkdirSync(path.dirname(file))
-    const home = path.join(root, 'sc', 'stems', draft.parent ? path.dirname(draft.parent) : draft.sample.name)
+    const home = path.join(root, 'sc', 'stems', draft.parent ? path.dirname(resolveStemRef(draft.parent, root)) : draft.sample.name)
     if (fs.existsSync(home)) {
       for (const sibling of fs.readdirSync(home).filter(name => !name.endsWith('.stem'))) {
         fs.copyFileSync(path.join(home, sibling), path.join(path.dirname(file), sibling))
@@ -69,7 +85,7 @@ export function projectErrors(project, file, root = repoRoot) {
       const id = ref.slice(6)
       used.add(id)
       if (!project.drafts?.[id]) errors.push(`column ${slot}: no draft "${id}"`)
-    } else if (!fs.existsSync(path.join(root, 'sc', 'stems', ref))) errors.push(`column ${slot}: stem "${ref}" not found`)
+    } else if (!fs.existsSync(path.join(root, 'sc', 'stems', resolveStemRef(ref, root)))) errors.push(`column ${slot}: stem "${ref}" not found`)
   }
   for (const id of Object.keys(project.drafts ?? {})) {
     if (!used.has(id)) errors.push(`draft "${id}" is on no column`)
@@ -81,7 +97,7 @@ export function projectErrors(project, file, root = repoRoot) {
 export function checkProjectFile(file, root = repoRoot) {
   let project
   try { project = readJson(file) } catch (error) { return [`not valid JSON: ${error.message}`] }
-  return projectErrors(project, file, root)
+  return projectErrors(migrateProject(project, root), file, root)
 }
 
 export const checkAll = (root = repoRoot) => listProjects(root).map(name => projectFile(name, root))
@@ -137,7 +153,7 @@ export function stemOf(name, slot, root = repoRoot) {
   const ref = project.columns[slot]
   if (!ref) throw new Error(`no column ${slot} in "${name}"`)
   const draft = ref.startsWith('draft:')
-  return { ref, draft, stem: draft ? project.drafts[ref.slice(6)] : readJson(path.join(root, 'sc', 'stems', ref)) }
+  return { ref, draft, stem: draft ? project.drafts[ref.slice(6)] : readJson(path.join(root, 'sc', 'stems', resolveStemRef(ref, root))) }
 }
 
 // the knob of a column replaced: a library stem becomes a draft of the project (parent = that version), a draft is

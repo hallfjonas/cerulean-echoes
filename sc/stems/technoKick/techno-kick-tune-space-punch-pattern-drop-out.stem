@@ -1,0 +1,74 @@
+{
+  "format": 2,
+  "name": "techno-kick-tune-space-punch-pattern-drop-out",
+  "parent": "technoKick/techno-kick-brightness-space-punch-pattern-drop-out-2.stem",
+  "about": "Bass synth kick: tune, reverb and punch for all three.",
+  "meta": {
+    "displayName": "Techno kick",
+    "displayVersion": "Bass synth",
+    "role": "kick",
+    "genres": [
+      "groove-techno"
+    ],
+    "energy": 5,
+    "tags": [
+      "kick",
+      "sine",
+      "wumms",
+      "bass-synth"
+    ],
+    "harmony": "none"
+  },
+  "sample": {
+    "name": "technoKick",
+    "extra": [
+      "sdSampleMod"
+    ]
+  },
+  "pitch": "none",
+  "orbit": 1,
+  "code": "bass-kick.scd",
+  "frame": {
+    "thin": false
+  },
+  "patterns": [
+    {
+      "label": "4/4"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Tune",
+      "about": "kick, rumble, sub and the key: 4 semitones down ↔ up.",
+      "param": "transpose",
+      "range": [
+        -4,
+        4
+      ],
+      "default": 0.5
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "kick, rumble and sub: dry ↔ reverb.",
+      "default": 0
+    },
+    "k3": {
+      "label": "Punch",
+      "about": "kick, rumble and sub: soft ↔ clicky attack.",
+      "default": 0
+    },
+    "fader": {
+      "label": "Level",
+      "about": "kick on every beat, tuned to C."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "double time: 8 kicks per bar while held."
+    },
+    "b2": {
+      "label": "Drop out",
+      "about": "kick pauses while held.",
+      "mode": "hold"
+    }
+  }
+}

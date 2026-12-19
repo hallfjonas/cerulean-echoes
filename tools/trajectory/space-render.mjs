@@ -23,6 +23,7 @@ import { logPoints, magnitudes, onLogAxis, readWavChannels } from '../sound-lab/
 import { listStemTracks } from '../sound-lab/stem-project.mjs'
 import { SLOTS } from '../stems/stem-tags.mjs'
 import { repoRoot } from '../stems/check-stems.mjs'
+import { resolveStemRef } from '../stems/renamed.mjs'
 
 const run = promisify(execFile)
 const WINDOW = 4096
@@ -86,7 +87,7 @@ export function trackSlots(track, root = repoRoot) {
   if (!entry) throw new Error(`no stem track "${track}"`)
   const file = readJson(path.join(root, 'sc', 'tracks', track, `${track}.track`))
   const slots = SLOTS.filter(slot => entry.slots[slot]).map(slot => {
-    const stem = readJson(path.join(root, 'sc', 'stems', entry.slots[slot]))
+    const stem = readJson(path.join(root, 'sc', 'stems', resolveStemRef(entry.slots[slot], root)))
     const controls = Object.fromEntries(['k1', 'k2', 'k3', 'fader', 'b1', 'b2'].map(key => [key, stem.controls[key]?.label ?? key]))
     return { slot, ref: entry.slots[slot], name: stem.meta.role, role: stem.meta.role,
       patterns: (stem.patterns ?? []).map((pattern, index) => pattern.label ?? `Pattern ${index + 1}`), controls }
@@ -103,7 +104,7 @@ const fileBytes = file => fs.existsSync(file) ? fs.readFileSync(file) : ''
 
 export function cacheKey({ track, slot, setting, bars }, root = repoRoot) {
   const trackFile = readJson(path.join(root, 'sc', 'tracks', track, `${track}.track`))
-  const stemFile = path.join(root, 'sc', 'stems', trackFile.slots[slot])
+  const stemFile = path.join(root, 'sc', 'stems', resolveStemRef(trackFile.slots[slot], root))
   const stem = readJson(stemFile)
   return hashOf(VERSION, fileBytes(stemFile), stem.code ? fileBytes(path.join(path.dirname(stemFile), stem.code)) : '',
     fileBytes(path.join(root, 'sc', 'tracks', track, trackFile.frame)), trackFile.tempo, trackFile.swing,

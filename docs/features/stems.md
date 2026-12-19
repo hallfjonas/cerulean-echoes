@@ -267,8 +267,28 @@ A named instrument on a generic voice is a sound file that loads the voice and a
 `files` are loaded with the sound (the notes pick them by name), extra keys carry its sample maps (`maps`, `keys`,
 `notes`). The SynthDef stays the voice's, so a note is the same note. `check-stems` reads the wrapped voice's
 parameters. The pilot made `clap909`, `hats909`, `congas727`, `subSine`, `houseKeys`, `vibraphone`, `flute`,
-`brassSection`, `stringSection` and `strat`; synth voices that are one instrument already (`sdNoise`, `sdSupersaw`,
-`bassFM`, `kick909`) stay as they are.
+`brassSection`, `stringSection` and `strat`; synth voices that are one instrument already (`sdSupersaw`,
+`sdSupersawWide`, `bassFM`, `kick909`) stay as they are.
+
+On 2026-12-19 every stem on the generic voices `sdSynthMod`, `sdSampleMod`, `sdNoise`, `sdSample`, `sdSynthFx` and
+`sdSampleFx` moved to a folder named for what it plays (`tools/stems/rename-stems.mjs`, a one-off script): 56 wrappers
+such as `technoKick`, `pumpSub`, `leadSynth`, `stabSynth`, `marimba`, `risers` (`sc/sounds/<name>.scd`). Such a
+wrapper adds only a name, no files; it takes the voice once per session
+(`(~ce.sounds[\sdSynthMod] ?? { ~ce.loadSound(\sdSynthMod) }).copy.putAll(…)`). A family (a stem and its parents)
+shares one wrapper. The 909 hats, 909 clap and 727 congas on `sdSample` joined `hats909`, `clap909` and `congas727`;
+their `sdSampleMod` twins are `hats909Mod`, `clap909Mod` and `congas727Mod` (a wrapper has one voice). New stems on a
+generic voice get a wrapper the same way.
+
+### Moved stems
+`sc/stems/renamed.json` maps every old stem ref to its new one (`renamed`: old → new). The loaders resolve an old ref
+through it (`~ce.stemRef` in `sc/lib/stems.scd`, `tools/stems/renamed.mjs` for stem-tags, check-perform and the Stem
+Designer), so an old take, Stem Designer project or track still loads; a track's slots hold the resolved ref. A Stem
+Designer project is migrated when it is read: its column refs and draft parents become the new refs, and a draft on
+its parent's old folder takes the new folder as its sample. Committed files name the new refs: check-stems reports a
+track slot or a parent with an old ref ("moved to …"). On a branch made before the move (in `tools/`):
+`node stems/rename-stems.mjs --refs <file …>` rewrites old refs from `renamed.json`, and
+`node stems/rename-stems.mjs --write` moves stems still left in a generic voice folder (a stem whose parent moved
+follows it; a code file that moved already stays, an identical copy left behind is removed).
 
 ## Label rules
 `check-stems` enforces the project's label rules:
@@ -522,8 +542,8 @@ notes before a riff's chord change inside the bar (format 2 takes the chord of t
 the chord of the next note). Both happen only while the keys play a riff; see task 013.
 
 ## Translated tracks
-The hand-written tracks 001, 002, 007, 008, 010, 016 and 017 are stem tracks now: 14 stems each, all column code (`sc/stems/sdSynthMod/groove-*.scd`,
-`techno-*.scd` and their siblings, sharing the note helpers of `~ce.grooveKit` in `sc/lib/stemkit.scd`), a frame with the moods,
+The hand-written tracks 001, 002, 007, 008, 010, 016 and 017 are stem tracks now: 14 stems each, all column code (`groove-*.scd`,
+`techno-*.scd` and their siblings next to their stems, e.g. `sc/stems/technoKick/techno-kick.scd`, sharing the note helpers of `~ce.grooveKit` in `sc/lib/stemkit.scd`), a frame with the moods,
 progressions and Launchkey; 001 and 002 have no master volume (`masterless`). 002 shares chords, pad, arp, hook and strings with 001 and has variants of the
 others (`parent`) and stems of its own (rumble, congas, organ). 007 has three moods (the chapters, one bar) and its own
 note helpers (`~ce.moodOf`, `~ce.moodFx`, `~ce.figureKit`): Eno and Shimmer share the column 2:2 (button 2 picks the layer, each layer is a lane with its own room, echo and trim). The old `.scd` files are deleted after the proof; what differs

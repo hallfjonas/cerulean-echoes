@@ -1,0 +1,68 @@
+{
+  "format": 2,
+  "name": "shaker-brightness-space-complexity-pattern-echo-throw-2",
+  "parent": null,
+  "about": "Swung 16th shakers, a low shaker answering left.",
+  "meta": {
+    "displayName": "Shakers",
+    "displayVersion": "swung",
+    "role": "hats",
+    "genres": [
+      "house",
+      "groove-techno"
+    ],
+    "energy": 3,
+    "tags": [
+      "shaker",
+      "swung",
+      "vcsl",
+      "cabasa"
+    ],
+    "harmony": "none"
+  },
+  "sample": {
+    "name": "shaker"
+  },
+  "pitch": "none",
+  "orbit": 1,
+  "code": "acid-shakers.scd",
+  "patterns": [
+    {
+      "label": "16ths"
+    },
+    {
+      "label": "Rock"
+    },
+    {
+      "label": "Off-beat"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Brightness",
+      "about": "soft ↔ crisp."
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
+    },
+    "k3": {
+      "label": "Complexity",
+      "about": "as written ↔ + ghost strokes and a cabasa."
+    },
+    "fader": {
+      "label": "Level",
+      "about": "16th shakers, slightly right."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "16ths → rock → off-beat."
+    },
+    "b2": {
+      "label": "Delay throw",
+      "about": "dotted-8th delay on the shakers while held.",
+      "mode": "hold"
+    }
+  },
+  "gain": 2.5
+}

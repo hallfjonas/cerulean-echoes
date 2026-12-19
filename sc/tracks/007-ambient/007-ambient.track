@@ -12,19 +12,19 @@
     "Strange"
   ],
   "slots": {
-    "1:1": "sdSynthMod/sd-synth-mod-brightness-space-punch-pattern-drop-out-4.stem",
-    "1:2": "sdNoise/sd-noise-brightness-space-sea-wind-pattern-riser.stem",
-    "1:3": "sdSynthMod/sd-synth-mod-brightness-space-beating-pattern-spare.stem",
-    "1:4": "sdSynthMod/sd-synth-mod-brightness-space-groove-pattern-octave.stem",
-    "1:5": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-roll-2.stem",
-    "1:6": "sdSampleMod/sd-sample-mod-brightness-space-complexity-pattern-echo-throw.stem",
-    "1:7": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-fill-3.stem",
-    "2:1": "sdSynthMod/sd-synth-mod-brightness-space-swell-pattern-freeze-2.stem",
-    "2:2": "sdSampleFx/sd-sample-fx-brightness-space-complexity-pattern-layer.stem",
-    "2:3": "sdSampleMod/sd-sample-mod-brightness-space-complexity-pattern-echo-throw-2.stem",
-    "2:4": "sdSampleMod/sd-sample-mod-brightness-space-complexity-pattern-echo-throw-3.stem",
-    "2:5": "sdSynthFx/sd-synth-fx-brightness-space-complexity-pattern-full-choir.stem",
-    "2:6": "sdSampleMod/sd-sample-mod-brightness-space-complexity-pattern-run-2.stem",
-    "2:7": "sdNoise/sd-noise-brightness-space-length-pattern-swirl.stem"
+    "1:1": "heartbeat/heartbeat-brightness-space-punch-pattern-drop-out.stem",
+    "1:2": "seaWind/sea-wind-brightness-space-sea-wind-pattern-riser.stem",
+    "1:3": "drone/drone-brightness-space-beating-pattern-spare.stem",
+    "1:4": "bassSwells/bass-swells-brightness-space-groove-pattern-octave.stem",
+    "1:5": "rimClick/rim-click-brightness-space-complexity-pattern-roll.stem",
+    "1:6": "shaker/shaker-brightness-space-complexity-pattern-echo-throw.stem",
+    "1:7": "woodClicks/wood-clicks-brightness-space-complexity-pattern-fill.stem",
+    "2:1": "sawChords/saw-chords-brightness-space-swell-pattern-freeze.stem",
+    "2:2": "shimmerVibe/shimmer-vibe-brightness-space-complexity-pattern-layer.stem",
+    "2:3": "marimba/marimba-brightness-space-complexity-pattern-echo-throw.stem",
+    "2:4": "lowToms/low-toms-brightness-space-complexity-pattern-echo-throw.stem",
+    "2:5": "choir/choir-brightness-space-complexity-pattern-full-choir.stem",
+    "2:6": "glockenspiel/glockenspiel-brightness-space-complexity-pattern-run-2.stem",
+    "2:7": "whoosh/whoosh-brightness-space-length-pattern-swirl.stem"
   }
 }

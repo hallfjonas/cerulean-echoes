@@ -1,0 +1,104 @@
+{
+  "format": 2,
+  "name": "lead-synth-fm-decay-complexity-pattern-answer",
+  "parent": "leadSynth/lead-synth-brightness-space-complexity-pattern-answer-2.stem",
+  "about": "Answer blips: FM and decay for both leads, own complexity.",
+  "meta": {
+    "displayName": "Blips",
+    "displayVersion": "Answer",
+    "role": "lead",
+    "genres": [
+      "groove-techno"
+    ],
+    "energy": 3,
+    "tags": [
+      "blips",
+      "answer",
+      "echo",
+      "lead-synth"
+    ],
+    "harmony": "chords"
+  },
+  "sample": {
+    "name": "leadSynth"
+  },
+  "pitch": "none",
+  "orbit": 2,
+  "code": "opus-answer-synth.scd",
+  "needs": [
+    "fr.degMidi/3",
+    "fr.rootAt/2",
+    "fr.stabHere/2"
+  ],
+  "frame": {
+    "thin": false
+  },
+  "patterns": [
+    {
+      "label": "Answer 1"
+    },
+    {
+      "label": "Answer 2"
+    },
+    {
+      "label": "Answer 3"
+    },
+    {
+      "label": "Answer 4"
+    },
+    {
+      "label": "Answer 5"
+    },
+    {
+      "label": "Answer 6"
+    },
+    {
+      "label": "Answer 7"
+    },
+    {
+      "label": "Answer 8"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "FM",
+      "about": "loop and answer: pure ↔ metallic FM.",
+      "default": 0,
+      "param": "fmi",
+      "range": [
+        0,
+        1.6
+      ]
+    },
+    "k2": {
+      "label": "Decay",
+      "about": "loop and answer: short ↔ long notes.",
+      "default": 0.5,
+      "param": "length",
+      "range": [
+        0.5,
+        2
+      ],
+      "curve": "exp"
+    },
+    "k3": {
+      "label": "Complexity",
+      "about": "answer only: root ↔ + third, fifth, 7th.",
+      "own": true
+    },
+    "fader": {
+      "label": "Level",
+      "about": "counter blips, every second bar and where the stab leaves."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "next of 8 phrase rhythms (new notes too)."
+    },
+    "b2": {
+      "label": "Answer",
+      "about": "random extra answers while held.",
+      "mode": "hold"
+    }
+  },
+  "gain": 0.79
+}

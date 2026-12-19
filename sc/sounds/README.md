@@ -22,7 +22,9 @@ def: SynthDef(\ce_kick909, { |out, amp = 1, hold = 0.1, …| … })
 **Wrapper-Klang:** ein benanntes Instrument auf einer generischen Stimme (z. B. `flute.scd`, `clap909.scd`):
 `~ce.loadSound(\sdSample).copy.putAll((name: \flute, role: …, about: …, files: […]))`. `files` werden mit dem Klang
 geladen (die Noten wählen sie per Pfad), weitere Schlüssel tragen seine Sample-Maps (`maps`, `keys`, `notes`). Der
-SynthDef bleibt der der Stimme. Grund: Stems liegen in einem Ordner pro Klang (`docs/features/stems.md`).
+SynthDef bleibt der der Stimme. Grund: Stems liegen in einem Ordner pro Klang (`docs/features/stems.md`). A wrapper
+without files of its own (e.g. `technoKick.scd`, `pumpSub.scd`) takes the voice once per session:
+`(~ce.sounds[\sdSynthMod] ?? { ~ce.loadSound(\sdSynthMod) }).copy.putAll((name: \technoKick, role: …, about: …))`.
 
 Standard-Eingänge jedes SynthDefs: `out` (Stereo-Bus des Kanals), `amp` (linear), `hold` (Notenlänge in Sekunden,
 der Klang endet selbst nach hold + Release, kein `gate`). Außerdem `post` (linear, ganz am Ende der Kette): der Fader beim Anschlag der Note, wie

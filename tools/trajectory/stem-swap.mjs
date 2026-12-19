@@ -16,6 +16,7 @@
 import fs from 'fs'
 import path from 'path'
 import { readGroups, stemPages } from '../stems/check-stems.mjs'
+import { resolveStemRef } from '../stems/renamed.mjs'
 
 const SLOT = /^[12]:[1-7]$/
 const STEM_REF = /^[A-Za-z0-9]+\/[a-z0-9-]+\.stem$/
@@ -31,7 +32,7 @@ export const knobDefaults = (slots, ccs, pages, repo) => {
   const groups = readGroups(repo).groups, out = {}, round = v => Math.round(v * 1000) / 1000
   const away = (v, def) => v !== undefined && v !== null && Math.abs(v - def) > 0.5 / 127
   for (const [slot, ref] of Object.entries(slots)) {
-    const stem = readJson(path.join(repo, 'sc', 'stems', ref)), knobs = {}, plus = slot[0] === '2' ? 48 : 0
+    const stem = readJson(path.join(repo, 'sc', 'stems', resolveStemRef(ref, repo))), knobs = {}, plus = slot[0] === '2' ? 48 : 0
     for (const [key, base] of Object.entries(KNOB_BASE)) {
       const v = ccs?.[base + Number(slot[2]) + plus]
       if (away(v, stem.controls[key].default ?? 0)) knobs[key] = round(v)
@@ -64,7 +65,7 @@ export const createStemSwap = ({ repo, find, sc }) => {
     return { entry, json: readJson(entry.path) }
   }
   const playing = id => session?.id === id && !!sc.host.track
-  const roleOf = stem => { try { return readJson(path.join(stemsDir, stem)).meta.role } catch { return null } }
+  const roleOf = stem => { try { return readJson(path.join(stemsDir, resolveStemRef(stem, repo))).meta.role } catch { return null } }
   const checkStem = stem => {
     if (!STEM_REF.test(stem ?? '') || !fs.existsSync(path.join(stemsDir, stem))) throw fail(400, `no stem '${stem}'`)
   }
