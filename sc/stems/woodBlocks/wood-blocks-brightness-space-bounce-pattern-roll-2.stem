@@ -4,7 +4,7 @@
   "parent": "woodBlocks/wood-blocks-brightness-space-bounce-pattern-roll.stem",
   "about": "FM wood blocks, a wooden log and a mallet, swung.",
   "meta": {
-    "displayName": "Wood blocks",
+    "displayName": "Blocks",
     "displayVersion": "log",
     "role": "perc",
     "genres": [

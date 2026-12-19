@@ -4,7 +4,7 @@
   "parent": "pumpPad/pump-pad-brightness-space-pump-chords-colour-2.stem",
   "about": "One pad, held or pumped; sets the progression.",
   "meta": {
-    "displayName": "Pump pad",
+    "displayName": "Pump",
     "displayVersion": "roomy",
     "role": "chords",
     "genres": [

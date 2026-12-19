@@ -4,7 +4,7 @@
   "parent": null,
   "about": "VCSL glockenspiel on random chord tones, runs.",
   "meta": {
-    "displayName": "Glockenspiel",
+    "displayName": "Glock",
     "displayVersion": "chords",
     "role": "lead",
     "genres": [

@@ -4,7 +4,7 @@
   "parent": "sdSupersawWide/sd-supersaw-wide-brightness-space-swell-pattern-echo-throw.stem",
   "about": "Strings: swell, width, release for strings and pads.",
   "meta": {
-    "displayName": "JX strings",
+    "displayName": "Strings",
     "displayVersion": "Pad synth",
     "role": "pad",
     "genres": [

@@ -4,7 +4,7 @@
   "parent": null,
   "about": "One pad, held or pumped; sets the progression.",
   "meta": {
-    "displayName": "Pump pad",
+    "displayName": "Pump",
     "displayVersion": "held",
     "role": "chords",
     "genres": [

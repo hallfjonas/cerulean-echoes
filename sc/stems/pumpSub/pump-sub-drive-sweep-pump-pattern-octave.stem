@@ -4,7 +4,7 @@
   "parent": "pumpSub/pump-sub-brightness-space-length-pattern-octave-2.stem",
   "about": "Bass synth sub: drive, sweep and pump for all three.",
   "meta": {
-    "displayName": "Pump sub",
+    "displayName": "Sub",
     "displayVersion": "Bass synth",
     "role": "sub",
     "genres": [

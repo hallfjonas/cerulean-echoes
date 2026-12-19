@@ -4,7 +4,7 @@
   "parent": "pumpSub/pump-sub-drive-sweep-pump-pattern-octave.stem",
   "about": "Bass synth sub: drive, sweep and pump for all three.",
   "meta": {
-    "displayName": "Pump sub",
+    "displayName": "Sub",
     "displayVersion": "Soft",
     "role": "sub",
     "genres": [

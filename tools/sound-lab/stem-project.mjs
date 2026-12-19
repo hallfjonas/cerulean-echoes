@@ -214,7 +214,7 @@ export function promote(name, slot, root = repoRoot, shown = {}) {
   const dir = path.join(root, 'sc', 'stems', draft.sample.name)
   const stem = { ...draft, name: '', meta: { ...draft.meta, ...shown } }
   if (!stem.meta.displayName || !stem.meta.displayVersion) {
-    throw new Error(`promote ${id}: give it a displayName (at most 12 characters) and a displayVersion (at most 10)`)
+    throw new Error(`promote ${id}: give it a displayName (at most 7 characters) and a displayVersion (at most 10)`)
   }
   stem.name = freeName(dir, stemBaseName(stem))
   stem.parent = draft.parent ?? null

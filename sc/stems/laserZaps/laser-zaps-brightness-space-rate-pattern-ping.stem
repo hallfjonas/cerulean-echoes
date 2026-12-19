@@ -4,7 +4,7 @@
   "parent": "laserZaps/laser-zaps-brightness-space-rate-pattern-ping-pong.stem",
   "about": "Laser zaps on the left, once per 8-bar phrase.",
   "meta": {
-    "displayName": "Laser zaps",
+    "displayName": "Lasers",
     "displayVersion": "ping",
     "role": "fx",
     "genres": [

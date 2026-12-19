@@ -4,7 +4,7 @@
   "parent": "discoBass/disco-bass-brightness-space-length-pattern-octave.stem",
   "about": "Disco octave bass with a little less drive from Master.",
   "meta": {
-    "displayName": "Disco bass",
+    "displayName": "Disco",
     "displayVersion": "calm",
     "role": "bass",
     "genres": [
