@@ -41,7 +41,9 @@
 ~ce.stemRef = { |self, ref|
 	var map = self[\stemRenames] ?? {
 		var file = self.root +/+ "stems" +/+ "renamed.json";
-		self[\stemRenames] = if(File.exists(file)) { self.readJSON(file)[\renamed] ? () } { () } };
+		var m = if(File.exists(file)) { self.readJSON(file)[\renamed] ? () } { () };
+		self[\stemRenames] = m;
+		m };
 	var out = ref.asString, steps = 0;
 	while { out.beginsWith("draft:").not and: { File.exists(self.root +/+ "stems" +/+ out).not }
 		and: { map[out.asSymbol].notNil } and: { steps <= map.size } } { out = map[out.asSymbol].asString; steps = steps + 1 };
