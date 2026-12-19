@@ -23,7 +23,7 @@ const VIEWS = [
   { name: '04-lc-lp-lk', track: '017-lsd-fx-2', page: 'sc/ui/reference/lc-lp-lk-mockup.html', about: 'the LC + Launchpad + Launchkey mockup page (the Launchpad is only a mockup so far)' },
   { name: '06-stem-names-007', track: '007-ambient', about: 'column heads are the stems\' display names' },
   { name: '07-stem-names-010', track: '010-ambient-house', about: 'column heads are the stems\' display names' },
-  { name: '08-fader-low', track: '009-house', lowFaders: true, about: 'faders at 0, 1, 2, 4, 8, 16, 32 percent: round bottom, clean low values, no light line at the side' },
+  { name: '08-fader-low', track: '009-house', lowFaders: true, about: 'faders at 0, 1, 2, 4, 8, 16, 32 percent: a round pill, a dot at 0' },
 ]
 // The texture machine (030) is not on every branch: its view appears once the track exists.
 if (fs.existsSync(path.join(root, 'sc/tracks/030-texture-machine'))) {
