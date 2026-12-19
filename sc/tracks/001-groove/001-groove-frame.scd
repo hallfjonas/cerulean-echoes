@@ -5,6 +5,7 @@
 // the frame is masterless. Chapter = the mood, all on D: Boogie (dorian), Italo (minor), Rave (phrygian); it switches at
 // the next bar. Every column plays degrees of the chord root (progressions) in the mood's scale: frame.degMidi, rootAt,
 // tonesAt.
+// offers: fr.degMidi/3 fr.rhythms fr.rootAt/2 fr.tonesAt/4 tr.prog tr.rhythm
 // @col 16:8 8 Global
 // @col 2:8 8 Global
 // @ctl g.k1 Fog | clear ↔ muffled (all low-passes down).

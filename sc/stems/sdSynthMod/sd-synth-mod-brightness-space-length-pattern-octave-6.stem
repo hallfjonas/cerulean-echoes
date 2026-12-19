@@ -23,6 +23,11 @@
   "pitch": "none",
   "orbit": 1,
   "code": "amb-sub.scd",
+  "needs": [
+    "fr.degMidi/2",
+    "fr.lowAt/2",
+    "fr.rootAt/2"
+  ],
   "frame": {
     "thin": false,
     "tension": false

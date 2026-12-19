@@ -79,6 +79,7 @@ Schema: `sc/stems/stem.schema.json` (formats 1 and 2; format 2 adds fields, see 
 | `gain` | no | loudness trim (linear, default 1) that brings the stem to the common target level |
 | `pitch` | yes | how `notes` are read: `none`, `midi`, `root`, `chord`, `scale` (see Patterns) |
 | `code` | no | SC file next to the stem that makes the stem's events (escape hatch) |
+| `needs` | no | what the stem's code files call of the frame and read of the track (see Frame needs); written by a script |
 | `frame` | no | how the stem follows the global column (see Stem contract) |
 | `patterns` | yes | the patterns button 1 steps through, at least one |
 | `controls` | yes | `k1`, `k2`, `k3`, `fader`, `b1`, `b2` |
@@ -335,6 +336,34 @@ And:
 - Every stem sounds good at its knob defaults: a control's `default` (0 = `range[0]` if none), a page's `defaults`, a track's `defaults`.
 - Knobs move the sound smoothly, without jumps.
 - The stem is column-agnostic: mode and column are the track's choice.
+- What its code needs of a frame beyond these inputs, it declares in `needs` (Frame needs, below).
+
+## Frame needs
+A stem's code files may call functions of the frame they play in (`fr.degMidi`, `fr.moodAt`, `fr.stabHere`) or read
+keys a frame's `build` puts on the track (`tr.colour`). Not every frame has them (bug #126), so the stem says what it
+needs and the frame says what it offers; a stem whose needs the frame does not offer cannot play there.
+
+- **Stem**: `"needs": ["fr.degMidi/3", "fr.rootAt/2", "tr.colour"]`. `fr.<name>` is a frame key, `/n` = a function the
+  code calls with n arguments (the fewest it uses; the frame itself is not counted), without `/n` = data the code reads
+  (`fr.padColours`). `tr.<name>` is a track key that is not part of every stem track (the keys `sc/lib/stemtrack.scd` gives
+  every track, such as `chapterAt`, `breakAt`, `bpm`, `global`, are read from that file and never needed). A key the code tests first (`fr[\stabGap].notNil and: { … }`) is optional and not listed. No code
+  call, no `needs`.
+- **Frame**: one comment line in its header, `// offers: fr.degMidi/3 fr.rootAt/2 tr.colour` (`// offers: none` for a
+  frame with nothing of its own): its own top-level keys (not the standard ones of `sc/lib/stemtrack.scd`), a
+  function with `/n` = the arguments it wants (without a default value), and the track keys its code sets.
+- **Fit**: a need `fr.x/k` is met by `fr.x/n` with n ≤ k (a function gets at least the arguments it wants; 010's
+  `degMidi` takes `(deg, oct)`, the other frames' `(deg, oct, mood)`, so a stem that passes no mood fits 010 only);
+  any other need by the same name.
+- **Script**: `node stems/stem-needs.mjs` (in `tools/`) lists what differs from the code, `--write` writes every stem's
+  `needs` and every frame's `// offers:` line from the code. Promote in the Stem Designer writes the new stem's `needs`.
+- **Checks**: `check-stems` refuses a stem whose `needs` differ from its code, a track whose frame has no `// offers:`
+  line or one that differs from its code, and a slot whose stem needs what the frame does not offer.
+  `tools/stems/stem-needs.test.mjs` checks that every failure in `tools/sc-test/stem-frames-known.json` (the SC run
+  of every library stem in every frame) is a declared misfit, naming the missing function. The declarations are
+  stricter than that run: a call behind a knob the run leaves at 0 (e.g. the `techno-breath` chords) counts too.
+- **Drawer**: the player's stem drawer greys out a stem whose needs the frame does not offer, with the reason ("the
+  frame has no moodAt", "the frame's degMidi wants 3 arguments, the stem gives 2"); without SuperCollider these
+  declarations alone decide. A stem file that is not valid JSON is left out of this check (check-stems names it).
 
 ## Loudness
 Stems from different tracks meet in a swap or a comparison, so each `gain` brings its stem to a common target, measured
@@ -425,7 +454,8 @@ A stem track is `sc/tracks/<id>/<id>.track`, JSON, schema `sc/stems/track.schema
   and Master: 007 makes its Room knob the strips' Tension and has no Thin), `masterless: true` (no master in the track: the strips ignore column 8's fader, a stem that wants it as a
   drive reads it itself), `tensionEchoAmt` / `tensionRoomAmt` (how far Tension opens echo and room, see mixer.scd) and
   `uiHead` / `uiGlobal: { |frame, track, ce| }` (the Live page's head line and column 8 buttons instead of the default).
-  Any other key is the frame's own: column code reads it through `col[\track][\frame]` (001's `degMidi`, `rootAt`, `tonesAt`).
+  Any other key is the frame's own: column code reads it through `col[\track][\frame]` (001's `degMidi`, `rootAt`, `tonesAt`);
+  the frame lists these in its `// offers:` line and a stem that calls them in `needs` (see Frame needs).
   Example: `sc/tracks/009-house/009-house-frame.scd` (progressions, the scale of each bar on its chords, a stem's own
   chords through `col.riffAt`).
 - `lkKeys: (slots: ['2:1', …], start: '2:4', cc: 21, level: \lkLevel, tone: \lkBright)`: the Launchkey keys
@@ -510,9 +540,11 @@ Strudel forerunner, set 011, was removed with sc-migration 010 ([sets](sets.md))
   from sample + labels, the sample, preset keys, parameters, code files, add-on, parent and the stems a track names
   exist, label rules, mini-notation brackets; format 2: format 2 fields only with `"format": 2`, layer sounds in the
   sample or `extra`, parameters of each layer's sound, kit files of the sample and kit keys in the notes, points going
-  up, a knob or button 2 without mapping only when a layer reads it.
+  up, a knob or button 2 without mapping only when a layer reads it; `needs` and the frame's `// offers:` line match the
+  code, and every slot's needs are offered (Frame needs).
 - The schemas' genre list must match the `##` headings of [genres.md](../reference/genres.md); `npm test` checks it.
 - Feature tests: `tools/stems/check-stems.test.mjs` (a broken copy of an example per rule), `tools/stems/stem-index.test.mjs` (the library index),
+  `tools/stems/stem-needs.test.mjs` (needs, offers, the known misfits),
   `tools/stems/stem-tags.test.mjs` (the `@ctl` lines of a stem track), and in `tools/sc-test/run.scd`: a stem loads,
   Pattern cycles, a knob reaches its bus, every add-on fires, silent columns are gated, Break, the code hatch, the
   swap (the outgoing stem's own hooks leave with it; a stem that needs another strip is refused live), SC makes the
@@ -525,7 +557,8 @@ Strudel forerunner, set 011, was removed with sc-migration 010 ([sets](sets.md))
 ## Stem swap in the player
 - Play a stem track, click a column's name on the Live page: the stem drawer lists the library stems of that
   column's role (filters genre, energy, tag), marks the one that plays and the one in the file. Pick one: it plays
-  from the next bar, the other columns play on.
+  from the next bar, the other columns play on. A stem that cannot play in the track's frame is greyed out with the
+  reason (Frame needs).
 - A stem that needs another mixer strip than the slot has (another echo set-up, lanes, map buses, column code with
   its own strip) cannot take over live: the track loads again with it, a short gap, and the drawer says so.
 - The track file is never changed. Revert puts the file's stems back; Save as writes

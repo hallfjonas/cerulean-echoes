@@ -27,6 +27,10 @@
   "pitch": "none",
   "orbit": 2,
   "code": "amb-lead.scd",
+  "needs": [
+    "fr.degMidi/2",
+    "fr.rootAt/2"
+  ],
   "frame": {
     "thin": false,
     "tension": false

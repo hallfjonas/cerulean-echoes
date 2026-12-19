@@ -4,6 +4,7 @@
 // Column 8's fader is Wumms (more low end, punch and drive), not a volume: kick, rumble, sub and bass read it per note, so
 // the frame is masterless. Chapter = the mood, all on F: Dark (minor), Tight (phrygian), Warm (dorian); it switches at the next bar. Every column
 // plays degrees of the chord root (progressions, one chord per 2 bars) in the mood's scale: frame.degMidi, rootAt.
+// offers: fr.degMidi/3 fr.padColours fr.rootAt/2 fr.stabHere/2 tr.colour tr.prog
 // @col 16:8 8 Global
 // @col 2:8 8 Global
 // @ctl g.k1 Fog | clear ↔ muffled (all low-passes down).

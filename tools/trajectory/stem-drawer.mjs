@@ -6,8 +6,8 @@
 // A Stem Designer project (selection field lab: true) uses the same drawer: Replace on a column, or Add (field adding: true on a free slot,
 // every role) from the controllers; a pick changes the project file and plays from the next bar or loads it again
 // (stem-lab.mjs). There is no Revert or Save as: the sidebar's Save as copies the project.
-// Stems whose code does not fit the track's frame (GET /stems/fit, stem-fit.mjs) are greyed out with the reason and
-// cannot be picked. The check starts when the track loads (a few seconds the first time for a track); a drawer opened
+// Stems whose code does not fit the track's frame (GET /stems/fit, stem-fit.mjs: a stem's `needs` the frame does not
+// offer, or its code failing there in an offline SC run) are greyed out with the reason and cannot be picked. The check starts when the track loads (a few seconds the first time for a track); a drawer opened
 // before it is done shows the list only once it is.
 import { askText, toast } from './toast.mjs'
 
@@ -88,7 +88,8 @@ export const mountStemDrawer = ({ selection, onSaved = () => {} }) => {
         ? 'Pick a stem: it plays from the next bar.' : 'Press Play to swap; the list shows the file.') }))
   }
 
-  const fitNote = () => fit?.error ? `Not checked which stems fit: ${fit.error}` : ''
+  const fitNote = () => !fit?.error ? '' : fit.declared
+    ? `Only the stems' declared needs were checked: ${fit.error}` : `Not checked which stems fit: ${fit.error}`
   const loadFit = track => {
     fit = { track }
     const done = result => { if (fit?.track === track) { fit = { track, ...result }; if (current) show() } }

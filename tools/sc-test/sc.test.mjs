@@ -70,6 +70,7 @@ test('Stem Designer: projects load and play, A/B swaps, Promote reaches the play
 // Every library stem in every stem track's frame (sc/tools/stem-fit.scd, the player's drawer check): a stem whose code
 // fails in a frame goes quiet there. stem-frames-known.json lists the known failures ({ track: { stem ref: error } });
 // the test fails on a new one and on a listed one that works now. STEM_FRAMES_WRITE=1 writes the file from this run.
+// tools/stems/stem-needs.test.mjs checks that each listed failure is one the stems' `needs` and frames' `offers` predict.
 const runSclang = (file, args) => new Promise(resolve => {
   const child = spawn(sclang, [file, ...args], { stdio: ['ignore', 'pipe', 'pipe'] })
   let output = ''

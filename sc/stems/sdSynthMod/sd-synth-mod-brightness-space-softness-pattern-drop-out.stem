@@ -27,6 +27,9 @@
   "pitch": "none",
   "orbit": 1,
   "code": "amb-kick.scd",
+  "needs": [
+    "fr.rootAt/2"
+  ],
   "frame": {
     "thin": false,
     "tension": false

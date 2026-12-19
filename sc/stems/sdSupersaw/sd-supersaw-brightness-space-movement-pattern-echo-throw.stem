@@ -24,6 +24,9 @@
   "pitch": "none",
   "orbit": 2,
   "code": "groove-pad.scd",
+  "needs": [
+    "fr.tonesAt/4"
+  ],
   "frame": {
     "thin": false,
     "tensionEcho": false

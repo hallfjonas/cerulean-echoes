@@ -24,6 +24,10 @@
   "pitch": "none",
   "orbit": 2,
   "code": "groove-arp.scd",
+  "needs": [
+    "fr.degMidi/3",
+    "fr.rootAt/2"
+  ],
   "frame": {
     "thin": false
   },
