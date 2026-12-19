@@ -6,26 +6,42 @@ Turning 019's BPM knob crackled: every whole-BPM step sends a new echo time to e
 
 ## Result
 
-Run [50414203067](https://github.com/hallfjonas/cerulean-echoes/actions/runs/50414203067), artifact `crackle-wavs`
-(8 WAVs, 16-bit, 45 s each, plus `scan.json`). "pr212" = main with #212's branch merged in on the runner, so the only
+Run [50465128033](https://github.com/hallfjonas/cerulean-echoes/actions/runs/50465128033), artifact `crackle-wavs`
+(8 WAVs, 16-bit, 45 s each, plus `scan.json`). "#212" = main with #212's branch merged in on the runner, so the only
 difference is `sc/lib/mixer.scd` (#212's branch alone is many commits behind main; compared as it is, 019 was 3 dB
-quieter for reasons that have nothing to do with the echo).
+quieter for reasons that have nothing to do with the echo). Clicks are counted where the knob moves (6-7.5, 10-11.6,
+14-23 and 26-33 s: each move plus a second of echo), at two floors (the quietest level a click must reach).
 
-| render | clicks main | clicks #212 | loudest click main | loudest click #212 |
-|---|---:|---:|---:|---:|
-| clean, BPM sweep (the echo alone on a 110 Hz sine) | **229** | **27** | -59.1 dBFS | -82.6 dBFS |
-| clean, steady tempo | 0 | 0 | - | - |
-| 019, BPM sweep: clicks while the knob moves | **380** | **285** | -55.1 dBFS | -57.2 dBFS |
-| 019, steady tempo: same time ranges | 245 | 245 | -57.2 dBFS | -57.2 dBFS |
+**Clean case: the echo alone on a 110 Hz sine** (a clean echo of a sine has no high end, so anything there is a click)
 
-- **Clean case:** #212 cuts the clicks from 229 to 27, and the ones left are 23 dB quieter (about 70 dB below the
-  sine, which plays at -12 dBFS). They sit exactly where the echo reads its new time (every 0.1 s, plus two control
-  blocks): the start of a crossfade. At a steady tempo both give no click and the same level (-10.8 dBFS).
-- **019:** the notes' own attacks count as clicks too (bass line and pad have high end of their own), so read the
-  sweep against the steady render. While the knob moves, main has 135 more clicks than at a steady tempo, #212 has 40
-  more (some of those are echoes of notes that land at a different time because the echo time changed, not clicks).
-  At a steady tempo main and #212 give the same count, the same level (-29.6 dBFS RMS) and the same high end: the
-  echo sounds as before, as far as these numbers can tell.
+| render | loudest click | clicks ≥ -90 dBFS | clicks ≥ -80 dBFS |
+|---|---:|---:|---:|
+| main, BPM sweep | **-59.1 dBFS** | 134 | 94 |
+| #212, BPM sweep | **-82.6 dBFS** | 25 | 0 |
+| main / #212, steady tempo | - | 0 / 0 | 0 / 0 |
+
+- The loudest click is **23.5 dB quieter** on #212. The sine plays at -12 dBFS, so #212's loudest click is about
+  70 dB below it.
+- The #212 count depends on the floor: all 25 lie between -82.6 and -89.9 dBFS, so at -80 there are none, at -85
+  about six. They sit exactly where the echo reads its new time (every 0.1 s, plus two control blocks): the start of
+  a crossfade.
+- At a steady tempo both give no click and the same level (-10.8 dBFS).
+
+**019 (bass line and pump pad, delay up): supporting evidence only, not part of the conclusion**
+
+| render (clicks the steady render does not have within ±5 ms) | loudest | ≥ -90 dBFS | ≥ -80 dBFS |
+|---|---:|---:|---:|
+| main, sweep minus steady | -55.6 dBFS | 96 | 50 |
+| #212, sweep minus steady | -57.2 dBFS | 35 | 25 |
+| steady tempo, main / #212 (all clicks: note attacks) | -57.2 / -57.2 | 46 / 46 | 39 / 39 |
+
+- #212 has fewer extra clicks while the knob moves. But most of the clicks left, in both, are not crackle: they last
+  13-24 ms and repeat every echo period at the new tempo (e.g. 6.79, 7.08, 7.37, 7.67 s, the same on main and #212):
+  echoes of note attacks that land at a new time because the echo time changed, so the steady render has nothing at
+  that moment. The loudest "click" in both (-57.2 dBFS at 7.37 s) is one of these. Main's extra clicks are the short
+  ones (2.7-5 ms), as in the clean case.
+- At a steady tempo main and #212 give the same count, level (-29.6 dBFS RMS) and high end: the echo sounds as
+  before, as far as these numbers can tell.
 - One side effect to listen for: in the clean sweep #212's loudest sample is 1.8 dB higher than main's (-4.5 against
   -6.3 dBFS). A guess, not checked: during a 60 ms crossfade the two taps carry nearly the same signal, and an
   equal-power fade of two equal signals is up to 3 dB louder halfway: possibly a short swell on each tempo move.
@@ -33,7 +49,7 @@ quieter for reasons that have nothing to do with the echo).
 ## What to listen for (WAVs in the artifact)
 
 1. `clean-sweep-main.wav` against `clean-sweep-pr212.wav`, 6-7.5 s (fast up) and 10-11.6 s (fast down): crackle on
-   main, none (or a faint tick) on #212.
+   main, none on #212 (its ticks are about 70 dB below the sine).
 2. The same pair, 14-23 s (slow up): main ticks on every step, #212 should glide quietly.
 3. `real-sweep-main.wav` against `real-sweep-pr212.wav`, 6-8 s and 10-12 s: 019's echo with the knob moving.
 4. `real-steady-main.wav` against `real-steady-pr212.wav`, anywhere (e.g. 0-6 s): should sound the same.
@@ -41,10 +57,13 @@ quieter for reasons that have nothing to do with the echo).
 
 ## Method
 
-- **Scan** (`tools/sc-port/crackle-scan.mjs`, no packages): high-pass at 6 kHz (4th order), level in 2.7 ms windows
-  (the loudest channel), a click = a window 10 dB above the median of the second around it and above -90 dBFS;
-  neighbouring windows are one click. Prints count, time, level and rise of each click; `--md` a table, `--windows`
-  the count inside given time ranges, `--save16` a 16-bit copy of the WAV.
+- **Scan** (`tools/sc-port/crackle-scan.mjs`, no packages): high-pass at 6 kHz (4th order, over the whole file),
+  level in 2.7 ms windows (the loudest channel). A click = a window 10 dB above both the loudest window of the 20 ms
+  before it (so a buzzy note, which repeats its burst every pitch period, does not count) and the median of the
+  second around it, and above the floor (-90 dBFS); windows closer than 10 ms are one click. `a.wav=b.wav` leaves
+  out every click of `a` that `b` has within ±5 ms (the same render without the knob moves: the notes). Prints count,
+  time, level and rise of each click; `--md` a table, `--floors` counts at several levels, `--windows` the count and
+  the loudest inside given time ranges, `--save16` a 16-bit copy of the WAV.
 - **Clean case** (`sc/tools/crackle-clean.scd`): a 110 Hz sine (fades in over 0.5 s) into one `ce_delay` (feedback
   0.45), only the echo written. A clean echo of a sine has no high end, so anything above 6 kHz is a click. The echo
   time follows the knob as in 019 (`liveBpm`: 0.75 beat at the new BPM, one `n_set` per knob message).
@@ -55,8 +74,9 @@ quieter for reasons that have nothing to do with the echo).
   message per MIDI step, like a hand on the LC. 0-6 s steady 134; 6-6.5 s fast up to 154; 10-10.6 s fast down to 114;
   14-22 s slow up to 134; 26-32 s three slow wiggles 134 ↔ 138; then steady. `019-bpm-steady.json` is the same
   without moves. 24 bars (45 s with the tail).
-- **CI job** (`.github/workflows/crackle-scan.yml`): runs by hand (Actions, crackle-scan, Run workflow; any two refs)
-  and on a pull request that changes the scan's own files. The numbers go to the job summary and as annotations; the
+- **CI job** (`.github/workflows/crackle-scan.yml`): runs by hand (Actions, crackle-scan, Run workflow; any two refs:
+  branch, tag, SHA or pull/N/head) and on a pull request that changes the scan's own files. It stops with a message
+  when the second ref is already part of the first (e.g. after #212 is merged). The numbers go to the job summary and as annotations; the
   WAVs to the artifact `crackle-wavs`.
 
 ## Should the scan become a CI check?
@@ -65,7 +85,7 @@ Recommendation: **not now; keep it a tool you run by hand.** The project's tests
 sound; this scan measures sound. The clean case would make a good guard (deterministic, about a minute, no false
 clicks at a steady tempo): a job on pull requests that change `sc/lib/mixer.scd` or `sc/lib/stemtrack.scd`, failing
 when the clean sweep has a click louder than -70 dBFS. That is a rule change, so it is your call. The real case is too
-noisy for a check (the notes' attacks count too); it stays evidence for a person to read.
+noisy for a check (echoes of notes that move with the echo time count too); it stays evidence for a person to read.
 
 ## Not verified
 
@@ -73,5 +93,4 @@ noisy for a check (the notes' attacks count too); it stays evidence for a person
 - Only offline renders: live, knob messages arrive at the audio server with timing jitter, and the live clock follows
   the BPM too (the render's clock does not).
 - One track (019), one echo setting (orbit 4, feedback 0.55) and one sine (110 Hz, feedback 0.45).
-- After #212 is merged, the job's default second ref (`fix/bpm-change-crackle`) no longer makes sense: change the
-  default or pass the refs by hand.
+- After #212 is merged, the job stops on its default refs (the second is part of main): pass other refs by hand.
