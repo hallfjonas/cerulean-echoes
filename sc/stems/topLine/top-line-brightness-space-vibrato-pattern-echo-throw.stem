@@ -1,0 +1,74 @@
+{
+  "format": 2,
+  "name": "top-line-brightness-space-vibrato-pattern-echo-throw",
+  "parent": null,
+  "about": "Playful top line on the key, with vibrato and delay.",
+  "meta": {
+    "displayName": "Top line",
+    "displayVersion": "vibrato",
+    "role": "lead",
+    "genres": [
+      "house"
+    ],
+    "energy": 3,
+    "tags": [
+      "hook",
+      "vibrato",
+      "80s"
+    ],
+    "harmony": "scale"
+  },
+  "sample": {
+    "name": "topLine"
+  },
+  "pitch": "none",
+  "orbit": 2,
+  "code": "groove-hook.scd",
+  "needs": [
+    "fr.degMidi/3"
+  ],
+  "frame": {
+    "thin": false
+  },
+  "patterns": [
+    {
+      "label": "Hook 1"
+    },
+    {
+      "label": "Hook 2"
+    },
+    {
+      "label": "Hook 3"
+    },
+    {
+      "label": "Hook 4"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Brightness",
+      "about": "dull ↔ bright."
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
+    },
+    "k3": {
+      "label": "Vibrato",
+      "about": "none ↔ wide, slow vibrato."
+    },
+    "fader": {
+      "label": "Level",
+      "about": "the hook."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "next of 4 hooks."
+    },
+    "b2": {
+      "label": "Delay throw",
+      "about": "long delay on the hook while held.",
+      "mode": "hold"
+    }
+  }
+}

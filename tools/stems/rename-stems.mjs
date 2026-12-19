@@ -129,8 +129,8 @@ function wrapperText(sound, voice, list) {
   const about = `${names.join(', ').toLowerCase()} (stem column code) on the ${voice} voice`
   return `// ${names.join(', ')}: a named wrapper of the voice ${voice} for the stems in sc/stems/${sound}/ (their column\n`
     + `// code plays the notes). Same SynthDef, parameters and high-pass as ${voice}, so a note is the same note\n`
-    + '// (docs/features/stems.md, "Wrapper sounds").\n'
-    + `~ce.loadSound(\\${voice}).copy.putAll((name: \\${sound}, role: \\${role},\n`
+    + '// (docs/features/stems.md, "Wrapper sounds"). The voice is loaded once per session, not once per wrapper.\n'
+    + `(~ce.sounds[\\${voice}] ?? { ~ce.loadSound(\\${voice}) }).copy.putAll((name: \\${sound}, role: \\${role},\n`
     + `\tabout: ${JSON.stringify(about)}))\n`
 }
 
@@ -168,7 +168,7 @@ export function rewriteRefs(files, renamed) {
 // The repo's files that name stems by ref: tracks, the known-failures list, Stem Designer projects, perform scripts,
 // tests and docs (renamed.json itself never)
 const refFiles = () => git('ls-files', 'sc/tracks', 'sc/lab/stems', 'tools', 'docs', 'sc/stems/*.json')
-  .split('\n').filter(f => /\.(track|json|mjs|md)$/.test(f) && !f.endsWith('renamed.json') && !f.endsWith('rename-stems.mjs'))
+  .split('\n').filter(f => /\.(track|instrument|json|mjs|md)$/.test(f) && !f.endsWith('renamed.json') && !f.endsWith('rename-stems.mjs'))
   .map(f => path.join(root, f))
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

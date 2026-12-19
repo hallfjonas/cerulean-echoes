@@ -1,0 +1,76 @@
+{
+  "format": 2,
+  "name": "rolling-bass-brightness-space-complexity-pattern-octave",
+  "parent": null,
+  "about": "Dark rolling bass, saws through a snapping filter.",
+  "meta": {
+    "displayName": "Rolling bass",
+    "displayVersion": "dark",
+    "role": "bass",
+    "genres": [
+      "groove-techno"
+    ],
+    "energy": 4,
+    "tags": [
+      "bass",
+      "rolling",
+      "techno"
+    ],
+    "harmony": "scale"
+  },
+  "sample": {
+    "name": "rollingBass"
+  },
+  "gain": 0.6,
+  "pitch": "none",
+  "orbit": 1,
+  "code": "techno-bass.scd",
+  "needs": [
+    "fr.degMidi/3",
+    "fr.rootAt/2"
+  ],
+  "frame": {
+    "thin": false
+  },
+  "patterns": [
+    {
+      "label": "3-3-2"
+    },
+    {
+      "label": "Rolling"
+    },
+    {
+      "label": "Acid"
+    },
+    {
+      "label": "Stomp"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Brightness",
+      "about": "dull ↔ bright."
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
+    },
+    "k3": {
+      "label": "Complexity",
+      "about": "the line as written ↔ quiet ghost 16ths roll in the gaps."
+    },
+    "fader": {
+      "label": "Level",
+      "about": "dark rolling bass, follows the Mode 2 chords."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "3-3-2 → rolling → acid → stomp."
+    },
+    "b2": {
+      "label": "Octave",
+      "about": "one octave up while held.",
+      "mode": "hold"
+    }
+  }
+}

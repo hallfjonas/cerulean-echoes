@@ -1,0 +1,89 @@
+{
+  "format": 2,
+  "name": "stab-synth-brightness-space-variation-pattern-echo-throw",
+  "parent": null,
+  "about": "Hypnotic stab on the chord root and fifth.",
+  "meta": {
+    "displayName": "Fifth stab",
+    "displayVersion": "hypnotic",
+    "role": "chords",
+    "genres": [
+      "groove-techno"
+    ],
+    "energy": 4,
+    "tags": [
+      "stab",
+      "saw",
+      "techno"
+    ],
+    "harmony": "scale"
+  },
+  "sample": {
+    "name": "stabSynth"
+  },
+  "gain": 0.62,
+  "pitch": "none",
+  "orbit": 2,
+  "code": "techno-stab.scd",
+  "needs": [
+    "fr.degMidi/3",
+    "fr.rootAt/2"
+  ],
+  "frame": {
+    "thin": false,
+    "tensionEcho": false
+  },
+  "patterns": [
+    {
+      "label": "Stab 1"
+    },
+    {
+      "label": "Stab 2"
+    },
+    {
+      "label": "Stab 3"
+    },
+    {
+      "label": "Stab 4"
+    },
+    {
+      "label": "Stab 5"
+    },
+    {
+      "label": "Stab 6"
+    },
+    {
+      "label": "Stab 7"
+    },
+    {
+      "label": "Stab 8"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Brightness",
+      "about": "dull ↔ bright."
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
+    },
+    "k3": {
+      "label": "Variation",
+      "about": "as written ↔ quick 16ths, octave jumps."
+    },
+    "fader": {
+      "label": "Level",
+      "about": "hypnotic stab on the chord root."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "next of 8 stab figures."
+    },
+    "b2": {
+      "label": "Delay throw",
+      "about": "long delay on the stab while held.",
+      "mode": "hold"
+    }
+  }
+}

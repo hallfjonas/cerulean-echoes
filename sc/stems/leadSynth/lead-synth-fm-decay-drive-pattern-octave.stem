@@ -1,0 +1,90 @@
+{
+  "format": 2,
+  "name": "lead-synth-fm-decay-drive-pattern-octave",
+  "parent": "leadSynth/lead-synth-brightness-space-complexity-pattern-octave-2.stem",
+  "about": "Lead synth blips: square answers; FM, decay, drive.",
+  "meta": {
+    "displayName": "Blips",
+    "displayVersion": "Lead synth",
+    "role": "lead",
+    "genres": [
+      "groove-techno"
+    ],
+    "energy": 3,
+    "tags": [
+      "blips",
+      "answer",
+      "square",
+      "lead-synth"
+    ],
+    "harmony": "scale"
+  },
+  "sample": {
+    "name": "leadSynth"
+  },
+  "pitch": "none",
+  "orbit": 2,
+  "code": "lead-blips.scd",
+  "needs": [
+    "fr.degMidi/3",
+    "fr.rootAt/2"
+  ],
+  "frame": {
+    "thin": false
+  },
+  "patterns": [
+    {
+      "label": "Answer 1"
+    },
+    {
+      "label": "Answer 2"
+    },
+    {
+      "label": "Answer 3"
+    },
+    {
+      "label": "Answer 4"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "FM",
+      "about": "loop and blips: pure ↔ metallic FM.",
+      "param": "fmi",
+      "range": [
+        0,
+        2
+      ],
+      "default": 0
+    },
+    "k2": {
+      "label": "Decay",
+      "about": "loop and blips: short plucks ↔ long tails.",
+      "param": "length",
+      "range": [
+        0.5,
+        2
+      ],
+      "curve": "exp",
+      "default": 0.5
+    },
+    "k3": {
+      "label": "Drive",
+      "about": "loop and blips: clean ↔ saturated.",
+      "default": 0
+    },
+    "fader": {
+      "label": "Level",
+      "about": "rubbery answer blips, every second bar."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "next of four rhythms."
+    },
+    "b2": {
+      "label": "Octave",
+      "about": "one octave up while held.",
+      "mode": "hold"
+    }
+  }
+}

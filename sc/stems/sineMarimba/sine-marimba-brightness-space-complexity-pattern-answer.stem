@@ -1,0 +1,87 @@
+{
+  "format": 2,
+  "name": "sine-marimba-brightness-space-complexity-pattern-answer",
+  "parent": null,
+  "about": "Marimba phrase every second bar, up to three voices.",
+  "meta": {
+    "displayName": "Marimba",
+    "displayVersion": "phrase",
+    "role": "lead",
+    "genres": [
+      "ambient-house"
+    ],
+    "energy": 2,
+    "tags": [
+      "marimba",
+      "phrase"
+    ],
+    "harmony": "chords"
+  },
+  "sample": {
+    "name": "sineMarimba"
+  },
+  "pitch": "none",
+  "orbit": 2,
+  "code": "amb-marimba.scd",
+  "needs": [
+    "fr.degMidi/2",
+    "fr.rootAt/2"
+  ],
+  "frame": {
+    "thin": false,
+    "tension": false
+  },
+  "patterns": [
+    {
+      "label": "Phrase 1"
+    },
+    {
+      "label": "Phrase 2"
+    },
+    {
+      "label": "Phrase 3"
+    },
+    {
+      "label": "Phrase 4"
+    },
+    {
+      "label": "Phrase 5"
+    },
+    {
+      "label": "Phrase 6"
+    },
+    {
+      "label": "Phrase 7"
+    },
+    {
+      "label": "Phrase 8"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Brightness",
+      "about": "dull ↔ bright."
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
+    },
+    "k3": {
+      "label": "Complexity",
+      "about": "one voice → + a third above → + a fifth: three-part marimba."
+    },
+    "fader": {
+      "label": "Level",
+      "about": "marimba phrase, every second bar."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "next of 8 phrase rhythms (new notes too)."
+    },
+    "b2": {
+      "label": "Answer",
+      "about": "the phrase plays in every bar while held.",
+      "mode": "hold"
+    }
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "format": 2,
+  "name": "pump-sub-drive-sweep-pump-pattern-octave",
+  "parent": "pumpSub/pump-sub-brightness-space-length-pattern-octave-2.stem",
+  "about": "Bass synth sub: drive, sweep and pump for all three.",
+  "meta": {
+    "displayName": "Pump sub",
+    "displayVersion": "Bass synth",
+    "role": "sub",
+    "genres": [
+      "groove-techno"
+    ],
+    "energy": 4,
+    "tags": [
+      "sub",
+      "pump",
+      "wumms",
+      "bass-synth"
+    ],
+    "harmony": "scale"
+  },
+  "sample": {
+    "name": "pumpSub"
+  },
+  "pitch": "none",
+  "orbit": 1,
+  "code": "bass-sub.scd",
+  "needs": [
+    "fr.degMidi/3",
+    "fr.rootAt/2"
+  ],
+  "frame": {
+    "thin": false
+  },
+  "patterns": [
+    {
+      "label": "Pump"
+    },
+    {
+      "label": "Fifth"
+    },
+    {
+      "label": "Syncopated"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Drive",
+      "about": "kick, rumble and sub: clean ↔ saturated.",
+      "param": "shape",
+      "range": [
+        0,
+        0.7
+      ],
+      "default": 0
+    },
+    "k2": {
+      "label": "Sweep",
+      "about": "kick, rumble and sub: flat ↔ deep pitch drop.",
+      "param": "penv",
+      "range": [
+        0,
+        40
+      ],
+      "default": 0.5
+    },
+    "k3": {
+      "label": "Pump",
+      "about": "rumble and sub duck under the kick; kick louder.",
+      "default": 0
+    },
+    "fader": {
+      "label": "Level",
+      "about": "pumping sub, follows the Mode 2 chords."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "pump → fifth on beat 4 → syncopated."
+    },
+    "b2": {
+      "label": "Octave",
+      "about": "one octave up while held.",
+      "mode": "hold"
+    }
+  },
+  "gain": 0.65
+}
