@@ -86,7 +86,7 @@ Compared with `--cc '{"12":1}'` (Master at 1). Column code of the 14 stems (`amb
 |---|---|---|
 | Master at 0 | A column makes no notes while Master is 0; the old track made the (inaudible) notes anyway. `every-button` fades Master to 0 at bar 67, so it is compared up to bar 67 | As in 008 |
 | Pattern buttons | The eight-pattern columns have labels `Rhythm 1` ... `Calls 8` instead of numbers | A stem's patterns have labels |
-| Control texts, names | Shortened to 60 characters (noise Motion, clap Level, arp Complexity, marimba Complexity); `@col` names from the role (Kick, Texture, Pad, Chords, Lead ...) | Stem format |
+| Control texts, names | Shortened to 60 characters (noise Motion, clap Level, arp Complexity, marimba Complexity); `@col` names from the stem's `displayName` (909 kick, Disco brass ...; the role if it has none) | Stem format |
 | Chapter and Freeze | Unchanged: Chapter picks the next progression at the next 4-bar phrase; the pad's button 2 holds the chord of the moment for every column | The frame owns the root (`rootAt`) |
 | Keys audio | Two renders of the old track already differ at noise level (-43.7 dB against the stem); the new track the same (-41.6 to -45.2 dB); events are equal | FM voice noise |
 
@@ -111,5 +111,5 @@ Compared with `--cc '{"12":1}'` (Master at 1). Column code of the 14 stems (`moo
 | Pattern labels | `Chord 1` ... `Chord 3` for the drone (the old names followed the mood: `D–A`, `D–A–E` ...), `Waves 1` ..., `Line 1` ..., `Drops 1` ... instead of numbers | A stem's patterns have fixed labels |
 | Master at 0 | A column makes no notes while Master is 0; the old track made the (inaudible) notes anyway. The stem-check keeps Master up | As in 008 and 010 |
 | Layer status | The status line no longer shows `Eno / Shimmer` when button 2 is pressed | The column's step button has no status text |
-| Column names, headings, control texts | `@col` names from the role (Kick, Texture, Pad ...); texts shortened to 60 characters (Sea ↔ Wind, Groove, Complexity ...) | Stem format |
+| Column names, headings, control texts | `@col` names from the stem's `displayName` (909 kick, Disco brass ...; the role if it has none); texts shortened to 60 characters (Sea ↔ Wind, Groove, Complexity ...) | Stem format |
 | Audio | Wood (FM) leaves a residue 41 dB below the signal, Eno / Shimmer 29 dB, the voice (random crackle) 9 dB; every other stem and the Launchkey null; events are equal | Random FM phases and crackle |

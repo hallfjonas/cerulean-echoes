@@ -298,7 +298,8 @@
 	self.stemSlots.do { |slot| track[\columns][slot] !? { |col|
 		var s = slot.asString, mode = if(s[0] == $1) { "16" } { "2" }, n = s[2], stem = col[\stem];
 		// the column's name: the stem's own name from its file (meta.displayName, e.g. 'Rim click'); its role if it has none
-		var name = (stem[\meta][\displayName] ? stem[\meta][\role]).asString;
+		var name = stem[\meta][\displayName].asString;
+		if(name.isEmpty) { name = stem[\meta][\role].asString };
 		lines.add("// @col %:% % %".format(mode, n, n, name[0].toUpper.asString ++ name.drop(1)));
 		[\k1, \k2, \k3, \fader, \b1, \b2].do { |kk| var c = stem[\controls][kk];
 			lines.add("// @ctl %:%.% % | %".format(mode, n, kk, c[\label], c[\about])) };
