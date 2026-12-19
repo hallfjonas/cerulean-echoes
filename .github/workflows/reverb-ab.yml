@@ -1,0 +1,44 @@
+# Reverb A/B (information for the user, no pass / fail on the numbers): tools/sc-port/reverb-ab.mjs renders the same
+# 30 s of the 019 test copy (sc/tracks/019-lsd-opus-reverb) with each reverb of the track option (ir = the IR
+# convolution, jp = JPverb, nh = NHHall; sc3-plugins), loudness-matched, prints CPU load and tail length per reverb into
+# the log and the job summary, and uploads the WAVs (artifact reverb-ab). Manual (workflow_dispatch) or on a PR that
+# touches this file or the bench.
+name: reverb-ab
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/reverb-ab.yml'
+      - 'sc/tools/reverb-bench.scd'
+      - 'tools/sc-port/reverb-ab.mjs'
+jobs:
+  reverb-ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      QT_QPA_PLATFORM: offscreen
+      SCLANG: /usr/bin/sclang
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends supercollider-language supercollider-server sc3-plugins-language sc3-plugins-server jackd2 xvfb ffmpeg
+      - name: Which reverb plugins are installed
+        run: |
+          ls /usr/lib/SuperCollider/plugins /usr/share/SuperCollider/Extensions 2>/dev/null | grep -iE 'jpverb|nh|deind|sc3' || true
+          find / -iname '*JPverb*' -o -iname '*NHHall*' -o -iname '*NHUGens*' 2>/dev/null | grep -v '^/proc' | head -20 || true
+      - name: Render, measure, match
+        working-directory: tools
+        run: |
+          export JACK_NO_AUDIO_RESERVATION=1
+          jackd -r -d dummy -r 48000 -p 1024 &
+          sleep 3
+          xvfb-run -a node sc-port/reverb-ab.mjs --out "$RUNNER_TEMP/reverb-ab" --work "$RUNNER_TEMP/reverb-ab-work"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reverb-ab
+          path: ${{ runner.temp }}/reverb-ab
+          retention-days: 30

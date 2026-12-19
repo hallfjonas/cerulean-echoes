@@ -370,6 +370,44 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			and: { devs[1].via == "custom" } and: { devs[1].mode == 2 } and: { devs[2].mode.isNil }
 			and: { got.size == 2 } });
 
+	// the track option reverb (setup.scd, mixer.scd): which return synth each orbit gets. JPverb / NHHall where
+	// sc3-plugins are installed (CI), else the convolution; a missing class (its SynthDef not built) falls back to the
+	// convolution and says so in the event log
+	check.("reverb option: ir, jp, nh load; a missing plugin or an unknown name falls back to the convolution", {
+		var mk = { |kind| (name: "reverb-test", bpm: 120, stems: [], global: (fog: 20, thin: 12, tension: 11),
+			orbits: (1: (ir: "ir/orbit-1.6.wav"), 2: (ir: "ir/orbit-4.wav")), reverb: kind) };
+		var returns = { |ce, kind, logged| var msgs;
+			ce.logEvent = { |self, k, text| logged.add([k, text]) };
+			msgs = ce.prepare(ScoreStreamPlayer.new, mk.(kind));
+			msgs.select { |m| (m[0] == \s_new) and: { m[1].asString.beginsWith("ce_reverb") } }.collect { |m| m[1].asSymbol } };
+		var r = List[], logged = List[], ce = loadCe.value;
+		r.add(returns.(ce, nil, logged) == [\ce_reverb, \ce_reverb]);           // no key: the convolution
+		r.add(returns.(ce, "ir", logged) == [\ce_reverb, \ce_reverb]);
+		r.add(logged.every { |l| l[0] != \reverb });
+		[["jp", \ce_reverb_jp, \JPverb], ["nh", \ce_reverb_nh, \NHHall]].do { |x|
+			var want = if(x[2].asClass.notNil) { x[1] } { \ce_reverb };
+			r.add(returns.(ce, x[0], List[]) == [want, want]);
+			r.add((x[2].asClass.isNil) or: { ce.reverb == x[0].asSymbol });
+		};
+		// the plugin missing: the convolution, one event-log line
+		ce = loadCe.value; ce.defs.removeAt(\ce_reverb_jp); logged = List[];
+		r.add(returns.(ce, "jp", logged) == [\ce_reverb, \ce_reverb]);
+		r.add((ce.reverb == \ir) and: { logged.any { |l| l[0] == \reverb } });
+		// an unknown name: the convolution too
+		logged = List[];
+		r.add((returns.(ce, "plate", logged) == [\ce_reverb, \ce_reverb]) and: { logged.any { |l| l[0] == \reverb } });
+		// reverbGain reaches an algorithmic return as a linear gain
+		ce = loadCe.value;
+		if(\NHHall.asClass.notNil) {
+			var track = mk.("nh"), msgs, msg, i;
+			track[\reverbGain] = -6;
+			msgs = ce.prepare(ScoreStreamPlayer.new, track);
+			msg = msgs.detect { |m| (m[0] == \s_new) and: { m[1] == \ce_reverb_nh } };
+			i = msg.indexOf(\gain);
+			r.add((msg[i + 1] - (-6).dbamp).abs < 1e-4) };
+		if(r.every(_ == true).not) { "reverb option, each part: %".format(r.asArray).postln };
+		r.every(_ == true) });
+
 	// --- stems and stem tracks (sc/lib/stems.scd, addons.scd, stemtrack.scd) ---
 	{
 		var demo = root +/+ "sc/tracks/090-stem-demo/090-stem-demo.track";

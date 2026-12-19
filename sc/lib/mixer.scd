@@ -110,7 +110,7 @@ if(\NHHall.asClass.notNil) {
 	{ want == "ir" } { \ir }
 	{ def.isNil } { "reverb '%' unknown (ir, jp, nh): convolution".format(want).warn; self.logEvent(\reverb, "unknown " ++ want); \ir }
 	{ self.defs[def].isNil } {
-		"reverb '%' needs sc3-plugins (%), not installed: convolution instead (docs/README.md)".format(want,
+		"reverb '%' needs sc3-plugins (%), not installed: convolution instead (sc/README.md)".format(want,
 			(jp: "JPverb", nh: "NHHall")[want.asSymbol]).warn;
 		self.logEvent(\reverb, want ++ " missing, convolution"); \ir }
 	{ want.asSymbol }

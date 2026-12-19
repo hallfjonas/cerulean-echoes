@@ -5,7 +5,8 @@ verglichen. Bedienung: `ANLEITUNG.md`; Stand und Entscheidungen: `PORTING.md`.
 
 ## Live spielen
 
-1. SuperCollider ≥ 3.13 installieren (keine sc3-plugins nötig).
+1. SuperCollider ≥ 3.13 installieren. sc3-plugins braucht nur die Reverb-Option einer Track-Datei (`"reverb": "jp"` /
+   `"nh"`, `docs/features/stems.md`); ohne sie spielt die IR-Faltung, mit einer Warnung.
 2. `sc/live.scd` in der SuperCollider-IDE öffnen, alles markieren, Cmd-Return.
    Der Server bootet, der Track lädt, jeder Launch Control XL 3 (Portname enthält `LCXL3`, nicht `DAW`) wird
    verbunden, die Spuren starten auf dem nächsten Takt. Wie in Strudel: alle Fader unten, Ton erst mit dem
