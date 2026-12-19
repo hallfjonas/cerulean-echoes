@@ -20,6 +20,22 @@ Add a sample with the Claude skill `add-sample` ([Claude skills](claude-skills.m
 3. The level is set by ear in the player, so the new pad sits with the others.
 4. Check that the track still loads and finds every file: `cd tools && npm run verify-sc -- <track.scd>`.
 
+## Licence inventory
+Every sample folder has a `license.json` (`sc/samples/<folder>/`, `samples/<folder>/`): the exact licence as an SPDX id
+(`CC0-1.0`, `MIT`, `CC-BY-4.0`), `LicenseRef-<name>` with a `licenseUrl`, or `unknown`; plus `source`, `author`,
+`attribution`, `verified` (`true` only when the licence text was read at the source) and `checked` (date). A folder
+whose files differ adds a `files` map with a per-file entry. The repository's own recordings and code use
+`LicenseRef-repo-own`.
+- `cd tools && npm run check-licenses` prints each track's set of licences (a stem carries the set of its samples, a
+  track the set of its stems; a synth-only stem is the repository's own code) and the obligation labels derived from
+  it (attribution, share-alike, non-commercial, no-derivatives, unknown, see-text), then lists what is unverified.
+  It only warns; it exits 1 only when a `license.json` is malformed. `-- --json` prints the same as JSON.
+- The track sets come from the sample folders a sound, stem, frame or track file names; sounds a live `.scd` track
+  uses only through a SynthDef name are not followed.
+- `npm run check-licenses -- --credits` writes `sc/samples/CREDITS.generated.md` from the files. The hand-written
+  `CREDITS.md` stays.
+- The labels are not legal advice and say nothing about what is allowed; read the licence text.
+
 ## Good to know
 - A file that is not on disk stays silent, with no error. `verify-sc` and `npm test` list missing files.
 - SuperCollider reads the files from your checkout: a new sample plays at once, no push needed.

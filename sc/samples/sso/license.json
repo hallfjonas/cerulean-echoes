@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "checked": "2026-12-19",
+  "license": "LicenseRef-CC-Sampling-Plus-1.0",
+  "licenseUrl": "https://creativecommons.org/licenses/sampling+/1.0/",
+  "source": "https://github.com/peastman/sso",
+  "author": "Mattias Westlund (Sonatina Symphonic Orchestra); repository by Peter Eastman",
+  "verified": true,
+  "attribution": "Sonatina Symphonic Orchestra - https://github.com/peastman/sso - Creative Commons Sampling Plus 1.0",
+  "notes": "LICENSE of the source repository and the deed at creativecommons.org read (2026-12-19). The deed says Creative Commons retired this legal tool in 2011. The README quotes the SSO author: a few very old soundfonts in its sources have unknown authors. Converted to FLAC."
+}

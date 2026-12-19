@@ -1,0 +1,153 @@
+{
+  "format": 1,
+  "checked": "2026-12-19",
+  "license": "CC-BY-4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://freesound.org/ (one page per file, see files)",
+  "author": "see files",
+  "attribution": "see files",
+  "verified": true,
+  "notes": "Cut from Freesound sounds (HQ previews). The Freesound page of every source sound was read on 2026-12-19 and shows CC BY 4.0. Edits: cut, varispeed, level, fades (folder README).",
+  "files": {
+    "flute-65509-0003.flac": {
+      "source": "https://freesound.org/s/65509/",
+      "author": "juskiddink (uploader juskiddink)",
+      "attribution": "\"Flute2\" by juskiddink (juskiddink) - https://freesound.org/s/65509/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    },
+    "flute-65509-0068.flac": {
+      "source": "https://freesound.org/s/65509/",
+      "author": "juskiddink (uploader juskiddink)",
+      "attribution": "\"Flute2\" by juskiddink (juskiddink) - https://freesound.org/s/65509/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    },
+    "flute-65509-0133.flac": {
+      "source": "https://freesound.org/s/65509/",
+      "author": "juskiddink (uploader juskiddink)",
+      "attribution": "\"Flute2\" by juskiddink (juskiddink) - https://freesound.org/s/65509/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    },
+    "sax-424894-0378.flac": {
+      "source": "https://freesound.org/s/424894/",
+      "author": "Toprak Barut (uploader emirdemirel)",
+      "attribution": "\"Improvisation on Dorian Scale - Saxophone\" by Toprak Barut (emirdemirel) - https://freesound.org/s/424894/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    },
+    "sax-424899-0574.flac": {
+      "source": "https://freesound.org/s/424899/",
+      "author": "Toprak Barut (uploader emirdemirel)",
+      "attribution": "\"toprak_mixolydian2\" by Toprak Barut (emirdemirel) - https://freesound.org/s/424899/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    },
+    "sax-430271-0469.flac": {
+      "source": "https://freesound.org/s/430271/",
+      "author": "Toprak Barut (uploader emirdemirel)",
+      "attribution": "\"Improvisation on Minor Scale - Saxophone\" by Toprak Barut (emirdemirel) - https://freesound.org/s/430271/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    },
+    "tpd-424876-0530.flac": {
+      "source": "https://freesound.org/s/424876/",
+      "author": "Hikmet Altunbaşlıer (uploader emirdemirel)",
+      "attribution": "\"Improvisation on Dorian Scale - Trumpet\" by Hikmet Altunbaşlıer (emirdemirel) - https://freesound.org/s/424876/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    },
+    "tpd-424907-0144.flac": {
+      "source": "https://freesound.org/s/424907/",
+      "author": "Hikmet Altunbaşlıer (uploader emirdemirel)",
+      "attribution": "\"Improvisation on Minor Scale - Trumpet (1)\" by Hikmet Altunbaşlıer (emirdemirel) - https://freesound.org/s/424907/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    },
+    "tpd-424907-0267.flac": {
+      "source": "https://freesound.org/s/424907/",
+      "author": "Hikmet Altunbaşlıer (uploader emirdemirel)",
+      "attribution": "\"Improvisation on Minor Scale - Trumpet (1)\" by Hikmet Altunbaşlıer (emirdemirel) - https://freesound.org/s/424907/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    },
+    "tpd-424907-0605.flac": {
+      "source": "https://freesound.org/s/424907/",
+      "author": "Hikmet Altunbaşlıer (uploader emirdemirel)",
+      "attribution": "\"Improvisation on Minor Scale - Trumpet (1)\" by Hikmet Altunbaşlıer (emirdemirel) - https://freesound.org/s/424907/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    },
+    "tpm-424905-0336.flac": {
+      "source": "https://freesound.org/s/424905/",
+      "author": "Hikmet Altunbaşlıer (uploader emirdemirel)",
+      "attribution": "\"hikmet_minor2\" by Hikmet Altunbaşlıer (emirdemirel) - https://freesound.org/s/424905/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    },
+    "tpm-424905-0574.flac": {
+      "source": "https://freesound.org/s/424905/",
+      "author": "Hikmet Altunbaşlıer (uploader emirdemirel)",
+      "attribution": "\"hikmet_minor2\" by Hikmet Altunbaşlıer (emirdemirel) - https://freesound.org/s/424905/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    },
+    "tpm-424905-0667.flac": {
+      "source": "https://freesound.org/s/424905/",
+      "author": "Hikmet Altunbaşlıer (uploader emirdemirel)",
+      "attribution": "\"hikmet_minor2\" by Hikmet Altunbaşlıer (emirdemirel) - https://freesound.org/s/424905/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    },
+    "tpm-424905-0737.flac": {
+      "source": "https://freesound.org/s/424905/",
+      "author": "Hikmet Altunbaşlıer (uploader emirdemirel)",
+      "attribution": "\"hikmet_minor2\" by Hikmet Altunbaşlıer (emirdemirel) - https://freesound.org/s/424905/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    },
+    "tpm-424905-0838.flac": {
+      "source": "https://freesound.org/s/424905/",
+      "author": "Hikmet Altunbaşlıer (uploader emirdemirel)",
+      "attribution": "\"hikmet_minor2\" by Hikmet Altunbaşlıer (emirdemirel) - https://freesound.org/s/424905/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    },
+    "tpx-424906-0620.flac": {
+      "source": "https://freesound.org/s/424906/",
+      "author": "Hikmet Altunbaşlıer (uploader emirdemirel)",
+      "attribution": "\"Improvisation on Mixolydian Scale - Trumpet\" by Hikmet Altunbaşlıer (emirdemirel) - https://freesound.org/s/424906/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    },
+    "tpx-430268-0171.flac": {
+      "source": "https://freesound.org/s/430268/",
+      "author": "Hikmet Altunbaşlıer (uploader emirdemirel)",
+      "attribution": "\"Improvisation on Minor Scale - Trumpet\" by Hikmet Altunbaşlıer (emirdemirel) - https://freesound.org/s/430268/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    },
+    "tpx-430268-0371.flac": {
+      "source": "https://freesound.org/s/430268/",
+      "author": "Hikmet Altunbaşlıer (uploader emirdemirel)",
+      "attribution": "\"Improvisation on Minor Scale - Trumpet\" by Hikmet Altunbaşlıer (emirdemirel) - https://freesound.org/s/430268/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    },
+    "tpx-430268-0470.flac": {
+      "source": "https://freesound.org/s/430268/",
+      "author": "Hikmet Altunbaşlıer (uploader emirdemirel)",
+      "attribution": "\"Improvisation on Minor Scale - Trumpet\" by Hikmet Altunbaşlıer (emirdemirel) - https://freesound.org/s/430268/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    },
+    "tpx-430269-0905.flac": {
+      "source": "https://freesound.org/s/430269/",
+      "author": "Hikmet Altunbaşlıer (uploader emirdemirel)",
+      "attribution": "\"Improvisation on Major Scale - Trumpet\" by Hikmet Altunbaşlıer (emirdemirel) - https://freesound.org/s/430269/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    }
+  }
+}
