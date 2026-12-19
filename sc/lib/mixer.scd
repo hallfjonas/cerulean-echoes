@@ -81,6 +81,49 @@
 		PartConv.ar(sig[1], headSize, headR) + PartConv.ar(sig[1], tailSize, tailR)]);
 });
 
+// Algorithmic reverbs from sc3-plugins (A/B against the convolution above; a track picks one with reverb: "jp" /
+// "nh", ~ce.reverbKind). Same in / out / lowCut as ce_reverb. rt60: the decay time (s) of the orbit's IR (measured,
+// ~ce.reverbRt60); pre: pre-delay (s) on the input. Each is built only where its UGen is installed: the class is looked
+// up by name (a plain JPverb in the code would not compile without the plugins).
+// JPverb (Julian Parker, DEIND, sc3-plugins): Lexicon / Alesis-like, rich chorused tails, good on synths. size scales
+// its delay lines (below 1 it sounds metallic, ~ce.reverbJpSize). Needs a bigger server memSize (engine.scd).
+if(\JPverb.asClass.notNil) {
+	~ce.defs[\ce_reverb_jp] = SynthDef(\ce_reverb_jp, { |in, out, rt60 = 1, size = 1, damp = 0.2, pre = 0.02, gain = 1,
+		lowCut = 0|
+		var sig = DelayN.ar(~ce.fxHp(In.ar(in, 2), lowCut), 0.1, pre.clip(0, 0.1));
+		Out.ar(out, \JPverb.asClass.ar(sig, rt60, damp, size, 0.707, 0.1, 2, 0.8, 1, 0.7, 500, 3000) * gain);
+	})
+};
+// NHHall (Nathan Ho, nh-ugens, MIT): a hall with RT60, stereo spread, low / high damping and slow modulation. No
+// pre-delay of its own: a DelayN in front.
+if(\NHHall.asClass.notNil) {
+	~ce.defs[\ce_reverb_nh] = SynthDef(\ce_reverb_nh, { |in, out, rt60 = 1, pre = 0.02, gain = 1, lowCut = 0|
+		var sig = DelayN.ar(~ce.fxHp(In.ar(in, 2), lowCut), 0.1, pre.clip(0, 0.1));
+		Out.ar(out, \NHHall.asClass.ar(sig, rt60, 0.5, 200, 0.6, 4000, 0.5, 0.5, 0.5, 0.2, 0.3) * gain);
+	})
+};
+// The reverb a track asks for (track.reverb: "ir" = the convolution, default; "jp"; "nh"), if its SynthDef was built;
+// else the convolution, said once per load in the post window and the player's event log.
+~ce.reverbKind = { |self, track|
+	var want = (track[\reverb] ? "ir").asString, def = (jp: \ce_reverb_jp, nh: \ce_reverb_nh)[want.asSymbol];
+	case
+	{ want == "ir" } { \ir }
+	{ def.isNil } { "reverb '%' unknown (ir, jp, nh): convolution".format(want).warn; self.logEvent(\reverb, "unknown " ++ want); \ir }
+	{ self.defs[def].isNil } {
+		"reverb '%' needs sc3-plugins (%), not installed: convolution instead (docs/README.md)".format(want,
+			(jp: "JPverb", nh: "NHHall")[want.asSymbol]).warn;
+		self.logEvent(\reverb, want ++ " missing, convolution"); \ir }
+	{ want.asSymbol }
+};
+// Decay time (s, RT60) of an orbit's IR from its room size: Strudel's IRs decay in 0.92 s per unit of size (Schroeder
+// T20 × 3, measured from sc/samples/ir/orbit-*.wav: 0.6 → 0.55 s, 1.6 → 1.47 s, 4 → 3.69 s, 6.5 → 6.03 s).
+// The size is read from the IR's file name (ir/orbit-<size>.wav); an orbit may give rt60 itself.
+~ce.reverbRt60 = { |self, o|
+	o[\rt60] ?? { var m = o[\ir].asString.findRegexp("orbit-([0-9.]+)\\.wav");
+		if(m.size > 1) { 0.92 * m[1][1].asFloat } { 1.5 } } };
+// JPverb's size from the decay: 1 (no smaller, metallic) for short rooms, up to 3 for the 6 s hall.
+~ce.reverbJpSize = { |self, rt60| rt60.linlin(1, 6, 1, 3) };
+
 // Master: club safety (safety > 0), trim, limiter (ceiling -1 dBFS, should hardly work), hardware out 1/2.
 // Safety, in this order: Sanitize first (an exploding filter's NaN / inf becomes silence before it reaches, and
 // breaks, a filter here); a 25 Hz high-pass (2-pole Butterworth: rumble and DC offset out, a kick's body at

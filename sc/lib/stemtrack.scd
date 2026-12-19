@@ -8,6 +8,7 @@
 //                                            chord made with ~ce.chordOf
 //   chapterBars                              Chapter switches at the next phrase of this many bars (default 4)
 //   orbits, states, samples, maps, stems     merged into the track (stems: e.g. the Launchkey's own stem)
+//   reverb, reverbGain                       the orbits' reverb ("ir" | "jp" | "nh", setup.scd) if the .track has none
 //   lkNote, lkCtl, lkPadNames                the Launchkey, as in a hand-written track
 //   lkKeys: (slots: ['2:1', …], start: '2:4', cc: 21, level: \lkLevel, tone: \lkBright)   the keys play one of
 //                                            these columns through its own strip (~ce.lkColumnNotes; lkNote then gets
@@ -111,6 +112,8 @@
 		orbits: frame[\orbits] ?? { (1: (ir: "ir/orbit-0.6.wav", delay: [0.75 * 60 / bpm, 0.2]),
 			2: (ir: "ir/orbit-1.2.wav", delay: [0.75 * 60 / bpm, 0.3])) },
 		samples: frame[\samples], maps: frame[\maps],
+		// the orbits' reverb: "ir" (default) | "jp" | "nh" (setup.scd), from the .track or the frame
+		reverb: json[\reverb] ?? { frame[\reverb] }, reverbGain: json[\reverbGain] ?? { frame[\reverbGain] },
 		chapterAt: { |self, bar| self.chapter.atBar(bar) },
 		chordAt: { |self, bar| self[\frame].chordAt(self, bar) },
 		chordAtK: { |self, k, push = false|

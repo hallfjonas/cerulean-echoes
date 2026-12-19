@@ -1,6 +1,8 @@
 // Setting up a track on a server (live) or in a score (offline): buses, groups, buffers, mixer synths.
 // track (see tracks/*/): (name, bpm, global: (fog, thin, tension, master: CCs), stems: [(name, sounds, out bus,
-// level/space CCs, hpOwn, orbit)], orbits: (n: (ir: "…wav")), build: { |ce, track| … patterns … })
+// level/space CCs, hpOwn, orbit)], orbits: (n: (ir: "…wav")), build: { |ce, track| … patterns … }); optional
+// reverb: "ir" (the IR convolution, default) | "jp" (JPverb) | "nh" (NHHall), reverbGain: dB on an algorithmic reverb
+// (both need sc3-plugins, mixer.scd)
 (
 ~ce.prepare = { |self, server, track|
 	var msgs = List[], defsSent = Set[], bufNum = { server.bufferAllocator.alloc(1) };
@@ -85,6 +87,8 @@
 			msgs.add([\b_alloc, spec, specSize]);
 			msgs.add([\b_gen, spec, "PreparePartConv", ir, fft]);
 			spec } };
+	// the reverb of every orbit: the IR convolution (default) or an algorithmic one (track.reverb, mixer.scd)
+	self.reverb = self.reverbKind(track);
 	(track.orbits ? ()).keysValuesDo { |n, o|
 		var bus = aud.(), bs = server.options.blockSize, headSize = 2 * bs, tailSize = 2048, head = (tailSize / 2) - bs;
 		// an IR measured at the server's sample rate if there is one (ir/orbit-0.6-44100.wav), else the 48 kHz one
@@ -92,6 +96,7 @@
 		var alt = self.root +/+ "samples" +/+ o.ir.splitext[0] ++ "-" ++ sr ++ ".wav";
 		var path = if(File.exists(alt)) { alt } { self.root +/+ "samples" +/+ o.ir };
 		var frames = SoundFile.use(path, { |f| f.numFrames }), h, t;
+		var rt60 = self.reverbRt60(o), gain = (track[\reverbGain] ? 0).asFloat.dbamp;
 		self.orbitBus[n] = bus;
 		if(o[\delay].notNil) {
 			var dbus = aud.(), dnode = node.();
@@ -99,10 +104,17 @@
 			msgs.add([\s_new, \ce_delay, dnode, 1, self.groups.fx, \in, dbus, \out, self.masterIn,
 				\time, o[\delay][0], \feedback, o[\delay][1], \lowCut, self.fxCut]);
 		};
-		// IR head (first `head` frames, small FFT) and tail (the rest, big FFT), per channel: see ce_reverb
-		h = prep.(path, 0, head, headSize); t = prep.(path, head, frames - head, tailSize);
-		msgs.add([\s_new, \ce_reverb, node.(), 1, self.groups.fx, \in, bus, \out, self.masterIn,
-			\headL, h[0], \headR, h[1], \tailL, t[0], \tailR, t[1], \headSize, headSize, \tailSize, tailSize, \lowCut, self.fxCut]);
+		switch(self.reverb)
+		{ \jp } { msgs.add([\s_new, \ce_reverb_jp, node.(), 1, self.groups.fx, \in, bus, \out, self.masterIn,
+			\rt60, rt60, \size, self.reverbJpSize(rt60), \pre, 0.02, \gain, gain, \lowCut, self.fxCut]) }
+		{ \nh } { msgs.add([\s_new, \ce_reverb_nh, node.(), 1, self.groups.fx, \in, bus, \out, self.masterIn,
+			\rt60, rt60, \pre, 0.02, \gain, gain, \lowCut, self.fxCut]) }
+		{
+			// IR head (first `head` frames, small FFT) and tail (the rest, big FFT), per channel: see ce_reverb
+			h = prep.(path, 0, head, headSize); t = prep.(path, head, frames - head, tailSize);
+			msgs.add([\s_new, \ce_reverb, node.(), 1, self.groups.fx, \in, bus, \out, self.masterIn,
+				\headL, h[0], \headR, h[1], \tailL, t[0], \tailR, t[1], \headSize, headSize, \tailSize, tailSize, \lowCut, self.fxCut])
+		};
 	};
 	// a stem with its own echo (ownDelay: [time, feedback]): its delay line instead of the orbit's, so columns with
 	// different echo times do not keep resetting one shared delay (notes set it with n_set on stemDelayNode)
