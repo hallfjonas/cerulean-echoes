@@ -50,6 +50,8 @@ jobs:
           export JACK_NO_AUDIO_RESERVATION=1
           jackd -r -d dummy -r 48000 -p 1024 &
           sleep 3
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/w" "$RUNNER_TEMP/w2"
           t="../sc/tracks/${{ matrix.track }}.track"
           {
             echo "### ${{ matrix.track }}"
