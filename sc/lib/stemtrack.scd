@@ -195,12 +195,13 @@
 			ce.lpRepaint;   // the Launchpad as this track lights it (dark without lpLeds), and the Live page's view of it
 		}
 	);
-	json[\slots].keysValuesDo { |slot, ref| track.slots[slot] = ref };
+	// slots hold the resolved ref (renamed.json), so a column's stem ref equals its file slot (knobStart, undo)
+	json[\slots].keysValuesDo { |slot, ref| track.slots[slot] = self.stemRef(ref) };
 	track.fileSlots = track.slots.copy;
 	track.defaults = json[\defaults];
 	track.genre = json[\genre];
 	track.start = json[\start];
-	slots !? { self.jsonEvent(slots.parseJSON).keysValuesDo { |slot, ref| track.slots[slot] = ref } };
+	slots !? { self.jsonEvent(slots.parseJSON).keysValuesDo { |slot, ref| track.slots[slot] = self.stemRef(ref) } };
 	self.stemSlots.do { |slot| track.slots[slot] !? { |ref|
 		track.columns[slot] = self.stemColumn(self.loadStem(ref), slot, track) } };
 	(json[\backing] ? ()).keysValuesDo { |slot, ref|

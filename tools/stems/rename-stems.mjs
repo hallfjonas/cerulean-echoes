@@ -19,8 +19,8 @@ import { fileURLToPath } from 'url'
 import { kebab, stemBaseName } from './check-stems.mjs'
 import { renamedFile, renamedStems } from './renamed.mjs'
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
-const stemsDir = path.join(root, 'sc', 'stems')
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+const stemsOf = root => path.join(root, 'sc', 'stems')
 export const VOICES = ['sdSynthMod', 'sdSampleMod', 'sdNoise', 'sdSample', 'sdSynthFx', 'sdSampleFx']
 
 // voice → displayName → the sound (and folder) the stem moves to. Names that only differ in a family share its sound.
@@ -72,25 +72,39 @@ const codeFilesOf = stem => {
 }
 const NUMBERED = /^(?:-([2-9]|[1-9]\d+))?$/
 
-// The plan: one entry per moved stem (old ref, new ref, sound, displayName before / after, code files)
-export function plan() {
+// The voice a wrapper sound wraps (sc/sounds/<sound>.scd), or null when there is no such file
+const wrappedVoice = (root, sound) => {
+  const file = path.join(root, 'sc', 'sounds', `${sound}.scd`)
+  return fs.existsSync(file) ? fs.readFileSync(file, 'utf8').match(/~ce\.loadSound\(\\(\w+)\)/)?.[1] ?? sound : null
+}
+
+// The plan: one entry per moved stem (old ref, new ref, sound, displayName before / after, code files). A stem whose
+// parent moved already (renamed.json, e.g. a stem added on a branch before the move) follows its parent's folder.
+export function plan(root = repoRoot) {
+  const stemsDir = stemsOf(root), renamed = renamedStems(root)
   const moves = []
   for (const voice of VOICES) {
     for (const file of stemFiles(path.join(stemsDir, voice))) {
       const ref = `${voice}/${file}`
       const stem = readJson(path.join(stemsDir, ref))
-      const sound = SOUNDS[voice]?.[stem.meta.displayName]
+      const movedParent = stem.parent && renamed[stem.parent]
+      const sound = SOUNDS[voice]?.[stem.meta.displayName] ?? (movedParent && path.dirname(movedParent))
       if (!sound) throw new Error(`${ref}: no sound for "${stem.meta.displayName}" (add it to SOUNDS)`)
+      const wraps = wrappedVoice(root, sound)
+      if (wraps && wraps !== voice) throw new Error(`${ref}: ${sound} wraps ${wraps}, the stem plays on ${voice}`)
       moves.push({ ref, voice, sound, stem, oldBase: stemBaseName(stem), codes: codeFilesOf(stem),
+        parent: movedParent || stem.parent,
         displayName: DISPLAY_NAMES[voice]?.[stem.meta.displayName] ?? stem.meta.displayName })
     }
   }
   const byRef = new Map(moves.map(m => [m.ref, m]))
-  // a family stays together: a parent on a generic voice must move to the same sound
+  // a family stays together: a parent on a generic voice moves to the same sound, a parent that moved already sits in it
   for (const m of moves) {
-    const parent = m.stem.parent && byRef.get(m.stem.parent)
-    if (m.stem.parent && VOICES.includes(path.dirname(m.stem.parent)) && (!parent || parent.sound !== m.sound)) {
-      throw new Error(`${m.ref}: parent ${m.stem.parent} goes to ${parent?.sound}, the stem to ${m.sound}`)
+    if (!m.stem.parent) continue
+    const target = byRef.get(m.stem.parent)?.sound
+      ?? (renamed[m.stem.parent] ? path.dirname(renamed[m.stem.parent]) : null)
+    if ((VOICES.includes(path.dirname(m.stem.parent)) || renamed[m.stem.parent]) && target !== m.sound) {
+      throw new Error(`${m.ref}: parent ${m.stem.parent} goes to ${target}, the stem to ${m.sound}`)
     }
   }
   // new names per folder: stems already there keep theirs; plain numbers are counted again in the old order
@@ -119,7 +133,7 @@ export function plan() {
   return moves
 }
 
-const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' })
+const gitIn = root => (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' })
 
 // A wrapper: the voice with a name; the SynthDef, parameters and high-pass stay the voice's
 function wrapperText(sound, voice, list) {
@@ -135,15 +149,16 @@ function wrapperText(sound, voice, list) {
 }
 
 // The stem file with its new name, sample, parent and displayName; only those lines change
-function movedStemText(m, newRefOf) {
-  let text = fs.readFileSync(path.join(stemsDir, m.ref), 'utf8')
+function movedStemText(root, m, newRefOf) {
+  let text = fs.readFileSync(path.join(stemsOf(root), m.ref), 'utf8')
   const swap = (pattern, value) => {
     if (!pattern.test(text)) throw new Error(`${m.ref}: ${pattern} not found`)
     text = text.replace(pattern, value)
   }
+  const parent = m.stem.parent && (newRefOf[m.stem.parent] ?? (m.parent !== m.stem.parent ? m.parent : null))
   swap(/^(\s*"name": )"[^"]*"/m, `$1${JSON.stringify(m.name)}`)
   swap(/("sample": \{\s*"name": )"[^"]*"/, `$1${JSON.stringify(m.sound)}`)
-  if (m.stem.parent && newRefOf[m.stem.parent]) swap(/("parent": )"[^"]*"/, `$1${JSON.stringify(newRefOf[m.stem.parent])}`)
+  if (parent) swap(/("parent": )"[^"]*"/, `$1${JSON.stringify(parent)}`)
   if (m.displayName !== m.stem.meta.displayName) swap(/("displayName": )"[^"]*"/, `$1${JSON.stringify(m.displayName)}`)
   const out = JSON.parse(text)
   if (out.name !== m.name || out.sample.name !== m.sound || out.meta.displayName !== m.displayName) {
@@ -160,46 +175,36 @@ export function rewriteRefs(files, renamed) {
     const text = fs.readFileSync(file, 'utf8')
     let out = text
     for (const old of olds) out = out.split(old).join(renamed[old])
-    if (out !== text) { fs.writeFileSync(file, out); changed.push(path.relative(root, file)) }
+    if (out !== text) { fs.writeFileSync(file, out); changed.push(file) }
   }
   return changed
 }
 
 // The repo's files that name stems by ref: tracks, the known-failures list, Stem Designer projects, perform scripts,
 // tests and docs (renamed.json itself never)
-const refFiles = () => git('ls-files', 'sc/tracks', 'sc/lab/stems', 'tools', 'docs', 'sc/stems/*.json')
+const refFiles = root => gitIn(root)('ls-files', 'sc/tracks', 'sc/lab/stems', 'tools', 'docs', 'sc/stems/*.json')
   .split('\n').filter(f => /\.(track|instrument|json|mjs|md)$/.test(f) && !f.endsWith('renamed.json') && !f.endsWith('rename-stems.mjs'))
   .map(f => path.join(root, f))
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2)
-  if (args[0] === '--refs') {
-    const changed = rewriteRefs(args.slice(1).map(f => path.resolve(process.env.INIT_CWD ?? process.cwd(), f)), renamedStems(root))
-    console.log(changed.length ? `rewrote ${changed.join(', ')}` : 'no old refs')
-    process.exit(0)
-  }
-  const moves = plan()
+// The move (git mv, wrappers, renamed.json, refs). A code file that moved already (a re-run on a branch) stays; one
+// left behind identical to the moved one is removed; two that differ stop the move.
+export function move(root = repoRoot, moves = plan(root)) {
+  const stemsDir = stemsOf(root), git = gitIn(root)
   const newRefOf = Object.fromEntries(moves.map(m => [m.ref, m.newRef]))
-  for (const m of moves) {
-    const shown = m.displayName === m.stem.meta.displayName ? m.displayName : `${m.stem.meta.displayName} → ${m.displayName}`
-    console.log(`${m.ref}  →  ${m.newRef}  (${shown})`)
-  }
-  const sounds = Map.groupBy(moves, m => m.sound)
-  const fresh = [...sounds.keys()].filter(s => !fs.existsSync(path.join(root, 'sc', 'sounds', `${s}.scd`)))
-  console.log(`${moves.length} stems, ${sounds.size} sounds (${fresh.length} new wrappers)`)
-  if (!args.includes('--write')) process.exit(0)
-
-  for (const [sound, list] of sounds) {
+  for (const [sound, list] of Map.groupBy(moves, m => m.sound)) {
     fs.mkdirSync(path.join(stemsDir, sound), { recursive: true })
-    if (fresh.includes(sound)) fs.writeFileSync(path.join(root, 'sc', 'sounds', `${sound}.scd`), wrapperText(sound, list[0].voice, list))
+    if (!wrappedVoice(root, sound)) fs.writeFileSync(path.join(root, 'sc', 'sounds', `${sound}.scd`), wrapperText(sound, list[0].voice, list))
     for (const code of new Set(list.flatMap(m => m.codes))) {
       const from = path.join(stemsDir, list[0].voice, code), to = path.join(stemsDir, sound, code)
-      if (fs.existsSync(to)) throw new Error(`${sound}/${code} exists`)
-      git('mv', path.relative(root, from), path.relative(root, to))
+      const rel = file => path.relative(root, file)
+      if (!fs.existsSync(to)) git('mv', rel(from), rel(to))
+      else if (!fs.existsSync(from)) continue
+      else if (fs.readFileSync(from).equals(fs.readFileSync(to))) git('rm', '-q', '-f', rel(from))
+      else throw new Error(`${rel(from)} and ${rel(to)} differ: merge them by hand first`)
     }
   }
   for (const m of moves) {
-    const text = movedStemText(m, newRefOf)
+    const text = movedStemText(root, m, newRefOf)
     git('mv', path.join('sc', 'stems', m.ref), path.join('sc', 'stems', m.newRef))
     fs.writeFileSync(path.join(stemsDir, m.newRef), text)
   }
@@ -213,7 +218,26 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       + 'tools/stems/renamed.mjs) resolve an old ref through this list, so old takes and projects still load.',
     renamed: Object.fromEntries(Object.entries(renamed).sort(([a], [b]) => a.localeCompare(b)))
   }, null, 2) + '\n')
-  const changed = rewriteRefs(refFiles(), newRefOf)
+  return rewriteRefs(refFiles(root), newRefOf).map(file => path.relative(root, file))
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2)
+  if (args[0] === '--refs') {
+    const changed = rewriteRefs(args.slice(1).map(f => path.resolve(process.env.INIT_CWD ?? process.cwd(), f)), renamedStems(repoRoot))
+    console.log(changed.length ? `rewrote ${changed.map(f => path.relative(repoRoot, f)).join(', ')}` : 'no old refs')
+    process.exit(0)
+  }
+  const moves = plan()
+  for (const m of moves) {
+    const shown = m.displayName === m.stem.meta.displayName ? m.displayName : `${m.stem.meta.displayName} → ${m.displayName}`
+    console.log(`${m.ref}  →  ${m.newRef}  (${shown})`)
+  }
+  const sounds = new Set(moves.map(m => m.sound))
+  const fresh = [...sounds].filter(s => !wrappedVoice(repoRoot, s))
+  console.log(`${moves.length} stems, ${sounds.size} sounds (${fresh.length} new wrappers)`)
+  if (!args.includes('--write')) process.exit(0)
+  const changed = move(repoRoot, moves)
   console.log(`rewrote refs in ${changed.length} files: ${changed.join(', ')}`)
-  console.log(`kebab check: ${[...sounds.keys()].map(kebab).join(' ')}`)
+  console.log(`kebab check: ${[...sounds].map(kebab).join(' ')}`)
 }

@@ -322,7 +322,9 @@ function referenceErrors(file, stem, context) {
   codeExists('b2', b2.code)
   if (stem.parent) {
     const parent = path.join(context.root, 'sc', 'stems', stem.parent)
-    if (!fs.existsSync(parent)) errors.push(`parent "${stem.parent}" not found`)
+    const moved = resolveStemRef(stem.parent, context.root)
+    if (moved !== stem.parent) errors.push(`parent "${stem.parent}" moved to "${moved}" (sc/stems/renamed.json)`)
+    else if (!fs.existsSync(parent)) errors.push(`parent "${stem.parent}" not found`)
     if (path.dirname(stem.parent) !== stem.sample.name) errors.push('parent must be a version of the same sample')
     if (path.resolve(parent) === path.resolve(file)) errors.push('parent is the stem itself')
   }

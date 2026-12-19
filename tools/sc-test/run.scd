@@ -461,7 +461,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ce.prepare(ScoreStreamPlayer.new, track); ce.patterns; faders.(ce, [5, 8, 12]);
 			r = ~dawLc.(true, ce);
 			if(two) { ~dawLc.(true, ce, 2) };
-			ce.server = (sendMsg: { |self ...m| srv.add(m) }, latency: 0);
+			// a buffer allocator: a swapped-in sound may need buffers (~ce.soundMsgs: sample files, wavetables)
+			ce.server = (sendMsg: { |self ...m| srv.add(m) }, latency: 0, bufferAllocator: ContiguousBlockAllocator(1024, 64));
 			ce.swapLoad = { |m, done| done.value };
 			[ce, track, r[1], srv] };
 		~press = { |ce, num, uid = 1| ce.midiCC(127, num, uid, 0); ce.midiCC(0, num, uid, 0) };

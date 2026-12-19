@@ -282,9 +282,13 @@ generic voice get a wrapper the same way.
 ### Moved stems
 `sc/stems/renamed.json` maps every old stem ref to its new one (`renamed`: old → new). The loaders resolve an old ref
 through it (`~ce.stemRef` in `sc/lib/stems.scd`, `tools/stems/renamed.mjs` for stem-tags, check-perform and the Stem
-Designer), so an old take, Stem Designer project or track still loads. Committed files name the new refs: check-stems
-reports a track slot with an old ref ("moved to …"). A branch that still names old refs:
-`node stems/rename-stems.mjs --refs <file …>` (in `tools/`) rewrites them from `renamed.json`.
+Designer), so an old take, Stem Designer project or track still loads; a track's slots hold the resolved ref. A Stem
+Designer project is migrated when it is read: its column refs and draft parents become the new refs, and a draft on
+its parent's old folder takes the new folder as its sample. Committed files name the new refs: check-stems reports a
+track slot or a parent with an old ref ("moved to …"). On a branch made before the move (in `tools/`):
+`node stems/rename-stems.mjs --refs <file …>` rewrites old refs from `renamed.json`, and
+`node stems/rename-stems.mjs --write` moves stems still left in a generic voice folder (a stem whose parent moved
+follows it; a code file that moved already stays, an identical copy left behind is removed).
 
 ## Label rules
 `check-stems` enforces the project's label rules:
