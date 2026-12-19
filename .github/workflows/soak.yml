@@ -1,0 +1,54 @@
+# Soak test (tools/sc-soak/soak.mjs): every stem track plays headless on the real engine for SOAK_SECONDS while random
+# knobs, faders, buttons, tempo changes, stem swaps, Launchkey pads and a pause / resume drive it. Fails on a crash,
+# a server error or a NaN / inf on the master; the summary is in the job's log, its step summary and annotations.
+# Nightly and on demand, not on every pull request: only a pull request that changes the soak itself runs it.
+# Three shards in parallel (every third stem track each), so each job stays near 5 min of soak.
+name: soak
+on:
+  schedule:
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: seconds of soak per track
+        default: '50'
+      seed:
+        description: random seed (the same seed plays the same events)
+        default: '1'
+  pull_request:
+    paths:
+      - .github/workflows/soak.yml
+      - tools/sc-soak/**
+jobs:
+  soak:
+    name: soak (${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      QT_QPA_PLATFORM: offscreen
+      CE_SC_MUTE: '1'
+      SCLANG: /usr/bin/sclang
+      DEBIAN_FRONTEND: noninteractive
+      SOAK_SHARD: ${{ matrix.shard }}/3
+      SOAK_SECONDS: ${{ github.event.inputs.seconds || '50' }}
+      SOAK_SEED: ${{ github.event.inputs.seed || '1' }}
+    defaults:
+      run:
+        working-directory: tools
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends supercollider-language supercollider-server jackd2 xvfb
+        working-directory: .
+      - run: timeout 20 sclang -v 2>/dev/null | head -1 || true
+      - run: |
+          export JACK_NO_AUDIO_RESERVATION=1
+          jackd -r -d dummy -r 48000 -p 1024 &
+          sleep 3
+          xvfb-run -a node sc-soak/soak.mjs
