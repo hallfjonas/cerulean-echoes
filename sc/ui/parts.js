@@ -108,6 +108,29 @@
     return '<span class="sq' + (lit(c) ? ' on' : '') + '">' + esc(label(c)) + '</span>'
   }).join('')
 
+  // ---- fit ----
+  // Labels shrink to fit their box, never an ellipsis: the font goes down in half pixels until the text fits, to `min` px.
+  // A one-line label keeps its box height while it shrinks (height and line-height pinned), so nothing below it moves;
+  // a label that wraps (Launchkey knob names, pad names) is measured against its parent. Run again after a resize or
+  // when a text changed.
+  const FIT = '.name, .kl, .btn, .pad span, .sq'
+  const fit = (root = document, min = 8) => {
+    const els = [...root.querySelectorAll(FIT)]
+    for (const el of els) { el.style.fontSize = ''; el.style.lineHeight = ''; el.style.height = '' }
+    for (const el of els) {
+      if (!el.textContent) continue
+      const pad = el.tagName === 'SPAN' && el.parentElement.classList.contains('pad')
+      const wraps = getComputedStyle(el).whiteSpace === 'normal'
+      const box = pad || wraps ? el.parentElement : el
+      const over = () => el.scrollWidth > (pad ? box.clientWidth - 4 : box.clientWidth) + .5 || (pad && el.scrollHeight > box.clientHeight + .5)
+      if (!over()) continue
+      const h = pad || wraps ? 0 : el.offsetHeight
+      let fs = parseFloat(getComputedStyle(el).fontSize)
+      while (over() && fs > min) { fs -= .5; el.style.fontSize = fs + 'px' }
+      if (h) { el.style.height = h + 'px'; el.style.lineHeight = h + 'px' }
+    }
+  }
+
   // ---- status line ----
   // n marks, the one at `on` lit
   const marks = (cls, n, on) => '<span class="marks ' + cls + '">' + [...Array(n).keys()].map(k => '<i' + (k === on ? ' class=on' : '') + '></i>').join('') + '</span>'
@@ -123,5 +146,5 @@
   const what = ({ bpm, mood, chord } = {}) => [bpm && bpm + ' bpm', mood, chord].filter(Boolean).join(' · ')
 
   globalThis.CEParts = { esc, loadDevices, lcRows, lkLayout, lpCells, knob, setKnob, knobCell, fader, setFader, setButton,
-    pad, setPad, keys, lpGrid, marks, beatLine, bpmOf, what }
+    pad, setPad, keys, lpGrid, fit, marks, beatLine, bpmOf, what }
 })()
