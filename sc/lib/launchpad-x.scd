@@ -12,6 +12,7 @@
 //   lpButton: { |track, where, n, down| }  a round button: where \top or \side, n 1-8 (side: from the top), down true/false
 //   lpLeds: { |track| }                    → (note or cc number → [colour, channel 0 | 1 | 2]) every lit pad and button
 //   lpFocus: { |track, row, col| }         the virtual Launchpad's right-click on a pad (OSC /ce/lp focus <note> 127)
+//   lpCancel: { |track, row, col| }         clears a cancelled virtual pad gesture (OSC /ce/lp cancel <note> 0)
 // The Live page's virtual Launchpad (sc/ui/instrument.html) sends the very same numbers through OSC /ce/lp (note | cc,
 // number, value 0-127; ui.scd), so a real Launchpad drops in without changes.
 (
@@ -41,6 +42,8 @@
 			if(val > 0) { t[\lpPress] !? { |f| f.(t, row, col, val / 127) } } { t[\lpRelease] !? { |f| f.(t, row, col) } } }
 		{ kind == \focus and: { row.inclusivelyBetween(1, 8) } and: { col.inclusivelyBetween(1, 8) } } {
 			t[\lpFocus] !? { |f| f.(t, row, col) } }
+		{ kind == \cancel and: { row.inclusivelyBetween(1, 7) } and: { col.inclusivelyBetween(1, 7) } } {
+			t[\lpCancel] !? { |f| f.(t, row, col) } }
 		{ kind == \cc and: { num.inclusivelyBetween(91, 98) } } { t[\lpButton] !? { |f| f.(t, \top, num - 90, val > 0) } }
 		{ kind == \cc and: { col == 9 } and: { row.inclusivelyBetween(1, 8) } } { t[\lpButton] !? { |f| f.(t, \side, row, val > 0) } } }
 };

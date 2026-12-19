@@ -53,7 +53,7 @@ body{text-transform:lowercase;color:var(--text);font-family:var(--font);display:
   align-items:center;justify-content:center;text-align:center;overflow:hidden;font-size:clamp(8px, calc(var(--u) * .19), 13px);
   line-height:1.15;touch-action:none;transition:background-color .25s}
 .pad{border-radius:calc(var(--u) * .14)}
-.rb{border-radius:50%;width:74%;height:74%;margin:auto;font-size:clamp(6px, calc(var(--u) * .15), 11px);color:var(--off)}
+.rb{border-radius:calc(var(--u) * .08);width:74%;height:74%;margin:auto;font-size:clamp(6px, calc(var(--u) * .15), 11px);color:var(--off)}
 .pad.lit,.rb.lit{color:#111}
 .pad.down,.rb.down,.pad.cur{outline:2px solid var(--accent);outline-offset:-2px}
 /* waiting for the bar: a slow, soft fade; edit focus: a slow breath (both calm, no hard blink) */
@@ -63,6 +63,7 @@ body{text-transform:lowercase;color:var(--text);font-family:var(--font);display:
 .cell{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;position:relative}
 .lc>.c8:not(.bt){box-shadow:inset 1px 0 0 var(--track)}
 .kn{cursor:ns-resize;touch-action:none}
+.kn.edit-unused{pointer-events:none;opacity:.35}
 .kn svg{flex:none;width:calc(var(--u) * .46);height:calc(var(--u) * .46)}
 .kn .t{stroke:var(--track);stroke-width:2.6;fill:none;stroke-linecap:round}.kn .v{stroke:var(--accent);stroke-width:2.6;fill:none;stroke-linecap:round}
 /* a knob's own name only where it differs from its row (page 2, edit focus) */
@@ -85,6 +86,13 @@ body{text-transform:lowercase;color:var(--text);font-family:var(--font);display:
 .bt.down{outline:2px solid var(--accent);outline-offset:-2px}
 /* right: the live spectrum (as high as the LC), the history (from the Launchpad's top), the line on its bottom edge */
 .info1{display:flex}.info2{display:flex;flex-direction:column;gap:calc(var(--u) * .2)}
+.info1:has(.texture-controls){flex-direction:column;gap:calc(var(--u) * .2)}
+.texture-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--g);padding:calc(var(--p) * .7) var(--p);font-size:var(--fsS)}
+.texture-controls label{display:flex;flex-direction:column;gap:2px;min-width:0}
+.texture-controls label span{display:flex;justify-content:space-between;gap:2px;flex-wrap:wrap}
+.texture-controls output{color:var(--off);font-variant-numeric:tabular-nums}
+.texture-controls input,.texture-controls select{width:100%;margin:0;accent-color:var(--accent)}
+.texture-controls select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--edge)}
 /* the canvases sit absolutely in their boxes: their pixel size must not feed back into the grid's rows */
 .spec{flex:1;position:relative;min-height:0}
 .spec canvas{position:absolute;left:var(--p);top:var(--p);width:calc(100% - 2 * var(--p));height:calc(100% - 2 * var(--p));display:block}
@@ -131,20 +139,49 @@ const inks = () => {
 }
 
 // ---- Launchpad: what a click sends, the Programmer-mode number, as the device ----
-const post = body => fetch('lp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+const post = body => fetch('lp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true })
   .catch(() => {})
 const padNote = (row, col) => (9 - row) * 10 + col          // row 1 = the top row
 const topCc = n => 90 + n, sideCc = row => (9 - row) * 10 + 9
-const press = (node, send, velocityOf, onRight) => {
-  node.addEventListener('contextmenu', e => { e.preventDefault(); onRight?.() })
+let controlPosts = Promise.resolve()
+const ordered = action => { controlPosts = controlPosts.then(action).catch(() => {}); return controlPosts }
+const postGesture = body => { sendPendingCc(); return ordered(() => post(body)) }
+const press = (node, send, velocityOf, onRight, onCancel, keyboardHold = false) => {
+  let pointer = null, space = false
   node.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return
+    if (e.button !== 0 || e.ctrlKey || node.classList.contains('down')) return
+    pointer = e.pointerId
     node.setPointerCapture(e.pointerId); node.classList.add('down')
     send(velocityOf(e))
   })
-  const up = () => { if (!node.classList.contains('down')) return; node.classList.remove('down'); send(0) }
-  node.addEventListener('pointerup', up); node.addEventListener('pointercancel', up)
+  const end = action => {
+    if (!node.classList.contains('down')) return
+    pointer = null; space = false; node.classList.remove('down'); action()
+  }
+  const release = () => send(0), cancel = () => end(onCancel ?? release)
+  node.addEventListener('contextmenu', e => {
+    e.preventDefault()
+    if (e.pointerType === 'touch') return
+    if (onCancel) cancel()
+    onRight?.()
+  })
+  node.addEventListener('pointerup', e => { if (pointer === e.pointerId) end(release) })
+  node.addEventListener('pointercancel', cancel)
+  if (onCancel) node.addEventListener('lostpointercapture', e => { if (pointer === e.pointerId) cancel() })
+  if (keyboardHold) {
+    node.addEventListener('keydown', e => {
+      if (e.code !== 'Space') return
+      e.preventDefault()
+      if (e.repeat || node.classList.contains('down')) return
+      space = true; node.classList.add('down'); send(100)
+    })
+    node.addEventListener('keyup', e => { if (e.code === 'Space' && space) { e.preventDefault(); end(release) } })
+    node.addEventListener('blur', () => { if (space) cancel() })
+  }
 }
+const cancelGestures = () => document.querySelectorAll('.pad[data-gesture].down').forEach(p => p.dispatchEvent(new Event('pointercancel')))
+addEventListener('pagehide', cancelGestures)
+addEventListener('keydown', e => { if (e.key === 'Escape') cancelGestures() })
 // the strength of a press: the click's height in the pad, low = soft (20 … 127)
 const heightVelocity = node => e => { const r = node.getBoundingClientRect()
   return Math.max(20, Math.min(127, Math.round(20 + 107 * (1 - (e.clientY - r.top) / r.height)))) }
@@ -159,9 +196,13 @@ const sendCc = (cc, v, button = false) => {
   update()
   if (!flushing) { flushing = true; requestAnimationFrame(flush) }
 }
-const flush = async () => {
+const sendPendingCc = () => {
+  if (!outbox.length) return
   const batch = outbox; outbox = []
-  try { await fetch('cc', { method: 'POST', body: JSON.stringify(batch), keepalive: true }) } catch (e) {}
+  return ordered(() => fetch('cc', { method: 'POST', body: JSON.stringify(batch), keepalive: true }))
+}
+const flush = async () => {
+  await sendPendingCc()
   flushing = false
   if (outbox.length) { flushing = true; requestAnimationFrame(flush) }
 }
@@ -197,14 +238,51 @@ const button = cc => {
   return b
 }
 
+const textureControls = () => {
+  const controls = el('div', 'box texture-controls')
+  controls.setAttribute('role', 'group'); controls.setAttribute('aria-label', 'Texture modulation')
+  for (const [cc, label] of [[406, 'Reply chance'], [414, 'Reply level'], [415, 'Metal pattern'],
+    [407, 'Sea Wind depth'], [408, 'Filter rate'], [411, 'Shimmer pan depth'], [412, 'Pan rate'],
+    [416, 'Drift depth'], [417, 'Drift rate']]) {
+    const row = el('label'), heading = el('span', '', label), value = el('output'), knob = el('input')
+    Object.assign(knob, { type: 'range', min: '0', max: '1', step: '0.01', value: S.cc[cc] ?? 0 })
+    knob.setAttribute('aria-label', label)
+    value.setAttribute('aria-hidden', 'true')
+    knob.dataset.textureCc = cc
+    knob.addEventListener('input', () => { sendCc(cc, Number(knob.value)); updateTextureControls() })
+    heading.append(value); row.append(heading, knob); controls.append(row)
+  }
+  const route = el('label', '', 'Drift target'), select = el('select')
+  select.dataset.textureCc = '418'
+  for (const [i, name] of ['Off', 'Ticks pan', 'Metal pan', 'Both pans'].entries()) {
+    const option = el('option', '', name); option.value = i; select.append(option)
+  }
+  select.addEventListener('change', () => sendCc(418, Number(select.value) / 3))
+  route.append(select); controls.append(route)
+  return controls
+}
+const updateTextureControls = () => {
+  document.querySelectorAll('[data-texture-cc]').forEach(knob => {
+    const cc = Number(knob.dataset.textureCc), value = S.cc[cc]
+    if (!Number.isFinite(value)) return
+    if (cc === 418) { knob.value = Math.round(value * 3); return }
+    knob.value = value
+    const text = [408, 412].includes(cc) ? `${Number((16 * 4 ** -value).toFixed(1))} bars` : `${Math.round(value * 100)}%`
+    const display = cc === 417 ? `${Number((40 / 24 ** value).toFixed(1))} s` : text
+    knob.closest('label').querySelector('output').textContent = display
+    knob.setAttribute('aria-valuetext', display)
+  })
+}
+
 // ---- the stage, built from the instrument's layout (SSE lp) and the LC tags (SSE layout) ----
 let built = null
 const build = () => {
   const lp = S.lp
   if (!lp) return
-  const key = JSON.stringify([lp.name, lp.columns, lp.rows, lp.top, lp.side, S.layout?.tags])
+  const key = JSON.stringify([lp.name, lp.columns, lp.rows, lp.top, lp.side, !!lp.texture, S.layout?.tags])
   if (built === key) return
   built = key
+  cancelGestures()
   document.body.replaceChildren()
   const stage = el('div', 'stage')
   // the row names, once, on the LC's and the Launchpad's row lines
@@ -225,7 +303,7 @@ const build = () => {
   row(n => button(44 + n))
   // the Launchpad
   const grid = el('div', 'box lp')
-  grid.title = 'click: on / off · right-click: focus · hold + knob 1: level'
+  grid.title = 'tap: on / off · right-click: focus · hold an editable pad: sound, events and motion'
   for (let n = 1; n <= 8; n++) {
     const b = el('button', 'rb', lp.top?.[n - 1] || ''); b.dataset.num = topCc(n)
     press(b, v => post({ cc: [topCc(n), v ? 127 : 0] }), () => 127); grid.append(b)
@@ -234,8 +312,14 @@ const build = () => {
   for (let r = 1; r <= 8; r++) {
     for (let col = 1; col <= 8; col++) {
       const c = lp.columns[col - 1], label = col === 8 ? c?.variants?.[r - 1] : r <= 6 ? c?.variants?.[r - 1] : (c?.variants?.length ? lp.rows?.[r - 1] : '')
-      const p = el('button', 'pad', label ?? ''); p.dataset.num = padNote(r, col); p.dataset.col = col; p.dataset.row = r
-      press(p, v => post({ note: [padNote(r, col), v] }), heightVelocity(p), () => post({ focus: [padNote(r, col), 127] }))
+      const num = padNote(r, col), p = el('button', 'pad', label ?? ''); p.dataset.num = num; p.dataset.col = col; p.dataset.row = r
+      const variant = col <= 7 && r <= 6 && !!label, editable = variant && c?.editable?.[r - 1]
+      if (variant || (r === 7 && col <= 7)) {
+        p.dataset.gesture = ''
+        if (editable) p.title = 'tap to play · hold to edit · space on a focused pad also holds'
+        press(p, v => postGesture({ note: [num, v] }), heightVelocity(p),
+          variant ? () => postGesture({ focus: [num, 127] }) : null, () => postGesture({ cancel: [num, 0] }), editable)
+      } else press(p, v => post({ note: [num, v] }), heightVelocity(p), () => post({ focus: [num, 127] }))
       grid.append(p)
     }
     const s = el('button', 'rb', lp.side?.[r - 1] || ''); s.dataset.num = sideCc(r)
@@ -244,6 +328,7 @@ const build = () => {
   // right: live spectrum, history, the line
   const info1 = el('div', 'info1'), live = el('div', 'box spec'), liveCv = Object.assign(el('canvas'), { id: 'live' })
   live.append(liveCv); info1.append(live)
+  if (lp.texture) info1.append(textureControls())
   const info2 = el('div', 'info2'), hist = el('div', 'box spec'), histCv = Object.assign(el('canvas'), { id: 'hist' })
   hist.append(histCv)
   const line = el('div', 'line'), count = el('div', 'count'), bars = el('div', 'bars'), beats = el('div', 'beats')
@@ -254,7 +339,7 @@ const build = () => {
   stage.append(rail1, lc, info1, rail2, grid, info2)
   document.body.append(stage)
   new ResizeObserver(() => { fit(liveCv); fit(histCv); drawHist() }).observe(stage)
-  update(); showBeat()
+  update(); updateTextureControls(); showBeat()
   requestAnimationFrame(() => document.querySelectorAll('.colname, .kn .lab, .fd .lab, .bt .tx, .line .what').forEach(fitText))
 }
 
@@ -268,6 +353,24 @@ const paint = () => {
     node.classList.toggle('lit', colour > 0 && BRIGHT.has(colour))
     node.classList.toggle('flash', chan === 1); node.classList.toggle('pulse', chan === 2)
   })
+  const freeze = S.lp?.freeze ?? []
+  const labels = { live: 'freeze', freezePending: 'freezing', frozen: 'frozen', releasePending: 'releasing', resetPending: 'resetting' }
+  document.querySelectorAll('.pad[data-row="7"]').forEach(p => {
+    const col = Number(p.dataset.col)
+    if (col === 8) return
+    const label = labels[freeze[col - 1]] ?? ''
+    setText(p, label || (S.lp?.columns?.[col - 1]?.variants?.length ? S.lp?.rows?.[6] ?? '' : ''))
+    p.title = label ? `${label} · tap to toggle · hold to reset` : ''
+  })
+  const shape = S.lp?.shape ?? []
+  const shapeLabels = { authored: 'shape', shapePending: 'shape queued', shape: 'shaped', shapeEditPending: 'edit queued', authoredPending: 'groove queued' }
+  document.querySelectorAll('.pad[data-row="8"]').forEach(p => {
+    const col = Number(p.dataset.col)
+    if (col === 8) return
+    const label = shapeLabels[shape[col - 1]] ?? ''
+    setText(p, label || (S.lp?.columns?.[col - 1]?.variants?.length ? S.lp?.rows?.[7] ?? '' : ''))
+    p.title = label ? `${label} · tap to switch rhythm on the next bar` : ''
+  })
 }
 // a label never ends in "…" (user, 2026-12-18): a text that does not fit shrinks until it fits (6 px at least)
 const fitText = node => {
@@ -280,13 +383,17 @@ const setText = (node, text) => { if (node && node.textContent !== text) { node.
 addEventListener('resize', () => document.querySelectorAll('.colname, .kn .lab, .fd .lab, .bt .tx, .line .what').forEach(fitText))
 const lower = t => (t ?? '').toString().toLowerCase()
 const update = () => {
-  const st = S.state ?? {}
+  const st = S.state ?? {}, editing = st.inst?.edit
   // knobs: each shows its own name (names[cc], the stem's own control; column 8: the track's tag), always under the knob
   document.querySelectorAll('.kn').forEach(k => {
     const cc = +k.dataset.cc, row = Math.floor((cc - 13) / 8) + 1, n = cc - KCC[row - 1], v = clamp(S.cc[cc] ?? 0)
     k.querySelector('.v').setAttribute('d', v > 0.001 ? arc(135, 135 + 270 * v) : '')
     const name = lower(st.names?.[cc] || tagName(n === 8 ? `g.k${row}` : `16:${n}.k${row}`))
-    setText(k.querySelector('.lab'), name); k.title = name; k.classList.toggle('free', !name)
+    const bank = editing?.columns?.indexOf(n) ?? -1, inEdit = bank >= 0
+    const stepValue = inEdit ? null : st.inst?.shape?.[n - 1]?.[row - 1]
+    const label = stepValue == null ? name : `${name} ${stepValue}`
+    setText(k.querySelector('.lab'), label); k.title = inEdit ? `${editing.groups[bank]} · ${label}` : label
+    k.classList.toggle('free', !name); k.classList.toggle('edit-unused', name === '-')
   })
   document.querySelectorAll('.fd').forEach(f => {
     const cc = +f.dataset.cc
@@ -334,7 +441,10 @@ const showWhat = () => {
   const at = S.beatsAt, gaps = at.slice(1).map((t, i) => t - at[i]).sort((a, b) => a - b)
   const bpm = gaps.length >= 2 ? Math.round(60000 / gaps[gaps.length >> 1]) : null
   const mood = (S.state?.head ?? []).find(h => h[0] === 'Chapter')?.[1]
-  setText(node, [bpm && bpm + ' bpm', mood, S.beat?.chord].filter(Boolean).join(' · '))
+  const edit = S.state?.inst?.edit
+  const groups = edit?.groups?.map((group, i) => `${edit.columns[i]} ${group}`).join(' / ')
+  setText(node, [edit?.name && `editing ${edit.name} · ${groups}`, bpm && bpm + ' bpm', mood, S.beat?.chord]
+    .filter(Boolean).join(' · '))
 }
 const showBeat = () => {
   const b = S.beat
@@ -415,9 +525,16 @@ const connect = () => {
     const fresh = cc => !(performance.now() - (mine[cc] ?? -1e9) < 300)
     if (type === 'lp' && data?.columns) { S.lp = data; build(); paint() }
     else if (type === 'layout') { S.layout = data; build() }
-    else if (type === 'state') { S.state = data; update() }
-    else if (type === 'ccs' && Array.isArray(data)) { data.forEach((v, i) => { if (fresh(i)) S.cc[i] = v }); update() }
-    else if (type === 'cc') { for (const [cc, v] of Object.entries(data ?? {})) if (fresh(cc)) S.cc[+cc] = v; update() }
+    else if (type === 'state') {
+      const before = S.state?.inst?.edit, after = data?.inst?.edit
+      if (before?.note !== after?.note) KCC.forEach(base => {
+        for (const col of [...before?.columns ?? [], ...after?.columns ?? []]) delete mine[base + col]
+      })
+      S.state = data; update()
+    }
+    else if (type === 'midi' && Array.isArray(data) && parent !== window) parent.postMessage({ midiPorts: data }, location.origin)
+    else if (type === 'ccs' && Array.isArray(data)) { data.forEach((v, i) => { if (fresh(i)) S.cc[i] = v }); update(); updateTextureControls() }
+    else if (type === 'cc') { for (const [cc, v] of Object.entries(data ?? {})) if (fresh(cc)) S.cc[+cc] = v; update(); updateTextureControls() }
     else if (type === 'beat') {
       S.beat = data; S.beatsAt.push(performance.now()); if (S.beatsAt.length > 9) S.beatsAt.shift(); showBeat() }
     else if (type === 'spectrum') { if (Array.isArray(data)) { S.spec.set(data.slice(0, N)); S.specAt = performance.now() } }

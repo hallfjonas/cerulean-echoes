@@ -1,0 +1,91 @@
+{
+  "format": 2,
+  "name": "congas727-congas-space-agogo-pattern-fill-quieter",
+  "parent": "congas727/congas727-congas-space-agogo-pattern-fill.stem",
+  "about": "Congas, bongos and agogo with a shared reverb send.",
+  "meta": {
+    "displayName": "Perc trio",
+    "displayVersion": "Quiet verb",
+    "role": "perc",
+    "genres": [
+      "house",
+      "groove-techno"
+    ],
+    "energy": 2,
+    "tags": [
+      "727",
+      "808",
+      "latin",
+      "bongos",
+      "agogo"
+    ],
+    "harmony": "none"
+  },
+  "sample": {
+    "name": "congas727"
+  },
+  "gain": 1.09,
+  "pitch": "none",
+  "orbit": 1,
+  "code": "perc-trio-reverb.scd",
+  "frame": {
+    "break": "stay",
+    "swing": false
+  },
+  "patterns": [
+    {
+      "label": "Rolling"
+    },
+    {
+      "label": "Latin"
+    },
+    {
+      "label": "Pillow"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Congas",
+      "about": "conga level: out ↔ full.",
+      "param": "amp",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.7
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "reverb send for the whole percussion column: dry ↔ full.",
+      "param": "space",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.4
+    },
+    "k3": {
+      "label": "Agogo",
+      "about": "agogo and cowbell level: out ↔ full.",
+      "param": "amp",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.3
+    },
+    "fader": {
+      "label": "Level",
+      "about": "congas, bongos and bells together."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "rolling → latin → pillow."
+    },
+    "b2": {
+      "label": "Fill",
+      "about": "conga run while held.",
+      "mode": "hold"
+    }
+  }
+}

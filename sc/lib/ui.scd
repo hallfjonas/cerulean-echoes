@@ -49,7 +49,17 @@
 	tags
 };
 ~ce.uiLayout = { |self| self.uiSend('/ce/layout', self.toJSON((name: self.track.name, bpm: self.track.bpm, tags: self.uiTags,
-	lkPads: self.track[\lkPadNames], lkPadKnobs: self.track[\lkPadKnobNames], aliases: self.track[\aliases] ? ()))) };
+	lkPads: self.track[\lkPadNames], lkPadKnobs: self.track[\lkPadKnobNames], lkPadEditor: self.lkPadEditor, aliases: self.track[\aliases] ? ()))) };
+
+// Only the selected texture's edit values, shared by the hardware and browser.
+~ce.uiLkPadEdit = { |self|
+	self.lkPadEditor !? { |specs|
+		var note = self.lkTarget;
+		self.uiSend('/ce/lkpadedit', self.toJSON(if(note.notNil) {
+			(note: note, values: specs.collect { |s| self.lkPadValue(note, s[\knob]) })
+		} { () }))
+	}
+};
 
 // State: what each pattern button has chosen (now, next) per column, plus the track's head line (chapter, chords,
 // break). ce.change registers the column rows; the track adds its head with uiHead.
@@ -201,7 +211,9 @@
 	self.uiSend('/ce/pages', self.toJSON(self[\pageVal] ? ()));
 	self[\surfUi] !? { self.surfUi };
 	self[\controlUi] !? { self.controlSent = nil; self.controlUi };
-	self.uiSend('/ce/lkccs', self.toJSON(([1] ++ (21..28) ++ (31..38)).collect { |n| n -> self.lkCC[n] }.asDict));
+	self.uiSend('/ce/lkccs', self.toJSON(([1] ++ (21..28) ++ (31..38)).collect { |n|
+		n -> if((21..28).includes(n)) { self.lkKnobValue(n) } { self.lkCC[n] } }.asDict));
+	self.uiLkPadEdit;
 	self.uiPush;
 	self.uiPorts;
 	self.lpRepaint;   // also draws the lights anew: a load's start mutes are applied without a repaint

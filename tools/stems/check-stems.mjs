@@ -276,6 +276,8 @@ function referenceErrors(file, stem, context) {
   const reads = layerErrors(stem, sound, context, errors)
   const stemParams = stem.format === 2 ? STEM_PARAMS_2 : STEM_PARAMS
   const paramExists = (where, param) => {
+    // Code-backed sequencer knobs control event generation in the language.
+    if (stem.code && ['k1:density', 'k2:variation'].includes(`${where}:${param}`)) return
     if (sound && !sound.controllable.includes(param) && !stemParams.includes(param)
       && !(stem.layers ?? []).some(layer => soundInfo(context.root, layer.sound ?? stem.sample.name)?.controllable
         .includes(param))) {

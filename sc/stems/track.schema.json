@@ -34,7 +34,7 @@
       }
     },
     "start": {
-      "description": "The state the track starts in, set before the first note: what the player saves on Pause (Save as track). cc: knobs and faders by CC; lk: Launchkey knobs and mod wheel; press: buttons pressed that many times (patterns, Chapter); page: knobs of pages 2-3; mute, solo: slots.",
+      "description": "The state the track starts in, set before the first note: what the player saves on Pause (Save as track). cc: knobs and faders by CC; lk: Launchkey knobs and mod wheel; lkPads: Launchkey texture settings; press: buttons pressed that many times (patterns, Chapter); page: knobs of pages 2-3; mute, solo: slots.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -42,6 +42,15 @@
           "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 } },
         "lk": { "type": "object", "propertyNames": { "pattern": "^[0-9]{1,3}$" },
           "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 } },
+        "lkPads": {
+          "type": "object",
+          "propertyNames": { "pattern": "^(3[6-9]|4[0-9]|5[01])$" },
+          "additionalProperties": {
+            "type": "object",
+            "propertyNames": { "pattern": "^[1-9][0-9]*$" },
+            "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
         "press": { "type": "object", "propertyNames": { "pattern": "^[0-9]{1,3}$" },
           "additionalProperties": { "type": "integer", "minimum": 1 } },
         "page": { "type": "object", "propertyNames": { "pattern": "^[12]:[1-7] p[23] k[1-3]$" },

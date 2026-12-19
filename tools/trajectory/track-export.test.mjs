@@ -35,6 +35,15 @@ test('a new name writes a folder with the track and a copy of the frame', () => 
   assert.equal(fs.readFileSync(path.join(path.dirname(result.file), '009-house-4-frame.scd'), 'utf8'), '(chordAt: { })')
 })
 
+test('Save as track writes the texture settings with the rest of the start state', () => {
+  const { repo, sourceFile } = makeRepo()
+  const lkPads = { 36: { 5: 0.7, 8: 0 }, 40: { 8: 0.3, 10: 0.45 } }
+  const edited = { ...snapshot, start: { ...snapshot.start, lkPads } }
+  const { file } = exportTrack({ repo, sourceFile, snapshot: edited, name: '009-house-4' })
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).start.lkPads, lkPads)
+  assert.equal(JSON.parse(fs.readFileSync(sourceFile, 'utf8')).start, undefined)
+})
+
 test('an existing name needs overwrite, and overwriting the source keeps its frame', () => {
   const { repo, sourceFile } = makeRepo()
   assert.throws(() => exportTrack({ repo, sourceFile, snapshot, name: '009-house' }), { status: 409 })

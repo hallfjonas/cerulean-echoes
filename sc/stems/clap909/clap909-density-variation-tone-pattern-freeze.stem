@@ -1,0 +1,32 @@
+{
+  "format": 2,
+  "name": "clap909-density-variation-tone-pattern-freeze",
+  "parent": "clap909/clap909-hat-shaker-clap-pattern-roll.stem",
+  "about": "Closed 909 hat, from four offbeats to a running groove.",
+  "meta": {
+    "displayName": "Seq hat",
+    "displayVersion": "straight",
+    "role": "hats",
+    "genres": ["groove-techno", "techno"],
+    "energy": 3,
+    "tags": ["909", "closed-hat", "sequencer"],
+    "harmony": "none"
+  },
+  "sample": {
+    "name": "clap909",
+    "kit": { "hat": "tr909/hh-00.wav" }
+  },
+  "pitch": "none",
+  "orbit": 1,
+  "code": "rehearsal-hat.scd",
+  "frame": { "break": "stay", "swing": false, "thin": false },
+  "patterns": [{ "label": "Straight" }],
+  "controls": {
+    "k1": { "label": "Density", "about": "Offbeats, the straight groove, then ghost hits.", "param": "density", "range": [0, 1], "default": 0.5 },
+    "k2": { "label": "Variation", "about": "Repeat or vary accents and timing per bar.", "param": "variation", "range": [0, 1], "default": 0 },
+    "k3": { "label": "Tone", "about": "Dark or bright closed hat.", "param": "bright", "range": [0, 1], "default": 0.65 },
+    "fader": { "label": "Level", "about": "Closed hat level." },
+    "b1": { "label": "Pattern", "about": "Straight is the rehearsal groove." },
+    "b2": { "label": "Freeze", "about": "Freeze or release at the next bar.", "mode": "hold" }
+  }
+}

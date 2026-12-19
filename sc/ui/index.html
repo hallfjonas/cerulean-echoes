@@ -104,6 +104,13 @@ body.stemlab .cl:not(.global) .kw .kl:hover{color:var(--accent)}@keyframes blink
 .lk{display:grid;grid-template-columns:calc(56 * var(--px)) minmax(0,1fr);grid-template-rows:auto auto 1fr;
   grid-template-areas:"oct knobs" "wheel pads" "wheel keys";column-gap:calc(16 * var(--px));row-gap:calc(6 * var(--px));
   padding:calc(12 * var(--px)) calc(12 * var(--px))}
+.lkeditor{flex:none;border-top:1px solid var(--track);padding:calc(6 * var(--px)) calc(12 * var(--px));font-size:var(--fs-knob)}
+.lkeditor .texture-name{display:block;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.lkeditor-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(12 * var(--px));margin-top:calc(4 * var(--px))}
+.lkeditor-grid label{display:grid;grid-template-columns:minmax(0,1fr) 8ch;align-content:start;column-gap:5px}
+.lkeditor-grid label span{white-space:nowrap;overflow:hidden}
+.lkeditor-grid output{color:var(--off);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.lkeditor-grid input{grid-column:span 2;width:100%;margin:2px 0 0;accent-color:var(--accent)}
 .lkknobs{grid-area:knobs}.lk .kb-track,.lk .kb-val{stroke-width:4}body:not([data-theme=retro]) .lk .kl{letter-spacing:-.03em}.lk .knob{width:calc(30 * var(--px))}
 .lkpads{grid-area:pads;grid-template-rows:repeat(2,calc(30 * var(--px)));gap:calc(4 * var(--px));margin-top:calc(2 * var(--px))}
 .oct{grid-area:oct}.wheel{grid-area:wheel}.keys{grid-area:keys;margin-top:calc(2 * var(--px))}
@@ -296,7 +303,7 @@ const ROWS = ['k1', 'k2', 'k3', 'fader', 'b1', 'b2']
 const CC_ROW = { k1: 12, k2: 20, k3: 28, fader: 4, b1: 36, b2: 44 }   // CC = row base + column (Mode 1)
 const PAGES = ['foundation', 'colour'], PREFIX = { foundation: '16', colour: '2' }
 const S = { phys: {}, layout: null, cc: Array(128).fill(0), state: null, beat: null, midi: [], sc: false, page: 'foundation', bridge: false,
-  lk: {}, lkBase: 48, lkLit: new Map(), lkLive: -1e9, lkPad: null,   // Launchkey: control values, keyboard window, lit keys/pads
+  lk: {}, lkBase: 48, lkLit: new Map(), lkLive: -1e9, lkPad: null, lkPadEdit: null,   // Launchkey: control values, keyboard window, lit keys/pads
   spec: new Float32Array(48), specAt: -1e9,                           // the latest spectrum frame and when it came
   pages: {}, surface: [] }   // stem tracks: page knob values ('1:3 p2 k1'), each LC's context, target and pages
 const held = new Set()   // CCs kept held by Shift-click
@@ -311,6 +318,14 @@ const ccOf = (page, n, row) => { const cc = CC_ROW[row] + n + (page === 'colour'
 const tagOf = (page, n, row) => tags()[isGlobal(n) ? 'g.' + row : PREFIX[page] + ':' + n + '.' + row]
 const ported = (page, n) => isGlobal(n) || ROWS.some(r => tagOf(page, n, r))
 const pageOfCc = cc => cc > 52 ? 'colour' : (cc - 4) % 8 === 0 ? S.page : 'foundation'
+const highlightedPage = (page, devices, launchpad, keyboard) => {
+  const lcs = devices.filter(d => d.kind === 'lc')
+  if (lcs.length > 1) return null
+  if (launchpad) return 'foundation'
+  const mode = lcs[0]?.mode
+  if (!keyboard && (mode === 1 || mode === 2)) return mode === 2 ? 'colour' : 'foundation'
+  return page
+}
 // panel label from the @mode tag: 'Mode 1 — Foundation (beat + bass) · …' → 'mode 1 · foundation'
 const modeLabel = page => {
   const t = tags()[PREFIX[page]] ?? '', n = page === 'foundation' ? 1 : 2
@@ -438,6 +453,59 @@ const KEYMAP = { KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5, KeyT: 6, 
 const PADS_TOP = [40, 41, 42, 43, 48, 49, 50, 51], PADS_BOTTOM = [36, 37, 38, 39, 44, 45, 46, 47]
 const padName = n => S.layout?.lkPads?.[n - 36] ?? 'pad ' + (n - 35)
 const lkLight = key => { S.lkLit.set(key, performance.now()); update(); setTimeout(update, 220) }
+const textureValue = (spec, v) => {
+  const value = spec.scale === 'exp' ? spec.min * (spec.max / spec.min) ** v : spec.min + (spec.max - spec.min) * v
+  if (spec.unit === 'pan') return Math.abs(value) < 0.5 ? 'Centre' : Math.round(Math.abs(value)) + (value < 0 ? '% L' : '% R')
+  return value.toFixed(spec.unit === 'Hz' ? 2 : 0) + (spec.unit === '%' ? '%' : ' ' + spec.unit)
+}
+const lkEditHtml = () => S.layout?.lkPadEditor?.length ? '<div class=lkeditor>' +
+  '<span class=texture-name>Select a texture pad</span><div class=lkeditor-grid>' +
+  S.layout.lkPadEditor.map((spec, i) => '<label><span>' + esc(spec.label) + '</span><output></output>' +
+    '<input type=range min=0 max=1 step=.001 disabled data-edit="' + i + '" aria-label="' + esc(spec.label) + '"></label>').join('') + '</div></div>' : ''
+const textureEdits = new Map(), recentTextureEdits = new Map()
+let sendingTexture = false
+const flushTextureEdits = async () => {
+  while (textureEdits.size) {
+    const edits = [...textureEdits.values()]
+    textureEdits.clear()
+    await postActs(edits)
+  }
+  sendingTexture = false
+}
+const textureEditValue = (i, spec, edit) => {
+  const local = recentTextureEdits.get(edit.note + ':' + spec.knob)
+  return local && performance.now() - local.at < 200 ? local.v : edit.values[i]
+}
+const lkEditAttach = root => {
+  const editor = root.querySelector('.lkeditor')
+  if (!editor) return
+  for (const input of editor.querySelectorAll('input')) input.addEventListener('input', () => {
+    const spec = S.layout.lkPadEditor[input.dataset.edit], note = S.state?.lkTarget, v = +input.value
+    if (note == null || note !== S.lkPadEdit?.note) return
+    const key = note + ':' + spec.knob
+    recentTextureEdits.set(key, { v, at: performance.now() })
+    textureEdits.set(key, { kind: 'lkpad', args: [note, spec.knob, v] })
+    if (!sendingTexture) { sendingTexture = true; requestAnimationFrame(flushTextureEdits) }
+    update()
+  })
+}
+const lkEditDraw = () => {
+  const editor = document.querySelector('.lkeditor')
+  if (!editor) return
+  const edit = S.lkPadEdit
+  const active = edit?.note != null && edit.note === S.state?.lkTarget
+  setText(editor.querySelector('.texture-name'), active ? padName(edit.note) + ' · Pan' : 'Select a texture pad')
+  for (const input of editor.querySelectorAll('input')) {
+    if (input.disabled !== !active) input.disabled = !active
+    const i = +input.dataset.edit, spec = S.layout.lkPadEditor[i]
+    const v = active ? textureEditValue(i, spec, edit) : 0.5
+    if (Math.abs(+input.value - v) > 0.0005) input.value = v
+    const shown = active ? textureValue(spec, v) : '–'
+    input.setAttribute('aria-valuetext', shown)
+    setText(input.previousElementSibling, shown)
+  }
+}
+
 const lkHtml = () => {
   const tag = key => (tags()['lk.' + key] ?? key).split(' | ')
   const knob = ([key, n]) => { const [name, desc] = tag(key)
@@ -458,9 +526,10 @@ const lkHtml = () => {
     '<div class="gr lkpads">' + [...PADS_TOP, ...PADS_BOTTOM].map(pad).join('') + '</div>' +
     '<div class="wheel ctl" data-lk="1" title="' + esc(wheelName + (wheelDesc ? ': ' + wheelDesc : '')) + '">' +
     '<span class=btn>mod</span><div class=fader><div class=bar></div><div class=handle></div><div class=ghost></div></div></div>' +
-    '<div class=keys>' + keys + '</div></div></section>'
+    '<div class=keys>' + keys + '</div></div>' + lkEditHtml() + '</section>'
 }
 const lkAttach = root => {
+  lkEditAttach(root)
   for (const el of root.querySelectorAll('[data-lk]')) {
     const n = +el.dataset.lk
     if (n === 1) {   // the mod wheel: a fader
@@ -477,7 +546,10 @@ const lkAttach = root => {
         if (!el.hasPointerCapture(e.pointerId)) return
         lkSend(cc(), Math.min(1, Math.max(0, v0 + (y0 - e.clientY) / (e.shiftKey ? 800 : 200))))
       })
-      el.addEventListener('dblclick', () => lkSend(cc(), 0))
+      el.addEventListener('dblclick', () => {
+        const texture = S.state?.lkTarget != null && S.layout?.lkPadEditor?.find(spec => spec.knob === cc() - 20)
+        lkSend(cc(), texture?.home ?? 0)
+      })
     }
     el.addEventListener('wheel', e => { e.preventDefault(); const k = +el.dataset.lk
       lkSend(k, Math.min(1, Math.max(0, (S.lk[k] ?? 0) - Math.sign(e.deltaY) * (e.shiftKey ? 0.005 : 0.02)))) }, { passive: false })
@@ -488,7 +560,7 @@ const lkAttach = root => {
   for (const el of root.querySelectorAll('[data-oct]')) el.addEventListener('click', () => { S.lkBase = Math.min(96, Math.max(24, S.lkBase + +el.dataset.oct)); update() })
 }
 document.addEventListener('keydown', e => {
-  if (!hasLk() || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
+  if (!hasLk() || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('.lkeditor')) return
   if (e.code === 'KeyZ' || e.code === 'KeyX') { S.lkBase = Math.min(96, Math.max(24, S.lkBase + (e.code === 'KeyX' ? 24 : -24))); update(); return }
   if (e.code in KEYMAP) { e.preventDefault(); lkNote(S.lkBase + KEYMAP[e.code], 0) }
 })
@@ -525,7 +597,7 @@ const lpAttach = root => {
     const num = +node.dataset.num, pad = node.hasAttribute('data-note')
     const send = v => lpPost(pad ? { note: [num, v] } : { cc: [num, v ? 127 : 0] })
     node.addEventListener('contextmenu', e => { e.preventDefault(); if (pad) lpPost({ focus: [num, 127] }) })
-    node.addEventListener('pointerdown', e => { if (e.button !== 0) return
+    node.addEventListener('pointerdown', e => { if (e.button !== 0 || e.ctrlKey) return
       node.setPointerCapture(e.pointerId); node.classList.add('down'); const r = node.getBoundingClientRect()
       send(pad ? Math.max(20, Math.min(127, Math.round(20 + 107 * (1 - (e.clientY - r.top) / r.height)))) : 127) })
     const up = () => { if (!node.classList.contains('down')) return; node.classList.remove('down'); send(0) }
@@ -713,9 +785,9 @@ const showDevices = () => {
 const draw = () => {
   showKeys()
   if (!S.layout) return
-  // frame on the page last moved: only with at most one Launch Control (with two, each board has its own page)
-  const lcs = S.midi.filter(d => d.kind === 'lc').length
-  for (const p of document.querySelectorAll('.page')) p.classList.toggle('live', lcs < 2 && p.dataset.page === S.page)
+  // A single LC's reported mode is authoritative as soon as the device changes pages.
+  const active = highlightedPage(S.page, S.midi, lpMode(), kbdControl())
+  for (const p of document.querySelectorAll('.page')) p.classList.toggle('live', p.dataset.page === active)
   for (const c of cells) {
     if (c.row === 'b1' || c.row === 'b2') {
       c.el.title = c.tip
@@ -807,6 +879,7 @@ const draw = () => {
     setText(document.getElementById('lkPad'), pad ? '· ' + padName(pad) : '')
     if (pad) setTimeout(update, 2050)
   }
+  lkEditDraw()
   // status (its own line under the spectrum): only what shows nowhere else (user, 2026-11-21): a warning when SC or the bridge is missing, the 8 bar
   // marks and 4 beat dots (no 'bar n / 8' text: the marks say it), the chord of the bar. The track's head line
   // (chords / colour) and the global knob values are on the buttons and knobs already.
@@ -1195,6 +1268,7 @@ const connect = () => {
     else if (type === 'press') { if (parent !== window) parent.postMessage({ press: data }, location.origin) }
     else if (type === 'sc') S.sc = data
     else if (type === 'lk') { for (const [k, v] of Object.entries(data)) if (!(performance.now() - (lkMine[k] ?? -1e9) < 300)) S.lk[k] = v }
+    else if (type === 'lkpadedit') { S.lkPadEdit = data; if (!data) recentTextureEdits.clear() }
     else if (type === 'lkcc') { const [k, v] = data; if (!(performance.now() - (lkMine[k] ?? -1e9) < 300)) { S.lk[k] = v; S.lkLive = performance.now()
       S.lkBank = k > 30 ? 'b' : k > 20 ? 'a' : S.lkBank } }
     else if (type === 'lknote') {   // a key or pad played (device or UI): light it; a key outside the window moves it
