@@ -64,8 +64,8 @@ body:not(.noframe) .pn.live{border-color:var(--frame)}
 .slotbar button:disabled{opacity:.25;cursor:default}
 .name.add{color:var(--off);cursor:pointer}.name.add:hover{color:var(--text)}
 /* the column the Launchkey keys play (a stem track's lkKeys) */
-.name.kpick{background:var(--text);color:var(--bg);padding:0 calc(3 * var(--px));border-radius:calc(2 * var(--px))}
-.name,.kl,.btn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name.kpick{background:var(--text);color:var(--bg);box-shadow:calc(3 * var(--px)) 0 0 var(--text), calc(-3 * var(--px)) 0 0 var(--text);border-radius:calc(2 * var(--px))}
+.name,.kl,.btn{white-space:nowrap;overflow:hidden;text-overflow:clip;min-height:1lh}
 .name,.kl,.b2{text-transform:lowercase}
 .kw{display:flex;flex-direction:column;align-items:center;gap:calc(3 * var(--px));min-width:0;max-width:100%}
 .kl{font-size:var(--fs-knob);line-height:1.2;color:var(--off);max-width:100%}
@@ -211,11 +211,10 @@ body.shape-on #shape{display:flex;flex-direction:column;gap:4px}
 .lk .kl{white-space:normal;text-align:center;line-height:1.1}
 .lkpads{grid-template-rows:repeat(2,calc(38 * var(--px)))}
 .pad span{white-space:normal;line-height:1.05;text-overflow:clip;overflow:visible}
-/* minimal faders: the fill keeps the slot's round shape at every value, cut off from the top (at low values a
-   12-unit radius on a shorter fill squashed it) */
-body:not([data-theme=retro]) .fader .handle{height:100%;clip-path:inset(calc((1 - var(--v, 0)) * 100%) 0 0 0 round calc(6 * var(--px)))}
-/* ?fader=flat: the top edge of the fill straight instead of round */
-body.fflat:not([data-theme=retro]) .fader .handle{clip-path:inset(calc((1 - var(--v, 0)) * 100%) 0 0 0)}
+/* minimal faders: the fill is a pill (the bar's ::after, round at both ends) from the bottom up to the value; at 0 it is a dot */
+body:not([data-theme=retro]) .fader .bar::after{content:'';position:absolute;left:0;right:0;bottom:0;
+  height:calc(12 * var(--px) + var(--v, 0) * (100% - 12 * var(--px)));border-radius:calc(6 * var(--px));background:var(--handle)}
+body:not([data-theme=retro]) .fader .handle{display:none}
 /* the set view's box square (as wide as it is high, measured), the spectrum takes the rest; the gap as between the boxes */
 .duo{grid-template-columns:minmax(0,1fr) var(--setw, calc(300 * var(--px)));column-gap:calc(20 * var(--px))}
 .sline{flex:none;display:grid;grid-template-columns:minmax(0,1fr) var(--setw, calc(300 * var(--px)));column-gap:calc(20 * var(--px));align-items:center;margin-top:calc(6 * var(--px))}
@@ -223,7 +222,8 @@ body.fflat:not([data-theme=retro]) .fader .handle{clip-path:inset(calc((1 - var(
 .sline .lab.beatline{margin:0}.sline .lab.beatline .chord{display:none}
 /* the set view's switch is in the player's settings (key C); not on the board */
 .setdots{display:none}
-.lpg{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));gap:calc(6 * var(--px));height:100%}
+/* the grid is a square (width = height), so its 9 x 9 cells are squares whatever the panel's height; the surplus stays empty */
+.lpg{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));gap:calc(6 * var(--px));width:100%;aspect-ratio:1}
 .lpg .pad{cursor:default}.lpg .pad.dim{background:var(--off)}
 /* the outer buttons (Launchpad X / mini MK3): squares as large as the pads, dark with their printed name */
 .lpg .sq{border-radius:calc(3 * var(--px));box-shadow:inset 0 0 0 1px var(--edge);display:flex;align-items:center;justify-content:center;
@@ -1141,15 +1141,7 @@ CEParts.loadDevices(['launchpad-x']).catch(() => ({})).then(d => { LP_DEV = d['l
     else if (type === 'beat') S.beat = data; else if (type === 'lk') Object.assign(S.lk, data)
     else if (type === 'sethistory') { S.setHist = data; setDraw() }
     update(); showLine(); lkFit() }
-  const lkFit = () => {
-    for (const el of document.querySelectorAll('.lk .kl, .lk .pad span')) {
-      el.style.fontSize = ''
-      const box = el.classList.contains('kl') ? el.parentElement : el.parentElement, pad = el.tagName === 'SPAN'
-      let fs = parseFloat(getComputedStyle(el).fontSize)
-      const over = () => el.scrollWidth > (pad ? box.clientWidth - 4 : box.clientWidth) + .5 || (pad && el.scrollHeight > box.clientHeight + .5)
-      while (over() && fs > 8) { fs -= .5; el.style.fontSize = fs + 'px' }
-    }
-  }
+  const lkFit = () => CEParts.fit(document)   // every label shrinks to fit (parts.js), cached per label
   addEventListener('resize', () => requestAnimationFrame(lkFit))
   // the line, as instrument.html's showWhat / showBeat: tempo from the beats' pace, mood (Chapter), chord; marks
   const beatsAt = []
@@ -1162,7 +1154,6 @@ CEParts.loadDevices(['launchpad-x']).catch(() => ({})).then(d => { LP_DEV = d['l
   addEventListener('ce-built', () => { const ro = new ResizeObserver(() => { spectrumResize(); setDraw() })
     for (const id of ['spec', 'setv']) { const c = document.getElementById(id); if (c) ro.observe(c.parentElement) } })
   S.state = { head: [['Chapter', 'vamp']] }
-  document.body.classList.toggle('fflat', new URLSearchParams(location.search).get('fader') === 'flat')
   // panel names by job, not by device (?lc= ?lp= ?lk= to try others; ?lc=mode keeps 'mode 1 · foundation')
   const Q = new URLSearchParams(location.search)
   const NAMES = { lc: Q.get('lc') ?? 'drum machine', lp: Q.get('lp') ?? 'bass · melody · texture', lk: Q.get('lk') ?? 'keys' }
