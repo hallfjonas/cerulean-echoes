@@ -221,8 +221,7 @@ lkPadVelocity: (knob: 1, from: 0.4, to: 0.8),
 lkPadDefaults: { |frame, n| texture[\defaults].(n) },
 lkPadControl: { |frame, ce, n, k, v, send| texture[\turn].(ce, n, k, v, send) },
 // by note (36-51): bottom row 36-39 + 44-47, top row 40-43 + 48-51
-lkPadNames: ["Glitch", "Hiss", "Braaam", "Accents", "Ticks", "Metal", "Riser", "Clank",
-	"Morse", "Drone", "Shimmer", "Rumble", "Crash rev", "Wind", "Static", "Birds"],
+lkPadNames: texture.names,
 lkPadColours: [[7, 5], [7, 5], [11, 9], [11, 9], [7, 5], [7, 5], [11, 9], [11, 9],
 	[11, 9], [47, 45], [47, 45], [47, 45], [11, 9], [47, 45], [47, 45], [47, 45]],
 // What a running pad plays at 16th k (rel: 16ths since it started).
@@ -234,7 +233,7 @@ padNotes: { |frame, track, n, rel, k|
 	var period = switch(cat, 0, { [16, 8, 4, 2, 1][(f * 4.99).floor] }, 1, { [128, 64, 32, 16, 8, 4][(f * 5.99).floor] }, { 1 });
 	var fire = ((rel - off) % period) == 0;
 	notes = case
-		{ gain == 0 } { [] }
+		{ gain == 0 or: { ce.patchEventAllows(texture.ids[n - 36], k).not } } { [] }
 		{ cat == 2 } { frame.padScape(track, c, row, rel + off, k, f, 0, 0.3) }
 		{ fire } { frame.padShot(track, c, row, k, 0.3, period) }
 		{ [] };

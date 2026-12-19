@@ -124,17 +124,22 @@
 				s.lpRepaint } } } };
 	// the virtual Launchpad's right-click: active, nothing switched
 	track[\lpFocus] = { |t, row, col| ce.instVariant(row, col) !? { |v| ce.instSelect(v) } };
-	// the round buttons: the side ones the frame's, top 1 (impulse) a toggle
+	// The instrument's performance edge. The focused phrase owns Freeze; Mod toggles the patch panel.
 	track[\lpButton] = { |t, where, n, down| case
 		{ where == \side } { t[\frame][\lpSide] !? { |f| f.(t[\frame], t, n, down) } }
-		{ where == \top and: { n == 1 } and: { down } } { ce.instTop(t, 1) } };
+		{ down and: { n == 1 } } { ce.instTop(t, 1) }
+		{ down and: { n == 2 and: { t.livePatches.notEmpty } } } {
+			ce.instFocusedFreeze !? { |stem| ce.performSeqAction(stem, \toggle); ce.lpRepaint } }
+		{ down and: { n == 3 and: { t.livePatches.notEmpty } } } { ce.instTop(t, 3) } };
 	track[\lpLeds] = { |t| ce.instLeds };
 	// the view's names: column 8's and the side buttons' from the frame (lpLabels)
 	track[\lpView] = { |t| var lb = t[\frame][\lpLabels] ? ();
-		var side = if(t[\texturePatch]) { t[\frame][\textureSideLabels] } ? lb[\side] ? ("" ! 8);
+		var side = if(t[\texturePatch]) { t[\frame][\textureSideLabels] !? { |names| names.(t[\frame], t) } } ? lb[\side] ? ("" ! 8);
+		var top = if(t.livePatches.notEmpty) { ["impulse", "freeze", "mod", "", "", "", "", ""] } {
+			["impulse", "dice", "", "", "", "", "", ""] };
 		(name: t.name, columns: cols.collect { |c, ci| (name: c[\name], variants: if(ci == 7 and: { lb[\pads].notNil }) { lb[\pads] } {
 			c[\variants].collect { |v| v[\name] } }, editable: c[\variants].collect { |v| ce.instEditable(t, v) }) },
-			rows: "" ! 8, top: ["impulse", "dice", "", "", "", "", "", ""], side: side,
+			rows: "" ! 8, top: top, side: side, mod: if(t.livePatches.notEmpty) { t.inst.top[2] },
 			freeze: cols.collect { |c| (self.instFreezeState(c) ? "").asString },
 			shape: cols.collect { |c| (self.instShapeState(c) ? "").asString },
 			texture: t[\frame][\lpTexture] !? { |f| f.(t[\frame], t) }) };
@@ -289,8 +294,13 @@
 // every LC in DAW mode: the displays of column n anew (the active sound's names)
 ~ce.instLcNames = { |self, n| self.lcDaw.keysValuesDo { |uid, st| if(st.state == \on) {
 	[4, 12, 20, 28].do { |k| self.dawNameKnob(uid, k + n) } } } };
+~ce.instFocusedFreeze = { |self| var inst = self.track.inst;
+	var variant = (inst[\editing] !? { |edit| edit[\variant] }) ? inst[\focused];
+	if(self.track.livePatches.notEmpty and: { variant.notNil and: { variant[\freeze] } }) { self.instStem(variant) }
+};
 // v becomes its column's active sound (the LC shows its controls)
 ~ce.instSelect = { |self, v| var c = self.track.inst.columns[v[\ci]];
+	self.track.inst[\focused] = v;
 	if(self.instLast(c) !== v) { c[\last] = v; self.instShow(c, false); self.instLcNames(c[\n]); self.status(c[\name], v[\name]) };
 	self.lpRepaint; self.uiPush };
 // a tap toggles: off → on and active; on → off, active or not (the column's active sound stays where it is, so an active
@@ -299,7 +309,7 @@
 	self.instToggle(v); if(on.not) { self.instSelect(v) } { self.uiPush } };
 // a top button's toggle (n 1: impulse; lit while on)
 ~ce.instTop = { |self, t, n| t.inst.top[n - 1] = t.inst.top[n - 1].not;
-	self.status(["impulse", "dice"][n - 1] ? n, if(t.inst.top[n - 1]) { "on" } { "off" }); self.lpRepaint; self.uiPush };
+	self.status(["impulse", "freeze", "mod"][n - 1] ? n, if(t.inst.top[n - 1]) { "on" } { "off" }); self.lpRepaint; self.uiPush };
 
 ~ce.instMute = { |self, c| c[\muteL] !? { |l| l.pending = 1 - l.pending;
 	self.status(c[\name], if(l.pending == 1) { "mute (next bar)" } { "on (next bar)" }); self.uiPush } };
@@ -345,6 +355,9 @@
 			[\shapePending, \shapeEditPending, \authoredPending].includes(state).binaryValue] } };
 	t.inst[\editing] !? { |p| leds[p[\note]] = [self.instColours[p[\variant][\ci]][1], 2] };
 	t.inst.top.do { |on, i| if(on) { leds[self.lpCC(\top, i + 1)] = [self.instColours[7][1], 0] } };
+	self.instFocusedFreeze !? { |stem| var state = self.performSeqStatus(stem);
+		leds[self.lpCC(\top, 2)] = [self.instColours[7][(state != \live).binaryValue],
+			(state != \live and: { state != \frozen }).binaryValue] };
 	t[\frame][\lpLeds8] !? { |f| leds.putAll(f.(t[\frame], t)) };
 	leds };
 

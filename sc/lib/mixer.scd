@@ -49,9 +49,11 @@
 		sig = sig * Lag.kr(level * master * trim * mute, 0.02);
 		pan = Lag.kr(sPan * 2 - 1, 0.02);
 		if(name == \ce_texture_strip) {
-			var depth = Lag.kr(\panDepth.kr(0), 0.04);
+			var depth = \panDepth.kr(0) * (\motionEnabled.kr(1) > 0);
 			var rate = Lag.kr(\panRate.kr(0.33), 0.08), centre = Lag.kr(\panCentre.kr(0.5) * 2 - 1, 0.04);
-			pan = (pan + centre + (SinOsc.kr(rate) * depth)).clip(-1, 1);
+			var target = \motionTarget.kr(0), motion = SinOsc.kr(rate);
+			pan = (pan + centre + (motion * Lag.kr(depth * (target |==| 0), 0.04))).clip(-1, 1);
+			sig = sig * (1 - ((0.5 - (0.5 * motion)) * Lag.kr(depth * (target |==| 1), 0.04)));
 		};
 		sig = [sig[0] * (1 - pan).min(1), sig[1] * (1 + pan).min(1)];   // 0.5: both sides as they are (no pan law)
 		Out.ar(out, sig);

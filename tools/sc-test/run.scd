@@ -831,26 +831,27 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					and: { padOuts.includes(ce.stemBus[\lk]['36']) }
 					and: { padOuts.size == 2 } });
 			check.("% Launchkey texture panning saves and reloads as part of the track".format(name), {
-				var ce = ~lastCe, a = ce.stripNode[\lk]['40'], b = ce.stripNode[\lk]['36'], out = List[], ok = List[], start, track;
+				var ce = ~lastCe, a = ce.stripNode[\lk]['49'], b = ce.stripNode[\lk]['36'], out = List[], ok = List[], start, track;
 				var send = { |msg| out.add(msg) };
 				ok.add((36..51).collect { |n| ce.stripNode[\lk][n.asString.asSymbol] }.asSet.size == 16);
 				ce.setLkCC(25, 0.75, send);
 				ok.add(out.last == [\n_set, b, \panDepth, 0.75]);
 				ce.setLkCC(28, 0, send);
 				ok.add(out.last == [\n_set, b, \panCentre, 0]);
-				ce.act(\lkpad, [40, 8, 0.25], send);
+				ce.act(\param, ["wind.pan", 0.25], send);
 				ok.add(out.last == [\n_set, a, \panCentre, 0.25]);
-				ce.act(\lkpad, [40, 10, 1], send);
+				ce.act(\lkpad, [49, 10, 1], send);
 				ok.add(out.last == [\n_set, a, \panRate, 8]);
 				start = ce.jsonEvent(ce.toJSON(ce.snapshot).parseJSON)[\start];
-				ok.add(start[\lkPads]['36']['1'].isNil);  // the cue velocity is a performance gesture
+				ok.add(start[\lkPads]['36'].isNil);   // velocity is a gesture and strip settings use named parameters
+				ok.add(start[\parameters]['glitch.pan'].asFloat == 0 and: { start[\parameters]['wind.pan'].asFloat == 0.25 });
 				ce = loadCe.value; track = ce.loadTrack(file);
 				ce.prepare(ScoreStreamPlayer.new, track); ce.patterns; ce.applyStart(start, send);
 				ok.add(ce.lkOn.isEmpty and: { ce.lkTarget.isNil });
-				ok.add(ce.lkPadValue(40, 8) == 0.25 and: { ce.lkPadValue(40, 10) == 1 });
+				ok.add(ce.lkPadValue(49, 8) == 0.25 and: { ce.lkPadValue(49, 10) == 1 });
 				ok.add(ce.lkPadValue(36, 8) == 0 and: { ce.lkPadValue(36, 5) == 0.75 });
-				ce.lkPadTap(40, 1);
-				ok.add(ce.lkPadValue(40, 8) == 0.25 and: { ce.lkPadValue(40, 1) == 0.8 });
+				ce.lkPadTap(49, 1);
+				ok.add(ce.lkPadValue(49, 8) == 0.25 and: { ce.lkPadValue(49, 1) == 0.8 });
 				ok.every(_.value) });
 		};
 
@@ -1164,12 +1165,12 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				var target = ce.lpNote(2, 7);
 				states.add(state.()[\lfo] == false); states.add(state.()[\couple] == false);
 				ce.lpIn(\note, target, 127); ce.lpIn(\note, target, 0); ce.setCC(11, 0.8, {}); ce.setCC(35, 0.5, {});
-				side.(ce, 4); states.add(state.()[\lfo] == true);
+				side.(ce, 7); states.add(state.()[\lfo] == true);
 				ce.setCC(407, 0, {}); states.add(state.()[\lfoDepth] == 0);
 				ce.setCC(407, 1, {}); ce.setCC(408, 1, {});
 				states.add(state.()[\lfoDepth] == 1); states.add(state.()[\lfoRate] == 1);
 				wetEvents = (0..31).collect(sea).flatten;
-				side.(ce, 4); states.add(state.()[\lfo] == false);
+				side.(ce, 7); states.add(state.()[\lfo] == false);
 				states.every(_.value) and: { bus.notNil and: { init[4] == ce.groups.ctl and: { init.last == bus } } }
 					and: { def.children.any { |ugen| ugen.isKindOf(LFTri) and: { ugen.rate == \control } } }
 					and: { wetEvents.collect { |n| n[\lane] }.asSet == Set[\sea, \gust] }
@@ -1190,6 +1191,45 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				results.every(_.value) and: { bus.notNil and: { pan.notNil and: { shimmer[pan + 1] == ("c" ++ bus).asSymbol } } }
 					and: { drone.includes(\sPan).not }
 					and: { def.children.any { |ugen| ugen.isKindOf(SinOsc) and: { ugen.rate == \control } } } });
+			check.("% mod and freeze use the Launchpad edge; the Dove patch uses the shared parameter path".format(name), {
+				var run = rig.(false), ce = run[0], track = run[1], led = ce.lpCC(\side, 4), off = ce.instLeds[led];
+				var strip = ce.stripNode[\lk][\n49], sent = List[], view = { track[\lpView].(track) };
+				var top = { |n| ce.lpIn(\cc, ce.lpCC(\top, n), 127); ce.lpIn(\cc, ce.lpCC(\top, n), 0) };
+				var send = { |msg| sent.add(msg) }, checks = List[];
+				top.(3); checks.add(view.()[\mod] == true);
+				top.(3); checks.add(view.()[\mod] == false);
+				ce.lpIn(\focus, ce.lpNote(1, 2), 127);
+				top.(2); checks.add(ce.performSeqStatus(track.columns['1:6']) == \freezePending);
+				top.(2); checks.add(ce.performSeqStatus(track.columns['1:6']) == \live);
+				side.(ce, 4); checks.add(ce.patchValue(\wind, \enabled) == 1 and: { ce.instLeds[led] != off });
+				ce.act(\param, ["wind.pan", 0.25], send);
+				checks.add(sent.last == [\n_set, strip, \panCentre, 0.25]);
+				ce.act(\param, ["wind.destination", 0.5], send);
+				checks.add(sent.last == [\n_set, strip, \motionTarget, 1]);
+				ce.act(\param, ["wind.destination", 1], send);
+				ce.act(\param, ["wind.strength", 1], send);
+				checks.add((0..63).select { |step| ce.patchEventAllows(\wind, step) }.size.inclusivelyBetween(3, 60));
+				side.(ce, 4); checks.add(ce.instLeds[led] == off);
+				checks.add((0..63).every { |step| ce.patchEventAllows(\wind, step) });
+				checks.add(ce.patchSnapshot['wind.pan'] == 0.25);
+				checks.every(_.value) });
+
+			check.("% an event-rate LFO changes texture onsets while the kick clock holds".format(name), {
+				var events = { |modulate| play.(file, 8, [[0, {
+					var ce = ~lastCe, send = {};
+					ce.lkPadTap(49, 1);
+					ce.setCC(11, 0.8, send);
+					if(modulate) {
+						ce.act(\param, ["wind.destination", 1], send);
+						ce.act(\param, ["wind.strength", 1], send);
+						ce.act(\param, ["wind.enabled", 1], send) }
+				}]], true) };
+				var dry = events.(false), wet = events.(true), kickTimes, texture;
+				kickTimes = { |log| log.select { |line| line[1] == \s1_1 }.collect(_[0]) };
+				texture = { |log| log.count { |line| line[1] == \lk } };
+				(kickTimes.(dry).size >= 16) and: { kickTimes.(dry) == kickTimes.(wet) }
+					and: { (texture.(wet) > 0) and: { texture.(wet) < texture.(dry) } } });
+
 			check.("% free-running Drift can be patched to Ticks and Metal pan".format(name), {
 				var run = rig.(false), ce = run[0], track = run[1], led = ce.lpCC(\side, 6), off = ce.instLeds[led];
 				var strips = [\n40, \n41].collect { |lane| run[2].detect { |m| m[0] == \s_new and: { m[2] == ce.stripNode[\lk][lane] } } };

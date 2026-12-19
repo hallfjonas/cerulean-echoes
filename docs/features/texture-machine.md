@@ -170,13 +170,15 @@ Tap row 8 again to return to the authored groove and its Density, Variation, and
 
 ### Texture patch
 
+Top button 3, **Mod**, opens the routing controls.
+
 Turn on **Ticks** and **Metal** in the Events column and raise its fader. Side button 3, **Couple**, makes every fourth
 audible tick eligible for a quieter metal reply on the next 16th. The virtual **Reply chance** control sets the
 chance of that reply. **Reply level** sets the answer's volume. **Metal pattern** sets Metal's independent
 rhythm level. To hear the route by itself, set Metal pattern to zero, Reply chance to full, and bring up Reply level.
 The patch adds at most one reply per beat. Turn Couple off or stop either voice to clear the pending reply.
 
-Bring up **Sea Wind** in the Atmosphere column and tap side button 4, **LFO**, for a continuous filter sweep.
+Bring up **Sea Wind** in the Atmosphere column and tap side button 7, **Filter**, for a continuous filter sweep.
 The virtual **Sea Wind depth** and **Filter rate** controls set the amount and a cycle of four to sixteen bars.
 Depth at zero gives Sea Wind its unmodulated cutoff.
 
@@ -187,6 +189,9 @@ Try both LFOs with the kick out, then bring the kick and bass back while the tex
 
 **Drift** is a third LFO with its own depth and rate in seconds. Choose Ticks pan, Metal pan, or both using
 **Drift target**. Side button 6 switches between both targets and bypass from the Launchpad.
+
+Side button 4 switches the **Dove LFO** on or off. In Mod, choose Pan, Intensity, or Event rate and set Speed
+and Strength. See [Live instrument redesign](live-instrument-redesign.md) for all of the pilot's controls.
 
 ## Related
 

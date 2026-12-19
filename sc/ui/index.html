@@ -484,7 +484,8 @@ const lkEditAttach = root => {
     if (note == null || note !== S.lkPadEdit?.note) return
     const key = note + ':' + spec.knob
     recentTextureEdits.set(key, { v, at: performance.now() })
-    textureEdits.set(key, { kind: 'lkpad', args: [note, spec.knob, v] })
+    const id = S.lkPadEdit.ids?.[input.dataset.edit]
+    textureEdits.set(key, id ? { kind: 'param', args: [id, v] } : { kind: 'lkpad', args: [note, spec.knob, v] })
     if (!sendingTexture) { sendingTexture = true; requestAnimationFrame(flushTextureEdits) }
     update()
   })

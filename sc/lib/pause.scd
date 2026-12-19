@@ -3,7 +3,8 @@
 //   { slots: { '1:4': ref, … },                  the stems on the slots now (swaps included)
 //     start: { cc: { '5': v, … },                knobs and faders
 //              lk: { '21': v, … },               Launchkey knobs and the mod wheel
-//              lkPads: { '40': { '8': v } },     Launchkey texture settings by pad note and knob
+//              lkPads: { '40': { '6': v } },     Launchkey texture settings by pad note and knob
+//              parameters: { 'wind.pan': v },    named patch parameters
 //              press: { '37': n, … },            buttons with a function (patterns, Chapter): pressed n times
 //              page: { '1:3 p2 k1': v, … },      knobs of pages 2 and 3
 //              mute: ['1:3', …], solo: [ … ] } }
@@ -37,7 +38,7 @@
 		var p = self.pageIdParse(id), start = p !? { self.knobStart(t, p[0], p[1], p[2]) };
 		if(differs.(v, start !? { |k| k[\v] }) ) { page[id.asSymbol] = v } };
 	(t[\slots] ? ()).keysValuesDo { |slot, ref| slots[slot.asSymbol] = ref };
-	(slots: slots, start: (cc: cc, lk: lk, lkPads: lkPads, press: press, page: page,
+	(slots: slots, start: (cc: cc, lk: lk, lkPads: lkPads, parameters: self.patchSnapshot, press: press, page: page,
 		mute: mix !? { effective.("mute", mix[\muted]) } ? [],
 		solo: mix !? { effective.("solo", mix[\soloed]) } ? []))
 };
@@ -53,6 +54,7 @@
 			if((36..51).includes(n)) { values.keysValuesDo { |knob, v| var k = knob.asString.asInteger;
 				if(knobs.includes(k)) { self.setLkPadValue(n, k, v.asFloat.clip(0, 1), send) } } } }
 	};
+	start[\parameters] !? (_.keysValuesDo { |id, v| self.setPatchParam(id, v.asFloat, send) });
 	start[\press] !? (_.keysValuesDo { |c, n| n.asInteger.do { self.setCC(c.asString.asInteger, 1, send); self.setCC(c.asString.asInteger, 0, send) } });
 	start[\page] !? (_.keysValuesDo { |id, v| self.setPage(id.asString, v.asFloat.clip(0, 1), send) });
 	[\mute, \solo].do { |kind| start[kind] !? (_.do { |slot| self.mixPress(kind, slot.asString.asSymbol) }) };

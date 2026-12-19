@@ -153,7 +153,7 @@ export const MENU_SENSES = [1, 1.3, 1.6, 2]
 // the Launchkey knobs' target (Shift + pad, sc/lib/controls.scd): lktarget note. Texture edit: lkpad note knob value.
 export const actArgs = ({ kind, args = [] }) => {
   const shapes = { knob: ['s', 'f'], mute: ['s'], solo: ['s'], reset: ['s', 'i'], swap: ['s', 's'], key: ['s', 'i'],
-    keybtn: ['i', 'i', 'i'], control: ['s'], lktarget: ['i'], lkpad: ['i', 'i', 'f'] }
+    keybtn: ['i', 'i', 'i'], control: ['s'], lktarget: ['i'], lkpad: ['i', 'i', 'f'], param: ['s', 'f'] }
   const shape = shapes[kind]
   if (!shape || args.length !== shape.length) throw new Error(`act '${kind}': ${Object.keys(shapes).join(', ')}`)
   return [kind, ...args.map((a, i) => shape[i] === 's' ? String(a) : shape[i] === 'i' ? { i: a | 0 } : { f: clamp01(a) })]
@@ -194,7 +194,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   let logFile = path.join(os.tmpdir(), `cerulean-sc-engine-${oscPort}.log`)
   let sc = { address: '127.0.0.1', port: 57120 }   // learnt from SC's first message
   let child = null, bound = false, bindError = null
-  const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null, lkpadedit: null, pages: null, surface: null, lp: null }
+  const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null, lkpadedit: null, params: null, pages: null, surface: null, lp: null }
   const host = { running: false, ready: false, track: null, paused: false, snapshot: false, snapshotSame: false, error: null, device: process.env.CE_SC_OUT_DEVICE ?? '', switching: false,
     mic: '', micGain: MIC_GAIN_DEFAULT }
   let lastMidi = null
@@ -283,6 +283,9 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       case '/ce/note': queueNote(m.args); break
       case '/ce/beat': state.beat = { bar: m.args[0], beat: m.args[1], chord: m.args[2] }; broadcast('beat', state.beat); break
       case '/ce/midi': state.midi = json(); broadcast('midi', state.midi); break
+      case '/ce/params': state.params = json(); broadcast('params', state.params); break
+      case '/ce/param': (state.params ??= Object.create(null))[String(m.args[0])] = m.args[1]
+        broadcast('param', [String(m.args[0]), m.args[1]]); break
       case '/ce/lkpadedit': state.lkpadedit = json(); broadcast('lkpadedit', state.lkpadedit); break
       case '/ce/lkccs': state.lk = json(); broadcast('lk', state.lk); break
       // where an uncaught fader physically sits (pickup, sc/lib/controls.scd): [key, 0..1], -1 = caught; not kept
@@ -367,6 +370,8 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     await start()
     const loaded = waitFor(m => m.address === '/ce/loaded' || m.address === '/ce/error', LOAD_TIMEOUT, 'answer to the load')
     loadedId = id
+    state.params = null
+    broadcast('params', {})
     state.lkpadedit = null
     broadcast('lkpadedit', null)
     state.lp = null   // an instrument sends its Launchpad again while it loads; another track has none
@@ -509,7 +514,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     if (request.method === 'GET' && route === '/events') {
       response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' })
       response.write('retry: 1000\n\n')
-      for (const k of ['layout', 'ccs', 'state', 'beat', 'midi', 'lk', 'lkpadedit', 'pages', 'surface', 'control', 'lp']) if (state[k]) send(response, k, state[k])
+      for (const k of ['layout', 'ccs', 'state', 'beat', 'midi', 'lk', 'lkpadedit', 'params', 'pages', 'surface', 'control', 'lp']) if (state[k]) send(response, k, state[k])
       send(response, 'sc', host.ready)
       send(response, 'host', host)
       send(response, 'sethistory', setHistory)

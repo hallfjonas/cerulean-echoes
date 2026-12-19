@@ -224,8 +224,12 @@
 ~ce.lkTarget = nil;
 ~ce.lkPadToggles = { |self, chan| (chan == 9) and: { self.track !? { |t| t[\lkPadToggle] } ? false } };
 // knob k (1-8) of a pad: as turned, else the frame's lkPadDefaults
-~ce.lkPadValue = { |self, note, k| (self.lkPadSet[note] ? ())[k] ?? {
-	self.track !? { |t| t[\frame] !? { |f| f[\lkPadDefaults] !? { f.lkPadDefaults(note)[k - 1] } } } } ? 0 };
+~ce.lkPadValue = { |self, note, k| var param = self.patchPadParam(note, k);
+	if(param.notNil) { self.patchValues[param] } {
+		(self.lkPadSet[note] ? ())[k] ?? {
+			self.track !? { |t| t[\frame] !? { |f| f[\lkPadDefaults] !? { f.lkPadDefaults(note)[k - 1] } } } } ? 0
+	}
+};
 ~ce.lkPadName = { |self, note| self.track !? { |t| t[\lkPadNames] !? { |names| names[note - 36] } } ? note.asString };
 // the name of knob k (1-8) of a pad: the frame's lkPadKnobName (per pad, optional), else the track's lkPadKnobNames
 ~ce.lkPadKnobName = { |self, note, k| self.track !? { |t| t[\frame] !? { |f| f[\lkPadKnobName] !? { f.lkPadKnobName(note, k) } }
@@ -233,13 +237,15 @@
 // the value knob num (21-28) acts on: the target pad's knob, else the keys'
 ~ce.lkKnobValue = { |self, num| if(self.lkTarget.notNil) { self.lkPadValue(self.lkTarget, num - 20) } { self.lkCC[num] ? 0 } };
 // Store an edit on its pad, then let an opt-in frame apply it to sounding audio as well.
-~ce.setLkPadValue = { |self, note, k, v, send|
-	self.lkPadSet[note] = (self.lkPadSet[note] ? ()).put(k, v);
-	self.track[\frame] !? { |f| f[\lkPadControl] !? { |fn| fn.(f, self, note, k, v, send) } };
-	if(note == self.lkTarget and: { k <= 8 }) {
-		self.lkKnobOut(k + 20, v);
-		self.uiSend('/ce/lkcc', k + 20, v) };
-	if(self.lkPadEditor.notNil and: { note == self.lkTarget }) { self.uiLkPadEdit };
+~ce.setLkPadValue = { |self, note, k, v, send| var id = self.patchPadParam(note, k);
+	if(id.notNil) { self.setPatchParam(id, v, send) } {
+		self.lkPadSet[note] = (self.lkPadSet[note] ? ()).put(k, v);
+		self.track[\frame] !? { |f| f[\lkPadControl] !? { |fn| fn.(f, self, note, k, v, send) } };
+		if(note == self.lkTarget and: { k <= 8 }) {
+			self.lkKnobOut(k + 20, v);
+			self.uiSend('/ce/lkcc', k + 20, v) };
+		if(self.lkPadEditor.notNil and: { note == self.lkTarget }) { self.uiLkPadEdit };
+	}
 };
 ~ce.lkPadTurn = { |self, k, v, send| var note = self.lkTarget;
 	self.setLkPadValue(note, k, v, send);

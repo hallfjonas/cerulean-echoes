@@ -53,6 +53,8 @@ test('OSC: what the link sends reads back the same', () => {
 test('texture sliders address a specific pad and show actual pan and speed values', () => {
   const osc = decode(encode('/ce/act', actArgs({ kind: 'lkpad', args: [40, 8, 0.5] })))
   assert.deepEqual(osc.args, ['lkpad', 40, 8, 0.5])
+  const parameter = decode(encode('/ce/act', actArgs({ kind: 'param', args: ['wind.pan', 0.75] })))
+  assert.deepEqual(parameter.args, ['param', 'wind.pan', 0.75])
   const text = viewFunction('index.html', 'textureValue', 'const lkEditHtml')
   const speed = { label: 'Speed', min: 0.04, max: 8, unit: 'Hz', scale: 'exp' }
   assert.equal(text(speed, 0), '0.04 Hz')

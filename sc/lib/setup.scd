@@ -7,6 +7,7 @@
 	var ctl = { |n = 1| server.controlBusAllocator.alloc(n) }, aud = { |n = 2| server.audioBusAllocator.alloc(n) };
 	var node = { server.nodeAllocator.alloc }, prep;
 	self.server = server;
+	self.patchReset;
 	self.track = track;
 	self.pressFns = (); self.latches = List[]; self.ccAlias = (); self.uiRows = (); self.ccHooks = ();   // a fresh session (re-running starts clean)
 	self.ccBase = ctl.(track[\ccCount] ? 128);
@@ -119,7 +120,9 @@
 		self.stemBus[st.name] = (); self.levelSrc[st.name] = (); self.stripNode[st.name] = ();
 		lanes.do { |ln, i|
 			var bus = aud.(), orbit = ln.orbit ? st.orbit, space = ln.space ? st.space, id = node.();
-			var panBus = ln[\panMap] !? { |name| self.mapBus[name] }, texture = ln[\textureFx];
+			var panBus = ln[\panMap] !? { |name| self.mapBus[name] };
+			var patch = (track[\livePatches] ? []).detect { |p| p[\stem] == st.name and: { p[\lane] == ln.name } } ?? { ln[\patch] };
+			var texture = patch !? { |lane| self.patchLane(lane, id) };
 			self.stemBus[st.name][ln.name] = bus;
 			self.stripNode[st.name][ln.name] = id;
 			// the fader (a CC, a state bus or a number; a lane may have its own): read at each note's start (noteLevel)
@@ -162,7 +165,7 @@
 				++ (st[\pageStrip] ? ()).asKeyValuePairs.collect { |x, i|
 					if(i.odd) { if(self.stateBus[x].notNil) { self.stateMap(x) } { self.stripNeutral[x.asString.split($_).last.asSymbol] } } { x } }
 				++ (panBus !? { [\sPan, ("c" ++ panBus).asSymbol] } ? [])
-				++ (texture !? (_.asKeyValuePairs) ? []));
+				++ (texture ? []));
 		};
 	};
 	msgs.add([\s_new, \ce_master, node.(), 0, self.groups.master, \in, self.masterIn, \out, self.mainOut ? 0, \trimDb, self.trimDb, \limit, self.limit,

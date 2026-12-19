@@ -239,7 +239,10 @@ stems: [
 ],
 // LAUNCHPAD column 8 and the round side buttons (sc/lib/instrument.scd hands them here): names for the view
 lpLabels: (pads: ["mood", "home", "3", "4", "5", "6", "", "build"], side: ["echo", "fog", "", "", "", "", "", ""]),
-textureSideLabels: ["echo", "fog", "couple", "lfo", "pan", "drift", "", ""],
+textureSideLabels: { |frame, track|
+	if(track.livePatches.notEmpty) { ["echo", "fog", "couple", "dove lfo", "pan", "drift", "filter", ""] } {
+		["echo", "fog", "couple", "lfo", "pan", "drift", "", ""] }
+},
 // a pad of column 8 (row 1-8 from the top) pressed (down true) or let go
 lpPad8: { |frame, track, row, down|
 	case
@@ -253,8 +256,11 @@ lpSide: { |frame, track, n, down|
 	case
 	{ n == 1 } { frame.instHold(track, \echo, down) }
 	{ n == 2 } { frame.instHold(track, \fog, down) }
-	{ (track[\texturePatch] == true) and: { down and: { n.inclusivelyBetween(3, 5) } } } {
-		var cc = [coupleOnCC, lfoOnCC, panOnCC][n - 3];
+	{ (track[\texturePatch] == true) and: { down and: { n == 4 and: { track.livePatches.notEmpty } } } } {
+		ce.patchToggle(\wind, ce.instSend)
+	}
+	{ (track[\texturePatch] == true) and: { down and: { n.inclusivelyBetween(3, 5) or: { n == 7 and: { track.livePatches.notEmpty } } } } } {
+		var cc = if(n == 7) { lfoOnCC } { [coupleOnCC, lfoOnCC, panOnCC][n - 3] };
 		ce.setCC(cc, (ce.val(cc) <= 0.5).binaryValue, ce.instSend)
 	}
 	{ (track[\texturePatch] == true) and: { down and: { n == 6 } } } {
@@ -278,7 +284,10 @@ lpLeds8: { |frame, track| var leds = (), c = ce.instColours[7], ch = track[\chap
 		leds[ce.lpCC(\side, 2)] = lit.(track.holds[\fog][\on], false) };
 	frame.lpTexture(track) !? { |patch|
 		leds[ce.lpCC(\side, 3)] = lit.(patch[\couple], false);
-		leds[ce.lpCC(\side, 4)] = lit.(patch[\lfo], false);
+		if(track.livePatches.notEmpty) {
+			leds[ce.lpCC(\side, 4)] = lit.(ce.patchValue(\wind, \enabled) == 1, false);
+			leds[ce.lpCC(\side, 7)] = lit.(patch[\lfo], false)
+		} { leds[ce.lpCC(\side, 4)] = lit.(patch[\lfo], false) };
 		leds[ce.lpCC(\side, 5)] = lit.(patch[\pan], false);
 		leds[ce.lpCC(\side, 6)] = lit.(patch[\drift], false) };
 	leds },
@@ -397,6 +406,7 @@ padNotes: { |frame, track, n, rel, k|
 		if(ce.stateVal[st] != x[1]) { ce.stateVal[st] = x[1]; msgs.add((msg: [\c_set, ce.stateBus[st], x[1]])) } };
 	notes = case
 		{ gain == 0 or: { ce.instPadGain(n) <= 0 } } { [] }
+		{ n == 49 and: { ce.patchEventAllows(\wind, k).not } } { [] }
 		{ cat == 2 } { frame.padScape(track, c, row, rel, k, k1, k2) }
 		{ fire } { frame.padShot(track, c, row, k, 0.3, period, if(kind == \rise) { k1 } { 0 }, extra == 0) }
 		{ [] };

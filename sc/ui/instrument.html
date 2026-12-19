@@ -86,8 +86,12 @@ body{text-transform:lowercase;color:var(--text);font-family:var(--font);display:
 .bt.down{outline:2px solid var(--accent);outline-offset:-2px}
 /* right: the live spectrum (as high as the LC), the history (from the Launchpad's top), the line on its bottom edge */
 .info1{display:flex}.info2{display:flex;flex-direction:column;gap:calc(var(--u) * .2)}
-.info1:has(.texture-controls){flex-direction:column;gap:calc(var(--u) * .2)}
-.texture-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--g);padding:calc(var(--p) * .7) var(--p);font-size:var(--fsS)}
+.info1{position:relative;min-height:0}
+.mod-panel{position:absolute;inset:0;display:block;padding:var(--p);background:var(--bg);overflow:auto;overscroll-behavior:contain}
+.mod-panel[hidden]{display:none}
+.mod-panel h2{font-size:var(--fs);font-weight:500;margin:0 0 calc(var(--p) * .55)}
+.mod-panel h2:not(:first-child){margin-top:var(--p)}
+.texture-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--g);font-size:var(--fsS)}
 .texture-controls label{display:flex;flex-direction:column;gap:2px;min-width:0}
 .texture-controls label span{display:flex;justify-content:space-between;gap:2px;flex-wrap:wrap}
 .texture-controls output{color:var(--off);font-variant-numeric:tabular-nums}
@@ -115,7 +119,7 @@ const PALETTE = { 1: '#3a3a38', 3: '#ffffff', 5: '#ff4d4d', 7: '#7a2a2a', 9: '#f
   15: '#7a7a2a', 21: '#4dff4d', 23: '#2a7a2a', 37: '#4dffff', 39: '#2a7a7a', 45: '#4d4dff', 47: '#2a2a7a', 53: '#ff4dff',
   55: '#7a2a7a' }
 const BRIGHT = new Set([3, 5, 9, 13, 21, 37, 45, 53])
-const S = { lp: null, beat: null, layout: null, state: null, cc: [], spec: new Float32Array(48), specAt: -1e9, hist: [], beatsAt: [] }
+const S = { lp: null, beat: null, layout: null, state: null, cc: [], params: {}, spec: new Float32Array(48), specAt: -1e9, hist: [], beatsAt: [] }
 const $ = id => document.getElementById(id)
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
 const clamp = v => Math.min(1, Math.max(0, v))
@@ -238,8 +242,66 @@ const button = cc => {
   return b
 }
 
+const pendingParams = new Map(), paramMine = new Map()
+let paramFrame = 0
+const sendParam = (id, value) => {
+  S.params[id] = value; paramMine.set(id, performance.now()); pendingParams.set(id, value)
+  if (paramFrame) return
+  paramFrame = requestAnimationFrame(() => {
+    paramFrame = 0
+    const body = [...pendingParams].map(([key, next]) => ({ kind: 'param', args: [key, next] }))
+    pendingParams.clear()
+    ordered(() => fetch('act', { method: 'POST', body: JSON.stringify(body), keepalive: true }))
+  })
+}
+const patchText = (spec, v) => {
+  if (spec.unit === 'pan') {
+    const offset = Math.round(v * 200 - 100)
+    return offset === 0 ? 'Centre' : Math.abs(offset) + (offset < 0 ? '% L' : '% R')
+  }
+  if (spec.scale === 'exp') return (spec.min * (spec.max / spec.min) ** v).toFixed(2) + ' Hz'
+  return Math.round(v * 100) + '%'
+}
+const patchControl = spec => {
+  const row = el('label'), title = el('span', '', spec.label)
+  row.append(title)
+  const input = el(spec.choices ? 'select' : 'input')
+  input.dataset.parameter = spec.id
+  input.setAttribute('aria-label', spec.label)
+  if (spec.choices) {
+    for (const [i, option] of spec.choices.entries()) {
+      const o = el('option', '', option); o.value = i; input.append(o)
+    }
+    input.addEventListener('change', () => sendParam(spec.id, Number(input.value) / (spec.choices.length - 1)))
+  } else {
+    title.append(el('output'))
+    Object.assign(input, { type: 'range', min: '0', max: '1', step: '0.01' })
+    input.addEventListener('input', () => { sendParam(spec.id, Number(input.value)); updateModPanel() })
+  }
+  row.append(input)
+  return row
+}
+const updateModPanel = () => {
+  const box = document.querySelector('.mod-panel')
+  if (!box) return
+  const open = S.lp?.mod ?? true
+  box.hidden = !open
+  const spectrum = $('live')
+  if (spectrum) spectrum.style.visibility = open ? 'hidden' : ''
+  if (!open) return
+  for (const voice of S.layout?.patches ?? []) for (const spec of voice.params) {
+    const control = box.querySelector('[data-parameter="' + CSS.escape(spec.id) + '"]'), value = S.params[spec.id]
+    if (!control || !Number.isFinite(value)) continue
+    if (spec.choices) { control.value = Math.round(value * (spec.choices.length - 1)); continue }
+    control.value = value
+    const label = patchText(spec, value)
+    control.closest('label').querySelector('output').textContent = label
+    control.setAttribute('aria-valuetext', label)
+  }
+  updateTextureControls()
+}
 const textureControls = () => {
-  const controls = el('div', 'box texture-controls')
+  const controls = el('div', 'texture-controls')
   controls.setAttribute('role', 'group'); controls.setAttribute('aria-label', 'Texture modulation')
   for (const [cc, label] of [[406, 'Reply chance'], [414, 'Reply level'], [415, 'Metal pattern'],
     [407, 'Sea Wind depth'], [408, 'Filter rate'], [411, 'Shimmer pan depth'], [412, 'Pan rate'],
@@ -279,7 +341,7 @@ let built = null
 const build = () => {
   const lp = S.lp
   if (!lp) return
-  const key = JSON.stringify([lp.name, lp.columns, lp.rows, lp.top, lp.side, !!lp.texture, S.layout?.tags])
+  const key = JSON.stringify([lp.name, lp.columns, lp.rows, lp.top, lp.side, !!lp.texture, S.layout?.tags, S.layout?.patches])
   if (built === key) return
   built = key
   cancelGestures()
@@ -328,7 +390,16 @@ const build = () => {
   // right: live spectrum, history, the line
   const info1 = el('div', 'info1'), live = el('div', 'box spec'), liveCv = Object.assign(el('canvas'), { id: 'live' })
   live.append(liveCv); info1.append(live)
-  if (lp.texture) info1.append(textureControls())
+  if (lp.texture) {
+    const panel = el('div', 'box mod-panel')
+    for (const voice of S.layout?.patches ?? []) {
+      const controls = el('div', 'texture-controls')
+      controls.append(...voice.params.map(patchControl))
+      panel.append(el('h2', '', voice.label), controls)
+    }
+    panel.append(el('h2', '', 'Texture routes'), textureControls())
+    info1.append(panel)
+  }
   const info2 = el('div', 'info2'), hist = el('div', 'box spec'), histCv = Object.assign(el('canvas'), { id: 'hist' })
   hist.append(histCv)
   const line = el('div', 'line'), count = el('div', 'count'), bars = el('div', 'bars'), beats = el('div', 'beats')
@@ -339,7 +410,7 @@ const build = () => {
   stage.append(rail1, lc, info1, rail2, grid, info2)
   document.body.append(stage)
   new ResizeObserver(() => { fit(liveCv); fit(histCv); drawHist() }).observe(stage)
-  update(); updateTextureControls(); showBeat()
+  update(); updateModPanel(); showBeat()
   requestAnimationFrame(() => document.querySelectorAll('.colname, .kn .lab, .fd .lab, .bt .tx, .line .what').forEach(fitText))
 }
 
@@ -523,7 +594,7 @@ const connect = () => {
   es.onmessage = e => {
     const { type, data } = JSON.parse(e.data)
     const fresh = cc => !(performance.now() - (mine[cc] ?? -1e9) < 300)
-    if (type === 'lp' && data?.columns) { S.lp = data; build(); paint() }
+    if (type === 'lp' && data?.columns) { S.lp = data; build(); paint(); updateModPanel() }
     else if (type === 'layout') { S.layout = data; build() }
     else if (type === 'state') {
       const before = S.state?.inst?.edit, after = data?.inst?.edit
@@ -533,6 +604,13 @@ const connect = () => {
       S.state = data; update()
     }
     else if (type === 'midi' && Array.isArray(data) && parent !== window) parent.postMessage({ midiPorts: data }, location.origin)
+    else if (type === 'params') { S.params = data ?? {}; paramMine.clear(); updateModPanel() }
+    else if (type === 'param') {
+      const [id, value] = data
+      if (performance.now() - (paramMine.get(id) ?? -Infinity) >= 300 || value === S.params[id]) {
+        S.params[id] = value; updateModPanel()
+      }
+    }
     else if (type === 'ccs' && Array.isArray(data)) { data.forEach((v, i) => { if (fresh(i)) S.cc[i] = v }); update(); updateTextureControls() }
     else if (type === 'cc') { for (const [cc, v] of Object.entries(data ?? {})) if (fresh(cc)) S.cc[+cc] = v; update(); updateTextureControls() }
     else if (type === 'beat') {

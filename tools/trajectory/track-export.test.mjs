@@ -38,9 +38,12 @@ test('a new name writes a folder with the track and a copy of the frame', () => 
 test('Save as track writes the texture settings with the rest of the start state', () => {
   const { repo, sourceFile } = makeRepo()
   const lkPads = { 36: { 5: 0.7, 8: 0 }, 40: { 8: 0.3, 10: 0.45 } }
-  const edited = { ...snapshot, start: { ...snapshot.start, lkPads } }
+  const parameters = { 'wind.pan': 0.2, 'wind.destination': 0.5 }
+  const edited = { ...snapshot, start: { ...snapshot.start, lkPads, parameters } }
   const { file } = exportTrack({ repo, sourceFile, snapshot: edited, name: '009-house-4' })
-  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).start.lkPads, lkPads)
+  const { start } = JSON.parse(fs.readFileSync(file, 'utf8'))
+  assert.deepEqual(start.lkPads, lkPads)
+  assert.deepEqual(start.parameters, parameters)
   assert.equal(JSON.parse(fs.readFileSync(sourceFile, 'utf8')).start, undefined)
 })
 

@@ -143,6 +143,7 @@
 		\key, { self.kbdKey(args[0].asSymbol, args[1].asInteger) },
 		\keybtn, { self.kbdButton(args[0].asInteger, args[1].asInteger, args[2].asInteger) },
 		\lktarget, { self.lkTargetToggle(args[0].asInteger) },
+		\param, { self.setPatchParam(args[0], args[1].asFloat, send) },
 		\lkpad, { self.lkPadEdit(args[0].asInteger, args[1].asInteger, args[2].asFloat, send) },
 		\control, { },   // engine.scd ce_host_control takes it, also while nothing plays
 		{ "unknown act %".format(kind).warn }) };

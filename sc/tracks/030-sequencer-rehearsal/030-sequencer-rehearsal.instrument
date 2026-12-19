@@ -6,6 +6,9 @@
   "swing": 0,
   "genre": "groove-techno",
   "texturePatch": true,
+  "livePatches": [
+    { "id": "wind", "label": "Dove", "stem": "lk", "lane": "n49", "defaults": { "strength": 0.45, "enabled": 0 } }
+  ],
   "columnMix": true,
   "frame": "../030-texture-machine/030-texture-machine-frame.scd",
   "chapters": [

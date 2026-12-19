@@ -23,6 +23,26 @@
       "propertyNames": { "pattern": "^[12]:[1-7]$" },
       "additionalProperties": { "type": "string", "pattern": "^[A-Za-z0-9]+/[a-z0-9-]+\\.stem$" }
     },
+    "livePatches": {
+      "description": "Editable modulation on a named mixer lane. The values in defaults are normalized.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "stem", "lane"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "label": { "type": "string", "minLength": 1 },
+          "stem": { "type": "string" },
+          "lane": { "type": "string" },
+          "defaults": {
+            "type": "object",
+            "propertyNames": { "enum": ["pan", "speed", "strength", "destination", "enabled"] },
+            "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
+      }
+    },
     "defaults": {
       "description": "Where this track starts a slot's knobs instead of its stem's defaults: page 1 by k1-k3 or the knob's label (brightness), pages 2-3 as p<page>.<knob> (p2.cutoff). Only for the stem the slot names here.",
       "type": "object",
@@ -34,7 +54,7 @@
       }
     },
     "start": {
-      "description": "The state the track starts in, set before the first note: what the player saves on Pause (Save as track). cc: knobs and faders by CC; lk: Launchkey knobs and mod wheel; lkPads: Launchkey texture settings; press: buttons pressed that many times (patterns, Chapter); page: knobs of pages 2-3; mute, solo: slots.",
+      "description": "The state the track starts in, set before the first note: what the player saves on Pause (Save as track). cc: knobs and faders by CC; lk: Launchkey knobs and mod wheel; lkPads: Launchkey texture settings; parameters: named patch controls; press: buttons pressed that many times (patterns, Chapter); page: knobs of pages 2-3; mute, solo: slots.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -50,6 +70,11 @@
             "propertyNames": { "pattern": "^[1-9][0-9]*$" },
             "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
           }
+        },
+        "parameters": {
+          "type": "object",
+          "propertyNames": { "pattern": "^[a-z0-9-]+[.][a-z]+$" },
+          "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
         },
         "press": { "type": "object", "propertyNames": { "pattern": "^[0-9]{1,3}$" },
           "additionalProperties": { "type": "integer", "minimum": 1 } },
