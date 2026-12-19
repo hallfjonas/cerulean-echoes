@@ -53,6 +53,8 @@ const calls = (code, vars = {}) => [...code.matchAll(/\.(noteOn|control)\((\d+),
   value: /^\d+$/.test(m[4]) ? Number(m[4]) : vars[m[4]] }))
 const block = (src, name) => { const a = src.indexOf(`~ce.${name} = `); assert.ok(a >= 0, `~ce.${name} not found`)
   const b = src.indexOf('\n~ce.', a + 1); return src.slice(a, b < 0 ? undefined : b) }
+// a fact the JSON takes from a doc: a loose pattern on the doc text, so a reworded sentence still passes
+const docHas = (doc, re, key) => assert.match(doc, re, `the doc no longer says what \`${key}\` takes from it`)
 const noPort = list => list.map(({ port, ...m }) => m)
 
 // SC arithmetic: left to right, no precedence (as sclang does); numbers, variables, parentheses, + - * and div: / %
@@ -114,7 +116,8 @@ test('Launch Control XL 3 (sc/devices/lcxl3.json) against lcxl3-daw.scd and lcxl
     assert.equal(x.slot, k <= 12 ? 'fader' : 'k' + (Math.floor((k - 13) / 8) + 1), `${x.id}: row`)
   }
 
-  // the 16 column buttons: ch 1, 37-52; top row (b1) = fader + 32, painted 25; bottom row (b2) painted 37
+  // the 16 column buttons: ch 1, 37-52; top row (b1) = fader + 32, painted 25; bottom row (b2): dawRepaint paints 37,
+  // then surfLeds paints columns 1-7 in surfColours.bottom (red while muted), so only column 8 keeps 37
   const [btnCh, btnLo, btnHi] = grab(src, /\{ chan == (\d+) and: \{ num >= (\d+) \} and: \{ num <= (\d+) \} \} \{\s*if\(ce\.surfColumnButton/)
   const [rLo, rHi, split, topPal, botPal] = grab(src, /\((\d+)\.\.(\d+)\)\.do \{ \|i\| self\.dawSend\(st, \{ st\.out\.control\(0, i, if\(i <= (\d+)\) \{ (\d+) \} \{ (\d+) \}\) \}\) \}/)
   assert.deepEqual([rLo, rHi], [btnLo, btnHi])
@@ -124,9 +127,19 @@ test('Launch Control XL 3 (sc/devices/lcxl3.json) against lcxl3-daw.scd and lcxl
   for (const x of b1) {
     assert.ok(daw(x).number <= split); assert.equal(daw(x).number, c[`fader-${x.at[0]}`].midi[0].number + topOffset)
     assert.equal(x.light.palette, topPal) }
-  for (const x of b2) { assert.ok(daw(x).number > split); assert.equal(daw(x).number, btnLo + 8 + x.at[0] - 1); assert.equal(x.light.palette, botPal) }
+  const sc = scLiteral(surf, 'surfColours')
+  const [b2Lo, b2Hi, b2Base] = grab(surf, /\((\d+)\.\.(\d+)\)\.do \{ \|col\| var slot = self\.surfSlot\(st, col\), top = 36 \+ col, bottom = (\d+) \+ col;/)
+  grab(surf, /\{ \[\\static, if\(mix\.notNil and: \{ mix\[\\muted\] \}\) \{ c\[\\muted\]\[0\] \} \{ c\[\\bottom\] \}\] \}/, 'surfLeds: bottom buttons plain / muted')
+  for (const x of b2) {
+    const n = daw(x).number, col = x.at[0]
+    assert.ok(n > split); assert.equal(n, btnLo + 8 + col - 1)
+    if (col >= b2Lo && col <= b2Hi) {
+      assert.equal(n, b2Base + col, `${x.id}: surfLeds number`)
+      assert.deepEqual(x.light, { via: 'palette', palette: sc.bottom, states: { muted: sc.muted[0] } }, `${x.id}: light (surfLeds)`)
+    } else assert.deepEqual(x.light, { via: 'palette', palette: botPal }, `${x.id}: light (dawRepaint)`)
+  }
   for (const x of [...b1, ...b2]) assert.equal(daw(x).channel, btnCh + 1, `${x.id}: channel`)
-  assert.match(doc, /bottom buttons 37-44 \/ 45-52, knobs 13-36, faders 5-12/)
+  docHas(doc, /bottom buttons 37.44 \/ 45.52/, 'b1 / b2 midi')
 
   // named buttons (dawButtons, ch 1) and Shift (ch 7 CC 63)
   const named = scLiteral(src, 'dawButtons')
@@ -147,7 +160,7 @@ test('Launch Control XL 3 (sc/devices/lcxl3.json) against lcxl3-daw.scd and lcxl
   assert.deepEqual(d.modes.pageCC, { channel: pgCh + 1, number: pgNum })
   assert.deepEqual(d.setup.watch.map(({ port, ...m }) => m), calls(block(src, 'dawWatch')))
   assert.deepEqual(noPort(d.setup.watch)[0], { type: 'cc', ...d.modes.pageQuery })
-  assert.match(doc, /1 = DAW Mixer, 2 = DAW Control, 6-9 = Custom 1-4, 18-29 = Custom 5-16/)
+  docHas(doc, /1 = DAW Mixer[^\n]*2 = DAW Control[^\n]*6.9 = Custom 1.4[^\n]*18.29 = Custom 5.16/, 'modes.pages')
   assert.deepEqual(d.modes.pages, [{ name: 'mixer', value: 1 }, { name: 'control', value: 2 },
     { name: 'custom 1-4', from: 6, to: 9 }, { name: 'custom 5-16', from: 18, to: 29 }])
   grab(src, /if\(num == 106\) \{ 1 \} \{ -1 \}\) % self\.dawModes \+ 1/, 'Page ▲ next, wrapping')
@@ -183,11 +196,18 @@ test('Launch Control XL 3 (sc/devices/lcxl3.json) against lcxl3-daw.scd and lcxl
   assert.deepEqual(c.record.light.states, { recording: rec[0], idle: rec[1] })
   grab(src, /if\(self\.transport\.recording\) \{ st\.out\.control\(2, 118, self\.dawRecColours\[0\]\) \}/, 'Record pulses (ch 3) while recording')
   assert.deepEqual(c.record.light.pulse, ['recording'])
-  const sc = scLiteral(surf, 'surfColours')
-  assert.deepEqual(c.solo.light.states, { arm: sc.arm, solo: sc.solo })
-  assert.deepEqual(c.mute.light.states, { select: sc.select, mute: sc.mute })
+  // Mute/Select, Solo/Arm, Track ◀ ▶: lit by surfLeds on stem tracks only (0 otherwise)
+  const [muteNum, muteKey, armNum, armKey] = grab(surf, /st\.out\.control\(0, (\d+), if\(on\) \{ c\[\\(\w+)\] \} \{ 0 \}\); st\.out\.control\(0, (\d+), if\(on\) \{ c\[\\(\w+)\] \} \{ 0 \}\);/)
+  const [trA, trB] = grab(surf, /\[(\d+), (\d+)\]\.do \{ \|b\| st\.out\.control\(0, b, if\(on\) \{ self\.dawPageColour \} \{ 0 \}\) \}/)
+  const ledOf = n => Object.values(c).find(x => x.midi[0]?.number === n && x.midi[0]?.channel === 1 && !x.slot)
+  assert.deepEqual(ledOf(muteNum).light, { via: 'palette', palette: sc[muteKey] }, 'mute light')
+  assert.deepEqual(ledOf(armNum).light, { via: 'palette', palette: sc[armKey] }, 'solo light')
+  for (const n of [trA, trB]) assert.deepEqual(ledOf(n).light, { via: 'palette', palette: scLiteral(src, 'dawPageColour') }, `${ledOf(n).id} light`)
+  for (const n of [muteNum, armNum, trA, trB]) assert.match(ledOf(n).note, /stem tracks only, off otherwise/)
+  docHas(doc, /Select 3[^\n]*Mute 5[^\n]*Arm 45[^\n]*Solo 13/, 'mute / solo note (device colours)')
   for (const k of ['muted', 'soloed', 'plain']) assert.deepEqual(d.lights.surface[k], { palette: sc[k][0], rgb: sc[k][1] })
-  assert.match(doc, /Small button \(CC 104\) \| \*\*has no LED\*\*/)
+  assert.deepEqual(d.lights.surface.bottom, { palette: sc.bottom })
+  docHas(doc, /CC 104[^\n]*no LED/, 'small.light')
   assert.equal(c.small.light.via, 'none')
   assert.equal(d.lights.throttle, scLiteral(src, 'dawThrottle'))
 
@@ -201,21 +221,25 @@ test('Launch Control XL 3 (sc/devices/lcxl3.json) against lcxl3-daw.scd and lcxl
   assert.deepEqual([d.screen.stationary.target, d.screen.stationary.config, d.screen.stationary.cut, d.screen.show],
     [stTarget, stConfig, cut, show])
   assert.equal(stTarget2, stTarget)
-  assert.match(doc, /16 characters per line shown in full \(`e3 F v2 18 chars`\), the engine cuts at 18/)
+  docHas(doc, /16 characters per line/, 'screen.stationary.chars')
   assert.equal(d.screen.stationary.chars, 16)
-  assert.match(doc, /35h = stationary display, 36h = global temporary display/)
+  docHas(doc, /36h = global temporary/, 'screen.globalTemporary')
   assert.equal(d.screen.globalTemporary.target, 0x36)
   assert.deepEqual([d.screen.timeout.channel, d.screen.timeout.number, d.screen.timeout.value],
     [d.setup.connect[3].channel, d.setup.connect[3].number, scLiteral(src, 'dawTimeout')])
-  assert.match(doc, /ch 7 CC 113, 0-99 in tenths of a second/)
+  docHas(doc, /CC 113[^\n]*tenths/, 'screen.timeout.unit')
   assert.equal(d.screen.throttle, scLiteral(src, 'dawThrottle'))
 })
 
-// The Launchpad X driver came with PR #215; a branch made before it (lane UI, stacked on an older main) does not have
-// it yet: then this part is skipped, with the reason.
-const lpDriver = 'sc/lib/launchpad-x.scd'
+// The Launchpad X driver came with PR #215. A branch made before it (lane UI, stacked on an older main) has no
+// Launchpad code at all: only then is this part skipped. If the driver file is gone but some sc/lib file still defines
+// ~ce.lpNote (the driver moved or was renamed), the test fails: update `driver` in launchpad-x.json.
+const lpDriver = device('launchpad-x').driver[0]
+const lpCode = fs.readdirSync(file('sc/lib')).filter(f => f.endsWith('.scd')).some(f => read(`sc/lib/${f}`).includes('~ce.lpNote = '))
+const lpSkip = !fs.existsSync(file(lpDriver)) && !lpCode
 test('Launchpad X (sc/devices/launchpad-x.json) against launchpad-x.scd',
-  { skip: fs.existsSync(file(lpDriver)) ? false : `${lpDriver} is not on this branch (merge main)` }, () => {
+  { skip: lpSkip ? `no Launchpad driver on this branch (${lpDriver} missing and no ~ce.lpNote in sc/lib: made before PR #215)` : false }, () => {
+  assert.ok(fs.existsSync(file(lpDriver)), `${lpDriver} (launchpad-x.json "driver") is missing, but sc/lib defines ~ce.lpNote: the driver moved`)
   const src = read(lpDriver), d = device('launchpad-x'), c = byId(d)
   checkShape(d)
   grab(src, /portMatch: \{ \|d, n\| n\.contains\("LPX"\) and: \{ n\.contains\("DAW"\)\.not \} \}/, 'portMatch LPX, not DAW')
@@ -274,15 +298,15 @@ test('Launchkey MK4 25 (sc/devices/launchkey-mk4-25.json) against launchkey-mk4.
   const [fbLo, fbHi] = grab(src, /~ce\.syncLkKnobs = \{ \|self\| \((\d+)\.\.(\d+)\)\.do/)
   assert.deepEqual(d.setup.knobFeedback, { port: 'daw', type: 'cc', channel: fbCh + 1, from: fbLo, to: fbHi })
   assert.deepEqual(d.setup.sysex, grab(src, /Int8Array\.newFrom\(\[(\w+), (\w+), (\w+), (\w+), (\w+), (\w+)\] \+\+ bytes/))
-  assert.match(doc, /on disable it reports ch 7 CC 29 = 1, CC 30 = 6/)
+  docHas(doc, /disable[^\n]*CC 29 = 1, CC 30 = 6/, 'setup.quitReport')
   assert.deepEqual(noPort(d.setup.quitReport), [{ type: 'cc', channel: 7, number: 29, value: 1 }, { type: 'cc', channel: 7, number: 30, value: 6 }])
 
   // knobs: DAW port ch 16 CC 21-28; MIDI port CC 21-28 (devices.md: channel 1) and bank B 31-38 (assumed)
   const [kCh, kLo, kHi] = grab(src, /\(chan == (\d+)\) and: \{ num >= (\d+) \} and: \{ num <= (\d+) \} \} \{ ce\.lkKnob/)
   const [mLo, mHi] = grab(src, /if\(\((\d+)\.\.(\d+)\)\.includes\(num\)\) \{ ce\.lkKnob/)
   assert.deepEqual([mLo, mHi], [kLo, kHi])
-  assert.match(doc, /\| Knobs 1–8 \| CC 21–28, channel 1, absolute/)
-  assert.match(doc, /\| Knobs 1–8, bank B \| CC 31–38 \(assumed, not measured/)
+  docHas(doc, /Knobs 1.8 \| CC 21.28, channel 1/, 'k1-k8 midi (port midi)')
+  docHas(doc, /bank B \| CC 31.38 \(assumed/, 'k1-k8 midi (bank b)')
   const knobs = d.controls.filter(x => x.kind === 'knob')
   assert.deepEqual(knobs.map(x => daw(x).number), range(kLo, kHi))
   for (const [i, x] of knobs.entries()) {
@@ -305,8 +329,8 @@ test('Launchkey MK4 25 (sc/devices/launchkey-mk4-25.json) against launchkey-mk4.
   // pads: DAW port ch 10 (SC 9) notes 36-51, placed as devices.md says (top row 40-43 + 48-51, bottom 36-39 + 44-47)
   const [padCh] = grab(src, /if\(chan == (\d+)\) \{ ce\.lkDeviceNote/)
   const [pLo, pHi] = grab(src, /\((\d+)\.\.(\d+)\)\.do \{ \|n\|\s*var c = cols/)
-  assert.match(doc, /\| Drum pads \(drum mode\) \| Notes 36–51, channel 10 \|/)
-  assert.match(doc, /bottom left 36–39, top left 40–43, bottom right 44–47, top right 48–51/)
+  docHas(doc, /Notes 36.51, channel 10/, 'pad-* midi (port midi)')
+  docHas(doc, /bottom left 36.39, top left 40.43, bottom right 44.47, top right 48.51/, 'pad-* at')
   const pads = d.controls.filter(x => x.kind === 'pad')
   assert.deepEqual(pads.map(x => daw(x).number), range(pLo, pHi))
   const top = [40, 41, 42, 43, 48, 49, 50, 51], bottom = [36, 37, 38, 39, 44, 45, 46, 47]
@@ -316,7 +340,7 @@ test('Launchkey MK4 25 (sc/devices/launchkey-mk4-25.json) against launchkey-mk4.
       { port: 'midi', type: 'note', channel: 10, number: n, velocity: true }], x.id)
     assert.deepEqual(x.at, top.includes(n) ? [top.indexOf(n) + 2, 2] : [bottom.indexOf(n) + 2, 3], `${x.id}: place`)
   }
-  assert.match(doc, /\| Keys \(25\) \| Notes, channel 1 \|/)
+  docHas(doc, /Keys \(25\)/, 'keys.count')
   assert.equal(c.keys.count, 25)
 
   // lights: pads by palette note, ch 10 static, ch 12 pulse (flash 11: devices.md); default [dim, bright], target 3
@@ -324,7 +348,8 @@ test('Launchkey MK4 25 (sc/devices/launchkey-mk4-25.json) against launchkey-mk4.
   assert.deepEqual([d.lights.pads.channels.static, d.lights.pads.channels.pulse], [stCh + 1, puCh + 1])
   assert.deepEqual(d.lights.padDefault, { dim: dimDef, bright: brightDef })
   assert.deepEqual(d.lights.target, { palette: target, channel: 'pulse' })
-  assert.match(doc, /channel 1 static, 2 flashing, 3 pulsing \(drum layout: 10 \/ 11 \/ 12\)/)
+  docHas(doc, /drum layout: 10 \/ 11 \/ 12/, 'lights.pads.channels.flash')
+  docHas(doc, /1 static, 2 flashing, 3 pulsing/, 'lights.buttons.channels')
   assert.equal(d.lights.pads.channels.flash, 11)
   assert.deepEqual(d.lights.buttons.channels, { static: 1, flash: 2, pulse: 3 })
   grab(src, /in drum mode the pads ignore the RGB sysex/, 'pads: palette only')
@@ -336,15 +361,18 @@ test('Launchkey MK4 25 (sc/devices/launchkey-mk4-25.json) against launchkey-mk4.
   assert.deepEqual([f0, f1], [0, 1]); assert.deepEqual(d.screen.temporary.lines, ['name', 'value'])
   assert.deepEqual(d.screen.ascii, grab(src, /select \{ \|b\| b >= (\d+) and: \{ b <= (\d+) \} \}/))
   assert.deepEqual([d.screen.throttle], grab(src, /SystemClock\.sched\((0\.\d+), \{\s*st\.pending = false/))
-  assert.match(doc, /`F0 00 20 29 02 14 04 20 62 F7` \(stationary display, three lines\), text `… 06 20 <field> <ascii> F7`, show `… 04 20 7F F7`/)
+  docHas(doc, /04 20 62[^\n]*three lines/, 'screen.stationary')
+  docHas(doc, /04 20 7F/, 'screen.show')
   assert.deepEqual([d.screen.stationary.target, d.screen.stationary.config, d.screen.stationary.lines, d.screen.show], [0x20, 0x62, 3, 0x7F])
 
   // modes (devices.md, DAW mode survey; the engine uses the drum layout only)
-  assert.match(doc, /ch 7 CC 29 = pad layout \(2 = DAW after enabling, 15 = DAW Drum, 1 = Drum\), CC 30 = encoder mode \(2 = Plugin\); both answer a query \(ch 8\)/)
+  docHas(doc, /CC 29 = pad layout \(2 = DAW[^)]*15 = DAW Drum, 1 = Drum\)/, 'modes.layouts')
+  docHas(doc, /CC 30 = encoder mode \(2 = Plugin\)/, 'modes.encoders')
+  docHas(doc, /query \(ch 8\)/, 'modes.query')
   assert.deepEqual(d.modes.layouts, [{ name: 'drum', value: 1 }, { name: 'daw', value: 2 }, { name: 'daw drum', value: 15 }])
   assert.deepEqual([d.modes.layoutCC, d.modes.encoderCC, d.modes.encoders, d.modes.query],
     [{ channel: 7, number: 29 }, { channel: 7, number: 30 }, [{ name: 'plugin', value: 2 }], { channel: 8 }])
-  assert.match(doc, /notes 96-103 and 112-119, channel 1/)
+  docHas(doc, /96.103 and 112.119, channel 1/, 'modes.dawPads')
   assert.deepEqual(d.modes.dawPads, { channel: 1, notes: [[96, 103], [112, 119]], use: false })
   assert.deepEqual(noPort(d.setup.connect).slice(1).map(m => [m.number, m.value]), [[84, 1], [29, 1]])
 })

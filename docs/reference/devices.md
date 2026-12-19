@@ -15,7 +15,8 @@ own numbers. The live view is meant to draw the three devices from the `layout` 
 
 Every number comes from a driver or a doc (`docs/reference/lcxl3-daw-mode.md`, `midi-layouts/devices.md`), not from
 memory. `tools/sc-test/devices.test.mjs` (part of `npm test` and `npm run test:quick`) reads the numbers out of the
-driver source and compares them with the files. Facts that only a doc has are checked against the doc text. When you
+driver source and compares them with the files. Facts that only a doc has are checked with loose patterns on the doc
+text (the fact, not the wording). When you
 change a driver, change its file in the same commit. Something the sources do not say stays out of the file and goes
 into `unknown`.
 
@@ -64,7 +65,7 @@ into `unknown`.
 | `span` | `[columns, rows]` the control covers; default `[1, 1]` |
 | `slot` | where its label comes from (below) |
 | `midi` | every message the control sends: `port` (a `ports[].id`), `type` (`cc` / `note`), `channel`, `number`, `velocity: true` for velocity-sensitive notes, `bank` for an alternative knob bank. Empty list: sends nothing |
-| `light` | its LED: `via` (`rgb` = RGB sysex, `palette` = a palette index sent as CC or note, `none` = no LED), `palette` (index), `rgb` (the driver's RGB for it, 0-127), `dim` (`value`: as bright as the knob's value, `fader`: as bright as the column's fader), `states` (state → palette index), `pulse` (states shown on the pulse channel) |
+| `light` | its LED: `via` (`rgb` = RGB sysex, `palette` = a palette index sent as CC or note, `none` = no LED), `palette` (index), `rgb` (the driver's RGB for it, 0-127; the colour it shows by default), `dim` (`value`: as bright as the knob's value, `fader`: as bright as the column's fader), `states` (other states → palette index, e.g. `muted`), `pulse` (states shown on the pulse channel) |
 | `count` | number of keys (`keys`) |
 | `note` | a remark from the sources (an assumption, a disagreement) |
 
