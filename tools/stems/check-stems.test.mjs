@@ -8,7 +8,7 @@ import { checkFiles, groupLibraryErrors, kebab, libraryFiles, readGroups, repoRo
 
 const KICK = 'kick909/kick909-brightness-space-punch-pattern-drop-out.stem'
 const BASS = 'bassWarm/bass-warm-brightness-space-length-pattern-octave.stem'
-const DRONE = 'sdSynthMod/sd-synth-mod-brightness-space-beating-pattern-spare.stem'   // needs fr.moodAt/2, fr.moods
+const DRONE = 'drone/drone-brightness-space-beating-pattern-spare.stem'   // needs fr.moodAt/2, fr.moods
 
 const sandboxes = []
 test.after(() => sandboxes.forEach(root => fs.rmSync(root, { recursive: true, force: true })))

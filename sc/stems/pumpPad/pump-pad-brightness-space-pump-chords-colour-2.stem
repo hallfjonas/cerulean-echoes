@@ -1,0 +1,68 @@
+{
+  "format": 2,
+  "name": "pump-pad-brightness-space-pump-chords-colour-2",
+  "parent": null,
+  "about": "One pad, held or pumped; sets the progression.",
+  "meta": {
+    "displayName": "Pump pad",
+    "displayVersion": "held",
+    "role": "chords",
+    "genres": [
+      "groove-techno"
+    ],
+    "energy": 3,
+    "tags": [
+      "pad",
+      "chords",
+      "pump"
+    ],
+    "harmony": "chords"
+  },
+  "sample": {
+    "name": "pumpPad"
+  },
+  "pitch": "none",
+  "orbit": 2,
+  "code": "opus-pads.scd",
+  "needs": [
+    "fr.degMidi/3",
+    "fr.padColours",
+    "fr.rootAt/2",
+    "tr.colour"
+  ],
+  "frame": {
+    "thin": false
+  },
+  "patterns": [
+    {
+      "label": "Chords"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Brightness",
+      "about": "dull ↔ bright."
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
+    },
+    "k3": {
+      "label": "Pump",
+      "about": "held chords ↔ the kick pumps the chords on every beat."
+    },
+    "fader": {
+      "label": "Level",
+      "about": "the pad; Tension brings it in."
+    },
+    "b1": {
+      "label": "Chords",
+      "about": "next of 8 chord progressions, for all."
+    },
+    "b2": {
+      "label": "Colour",
+      "about": "7 → 9 → fourths → fifths, at the next bar.",
+      "mode": "hold"
+    }
+  }
+}

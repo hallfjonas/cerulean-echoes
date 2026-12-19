@@ -14,6 +14,7 @@ import { fileURLToPath } from 'url'
 import { parse } from '../lcxl-layout/ctl.mjs'
 import { LK_CCS, PADS, isLaunchkeyStep, keyNotes } from './autoperform.mjs'
 import { trackTags } from '../stems/stem-tags.mjs'
+import { resolveStemRef } from '../stems/renamed.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repo = path.resolve(here, '..', '..')
@@ -71,7 +72,7 @@ const checkSurfaceStep = (step, at, surface) => {
   } else if (step.swap !== undefined) {
     if (keys !== 'bar,stem,swap') errors.push(`${at}: a swap step has bar, swap, stem`)
     slotOk(step.swap)
-    if (!STEM_REF.test(step.stem ?? '') || !fs.existsSync(path.join(repo, 'sc', 'stems', step.stem)))
+    if (!STEM_REF.test(step.stem ?? '') || !fs.existsSync(path.join(repo, 'sc', 'stems', resolveStemRef(step.stem, repo))))
       errors.push(`${at}: stem '${step.stem}' is not in sc/stems`)
   } else {
     const kind = step.mute !== undefined ? 'mute' : 'solo'

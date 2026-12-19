@@ -21,22 +21,22 @@
     }
   },
   "slots": {
-    "1:1": "sdSynthMod/sd-synth-mod-brightness-space-punch-pattern-drop-out-5.stem",
-    "1:2": "sdSynthMod/sd-synth-mod-filter-decay-motion-pattern-riser.stem",
-    "1:3": "sdSynthMod/sd-synth-mod-drive-sweep-pump-pattern-octave.stem",
-    "1:4": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-grooves-bow.stem",
+    "1:1": "technoKick/techno-kick-brightness-space-punch-pattern-drop-out-3.stem",
+    "1:2": "rumble/rumble-filter-decay-motion-pattern-riser.stem",
+    "1:3": "pumpSub/pump-sub-drive-sweep-pump-pattern-octave.stem",
+    "1:4": "synthBass/synth-bass-brightness-space-complexity-pattern-octave-grooves-bow.stem",
     "1:5": "congas727/congas727-congas-space-bongos-agogo-pattern-fill.stem",
     "1:6": "clap909/clap909-hat-shaker-clap-pattern-roll.stem",
-    "2:1": "sdSynthMod/sd-synth-mod-brightness-space-pump-chords-colour-pad-synth-louder.stem",
+    "2:1": "pumpPad/pump-pad-brightness-space-pump-chords-colour-pad-synth-louder.stem",
     "2:2": "sdSupersawWide/sd-supersaw-wide-swell-width-release-pattern-echo-throw-2.stem",
-    "2:3": "sdSynthMod/sd-synth-mod-brightness-space-vanish-pattern-echo-throw-stab-synth.stem",
-    "2:4": "sdSynthMod/sd-synth-mod-decay-resonance-drive-pattern-echo-throw.stem",
-    "2:5": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-9.stem",
-    "2:6": "sdSynthMod/sd-synth-mod-fm-decay-complexity-pattern-answer.stem"
+    "2:3": "stabSynth/stab-synth-brightness-space-vanish-pattern-echo-throw-stab-synth.stem",
+    "2:4": "stabSynth/stab-synth-decay-resonance-drive-pattern-echo-throw.stem",
+    "2:5": "leadSynth/lead-synth-brightness-space-complexity-pattern-octave-3.stem",
+    "2:6": "leadSynth/lead-synth-fm-decay-complexity-pattern-answer.stem"
   },
   "fx": {
-    "f:1": "sdSampleMod/sd-sample-mod-brightness-space-weight-pattern-rewind-2.stem",
-    "f:2": "sdSynthMod/sd-synth-mod-brightness-space-static-pattern-tune-3.stem",
-    "f:3": "sdSynthMod/sd-synth-mod-brightness-space-rate-pattern-burst-5.stem"
+    "f:1": "metalHits/metal-hits-brightness-space-weight-pattern-rewind-2.stem",
+    "f:2": "radio/radio-brightness-space-static-pattern-tune-3.stem",
+    "f:3": "accents/accents-brightness-space-rate-pattern-burst-5.stem"
   }
 }

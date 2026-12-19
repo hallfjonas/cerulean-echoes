@@ -6,6 +6,7 @@ import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { readGroups, repoRoot, stemPages } from './check-stems.mjs'
+import { resolveStemRef } from './renamed.mjs'
 
 export const SLOTS = ['1:1', '1:2', '1:3', '1:4', '1:5', '1:6', '1:7', '2:1', '2:2', '2:3', '2:4', '2:5', '2:6', '2:7']
 const ROWS = ['k1', 'k2', 'k3', 'fader', 'b1', 'b2']
@@ -27,7 +28,7 @@ export function trackTags(file, root = repoRoot) {
   const lines = [`// @layout ${track.name} (stem track)`, '// @mode 16 Mode 1 — Foundation',
     '// @mode 2 Mode 2 — Colour']
   for (const slot of SLOTS.filter(s => track.slots[s])) {
-    const stem = JSON.parse(fs.readFileSync(path.join(root, 'sc', 'stems', track.slots[slot]), 'utf8'))
+    const stem = JSON.parse(fs.readFileSync(path.join(root, 'sc', 'stems', resolveStemRef(track.slots[slot], root)), 'utf8'))
     const [mode, n] = [slot[0] === '1' ? '16' : '2', slot[2]]
     // the column's name: the stem's role (Fx), short for the column head; the swap menu shows its displayName
     const name = stem.meta.role

@@ -10,6 +10,7 @@ import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { frameDeclared, frameDefines, misfit, stemNeeds } from './stem-needs.mjs'
+import { resolveStemRef } from './renamed.mjs'
 
 export const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 
@@ -446,7 +447,11 @@ export function checkTrack(file, context = loadContext(repoRoot)) {
   }
   if (!fs.existsSync(path.join(path.dirname(file), track.frame))) errors.push(`frame "${track.frame}" not found`)
   for (const [slot, ref] of [...Object.entries(track.slots), ...Object.entries(track.fx ?? {})]) {
-    if (!fs.existsSync(path.join(context.root, 'sc', 'stems', ref))) errors.push(`slot ${slot}: stem "${ref}" not found`)
+    if (!fs.existsSync(path.join(context.root, 'sc', 'stems', ref))) {
+      const moved = resolveStemRef(ref, context.root)
+      errors.push(moved !== ref ? `slot ${slot}: stem "${ref}" moved to "${moved}" (sc/stems/renamed.json)`
+        : `slot ${slot}: stem "${ref}" not found`)
+    }
   }
   errors.push(...trackDefaultErrors(track, context), ...frameErrors(track, file, context))
   return errors

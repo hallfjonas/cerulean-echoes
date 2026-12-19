@@ -1,0 +1,92 @@
+{
+  "format": 2,
+  "name": "water-drops-brightness-space-cluster-pattern-deep",
+  "parent": "waterDrops/water-drops-brightness-space-cluster-pattern-underwater.stem",
+  "about": "Distant drops, glass and bells off the grid, bars 3 and 7.",
+  "meta": {
+    "displayName": "Drops",
+    "displayVersion": "glass",
+    "role": "fx",
+    "genres": [
+      "groove-techno"
+    ],
+    "energy": 3,
+    "tags": [
+      "drops",
+      "glass",
+      "bell",
+      "mysterious",
+      "wide"
+    ],
+    "harmony": "scale"
+  },
+  "sample": {
+    "name": "waterDrops",
+    "extra": [
+      "modalPerc"
+    ]
+  },
+  "pitch": "none",
+  "orbit": 1,
+  "code": "lsd-drops-2.scd",
+  "needs": [
+    "fr.degMidi/3"
+  ],
+  "frame": {
+    "thin": false
+  },
+  "patterns": [
+    {
+      "label": "Random"
+    },
+    {
+      "label": "Cave"
+    },
+    {
+      "label": "Glass"
+    },
+    {
+      "label": "Bell"
+    },
+    {
+      "label": "Swell"
+    },
+    {
+      "label": "Spark"
+    },
+    {
+      "label": "Drift"
+    },
+    {
+      "label": "Well"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Brightness",
+      "about": "dull ↔ bright."
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "some delay ↔ reverb and long delay."
+    },
+    "k3": {
+      "label": "Cluster",
+      "about": "single drops ↔ up to six more around the figure."
+    },
+    "fader": {
+      "label": "Level",
+      "about": "distant drops in bars 3 and 7 of each phrase."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "a random figure each phrase, then the seven in turn."
+    },
+    "b2": {
+      "label": "Deep",
+      "about": "drops every bar, two octaves down, muffled, while held.",
+      "mode": "hold"
+    }
+  },
+  "gain": 2.85
+}

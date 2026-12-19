@@ -8,6 +8,7 @@ import path from 'path'
 import { checkFiles, kebab, repoRoot, stemBaseName, validate } from '../stems/check-stems.mjs'
 import { withKnob } from '../stems/knob.mjs'
 import { stemNeeds } from '../stems/stem-needs.mjs'
+import { resolveStemRef } from '../stems/renamed.mjs'
 import { pretty } from './sample-project.mjs'
 
 export { repoRoot }
@@ -32,7 +33,7 @@ const draftErrors = (id, draft, root) => {
     stem.name = stemBaseName(stem)
     const file = path.join(dir, stem.sample.name, `${stem.name}.stem`)
     fs.mkdirSync(path.dirname(file))
-    const home = path.join(root, 'sc', 'stems', draft.parent ? path.dirname(draft.parent) : draft.sample.name)
+    const home = path.join(root, 'sc', 'stems', draft.parent ? path.dirname(resolveStemRef(draft.parent, root)) : draft.sample.name)
     if (fs.existsSync(home)) {
       for (const sibling of fs.readdirSync(home).filter(name => !name.endsWith('.stem'))) {
         fs.copyFileSync(path.join(home, sibling), path.join(path.dirname(file), sibling))
@@ -69,7 +70,7 @@ export function projectErrors(project, file, root = repoRoot) {
       const id = ref.slice(6)
       used.add(id)
       if (!project.drafts?.[id]) errors.push(`column ${slot}: no draft "${id}"`)
-    } else if (!fs.existsSync(path.join(root, 'sc', 'stems', ref))) errors.push(`column ${slot}: stem "${ref}" not found`)
+    } else if (!fs.existsSync(path.join(root, 'sc', 'stems', resolveStemRef(ref, root)))) errors.push(`column ${slot}: stem "${ref}" not found`)
   }
   for (const id of Object.keys(project.drafts ?? {})) {
     if (!used.has(id)) errors.push(`draft "${id}" is on no column`)
@@ -137,7 +138,7 @@ export function stemOf(name, slot, root = repoRoot) {
   const ref = project.columns[slot]
   if (!ref) throw new Error(`no column ${slot} in "${name}"`)
   const draft = ref.startsWith('draft:')
-  return { ref, draft, stem: draft ? project.drafts[ref.slice(6)] : readJson(path.join(root, 'sc', 'stems', ref)) }
+  return { ref, draft, stem: draft ? project.drafts[ref.slice(6)] : readJson(path.join(root, 'sc', 'stems', resolveStemRef(ref, root))) }
 }
 
 // the knob of a column replaced: a library stem becomes a draft of the project (parent = that version), a draft is

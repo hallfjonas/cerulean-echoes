@@ -12,7 +12,7 @@ import { createStemFit } from './stem-fit.mjs'
 
 const repo = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const sclang = findSclang()
-const organ = 'sdSynthMod/sd-synth-mod-brightness-space-decay-pattern-echo-throw.stem'
+const organ = 'organStab/organ-stab-brightness-space-decay-pattern-echo-throw.stem'
 const track = id => ({ id, stems: true, path: path.join(repo, 'sc', 'tracks', id, `${id}.track`) })
 const entries = { '017-lsd-fx-2': track('017-lsd-fx-2'), '002-groove': track('002-groove'), '009-house': track('009-house'),
   'stems-flute-explore': { id: 'stems-flute-explore', lab: 'stems', project: 'flute-explore' } }
