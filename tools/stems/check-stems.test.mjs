@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
-import { checkFiles, groupLibraryErrors, kebab, libraryFiles, readGroups, repoRoot } from './check-stems.mjs'
+import { checkFiles, floatParityErrors, groupLibraryErrors, kebab, libraryFiles, readGroups, repoRoot } from './check-stems.mjs'
 
 const KICK = 'kick909/kick909-brightness-space-punch-pattern-drop-out.stem'
 const BASS = 'bassWarm/bass-warm-brightness-space-length-pattern-octave.stem'
@@ -105,6 +105,23 @@ test('only a stem with column code may leave knobs and button 2 to the code', ()
   fs.writeFileSync(path.join(root, 'sc', 'stems', 'kick909', 'kick.scd'), '(notes: { |col, k| [] })\n')
   const file = writeJson(path.join(root, 'sc', 'stems', KICK), stem)
   assert.deepEqual(checkFiles([file], root)[0].errors, [])
+})
+
+// the crash of 2026-12-18 (030-texture-machine, slot b:4): acid-shakers asked the bar number, a Float, for .odd
+test('column code never asks a Float for odd / even', () => {
+  const crashed = 'notes: { |col, k|\n\tvar b = (k / 16).floor, t = k / 16, s16 = k % 16, kk = col.knob(\\k3);\n' +
+    '\tif(kk > 0.5 and: { s16 == 12 } and: { b.odd }) { [1] } { [] } }'
+  assert.match(floatParityErrors(crashed).join('\n'), /"b\.odd": b can be a Float/)
+  assert.deepEqual(floatParityErrors(crashed.replace('b.odd', 'b.asInteger.odd')), [])
+  assert.deepEqual(floatParityErrors('var s16 = k % 16; if(s16.odd and: { k.even }) { 1 }'), [], 'Integers may')
+  assert.match(floatParityErrors('if((k / 16).floor.even) { 1 }').join('\n'), /floor can give a Float/)
+  assert.deepEqual(floatParityErrors('// b.odd in a comment, "b.odd" in a string\nvar b = k / 16;'), [])
+  const root = sandbox()
+  const stem = readStem(root, KICK)
+  stem.code = 'kick.scd'
+  fs.writeFileSync(path.join(root, 'sc', 'stems', 'kick909', 'kick.scd'), `(notes: { |col, k| ${crashed} })\n`)
+  const file = writeJson(path.join(root, 'sc', 'stems', KICK), stem)
+  assert.match(checkFiles([file], root)[0].errors.join('\n'), /code: kick\.scd: "b\.odd"/)
 })
 
 test('a wrapper sound has the parameters of the voice it wraps', () => {

@@ -256,12 +256,72 @@ function labelErrors(stem) {
   return errors
 }
 
+// Column code that asks a Float for .odd / .even: only Integers know them, so the column's code throws and the column
+// goes silent (the crash of 2026-12-18: acid-shakers' `b.odd` with b = (k / 16).floor, above Complexity 0.5). Loose:
+// a name declared with `var` from a division (without .asInteger) is a Float; so is a .floor / .ceil / .round / .trunc
+// that is asked straight away. Comments and strings are left out; a block parameter of the same name may be flagged.
+const topLevelSplit = (text, sep) => {
+  const parts = []
+  let depth = 0, start = 0
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if ('([{'.includes(c)) depth++
+    else if (')]}'.includes(c) && --depth < 0) return [...parts, text.slice(start, i)]   // the enclosing block ends
+    else if (c === sep && depth === 0) { parts.push(text.slice(start, i)); start = i + 1 }
+  }
+  return [...parts, text.slice(start)]
+}
+
+// sclang code without comments, and with empty strings and symbols ($x is a character, which may be a quote)
+const stripScd = source => {
+  let out = '', i = 0
+  while (i < source.length) {
+    const c = source[i], next = source[i + 1]
+    if (c === '$') { out += source.slice(i, i + 2); i += 2 }
+    else if (c === '/' && next === '/') { while (i < source.length && source[i] !== '\n') i++ }
+    else if (c === '/' && next === '*') { const end = source.indexOf('*/', i + 2); i = end < 0 ? source.length : end + 2 }
+    else if (c === '"' || c === "'") {
+      i++
+      while (i < source.length && source[i] !== c) i += source[i] === '\\' ? 2 : 1
+      out += c + c; i++
+    } else { out += c; i++ }
+  }
+  return out
+}
+
+export function floatParityErrors(source) {
+  const code = stripScd(source)
+  const floats = new Set()
+  for (const match of code.matchAll(/\bvar\b/g)) {
+    const rest = code.slice(match.index + 3)
+    const statement = topLevelSplit(rest, ';')[0]
+    for (const part of topLevelSplit(statement, ',')) {
+      const [, name, expr] = part.match(/^\s*([a-z]\w*)\s*=\s*([\s\S]*)$/) ?? []
+      if (name && !expr.trim().startsWith('{') && expr.includes('/') && !/\.asInt(eger)?\b|\bdiv\b/.test(expr)) floats.add(name)
+    }
+  }
+  const errors = []
+  for (const name of floats) {
+    for (const match of code.matchAll(new RegExp(`(?<![\\w.\\\\])${name}\\.(odd|even)\\b`, 'g'))) {
+      errors.push(`"${match[0]}": ${name} can be a Float (a division), which has no ${match[1]}; use ${name}.asInteger.${match[1]}`)
+    }
+  }
+  for (const match of code.matchAll(/\.(floor|ceil|round|trunc)(\([^()]*\))?\.(odd|even)\b/g)) {
+    errors.push(`"${match[0]}": ${match[1]} can give a Float, which has no ${match[3]}; put .asInteger before .${match[3]}`)
+  }
+  return errors
+}
+
 function referenceErrors(file, stem, context) {
   const errors = []
   const dir = path.dirname(file)
   const codeExists = (where, code) => {
     if (code && !fs.existsSync(path.join(dir, code))) {
       errors.push(`${where}: code file "${code}" not found next to the stem`)
+    } else if (code) {
+      for (const error of floatParityErrors(fs.readFileSync(path.join(dir, code), 'utf8'))) {
+        errors.push(`${where}: ${code}: ${error}`)
+      }
     }
   }
   const sound = soundInfo(context.root, stem.sample.name)

@@ -344,6 +344,7 @@ it was retired on 2026-11-20):
 | `recording.mjs` | the server side of the recordings: the folder, names, WAV check and sidecar |
 | `recordings-folder.mjs`, `recordings-folder-ui.mjs` | the recordings folder: config file, route, Settings section |
 | `record-arm.mjs` | the rules of the Record switch: when to start or stop recording, how the button looks |
+| `fullscreen.mjs` | key F: fullscreen on / off; does nothing where the page has no Fullscreen API (the app's window) |
 | `replay-check.mjs`, `check-replay.mjs` | replay fidelity: the pure event comparison and its CLI |
 | `check-recording.mjs` | end-to-end test of the recording endpoints |
 | `settings.mjs` | every general setting as data, in groups; builds the Settings sections and the keys |

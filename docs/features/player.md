@@ -42,7 +42,7 @@ Keys:
 | S | hide or show the sidebar |
 | P | start or stop auto-perform |
 | R | record the sound to a WAV file |
-| F | fullscreen |
+| F | fullscreen in a browser; in the app: Ctrl-Cmd-F or the green window button |
 | ? | help for the page you are on |
 | A, L, B, H, V, W | axes, labels, beat rings, controller frame, look (deck, ocean, clean), pan width |
 
