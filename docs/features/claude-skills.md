@@ -26,6 +26,5 @@ When you work with Claude Code in this repo and the job is one of the ones below
 
 ## Related
 - [Checks](checks.md)
-- [Lab boards](lab-boards.md)
 - [Samples and sounds](samples-and-sounds.md)
 - [Auto-perform](auto-perform.md)

@@ -112,11 +112,9 @@ Bug #146: the kick of the groove / LSD techno tracks has an echoing tail.
 
 ## 8. Housekeeping and legal
 
-- **sc-migration** epic (64 %): launcher, ports of 001 / 002 / 016 and the tools / docs task still say in progress,
-  although the Strudel tracks were removed on 2026-11-22. Check and close.
-- `sc/PLAN-SC-ENGINE.md`: replaced by the sc-migration epic, which says to remove it.
-- Small docs PR: remove retired stub pages (e.g. `docs/features/lab-boards.md`), trim Strudel history lines in
-  CLAUDE.md.
+- **sc-migration** epic (64 %): checked 2026-12-19, the code of 006, 007, 008 and 010 is done; what stays open is
+  people: one first-time user tries the launcher (006), the players approve 001 / 002 / 016 by ear (007, 008). Then
+  010's last box and the removal PR `chore/remove-sc-migration-epic`.
 - Clean up the repo; chat summaries and agent prompts go under `.claude/`.
 - **code-license** PRD: the repo has no LICENSE file.
 - PR #166: PRD for sample licence tracking and attribution.

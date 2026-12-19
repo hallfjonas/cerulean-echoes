@@ -558,5 +558,4 @@ Strudel forerunner, set 011, was removed with sc-migration 010 ([sets](sets.md))
 ## Related
 - [Samples and sounds](samples-and-sounds.md)
 - [Controllers](controllers.md)
-- [Lab boards](lab-boards.md)
 - [Checks](checks.md)
