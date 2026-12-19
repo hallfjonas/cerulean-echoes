@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "checked": "2026-12-19",
+  "license": "CC-BY-4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://freesound.org/ (one page per file, see files)",
+  "author": "see files",
+  "attribution": "see files",
+  "verified": true,
+  "notes": "The Freesound page of every source sound was read on 2026-12-19 and shows CC BY 4.0. Edits: see the folder README.",
+  "files": {
+    "flute-trill.wav": {
+      "source": "https://freesound.org/s/427560/",
+      "author": "Maria_Mannone",
+      "attribution": "\"Flute: trill & tremolo\" by Maria_Mannone - https://freesound.org/s/427560/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    },
+    "flute-trill-no-pickup.wav": {
+      "source": "https://freesound.org/s/427560/",
+      "author": "Maria_Mannone",
+      "attribution": "\"Flute: trill & tremolo\" by Maria_Mannone - https://freesound.org/s/427560/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    },
+    "yeah-yeah-yeah.mp3": {
+      "source": "https://freesound.org/s/529175/",
+      "author": "hugo_nl",
+      "attribution": "\"janie_joelle_yeah_yeah_yeah_yeah_yeah1.wav\" by hugo_nl - https://freesound.org/s/529175/ - CC BY 4.0",
+      "license": "CC-BY-4.0",
+      "verified": true
+    }
+  }
+}
