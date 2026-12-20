@@ -28,7 +28,7 @@
 // (0.5 = as it is), sEcho (an echo send of its own, where the orbit has an echo: echoAvail 1). mute: mute and solo
 // (0 or 1, stemtrack.scd), ramped like the level. gRoom, gEcho: a track's global Space and Delay knobs (0 = as is):
 // every strip that takes Tension sends into the track's global orbit (gRoomOut: its hall, gEchoOut: its echo; gOn 1).
-[\ce_strip, \ce_texture_strip].do { |name|
+[\ce_strip, \ce_texture_strip, \ce_banked_strip].do { |name|
 	~ce.defs[name] = SynthDef(name, { |in, out, level = 0, master = 0, trim = 1, thinF = 1, hpOwn = 0, thinOn = 1,
 		space = 0, tension = 0, roomOut, roomOn = 1, delayOut, delayOn = 0, echo = 0, rDirect = -1, dDirect = -1, tEchoOn = 1,
 		tEchoAmt = 0.45, tRoomAmt = 1, mute = 1, sThin = 0, sPan = 0.5, sEcho = 0, echoAvail = 0, gRoom = 0, gEcho = 0, gRoomOut = 0, gEchoOut = 0, gOn = 0, crush = 0|
@@ -48,12 +48,18 @@
 		sig = Select.ar((thinOn > 0) + (sThin > 0) > 0, [sig, XFade2.ar(sig, hp, mix * 2 - 1)]);
 		sig = sig * Lag.kr(level * master * trim * mute, 0.02);
 		pan = Lag.kr(sPan * 2 - 1, 0.02);
-		if(name == \ce_texture_strip) {
+		if(name != \ce_strip) {
 			var depth = \panDepth.kr(0) * (\motionEnabled.kr(1) > 0);
 			var rate = Lag.kr(\panRate.kr(0.33), 0.08), centre = Lag.kr(\panCentre.kr(0.5) * 2 - 1, 0.04);
 			var target = \motionTarget.kr(0), motion = SinOsc.kr(rate);
 			pan = (pan + centre + (motion * Lag.kr(depth * (target |==| 0), 0.04))).clip(-1, 1);
 			sig = sig * (1 - ((0.5 - (0.5 * motion)) * Lag.kr(depth * (target |==| 1), 0.04)));
+		};
+		if(name == \ce_banked_strip) {
+			var signals = In.kr(\bankBus.kr(0), 8).clump(2);
+			var pans = Lag.kr(\bankPan.kr(0 ! 4), 0.035), levels = Lag.kr(\bankIntensity.kr(0 ! 4), 0.035);
+			pan = (pan + Mix(signals.collect { |pair, i| pair[0] * pans[i] })).clip(-1, 1);
+			sig = sig * (1 - Mix(signals.collect { |pair, i| 0.5 * ((levels[i].abs * pair[1]) - (levels[i] * pair[0])) }).clip(0, 1));
 		};
 		sig = [sig[0] * (1 - pan).min(1), sig[1] * (1 + pan).min(1)];   // 0.5: both sides as they are (no pan law)
 		Out.ar(out, sig);

@@ -70,7 +70,11 @@
 			{ (1..3).collect { |k| self.instColumnValue(c, k) } };
 		knobs ++ [c[\level]]
 	} { self.instValues(self.instLast(c)) };
-	if(self.instEditColumn(c[\n])) { (1..3).collect { |k| self.instEditValue(c[\n], k) } ++ [values[3]] } { values }
+	case
+	{ c[\n] == 1 and: { self.instBankMode } } {
+		self.bankKnobs.collect { |key| self.bankValue(self.lfoBank[\selected], key) } ++ [values[3]] }
+	{ self.instEditColumn(c[\n]) } { (1..3).collect { |k| self.instEditValue(c[\n], k) } ++ [values[3]] }
+	{ values }
 };
 
 // Refresh only the borrowed knobs. The faders and pickup stay where they are.

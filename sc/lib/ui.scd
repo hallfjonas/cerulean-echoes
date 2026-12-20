@@ -52,7 +52,7 @@
 	lkPads: self.track[\lkPadNames], lkPadKnobs: self.track[\lkPadKnobNames], lkPadEditor: self.lkPadEditor !? { |specs| specs.collect { |s|
 		var id = self.patchPadParam(36, s[\knob]);
 		(id !? { self.patchSpecUi(id) } ? s.copy).put(\knob, s[\knob]) } },
-	patches: self.patchLayout, aliases: self.track[\aliases] ? ()))) };
+	patches: self.patchLayout, lfoBank: self.bankLayout, aliases: self.track[\aliases] ? ()))) };
 
 // Only the selected texture's edit values, shared by the hardware and browser.
 ~ce.uiLkPadEdit = { |self|

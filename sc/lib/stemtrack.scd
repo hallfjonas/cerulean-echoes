@@ -200,6 +200,7 @@
 	track.defaults = json[\defaults];
 	track.genre = json[\genre];
 	track.start = json[\start];
+	track.lfoBank = json[\lfoBank];
 	track.livePatches = (json[\livePatches] ? []).collect { |p|
 		(id: p[\id].asSymbol, label: p[\label].asString, stem: p[\stem].asSymbol, lane: p[\lane].asSymbol,
 			defaults: (p[\defaults] ? ()).collect { |v| v.asFloat.clip(0, 1) }) };

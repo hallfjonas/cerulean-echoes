@@ -153,7 +153,7 @@ export const MENU_SENSES = [1, 1.3, 1.6, 2]
 // the Launchkey knobs' target (Shift + pad, sc/lib/controls.scd): lktarget note. Texture edit: lkpad note knob value.
 export const actArgs = ({ kind, args = [] }) => {
   const shapes = { knob: ['s', 'f'], mute: ['s'], solo: ['s'], reset: ['s', 'i'], swap: ['s', 's'], key: ['s', 'i'],
-    keybtn: ['i', 'i', 'i'], control: ['s'], lktarget: ['i'], lkpad: ['i', 'i', 'f'], param: ['s', 'f'] }
+    keybtn: ['i', 'i', 'i'], control: ['s'], lktarget: ['i'], lkpad: ['i', 'i', 'f'], param: ['s', 'f'], lforoute: ['i', 'i', 's', 's', 'f', 'i'] }
   const shape = shapes[kind]
   if (!shape || args.length !== shape.length) throw new Error(`act '${kind}': ${Object.keys(shapes).join(', ')}`)
   return [kind, ...args.map((a, i) => shape[i] === 's' ? String(a) : shape[i] === 'i' ? { i: a | 0 } : { f: clamp01(a) })]

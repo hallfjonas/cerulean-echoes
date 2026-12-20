@@ -88,6 +88,7 @@
 var ce = ~ce, bpm = 134, beat = 60 / bpm, tensionCC = 20, delayCC = 28, thinCC = 36, fogCC = 12, bpmCC = 402, tuneCC = 401;
 // the drum pads: notes by pad column (top row, bottom row), when each running pad started, the note kit, levels (dB)
 var padTop = [40, 41, 42, 43, 48, 49, 50, 51], padBottom = [36, 37, 38, 39, 44, 45, 46, 47], padStarts = (), padLater = (), padKit;
+var bankVoices = ().putPairs([40, \ticks, 41, \metal, 46, \shimmer, 49, \wind]);
 var padDb = [18, 23.5, -3.5, 7, 9, 10, 15, 10, 23.5, 8, 4.5, 6.5, -3.5, -2.5, 11.5, 14.5];
 // a pad's room at Space 0, by pad column (019's Space defaults: rhythmic FX 0.2, one-shots 0.4, soundscapes 0.7)
 var padRoom = [0.2, 0.2, 0.4, 0.4, 0.4, 0.7, 0.7, 0.7].collect { |s| 0.1 + (0.85 * s) };
@@ -224,6 +225,7 @@ stems: [
 		// once, a few long risers fill the server's queue of timed messages and every later note is dropped
 		notes: { |k| var tr = ce.track, out = List[];
 			padKit = padKit ?? { ce.grooveKit };
+			ce.bankStep(k, out);
 			padStarts.keys.do { |n| if(ce.lkOn[n].isNil) { padStarts.removeAt(n) } };
 			ce.lkOn.keysDo { |n| var start = padStarts[n] ?? { var s = k.ceil; padStarts[n] = s; s };
 				if(k >= start) { tr[\frame].padNotes(tr, n, k - start, k).do { |x| var at = x[\at] ? 0;
@@ -256,6 +258,9 @@ lpSide: { |frame, track, n, down|
 	case
 	{ n == 1 } { frame.instHold(track, \echo, down) }
 	{ n == 2 } { frame.instHold(track, \fog, down) }
+	{ (track[\texturePatch] == true) and: { down and: { n == 4 and: { ce.lfoBank.notNil } } } } {
+		ce.bankToggleRoute(0, 0, ce.instSend)
+	}
 	{ (track[\texturePatch] == true) and: { down and: { n == 4 and: { track.livePatches.notEmpty } } } } {
 		ce.patchToggle(\wind, ce.instSend)
 	}
@@ -285,7 +290,8 @@ lpLeds8: { |frame, track| var leds = (), c = ce.instColours[7], ch = track[\chap
 	frame.lpTexture(track) !? { |patch|
 		leds[ce.lpCC(\side, 3)] = lit.(patch[\couple], false);
 		if(track.livePatches.notEmpty) {
-			leds[ce.lpCC(\side, 4)] = lit.(ce.patchValue(\wind, \enabled) == 1, false);
+			var routed = ce.lfoBank !? { |bank| bank[\sources][0][\routes][0] !? { |r| r[\enabled] } };
+			leds[ce.lpCC(\side, 4)] = lit.(routed ? (ce.patchValue(\wind, \enabled) == 1), false);
 			leds[ce.lpCC(\side, 7)] = lit.(patch[\lfo], false)
 		} { leds[ce.lpCC(\side, 4)] = lit.(patch[\lfo], false) };
 		leds[ce.lpCC(\side, 5)] = lit.(patch[\pan], false);
@@ -394,7 +400,7 @@ padNotes: { |frame, track, n, rel, k|
 	var knob = { |i| ce.lkPadValue(n, i) }, cat = [0, 0, 1, 1, 1, 2, 2, 2][c];
 	var patternGain = if(track[\texturePatch] == true and: { n == 41 }) { ce.val(metalPatternCC) } { 1 };
 	var gain = (knob.(1) / 0.8).squared * patternGain, k1 = knob.(2), k2 = knob.(3), space = knob.(4);
-	var lane = ("n" ++ n).asSymbol, msgs = List[], notes, extra = if(kind == \hit) { (k2 * 5).round.asInteger } { 0 };
+	var lane = ("n" ++ n).asSymbol, voice = bankVoices[n], msgs = List[], notes, extra = if(kind == \hit) { (k2 * 5).round.asInteger } { 0 };
 	// its grid in 16ths (019's at Frequency 0.5): a rhythmic FX every beat, a one-shot every 2 bars, the riser its
 	// Length (2 ... 4 bars)
 	var period = case { kind == \rise } { 16 * (2 + (k2 * 2).round.asInteger) } { cat == 0 } { 4 } { 32 };
@@ -406,7 +412,7 @@ padNotes: { |frame, track, n, rel, k|
 		if(ce.stateVal[st] != x[1]) { ce.stateVal[st] = x[1]; msgs.add((msg: [\c_set, ce.stateBus[st], x[1]])) } };
 	notes = case
 		{ gain == 0 or: { ce.instPadGain(n) <= 0 } } { [] }
-		{ n == 49 and: { ce.patchEventAllows(\wind, k).not } } { [] }
+		{ voice.notNil and: { ce.patchEventAllows(voice, k).not or: { ce.bankAllows(voice, k).not } } } { [] }
 		{ cat == 2 } { frame.padScape(track, c, row, rel, k, k1, k2) }
 		{ fire } { frame.padShot(track, c, row, k, 0.3, period, if(kind == \rise) { k1 } { 0 }, extra == 0) }
 		{ [] };

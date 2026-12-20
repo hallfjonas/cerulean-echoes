@@ -55,7 +55,8 @@
 		var n = self.patchNormalized(spec, v), pad = spec[\pad], knob = spec[\knob];
 		if(n != self.patchValues[param]) {
 			self.patchValues[param] = n;
-			send.([\n_set, spec[\node], spec[\control], self.patchNativeValue(spec, n)]);
+			if(spec[\apply].notNil) { spec[\apply].(n, send) } {
+				send.([\n_set, spec[\node], spec[\control], self.patchNativeValue(spec, n)]) };
 			self.uiSend('/ce/param', param.asString, n);
 			if(pad.notNil and: { pad == self.lkTarget }) {
 				if(knob.notNil and: { knob <= 8 }) {

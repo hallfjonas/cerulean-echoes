@@ -52,6 +52,7 @@
 	} };
 	// groups in order
 	[\ctl, \src, \strips, \fx, \master].do { |g| msgs.add([\g_new, self.groups[g], 1, 0]) };   // tail of root, in order
+	self.bankPrepare(track, ctl, node, msgs);
 	// global column
 	msgs.add([\s_new, \ce_global, node.(), 0, self.groups.ctl,
 		\toneOut, self.toneBus, \fogOut, self.fogBus, \thinOut, self.thinBus,
@@ -123,12 +124,13 @@
 			var panBus = ln[\panMap] !? { |name| self.mapBus[name] };
 			var patch = (track[\livePatches] ? []).detect { |p| p[\stem] == st.name and: { p[\lane] == ln.name } } ?? { ln[\patch] };
 			var texture = patch !? { |lane| self.patchLane(lane, id) };
+			var bank = self.lfoBank.notNil and: { patch.notNil };
 			self.stemBus[st.name][ln.name] = bus;
 			self.stripNode[st.name][ln.name] = id;
 			// the fader (a CC, a state bus or a number; a lane may have its own): read at each note's start (noteLevel)
 			self.levelSrc[st.name][ln.name] = ln[\level] ? st.level;
 			if(i == 0) { self.stemBus[st.name][\main] = bus; self.levelSrc[st.name][\main] = ln[\level] ? st.level };
-			msgs.add([\s_new, if(texture.notNil) { \ce_texture_strip } { \ce_strip }, id, 1, self.groups.strips,
+			msgs.add([\s_new, if(bank) { \ce_banked_strip } { if(texture.notNil) { \ce_texture_strip } { \ce_strip } }, id, 1, self.groups.strips,
 				\in, bus, \out, self.masterIn, \hpOwn, st.hpOwn ? snd.hpf, \thinOn, (st[\thin] != false).asInteger,
 				// the fader is not here (it acts per note, see noteLevel); fade: a lane's level that acts at once on
 				// sounding notes (a crossfade between layers): a state bus (symbol) or a number
@@ -165,7 +167,9 @@
 				++ (st[\pageStrip] ? ()).asKeyValuePairs.collect { |x, i|
 					if(i.odd) { if(self.stateBus[x].notNil) { self.stateMap(x) } { self.stripNeutral[x.asString.split($_).last.asSymbol] } } { x } }
 				++ (panBus !? { [\sPan, ("c" ++ panBus).asSymbol] } ? [])
-				++ (texture ? []));
+				++ (texture ? [])
+				++ if(bank) { [\bankBus, self.lfoBank[\bus]] } { [] });
+			if(bank) { self.bankWriteStrip(patch[\id], id, { |msg| msgs.add(msg) }) };
 		};
 	};
 	msgs.add([\s_new, \ce_master, node.(), 0, self.groups.master, \in, self.masterIn, \out, self.mainOut ? 0, \trimDb, self.trimDb, \limit, self.limit,

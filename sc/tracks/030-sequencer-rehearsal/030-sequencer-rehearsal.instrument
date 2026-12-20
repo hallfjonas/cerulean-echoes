@@ -7,8 +7,17 @@
   "genre": "groove-techno",
   "texturePatch": true,
   "livePatches": [
-    { "id": "wind", "label": "Dove", "stem": "lk", "lane": "n49", "defaults": { "strength": 0.45, "enabled": 0 } }
+    { "id": "wind", "label": "Dove", "stem": "lk", "lane": "n49", "defaults": { "strength": 0.45, "enabled": 0 } },
+    { "id": "shimmer", "label": "Shimmer", "stem": "lk", "lane": "n46", "defaults": { "enabled": 0 } },
+    { "id": "ticks", "label": "Ticks", "stem": "lk", "lane": "n40", "defaults": { "enabled": 0 } },
+    { "id": "metal", "label": "Metal", "stem": "lk", "lane": "n41", "defaults": { "enabled": 0 } }
   ],
+  "lfoBank": {
+    "routes": [
+      { "source": 1, "slot": 1, "voice": "wind", "target": "pan", "amount": 0.4, "enabled": false },
+      { "source": 1, "slot": 2, "voice": "shimmer", "target": "pan", "amount": -0.25, "enabled": false }
+    ]
+  },
   "columnMix": true,
   "frame": "../030-texture-machine/030-texture-machine-frame.scd",
   "chapters": [

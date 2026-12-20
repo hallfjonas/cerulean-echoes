@@ -1191,28 +1191,37 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				results.every(_.value) and: { bus.notNil and: { pan.notNil and: { shimmer[pan + 1] == ("c" ++ bus).asSymbol } } }
 					and: { drone.includes(\sPan).not }
 					and: { def.children.any { |ugen| ugen.isKindOf(SinOsc) and: { ugen.rate == \control } } } });
-			check.("% mod and freeze use the Launchpad edge; the Dove patch uses the shared parameter path".format(name), {
+			check.("% the Mod rows select an LFO and independently bypass signed routes".format(name), {
 				var run = rig.(false), ce = run[0], track = run[1], led = ce.lpCC(\side, 4), off = ce.instLeds[led];
-				var strip = ce.stripNode[\lk][\n49], sent = List[], view = { track[\lpView].(track) };
+				var wind = ce.stripNode[\lk][\n49], shimmer = ce.stripNode[\lk][\n46], sent = List[];
+				var tap = { |row, col| var note = ce.lpNote(row, col);
+					ce.lpIn(\note, note, 127); ce.lpIn(\note, note, 0) };
 				var top = { |n| ce.lpIn(\cc, ce.lpCC(\top, n), 127); ce.lpIn(\cc, ce.lpCC(\top, n), 0) };
 				var send = { |msg| sent.add(msg) }, checks = List[];
-				top.(3); checks.add(view.()[\mod] == true);
-				top.(3); checks.add(view.()[\mod] == false);
+				var init = { |node| run[2].detect { |m| m[0] == \s_new and: { m[2] == node } } };
+				checks.add(init.(wind)[1] == \ce_banked_strip and: { init.(shimmer)[1] == \ce_banked_strip });
+				checks.add(init.(wind).last == init.(shimmer).last and: { init.(wind).last == ce.lfoBank[\bus] });
+				top.(3); checks.add(track[\lpView].(track)[\mod] == true);
+				tap.(7, 2); checks.add(ce.lfoBank[\selected] == 1);
+				ce.setCC(13, 1, send); checks.add(ce.bankValue(1, \shape) == 1 and: { ce.bankValue(0, \shape) == 0 });
+				tap.(7, 1); tap.(8, 1); tap.(8, 2);
+				checks.add(ce.bankWeights(\wind, \pan) == [0.4, 0, 0, 0]);
+				checks.add(ce.bankWeights(\shimmer, \pan) == [-0.25, 0, 0, 0]);
+				checks.add(ce.instLeds[led] != off);
+				tap.(8, 1); checks.add(ce.bankWeights(\wind, \pan) == [0, 0, 0, 0]);
+				checks.add(ce.bankWeights(\shimmer, \pan) == [-0.25, 0, 0, 0] and: { ce.instLeds[led] == off });
+				ce.act(\lforoute, [1, 0, "wind", "intensity", 0.75, 1], send);
+				checks.add(sent.last == [\n_setn, wind, \bankIntensity, 4, 0, 0.5, 0, 0]);
+				ce.act(\lforoute, [1, 0, "", "pan", 0.5, 0], send);
+				checks.add(sent.last == [\n_setn, wind, \bankIntensity, 4, 0, 0, 0, 0]);
+				ce.act(\param, ["lfo-1.clock", 1], send);
+				ce.act(\param, ["lfo-1.speed", 2/6], send);
+				checks.add((ce.bankHz(0) - (track.bpm / 240)).abs < 0.001);
+				top.(3);
 				ce.lpIn(\focus, ce.lpNote(1, 2), 127);
 				top.(2); checks.add(ce.performSeqStatus(track.columns['1:6']) == \freezePending);
 				top.(2); checks.add(ce.performSeqStatus(track.columns['1:6']) == \live);
-				side.(ce, 4); checks.add(ce.patchValue(\wind, \enabled) == 1 and: { ce.instLeds[led] != off });
-				ce.act(\param, ["wind.pan", 0.25], send);
-				checks.add(sent.last == [\n_set, strip, \panCentre, 0.25]);
-				ce.act(\param, ["wind.destination", 0.5], send);
-				checks.add(sent.last == [\n_set, strip, \motionTarget, 1]);
-				ce.act(\param, ["wind.destination", 1], send);
-				ce.act(\param, ["wind.strength", 1], send);
-				checks.add((0..63).select { |step| ce.patchEventAllows(\wind, step) }.size.inclusivelyBetween(3, 60));
-				side.(ce, 4); checks.add(ce.instLeds[led] == off);
-				checks.add((0..63).every { |step| ce.patchEventAllows(\wind, step) });
-				checks.add(ce.patchSnapshot['wind.pan'] == 0.25);
-				checks.every(_.value) });
+				checks.every(_.value) or: { checks.postln; false } });
 
 			check.("% an event-rate LFO changes texture onsets while the kick clock holds".format(name), {
 				var events = { |modulate| play.(file, 8, [[0, {
@@ -1220,9 +1229,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					ce.lkPadTap(49, 1);
 					ce.setCC(11, 0.8, send);
 					if(modulate) {
-						ce.act(\param, ["wind.destination", 1], send);
-						ce.act(\param, ["wind.strength", 1], send);
-						ce.act(\param, ["wind.enabled", 1], send) }
+						ce.act(\lforoute, [0, 0, "wind", "events", 1, 1], send) }
 				}]], true) };
 				var dry = events.(false), wet = events.(true), kickTimes, texture;
 				kickTimes = { |log| log.select { |line| line[1] == \s1_1 }.collect(_[0]) };

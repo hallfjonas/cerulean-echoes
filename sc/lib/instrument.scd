@@ -90,6 +90,7 @@
 	build = track[\build];
 	track[\build] = { |t, ce2| build.(t, ce2); ce.instBuild(t); ce2.lpRepaint };
 	track[\lpPress] = { |t, row, col, vel| case
+		{ ce.instBankMode and: { col <= 7 and: { row >= 7 } } } { ce.instBankPad(row, col) }
 		{ col == 8 } { ce.instPad8(t, row, true) }
 		{ row == 7 } { ce.instFreezeStem(cols[col - 1]) !? { |stem|
 			freezeHeld[col] = (at: Main.elapsedTime, stem: stem) } }
@@ -99,10 +100,11 @@
 			var press = (at: Main.elapsedTime, note: note, variant: v);
 			if(prior.notNil) { ce.instEndEdit(t, prior) };
 			held[note] = press;
-			if(ce.instEditable(t, v)) { var begin = { ce.instBeginEdit(t, held, press); nil };
+			if(ce.instBankMode.not and: { ce.instEditable(t, v) }) { var begin = { ce.instBeginEdit(t, held, press); nil };
 				if(ce.lpHoldSeconds <= 0) { begin.value } { SystemClock.sched(ce.lpHoldSeconds, begin) } }
 		} } };
 	track[\lpRelease] = { |t, row, col| case
+		{ ce.instBankMode and: { col <= 7 and: { row >= 7 } } } { }
 		{ col == 8 } { ce.instPad8(t, row, false) }
 		{ row == 7 } { freezeHeld.removeAt(col) !? { |p|
 			ce.performSeqAction(p[\stem], if((Main.elapsedTime - p[\at]) >= ce.lpHoldSeconds) { \reset } { \toggle });
@@ -130,7 +132,14 @@
 		{ down and: { n == 1 } } { ce.instTop(t, 1) }
 		{ down and: { n == 2 and: { t.livePatches.notEmpty } } } {
 			ce.instFocusedFreeze !? { |stem| ce.performSeqAction(stem, \toggle); ce.lpRepaint } }
-		{ down and: { n == 3 and: { t.livePatches.notEmpty } } } { ce.instTop(t, 3) } };
+		{ down and: { n == 3 and: { t.livePatches.notEmpty } } } {
+			if(ce.lfoBank.notNil) {
+				freezeHeld.clear;
+				t.inst[\editing] !? { |edit| ce.instEndEdit(t, edit) };
+				t.inst.top[2] = t.inst.top[2].not;
+				ce.instEditRefresh([1])
+			} { ce.instTop(t, 3) }
+		} };
 	track[\lpLeds] = { |t| ce.instLeds };
 	// the view's names: column 8's and the side buttons' from the frame (lpLabels)
 	track[\lpView] = { |t| var lb = t[\frame][\lpLabels] ? ();
@@ -139,7 +148,7 @@
 			["impulse", "dice", "", "", "", "", "", ""] };
 		(name: t.name, columns: cols.collect { |c, ci| (name: c[\name], variants: if(ci == 7 and: { lb[\pads].notNil }) { lb[\pads] } {
 			c[\variants].collect { |v| v[\name] } }, editable: c[\variants].collect { |v| ce.instEditable(t, v) }) },
-			rows: "" ! 8, top: top, side: side, mod: if(t.livePatches.notEmpty) { t.inst.top[2] },
+			rows: "" ! 8, top: top, side: side, bank: ce.bankView, mod: if(t.livePatches.notEmpty) { t.inst.top[2] },
 			freeze: cols.collect { |c| (self.instFreezeState(c) ? "").asString },
 			shape: cols.collect { |c| (self.instShapeState(c) ? "").asString },
 			texture: t[\frame][\lpTexture] !? { |f| f.(t[\frame], t) }) };
@@ -224,6 +233,8 @@
 // The LC's controls of column c reach its active sound (not while the LC only shows a new sound's values: instQuiet)
 ~ce.instKnob = { |self, c, k, x, send| if(self.instQuiet != true) {
 	case
+	{ c[\n] == 1 and: { self.instBankMode } } {
+		self.setPatchParam(self.bankParam(self.lfoBank[\selected], self.bankKnobs[k - 1]), x, send) }
 	{ self.instEditColumn(c[\n]) } { self.instEditTurn(c[\n], k, x, send) }
 	{ self.track[\columnMix] } { self.instColumnTurn(c, k, x, send) }
 	{ self.instLast(c) !? { |v|
@@ -261,6 +272,8 @@
 // the name of a control of column c's active sound (row: k1 k2 k3 fader b1 b2), nil = none
 ~ce.instRowName = { |self, c, row| var v = self.instLast(c), col = self.instStem(v);
 	case
+	{ row.beginsWith("k") and: { c[\n] == 1 and: { self.instBankMode } } {
+		self.bankSpecs[row[1].digit - 1][\label] }
 	{ row.beginsWith("k") and: { self.instEditColumn(c[\n]) } } { self.instEditName(c[\n], row[1].digit) }
 	{ self.track[\columnMix] and: { row.beginsWith("k") } } { self.instColumnName(c, row[1].digit) }
 	{ v.isNil } { nil }
@@ -307,6 +320,23 @@
 // one that stops keeps the LC's controls)
 ~ce.instTap = { |self, v| var on = self.instOn(v);
 	self.instToggle(v); if(on.not) { self.instSelect(v) } { self.uiPush } };
+~ce.instBankMode = { |self| self.lfoBank.notNil and: { self.track.inst.top[2] } };
+~ce.instBankPad = { |self, row, col|
+	var bank = self.lfoBank;
+	if(row == 7) {
+		if(col <= self.bankKeys) { bank[\selected] = col - 1; self.instEditRefresh([1]) }
+	} { self.bankToggleRoute(bank[\selected], col - 1, self.instSend) }
+};
+~ce.bankFeedback = { |self, source, key, v|
+	var knob = self.bankKnobs.indexOf(key);
+	if(self.instBankMode and: { source == self.lfoBank[\selected] and: { knob.notNil } }) {
+		var cc = self.instKnobCC(1, knob + 1);
+		self.cc[cc] = v;
+		self.knobOut(cc, v);
+		self.uiSend('/ce/cc', cc, v)
+	}
+};
+
 // a top button's toggle (n 1: impulse; lit while on)
 ~ce.instTop = { |self, t, n| t.inst.top[n - 1] = t.inst.top[n - 1].not;
 	self.status(["impulse", "freeze", "mod"][n - 1] ? n, if(t.inst.top[n - 1]) { "on" } { "off" }); self.lpRepaint; self.uiPush };
@@ -358,6 +388,13 @@
 	self.instFocusedFreeze !? { |stem| var state = self.performSeqStatus(stem);
 		leds[self.lpCC(\top, 2)] = [self.instColours[7][(state != \live).binaryValue],
 			(state != \live and: { state != \frozen }).binaryValue] };
+	if(self.instBankMode) {
+		var selected = self.lfoBank[\selected], routes = self.lfoBank[\sources][selected][\routes];
+		(1..7).do { |n| var route = routes[n - 1];
+			leds[self.lpNote(7, n)] = [if(n <= self.bankKeys) { if(n == (selected + 1)) { 37 } { 39 } } { 0 }, 0];
+			leds[self.lpNote(8, n)] = [if(route.notNil) { if(route[\enabled]) { 21 } { 23 } } { 0 }, 0]
+		}
+	};
 	t[\frame][\lpLeds8] !? { |f| leds.putAll(f.(t[\frame], t)) };
 	leds };
 

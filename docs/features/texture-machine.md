@@ -190,8 +190,8 @@ Try both LFOs with the kick out, then bring the kick and bass back while the tex
 **Drift** is a third LFO with its own depth and rate in seconds. Choose Ticks pan, Metal pan, or both using
 **Drift target**. Side button 6 switches between both targets and bypass from the Launchpad.
 
-Side button 4 switches the **Dove LFO** on or off. In Mod, choose Pan, Intensity, or Event rate and set Speed
-and Strength. See [Live instrument redesign](live-instrument-redesign.md) for all of the pilot's controls.
+Side button 4 toggles the first route of **LFO 1**, which starts assigned to Dove Pan. In Mod, use
+row 7 to choose a source and row 8 to bypass its routes. Set the route destinations in the browser. See [Live instrument redesign](live-instrument-redesign.md) for all of the pilot's controls.
 
 ## Related
 
