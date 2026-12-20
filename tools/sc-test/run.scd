@@ -1093,9 +1093,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				var run = rig.value, ce = run[0], track = run[1], kick = ce.lpNote(1, 1);
 				var base = readBar.(ce, track, '1:1', 0), more, after;
 				ce.lpIn(\focus, kick, 127);
-				ce.setCC(13, 1, {});
+				ce.setCC(14, 1, {});
 				more = readBar.(ce, track, '1:1', 1);
-				ce.setCC(13, 0, {});
+				ce.setCC(14, 0, {});
 				after = readBar.(ce, track, '1:1', 2);
 				(base == after) and: { more.select { |hit| [0, 4, 8, 12].includes(hit[0]) } == base }
 					and: { more.collect(_[0]).asSet.asArray.sort == [0, 4, 7, 8, 12, 15] }
@@ -1104,27 +1104,27 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				var steady = pattern.(2, '1:6', 0.5, 0, 4), first = pattern.(2, '1:6', 0.5, 1, 4);
 				steady.every { |bar| bar == steady[0] } and: { first != steady }
 					and: { first.any { |bar| bar != first[0] } } and: { first == pattern.(2, '1:6', 0.5, 1, 4) } });
-			check.("% held Sound uses fixed positions and separates stem Volume from the absolute faders".format(name), {
+			check.("% held stem uses fixed positions and separates stem Volume from the absolute faders".format(name), {
 				var run = rig.(false), ce = run[0], track = run[1], send = {}, hats = ce.instVariant(1, 2);
 				var hatCC = ce.slotCCs('1:6'), bassCC = ce.slotCCs('1:4'), pad = ce.lpNote(1, 2), shimmer = ce.lpNote(6, 5);
-				var columnTone = ce.val(30), notes = List[], view = { ce.instUi }, originallyOn = ce.instOn(hats);
+				var columnTone = ce.val(32), notes = List[], view = { ce.instUi }, originallyOn = ce.instOn(hats);
 				ce.setCC(6, 0.6, send); ce.lpHoldSeconds = 0;
 				notes.add(view.()[\names][14] == "Density" and: { view.()[\names][30] == "Tone" });
 				ce.lpIn(\note, pad, 127);
 				notes.add(view.()[\inst][\edit][\note] == pad and: { ce.instLeds[pad][1] == 2 });
-				notes.add(view.()[\inst][\edit][\columns] == (1..7) and: { view.()[\inst][\edit][\page] == "Sound" });
-				notes.add([13, 14, 29, 30].collect { |cc| view.()[\names][cc] } == ["Activity", "Steps", "Volume", "Tone"]);
+				notes.add(view.()[\inst][\edit][\columns] == (1..8) and: { view.()[\inst][\edit][\page] == "Stem" });
+				notes.add([13, 14, 29, 32].collect { |cc| view.()[\names][cc] } == ["Steps", "Pulses", "Volume", "Tone"]);
 				notes.add(ce.val(29) == 0.5 and: { ce.val(hatCC[\fader]) == 0.6 });
-				ce.setCC(30, 0.21, send); ce.setCC(13, 0.86, send); ce.setCC(29, 0.25, send);
-				notes.add(ce.val(hatCC[\k3]) == 0.21 and: { ce.performSeqEditValue(track.columns['1:6'], \activity) == 0.86 });
+				ce.setCC(32, 0.21, send); ce.setCC(14, 0.86, send); ce.setCC(29, 0.25, send);
+				notes.add(ce.val(hatCC[\k3]) == 0.21 and: { ce.performSeqEditValue(track.columns['1:6'], \pulses) == 0.86 });
 				notes.add(ce.val(6) == 0.6 and: { ce.val(hatCC[\fader]) == 0.3 });
 				ce.setCC(7, 0.43, send); notes.add(ce.val(bassCC[\fader]) == 0.43);
 				ce.lpIn(\note, pad, 0);
-				notes.add(view.()[\inst][\edit].isNil and: { ce.val(30) == columnTone and: { ce.val(hatCC[\k3]) == 0.21 } });
+				notes.add(view.()[\inst][\edit].isNil and: { ce.val(32) == columnTone and: { ce.val(hatCC[\k3]) == 0.21 } });
 				notes.add(ce.instOn(hats) == originallyOn and: { ce.instLeds[pad][1] == 0 });
 				ce.lpIn(\note, shimmer, 127);
-				notes.add([23, 24, 25, 29].collect { |cc| view.()[\names][cc] } == ["Pan", "Pan speed", "Pan depth", "Volume"]);
-				ce.setCC(23, 0.3, send); ce.setCC(24, 0.7, send); ce.setCC(25, 0.4, send);
+				notes.add([31, 34, 35, 29, 30].collect { |cc| view.()[\names][cc] } == ["Pan", "Pan Rate", "Pan Amt", "Volume", "Reverb"]);
+				ce.setCC(31, 0.3, send); ce.setCC(34, 0.7, send); ce.setCC(35, 0.4, send);
 				notes.add(ce.patchValue(\shimmer, \pan) == 0.3 and: { ce.patchValue(\shimmer, \speed) == 0.7 });
 				notes.add(ce.patchValue(\shimmer, \strength) == 0.4 and: { ce.patchValue(\shimmer, \enabled) == 1 });
 				ce.lpIn(\cancel, shimmer, 0); ce.lpIn(\note, shimmer, 0);
@@ -1133,7 +1133,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				ce.lpIn(\note, pad, 127); ce.lpIn(\note, pad, 0);
 				notes.add(ce.instOn(hats) != originallyOn and: { view.()[\inst][\edit].isNil });
 				notes.every(_.value) or: { notes.postln; false } });
-			check.("% column controls keep their mix while right-click Sound edits only the chosen stem".format(name), {
+			check.("% column controls keep their mix while right-click edits only the chosen stem".format(name), {
 				var run = rig.(false), ce = run[0], tick = ce.lpNote(4, 6), metal = ce.lpNote(5, 6), results = List[];
 				var tap = { |n| ce.lpIn(\note, n, 127); ce.lpIn(\note, n, 0) };
 				var trim = { ce.instPadGain(40) / ce.instPadGain(41) };
@@ -1145,34 +1145,42 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				ce.setCC(18, 0.4, {});
 				results.add(ce.lkPadValue(40, 2) == 0.4 and: { ce.lkPadValue(41, 2) == 0.4 });
 				ce.lpIn(\focus, tick, 127);
-				results.add(ce.instUi[\names][13] == "Activity" and: { ce.instUi[\names][29] == "Volume" });
-				ce.setCC(13, 0.8, {}); ce.setCC(29, 0.25, {}); ce.lpIn(\focus, tick, 127);
+				results.add(ce.instUi[\names][14] == "Activity" and: { ce.instUi[\names][29] == "Volume" });
+				ce.setCC(14, 0.8, {}); ce.setCC(29, 0.25, {}); ce.lpIn(\focus, tick, 127);
 				results.add(ce.lkPadValue(40, 2) == 0.8 and: { ce.lkPadValue(41, 2) == 0.4 });
 				results.add(ce.val(18) == 0.4 and: { ce.val(10) == 0.4 and: { trim.() == 0.5 } });
 				results.add(ce.snapshot[\start][\lkPads][40.asSymbol][2.asSymbol] == 0.8);
 				results.add(ce.instOn(ce.instVariant(4, 6)) and: { ce.instOn(ce.instVariant(5, 6)) });
 				results.every(_.value) or: { results.postln; false } });
-			check.("% Seq edits steps and recalls or captures a bar without changing the mix or triggering a stem pad".format(name), {
+			check.("% Seq edits steps and recalls or captures a bar while leaving the stem pads playable and the knobs fixed".format(name), {
 				var run = rig.value, ce = run[0], track = run[1], bass = track.columns['1:4'], slot = '1:4';
 				var tap = { |kind, number| ce.lpIn(kind, number, 127); ce.lpIn(kind, number, 0) };
-				var note = ce.lpNote(1, 1), stemNote = ce.lpNote(1, 3), sound, seq, initial, changed, captured, fresh, saved;
+				var note = ce.lpNote(7, 1), stemNote = ce.lpNote(1, 3), hat = ce.lpNote(1, 2), kick = ce.lpNote(1, 1);
+				var sound, seq, initial, changed, captured, fresh, saved;
 				var results = List[];
 				ce.lpHoldSeconds = 10;
 				initial = readBar.(ce, track, slot, 0);
 				ce.lpIn(\focus, stemNote, 127);
 				sound = ce.instUi[\names].copy;
 				tap.(\cc, 94); seq = ce.instUi[\names].copy;
-				results.add(ce.instSeqMode and: { ce.instUi[\inst][\edit][\page] == "Seq" });
-				results.add(([13, 14, 15, 16, 17, 18, 19, 29, 30] ++ (5..11)).every { |cc| sound[cc] == seq[cc] });
-				results.add(seq[22] == "Repeat spacing" and: { seq[24] == "Gate length" });
-				tap.(\note, note); ce.setCC(24, 0.25, {});
-				results.add(ce.instOn(ce.instVariant(1, 1)) and: { ce.val(7) == 1 });
+				results.add(ce.instSeqMode and: { ce.instUi[\inst][\edit][\note] == stemNote });
+				results.add(((13..36) ++ (5..11)).every { |cc| sound[cc] == seq[cc] });
+				results.add(seq[18] == "Time" and: { seq[23] == "Gate" });
+				results.add(ce.instLeds[stemNote][1] == 2 and: { ce.instLeds[hat][1] == 0 });
+				tap.(\note, kick);
+				results.add(ce.instOn(ce.instVariant(1, 1)).not and: { ce.instLeds[stemNote][1] == 2 });
+				tap.(\note, note); ce.setCC(23, 0.25, {});
+				results.add(ce.val(7) == 1);
+				ce.lpIn(\cc, 95, 127);
+				results.add(ce.instUi[\names][14] == "Rotate" and: { ce.instUi[\names][21] == "Chance" });
+				ce.lpIn(\cc, 95, 0);
+				results.add(ce.instUi[\names][14] == "Pulses");
 				changed = readBar.(ce, track, slot, 1);
 				results.add(changed.size > initial.size and: { changed[0][0] == 0 });
 				results.add(changed.last[3] < initial.last[3]);
-				ce.lpHoldSeconds = 0;
-				tap.(\note, ce.lpNote(8, 4));
+				ce.setCC(15, 1, {});
 				results.add(ce.instSeqView[\pending] == 3);
+				tap.(\cc, 96);
 				captured = readBar.(ce, track, slot, 2);
 				results.add(captured == changed and: { ce.instSeqView[\variation] == 3 });
 				ce.setCC(29, 0.25, {});
@@ -1181,9 +1189,38 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				fresh[0].applyStart(saved, {});
 				results.add(fresh[0].patchValues['slot.1:4.volume'] == 0.25);
 				results.add(readBar.(fresh[0], fresh[1], slot, 0) == captured);
+				ce.lpHoldSeconds = 0;
+				tap.(\note, hat);
+				results.add(ce.instSeqView[\name] == "seq hats" and: { ce.instLeds[hat][1] == 2 }
+					and: { ce.instLeds[stemNote][1] == 0 });
 				tap.(\cc, 94);
-				results.add(ce.instSeqMode.not and: { ce.instUi[\inst][\edit][\page] == "Sound" });
+				results.add(ce.instSeqMode.not and: { ce.instUi[\inst][\edit][\page] == "Stem" });
 				results.every(_.value) or: { results.postln; false } });
+			check.("% borrowed column 8 keeps global controls and saves their real values".format(name), {
+				var run = rig.(false), ce = run[0], saved, fresh;
+				ce.setCC(20, 0.31, {});
+				ce.lpIn(\focus, ce.lpNote(1, 3), 127);
+				ce.setCC(20, 0.93, {});
+				saved = ce.jsonEvent(ce.toJSON(ce.snapshot[\start]).parseJSON);
+				fresh = rig.(false);
+				fresh[0].applyStart(saved, {});
+				ce.lpIn(\focus, ce.lpNote(1, 3), 127);
+				(ce.val(20) == 0.31) and: { fresh[0].val(20) == 0.31 }
+			});
+			check.("% Pulses and Division shape the sequence while the transport stays put".format(name), {
+				var run = rig.value, ce = run[0], track = run[1], quarter, eighth, firstHalf, secondHalf;
+				ce.lpIn(\focus, ce.lpNote(1, 2), 127);
+				ce.setCC(14, 0.25, {}); // four pulses across sixteen steps
+				quarter = readBar.(ce, track, '1:6', 0).collect { |hit| hit[0].floor.asInteger };
+				ce.setCC(16, 0.75, {}); // a thirty-second per logical step
+				eighth = readBar.(ce, track, '1:6', 1).collect { |hit| hit[0].floor.asInteger };
+				ce.setCC(14, 3 / 16, {}); ce.setCC(16, 0.25, {});
+				firstHalf = readBar.(ce, track, '1:6', 2).collect { |hit| hit[0].floor.asInteger };
+				ce.performSeqAction(track.columns['1:6'], \toggle);
+				secondHalf = readBar.(ce, track, '1:6', 3).collect { |hit| hit[0].floor.asInteger };
+				quarter == [0, 4, 8, 12] and: { eighth == [0, 2, 4, 6, 8, 10, 12, 14] }
+					and: { firstHalf == [0, 12] and: { secondHalf == [6] } }
+			});
 			check.("% row 7 queues freeze, release, and hold-to-reset at bar lines".format(name), {
 				var run = rig.value, ce = run[0], track = run[1], slot = '1:4', bass = track.columns[slot];
 				var pad = ce.lpNote(7, 3), live = ce.instLeds[pad], tap = { ce.lpIn(\note, pad, 127); ce.lpIn(\note, pad, 0) };
