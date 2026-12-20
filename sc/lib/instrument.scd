@@ -76,6 +76,7 @@
 	track[\texturePatch] = json[\texturePatch].asString == "true";
 	track[\columnMix] = json[\columnMix].asString == "true";
 	track[\performanceLayout] = track[\columnMix] and: { json[\performanceLayout].asString == "true" };
+	if(track[\performanceLayout]) { track[\drumSlots] = (json[\drumBank] ? []).keep(8).collect(_.asSymbol) };
 	cols = (json[\columns] ? []).keep(8).collect(column);
 	if(cols.size < 8) { cols = cols ++ (cols.size..7).collect { |ci| column.((), ci) } };
 	// the start: every stem variant's fader at 0 (level 0; a backing stem's fader too, stemtrack.scd starts it at 1),
@@ -150,7 +151,7 @@
 			if(s.track === track) { track.inst.bySlot[stem[\slot]] !? { |v| var c = cols[v[\ci]];
 				if([\reset, \shape].includes(action) and: { track[\columnMix] or: { s.instLast(c) === v } }) {
 					s.instShow(c); s.instLcNames(c[\n]) };
-				s.lpRepaint } } } };
+				s.lpRepaint; s.drumFeedback } } } };
 	// the virtual Launchpad's right-click: active, nothing switched
 	track[\lpFocus] = { |t, row, col| if(ce.instSeqMode.not) { ce.instVariant(row, col) !? { |v|
 		if(t[\performanceLayout] and: { ce.instBankMode.not }) { ce.instPerformanceFocus(t, row, col, v) } { ce.instSelect(v) }
@@ -252,7 +253,18 @@
 			self.onCC(36 + n, { |x, send| self.instButton(c, \b1, x, send) });
 			self.onCC(44 + n, { |x, send| self.instButton(c, \b2, x, send) }) };
 		self.instLevels(c, nil) };
-	self.instShowAll(false, { |m| }) };
+	self.instShowAll(false, { |m| });
+	if(self.drumSlots.notEmpty) {
+		t[\drumReady] = true;
+		self.drumSlots.do { |slot|
+			if(t.inst.bySlot[slot].notNil) {
+				var cc = self.slotCCs(slot);
+				[\k1, \k2, \k3].do { |key| self.onCC(cc[key], { self.drumFeedback }) }
+			}
+		};
+		self.refreshDrumPorts
+	}
+};
 
 // the column is heard: not muted, and no other column soloed unless this one is
 ~ce.instHeard = { |self, c| var on = { |l| l !? { |x| x.now == 1 } ? false };
@@ -433,7 +445,8 @@
 ~ce.instSeqVariation = { |self, index, capture|
 	var v = self.track.inst[\editing][\variant], stem = self.instStem(v);
 	if(capture) { self.performSeqCapture(stem, index) } { self.performSeqSelectVariation(stem, index) };
-	self.instEditRefresh((1..7))
+	self.instEditRefresh((1..7));
+	self.drumFeedback
 };
 ~ce.instSeqView = { |self|
 	var v = self.track.inst[\editing][\variant], stem = self.instStem(v), state = self.performSeqState(stem);
@@ -484,7 +497,7 @@
 	{ v[\slot].isNil } { }
 	{ t.backing[v[\slot]].notNil } { v[\playing] = v[\playing].not; self.instLevels(t.inst.columns[v[\ci]], self.instSend) }
 	{ self.instMuteNow(v[\slot]) };
-	self.lpRepaint };
+	self.lpRepaint; self.drumFeedback };
 // a stem variant's mute flips at once (not at the next bar as the stem tracks' mute, stemtrack.scd): its strip's gain;
 // the stem plays on muted, so it comes back on the beat. A press still waiting for the bar is dropped (the pad shows
 // the state as it is now). Echoed as a mute act (a take replays it at the next bar).

@@ -203,6 +203,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   // the Faders setting a page sent last: SC gets it again whenever it (re)starts; null = SC's own default (pickup)
   let faderMode = null
   let menuSense = null
+  let drumController = ''
   const clients = new Set()
   const waiters = new Set()
   // the set's history for the set view: kept for the whole server session (survives track loads and SC restarts),
@@ -264,6 +265,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     switch (m.address) {
       case '/ce/ready': setHost({ running: true, ready: true, error: null }); if (faderMode) toSc('/ce/fadermode', faderMode)
         if (menuSense) toSc('/ce/menusense', { f: menuSense })
+        toSc('/ce/drum-controller', drumController)
         toSc('/ce/micgain', { f: host.micGain }); break
       case '/ce/loaded': snapshot = null; setHost({ track: m.args[0], paused: false, snapshot: false, snapshotSame: false, error: null }); break
       case '/ce/paused': setHost({ paused: true }); break
@@ -571,6 +573,14 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
         if (!FADER_MODES.includes(mode)) return json(400, { error: `fader mode: ${FADER_MODES.join(', ')}` })
         faderMode = mode
         if (host.ready) toSc('/ce/fadermode', mode)
+        return response.writeHead(204).end()
+      }
+      if (route === '/controller-rig') {
+        const { drums } = JSON.parse(body)
+        if (drums !== '' && (typeof drums !== 'string' || !/^-?\d{1,10}$/.test(drums) ||
+            Number(drums) < -2147483648 || Number(drums) > 2147483647)) return json(400, { error: 'Invalid controller input ID' })
+        drumController = drums
+        if (host.ready) toSc('/ce/drum-controller', drumController)
         return response.writeHead(204).end()
       }
       if (route === '/menu-sense') {

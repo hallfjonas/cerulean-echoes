@@ -44,7 +44,7 @@
 	118: 'record', 116: 'play', 104: 'small');
 ~ce.dawSend = { |self, st, fn| st.out !? { |o| fn.try { |e| "Launch Control DAW: %".format(e.errorString).warn } } };
 ~ce.dawStart = { |self, uid, name, out|
-	var st = (name: name, out: out, state: \waiting, mode: 1, page: self.dawPage);
+	var st = (uid: uid, name: name, out: out, state: \waiting, mode: 1, page: self.dawPage);
 	self.lcDaw[uid] = st;
 	self.dawSend(st, { out.noteOn(15, 12, 127); out.control(6, 30, 1); out.control(6, 70, 0);
 		out.control(6, 113, self.dawTimeout) });
@@ -109,9 +109,12 @@
 // lcxl3-surface.scd)
 ~ce.dawKnobs = { |self, uid|
 	var st = self.lcDaw[uid], raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e };
-	(13..36).do { |k| var num = k + (48 * (st.mode - 1)), page = self.surfKnobInfo(st, k);
-		var b = ((page !? { |p| p[\v] } ?? { self.val(num) }) * 127).round.asInteger.clip(0, 127);
-		raw[num] = b; self.dawKnobSend(st, k, b) } };
+	if(self.drumRole(uid)) { self.drumFeedbackTo(uid) } {
+		(13..36).do { |k| var num = k + (48 * (st.mode - 1)), page = self.surfKnobInfo(st, k);
+			var b = ((page !? { |p| p[\v] } ?? { self.val(num) }) * 127).round.asInteger.clip(0, 127);
+			raw[num] = b; self.dawKnobSend(st, k, b) }
+	}
+};
 ~ce.dawKnobSend = { |self, st, k, b| self.dawSend(st, { st.out.control(15, k, b) }); self.dawLed(st, k, b) };
 // the knob LED's brightness, sent when it changes (also to the LC that turned the knob: it gets no knob feedback)
 // (the colour: ~ce.knobLook, lcxl3-surface.scd; a pulse is a palette colour on ch 3)
@@ -124,8 +127,11 @@
 // a top button's brightness from its column's fader in the device's mode (k = the device's fader number 5-12)
 // (a stem track: white, full yellow soloed, dark silent; not while it flashes or pulses, lcxl3-surface.scd)
 ~ce.dawTopLed = { |self, st, k|
-	var base = self.surfTopRgb(st, k), level = if(base === self.surfColours[\soloed][1]) { 1 } {
-		self.dawLedFloor + ((1 - self.dawLedFloor) * self.val(k + (48 * (st.mode - 1)))) };
+	var drum = self.drumRole(st[\uid]), base = if(drum) { self.dawTopRgb } { self.surfTopRgb(st, k) };
+	var value = if(drum) { self.drumFader(k) !? { |f| if(self.instOn(f[\variant])) { f[\value] } { 0 } } ? 0 } {
+		self.val(k + (48 * (st.mode - 1))) };
+	var level = if(base === self.surfColours[\soloed][1]) { 1 } {
+		self.dawLedFloor + ((1 - self.dawLedFloor) * value) };
 	var rgb = (base * level).round.asInteger;
 	st.led = st.led ? ();
 	if((st.ledMode ? ())[k + 32].isNil and: { st.led[k + 32] != rgb }) { st.led[k + 32] = rgb;
@@ -187,16 +193,26 @@
 			r.notEmpty and: { col >= r[1][1].asInteger } and: { col <= r[2][1].asInteger } }) };
 	tag !? { tag.asString.split($|)[0].stripWhiteSpace } };
 ~ce.dawValue = { |self, uid, k|
-	var st = self.lcDaw[uid], page = self.surfKnobInfo(st, k), text = if(page.notNil) { page[\text] ?? {
-		(page[\k] !? { |kn| kn[\label] } ? "-") ++ " " ++ (page[\v] * 127).round.asInteger.asString } } {
-		(st.names !? { st.names[k] } ? "") ++ " " ++ (self.val(k + (48 * (st.mode - 1))) * 127).round.asInteger.asString };
+	var st = self.lcDaw[uid], page, text;
+	if(self.drumRole(uid)) {
+		text = self.drumHardware(k) !? { |info|
+			info[\label] ++ " " ++ (info[\value] * 127).round.asInteger.asString
+		} ? "-"
+	} {
+		page = self.surfKnobInfo(st, k);
+		text = if(page.notNil) { page[\text] ?? {
+			(page[\k] !? { |kn| kn[\label] } ? "-") ++ " " ++ (page[\v] * 127).round.asInteger.asString } } {
+			(st.names !? { st.names[k] } ? "") ++ " " ++ (self.val(k + (48 * (st.mode - 1))) * 127).round.asInteger.asString }
+	};
 	st.shown = st.shown ? ();
 	if(st.shown[k] != text and: { (self[\surfKeepScreen].notNil and: { self.surfKeepScreen(st, k) }).not }) { st.shown[k] = text;
-		self.dawSysexSoon(st, (\text ++ k).asSymbol, self.dawTextBytes(k, 1, text)) } };
+		self.dawSysexSoon(st, (\text ++ k).asSymbol, self.dawTextBytes(k, 1, text)) }
+};
 ~ce.dawRepaint = { |self, uid|
 	var st = self.lcDaw[uid], tags = self.uiTags;
 	if(st.notNil and: { st.state == \on }) {
-		(37..52).do { |i| self.dawSend(st, { st.out.control(0, i, if(i <= 44) { 25 } { 37 }) }) };
+		(37..52).do { |i| self.dawSend(st, { st.out.control(0, i,
+			if(i <= 44) { 25 } { if(self.drumRole(uid)) { 0 } { 37 } }) }) };
 		self.surfScreen(st);
 		st.led = (); st.ledMode = ();
 		self.dawNames(uid);
@@ -211,15 +227,19 @@
 	(5..36).do { |k| self.dawNameKnob(uid, k) } };
 // one knob or fader's temporary display (the control's name and value, or the surface's own lines)
 ~ce.dawNameKnob = { |self, uid, k|
-	var st = self.lcDaw[uid], tags = self.uiTags, col = self.dawCol(k), own = if(self[\surfKnobTexts].notNil) { self.surfKnobTexts(st, k) };
+	var st = self.lcDaw[uid], tags = self.uiTags, col = self.dawCol(k), drum = self.drumRole(uid);
+	var own = if(drum) {
+		self.drumHardware(k) !? { |info| [info[\variant][\name], info[\label], "Drums"] } ? ["", "-", "Drums"]
+	} { if(self[\surfKnobTexts].notNil) { self.surfKnobTexts(st, k) } };
 	st.shown = st.shown ? (); st.names = st.names ? ();
-	st.names[k] = self.ctlName(tags, st.mode, k);
+	st.names[k] = if(drum) { own[1] } { self.ctlName(tags, st.mode, k) };
 	st.shown[k] = nil;
 	self.dawSysex(st, [4, k, 0x62]);
 	if(own.notNil) { 3.do { |f| self.dawText(st, k, f, own[f]) } } {
 		self.dawText(st, k, 0, self.colName(tags, st.mode, col));
 		self.dawText(st, k, 2, self.ctlRowName(tags, st.mode, col, "b2") !? { |b| "b2: " ++ b } ? "");
-		self.dawValue(uid, k) } };
+		self.dawValue(uid, k) }
+};
 ~ce.dawMode = { |self, uid, m|
 	var st = self.lcDaw[uid];
 	if(m != st.mode) {
@@ -254,6 +274,12 @@
 		{ chan == 6 and: { num == 30 } } { ce.dawReport(uid, val) }
 		{ chan == 6 and: { ce.dawSettings[num].notNil } } { ce.dawSetting(uid, num, val) }
 		{ ce.controlBy(uid).not } { }
+		{ ce.drumRole(uid) and: { chan == 15 and: { num.inclusivelyBetween(5, 36) } } } {
+			ce.drumControl(uid, val, num); ce.dawValue(uid, num)
+		}
+		{ ce.drumRole(uid) and: { chan == 0 and: { num.inclusivelyBetween(37, 52) } } } {
+			ce.drumControl(uid, val, num)
+		}
 		{ chan == 15 and: { num >= 13 } and: { num <= 36 } and: { ce.surfKnob(uid, num, val) } } { ce.dawValue(uid, num);
 			ce.surfKnobInfo(st, num) !? { |p| ce.dawLed(st, num, (p[\v] * 127).round.asInteger.clip(0, 127)) } }
 		{ chan == 15 and: { num >= 5 } and: { num <= 36 } } { ce.lcControl(uid, val, num + plus); ce.dawValue(uid, num);
@@ -266,13 +292,13 @@
 	watch: { |d, ce, uid| ce.dawWatch(uid) },
 	outFader: { |d, ce, uid, c|
 		var st = ce.lcDaw[uid];
-		if(st.notNil and: { st.state == \on }) {
+		if(st.notNil and: { st.state == \on } and: { ce.drumRole(uid).not }) {
 			var plus = 48 * (st.mode - 1);
 			([c] ++ ce.ccAlias.keys.asArray.select { |k| ce.ccAlias[k] == c }).do { |num| var k = num - plus;
 				if(k >= 5 and: { k <= 12 }) { ce.dawTopLed(st, k) } } } },
 	outKnob: { |d, ce, uid, c, v|
 		var st = ce.lcDaw[uid], b = (v * 127).round.asInteger.clip(0, 127);
-		if(st.notNil and: { st.state == \on }) {
+		if(st.notNil and: { st.state == \on } and: { ce.drumRole(uid).not }) {
 			var raw = ce.lcRaw[uid] ?? { var e = (); ce.lcRaw[uid] = e; e }, plus = 48 * (st.mode - 1);
 			([c] ++ ce.ccAlias.keys.asArray.select { |k| ce.ccAlias[k] == c }).do { |num| var k = num - plus;
 				if(k >= 13 and: { k <= 36 } and: { raw[num] != b } and: { ce.surfKnobInfo(st, k).isNil }) {

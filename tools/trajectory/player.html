@@ -245,6 +245,7 @@
     <h2>Controllers</h2>
     <p id="controllerIdentify" hidden>Turn a knob to identify its Launch Control.</p>
     <div id="devices"></div>
+    <output id="controllerRigStatus" aria-live="polite"></output>
   </section>
   <section id="placeholderNote" data-pages="labs/sets"></section>
 </aside>
@@ -317,7 +318,7 @@ import { createScSource } from './sc-source.mjs'
 import { createSmoother } from './smoothing.mjs'
 import * as midi from './midi.mjs'
 import { createScEngine } from './engine-sc.mjs'
-import { paintControllers } from './controller-panel.mjs'
+import { mountControllerRig, paintControllers } from './controller-panel.mjs'
 import { mountSettings, SETTINGS } from './settings.mjs'
 import { mountOutputDevice } from './output-device.mjs'
 import { mountAudienceMic, mountMicPanel } from './audience-mic.mjs'
@@ -844,11 +845,12 @@ const sendPanelNames = () => $('scPanel').contentWindow?.postMessage({ panelName
 // goes missing): one line per device, in the sidebar; a Launch Control with its mode ('mode 1 · foundation') and, in
 // its custom mode, 'custom mode'
 let scPorts = []
+const controllerRig = mountControllerRig($('controllerRigStatus'), () => showDevices())
 const showDevices = () => {
   const available = onSc() ? scPorts : []
   const lcCount = available.filter(device => device.kind === 'lc').length
   $('controllerIdentify').hidden = lcCount < 2
-  paintControllers($('devices'), available, onSc())
+  paintControllers($('devices'), available, onSc(), controllerRig)
 }
 // who drives the surface (sc/lib/lcxl3-keyboard.scd, controlNow): the Launch Control or the keys, never both; SC
 // decides once and reports, the Settings choice asks

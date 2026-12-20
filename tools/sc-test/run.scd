@@ -1031,6 +1031,56 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				var bass = log.select { |line| line[1] == \s1_4 }.collect { |line| line[2][\midi] };
 				kick.asSet.asArray.sort == (0..15) and: { log.any { |line| line[1] == \s1_6 } }
 					and: { bass.every(_.isNumber) and: { bass.asSet.size == 2 } } });
+			check.("% the Drums LC cues stem pads and picks up stem Volume without moving the Main mix".format(name), {
+				var run = rig.(false), ce = run[0], track = run[1], main = 3101, drums = 3102;
+				var cc = ce.slotCCs('1:1'), volume = 'slot.1:1.volume', results = List[], trim, on, labels;
+				var port = { |n| (name: "LCXL3 % / MIDI Out".format(n), kind: \lc, driver: 'lcxl3-custom') };
+				var drum = { |n, value| ce.midiCC(value, n, drums, 0) };
+				var near = { |a, b| (a - b).abs < 1e-6 };
+				ce.midiPorts[main] = port.(1);
+				ce.midiPorts[drums] = port.(2);
+				ce.setCC(5, 0.6, {});
+				ce.setDrumController(drums);
+				labels = ce.uiDevices.detect { |d| d.role == "drums" };
+				results.add(labels.id == drums.asString and: { labels.drumBank.keep(3) == ["kick", "909 kick", "seq hats"] });
+				results.add(ce.val(5) == 0.6 and: { ce.val(cc[\fader]) == 0.6 });
+				drum.(5, 0);
+				results.add(ce.patchValues[volume] == 0.5);
+				drum.(5, 64); drum.(5, 32);
+				trim = ce.patchValues[volume];
+				results.add(near.(trim, 32 / 127) and: { near.(ce.val(cc[\fader]), 0.6 * trim * 2) });
+				results.add(ce.val(5) == 0.6 and: { ce.patchValues['slot.1:7.volume'] == 0.5 });
+				drum.(13, 64); drum.(13, 120);
+				results.add(ce.patchValues['slot.1:1.activity'] > 0.8);
+				on = ce.instOn(ce.instVariant(2, 1));
+				drum.(38, 127); drum.(38, 127); drum.(38, 0);
+				results.add(ce.instOn(ce.instVariant(2, 1)) != on and: { ce.instLast(track.inst.columns[0]) === ce.instVariant(1, 1) });
+				ce.midiGone(drums);
+				results.add(ce.drumPorts.isEmpty and: { ce.patchValues[volume] == trim and: { ce.val(5) == 0.6 } });
+				ce.midiPorts[drums] = port.(2); ce.uiPorts;
+				results.add(ce.drumRole(drums));
+				drum.(5, 127);
+				results.add(ce.patchValues[volume] == trim);
+				ce.midiGone(main);
+				results.add(ce.drumRole(drums).not and: { ce.patchValues[volume] == trim and: { ce.val(5) == 0.6 } });
+				drum.(5, 76); drum.(5, 100);
+				results.add(near.(ce.val(5), 100 / 127) and: { ce.patchValues[volume] == trim });
+				results.every(_.value) or: { results.postln; false }
+			});
+			check.("% the DAW Drums bank has its own display and feedback values".format(name), {
+				var run = rig.(false), ce = run[0], uid = 882, sent = List[], names;
+				var out = (noteOn: { }, control: { |o, chan, num, val| sent.add([chan, num, val]) }, sysex: { });
+				ce.dawThrottle = 0; ce.dawSysexGap = 0;
+				ce.midiPorts[881] = (name: "LCXL3 Main / MIDI Out", kind: \lc, driver: 'lcxl3-custom');
+				ce.midiPorts[uid] = (name: "LCXL3 Drums / DAW Out", kind: \lc, driver: 'lcxl3-daw');
+				ce.dawStart(uid, "LCXL3 Drums / DAW Out", out);
+				ce.midiCC(1, 30, uid, 6);
+				ce.setDrumController(uid);
+				names = ce.lcDaw[uid][\names];
+				(names[5] == "Volume") and: { names[13] == "Activity" } and: { ce.lcDaw[uid][\screen][1] == "drums" }
+					and: { sent.includesEqual([15, 13, 64]) }
+					and: { ce.midiCC(127, 13, uid, 15); ce.patchValues['slot.1:1.activity'] == 1 }
+			});
 			check.("% density adds events and preserves anchors in both lanes".format(name), {
 				[[2, '1:6'], [3, '1:4']].every { |lane|
 					var sparse = pattern.(lane[0], lane[1], 0, 0)[0];

@@ -21,12 +21,14 @@
 	var id = self.instVolumeId(v);
 	self.patchParams[id] = (key: \volume, start: 0.5, apply: { |x, send|
 		v[\level] = if(x <= 0.5) { x * 2 } { ((x - 0.5) * 6).dbamp };
-		self.instLevels(self.track.inst.columns[v[\ci]], send)
+		self.instLevels(self.track.inst.columns[v[\ci]], send);
+		self.releasePickup(("drum." ++ id).asSymbol);
+		self.drumFeedback
 	});
 	self.patchValues[id] = 0.5;
 	if(v[\kickActivity]) {
 		var activity = self.patchParamId(self.instVariantId(v), \activity);
-		self.patchParams[activity] = (key: \activity, start: 0.5, apply: { });
+		self.patchParams[activity] = (key: \activity, start: 0.5, apply: { self.drumFeedback });
 		self.patchValues[activity] = 0.5
 	}
 };
@@ -83,7 +85,7 @@
 		};
 		self.setPatchParam(ctl[\param], value, send)
 	}
-	{ ctl[\seq].notNil } { self.performSeqEdit(ctl[\seq], ctl[\key], value); self.lpRepaint }
+	{ ctl[\seq].notNil } { self.performSeqEdit(ctl[\seq], ctl[\key], value); self.lpRepaint; self.drumFeedback }
 	{ ctl[\trim].notNil } { var v = ctl[\trim]; v[\level] = value; self.instLevels(self.track.inst.columns[v[\ci]], send) }
 	{ ctl[\pad].notNil } { self.setLkPadValue(ctl[\pad], ctl[\knob], value, send) }
 	{ self.setCC(ctl[\cc], value, send) } };

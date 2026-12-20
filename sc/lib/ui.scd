@@ -97,10 +97,13 @@
 		var daw = group[\ports].detect { |uid| self.lcDaw[uid] !? { |st| st.state == \on } ? false };
 		var custom = group[\ports].detect { |uid| self.lcMode[uid].notNil };
 		var mode = if(daw.notNil) { self.lcDaw[daw][\mode] } { custom !? { self.lcMode[custom] } };
-		var port = self.midiPorts[group[\id]];
+		var port = self.midiPorts[group[\id]], drums = group[\ports].any { |uid| self.drumRole(uid) };
 		(id: group[\id].asString, name: group[\name], kind: \lc, mode: mode,
 			modeName: mode !? { self.modeName(mode) }, via: if(daw.notNil) { "daw" } { "custom" },
 			active: group[\ports].includes(self.activeLcPort),
+			role: if(drums) { "drums" } { "main" },
+			canAssignDrums: self.drumReady and: { group[\name].containsi("LCXL3 Auto").not },
+			drumBank: if(drums) { self.drumNames },
 			input: if(group[\ambiguous] == true) { port[\port] ? port[\name].asString.split($/).last.stripWhiteSpace },
 			note: port[\note])
 	};
@@ -115,7 +118,7 @@
 		if(a[\name] == b[\name]) { a[\id].asString < b[\id].asString } { a[\name] < b[\name] }
 	}
 };
-~ce.uiPorts = { |self| self.uiSend('/ce/midi', self.toJSON(self.uiDevices)) };
+~ce.uiPorts = { |self| self.refreshDrumPorts; self.uiSend('/ce/midi', self.toJSON(self.uiDevices)) };
 
 // Spectrum of the master output for the UI: an analyser at the tail of the server's root group (after every track
 // synth) reads the output bus (mono sum), 48 band-passes, logarithmic 20 Hz-20 kHz, each band's level as 0..1
