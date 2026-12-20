@@ -88,6 +88,7 @@
 var ce = ~ce, bpm = 134, beat = 60 / bpm, tensionCC = 20, delayCC = 28, thinCC = 36, fogCC = 12, bpmCC = 402, tuneCC = 401;
 // the drum pads: notes by pad column (top row, bottom row), when each running pad started, the note kit, levels (dB)
 var padTop = [40, 41, 42, 43, 48, 49, 50, 51], padBottom = [36, 37, 38, 39, 44, 45, 46, 47], padStarts = (), padLater = (), padKit;
+var bankVoices = ().putPairs([40, \ticks, 41, \metal, 46, \shimmer, 49, \wind]);
 var padDb = [18, 23.5, -3.5, 7, 9, 10, 15, 10, 23.5, 8, 4.5, 6.5, -3.5, -2.5, 11.5, 14.5];
 // a pad's room at Space 0, by pad column (019's Space defaults: rhythmic FX 0.2, one-shots 0.4, soundscapes 0.7)
 var padRoom = [0.2, 0.2, 0.4, 0.4, 0.4, 0.7, 0.7, 0.7].collect { |s| 0.1 + (0.85 * s) };
@@ -113,6 +114,14 @@ var chordRoots = [nil, 0, nil, 2, 3, -3, -2];
 // and down in 16ths (0: at once)
 var holds = (tension: (fader: tensionCC, cc: 405, up: 128, down: 16), fog: (fader: fogCC, cc: 403, up: 8, down: 8),
 	echo: (fader: delayCC, cc: 404, up: 0, down: 0));
+var coupleDepthCC = 406, lfoDepthCC = 407, lfoRateCC = 408, coupleOnCC = 409, lfoOnCC = 410;
+var panDepthCC = 411, panRateCC = 412, panOnCC = 413;
+var replyLevelCC = 414, metalPatternCC = 415, eventDepthCC = 416, eventRateCC = 417, eventTargetCC = 418;
+var textureLfoHz = { |tempo, rate| var bars = 16 * (0.25 ** rate), bps = (bpm + ((tempo - 0.5) * 40).round) / 60;
+	bps / (4 * bars) };
+var eventPan = { |depth, rate, target, lane| var selected = (target * 3).round, hz = 0.025 * (24 ** rate);
+	var on = ((selected |==| lane) + (selected |==| 3)).clip(0, 1);
+	0.5 + (SinOsc.kr(hz) * 0.4 * depth * Lag.kr(on, 0.05)) };
 var padColours = [["7", [0, 2, 4, 6]], ["9", [0, 2, 4, 6, 8]], ["Fourths", [0, 3, 6, 9]], ["Fifths", [0, 4, 8]]];
 var anyChord = ~ce.chordOf("Fm7", "f1", "c4 eb4 f4 ab4", "f g ab bb c db eb");
 (
@@ -125,12 +134,28 @@ global: (fog: holds[\fog][\cc], thin: thinCC, delay: holds[\echo][\cc], tension:
 	tune: tuneCC, bpm: bpmCC),
 // the holds' CCs start at 0 (sc/lib/instrument.scd: a frame's ccStart)
 ccStart: ().put(403, 0).put(404, 0).put(405, 0),
+// The instrument copies these into the track before prepare, only when it enables the rehearsal texture patch.
+textureCcStart: ().putPairs([coupleDepthCC, 0.75, lfoDepthCC, 0.7, lfoRateCC, 0.5, coupleOnCC, 0, lfoOnCC, 0,
+	panDepthCC, 0.6, panRateCC, 0.35, panOnCC, 0, replyLevelCC, 0.3, metalPatternCC, 1,
+	eventDepthCC, 0.6, eventRateCC, 0.35, eventTargetCC, 0]),
+textureEditCcs: (filterDepth: lfoDepthCC, filterRate: lfoRateCC, panDepth: panDepthCC, panRate: panRateCC,
+	driftDepth: eventDepthCC, driftRate: eventRateCC),
+textureMaps: (
+	// The control buses keep moving between note onsets, through long envelopes and across overlapping notes.
+	textureSeaLfo: (ccs: [bpmCC, lfoDepthCC, lfoRateCC, lfoOnCC], fn: { |tempo, depth, rate, on|
+		2 ** (LFTri.kr(textureLfoHz.(tempo, rate)) * 1.5 * depth * Lag.kr(on > 0.5, 0.05)) }),
+	textureShimmerPan: (ccs: [bpmCC, panDepthCC, panRateCC, panOnCC], fn: { |tempo, depth, rate, on|
+		0.5 + (SinOsc.kr(textureLfoHz.(tempo, rate)) * 0.4 * depth * Lag.kr(on > 0.5, 0.05)) }),
+	textureTicksPan: (ccs: [eventDepthCC, eventRateCC, eventTargetCC], fn: { |depth, rate, target| eventPan.(depth, rate, target, 1) }),
+	textureMetalPan: (ccs: [eventDepthCC, eventRateCC, eventTargetCC], fn: { |depth, rate, target| eventPan.(depth, rate, target, 2) })
+),
 // Mode 2 = Mode 1
 aliases: ().putPairs((53..100).collect { |c| [c, c - 48] }.flatten),
 padColours: padColours,
 build: { |frame, track, ce|
 	frame[\track] = track;
 	ce.onCC(bpmCC, { |v, send| ce.liveBpm(track, (bpm + ((v - 0.5) * 40)).round, send) });
+	if(track[\texturePatch] == true) { frame.textureBuild(track) };
 	// 019's progressions (the pump pads' Chords, nextChords) and the chord (1, or a chord pad's 3-6), from the next bar
 	track.prog = ce.latch(1, 0, { |i| ce.status("Pads", progNames[i]); ce.uiPush });
 	track.chordL = ce.latch(1, 1, { |c| ce.status("Chord", c); ce.uiPush });
@@ -194,11 +219,13 @@ stems: [
 	// the drum pads' FX: one lane per pad (019: per pad column), its room and echo from that pad's Space (padNotes)
 	(name: \lk, sounds: [\sdSampleMod, \sdSynthMod, \sdNoise], tensionEcho: false, thin: false,
 		lanes: (36..51).collect { |n| (name: ("n" ++ n).asSymbol, orbit: 1, level: 1.0, roomR: ("lkRoom" ++ n).asSymbol,
-			echoSend: ("lkEcho" ++ n).asSymbol) },
+			echoSend: ("lkEcho" ++ n).asSymbol, panMap: switch(n, 40, { \textureTicksPan }, 41, { \textureMetalPan },
+				46, { \textureShimmerPan })) },
 		// a note a whole 16th or more ahead (a riser's sweep, a burst) waits here for its own 16th (padLater): sent at
 		// once, a few long risers fill the server's queue of timed messages and every later note is dropped
 		notes: { |k| var tr = ce.track, out = List[];
 			padKit = padKit ?? { ce.grooveKit };
+			ce.bankStep(k, out);
 			padStarts.keys.do { |n| if(ce.lkOn[n].isNil) { padStarts.removeAt(n) } };
 			ce.lkOn.keysDo { |n| var start = padStarts[n] ?? { var s = k.ceil; padStarts[n] = s; s };
 				if(k >= start) { tr[\frame].padNotes(tr, n, k - start, k).do { |x| var at = x[\at] ? 0;
@@ -207,12 +234,17 @@ stems: [
 						{ out.add(x) } } } };
 			padLater.keys.select { |t| t < k }.do { |t| padLater.removeAt(t) };
 			(padLater.removeAt(k.asInteger) ? []).do { |nx| if(ce.lkOn[nx[0]].notNil) { out.add(nx[1]) } };
+			if(tr[\texturePatch] == true) { out.addAll(tr[\frame].textureReplies(tr, k, out)) };
 			// the holds' ramps and the Launchpad's lights at a bar line (frame.instStep)
 			out.addAll(tr[\frame].instStep(tr, k));
 			out }),
 ],
 // LAUNCHPAD column 8 and the round side buttons (sc/lib/instrument.scd hands them here): names for the view
 lpLabels: (pads: ["mood", "home", "3", "4", "5", "6", "", "build"], side: ["echo", "fog", "", "", "", "", "", ""]),
+textureSideLabels: { |frame, track|
+	if(track.livePatches.notEmpty) { ["echo", "fog", "couple", "dove lfo", "pan", "drift", "filter", ""] } {
+		["echo", "fog", "couple", "lfo", "pan", "drift", "", ""] }
+},
 // a pad of column 8 (row 1-8 from the top) pressed (down true) or let go
 lpPad8: { |frame, track, row, down|
 	case
@@ -222,7 +254,28 @@ lpPad8: { |frame, track, row, down|
 	{ row == 2 } { frame.instMood(track, 0) }
 	{ row.inclusivelyBetween(3, 6) } { frame.instChord(track, row) } },
 // a round side button (n 1-8 from the top)
-lpSide: { |frame, track, n, down| switch(n, 1, { frame.instHold(track, \echo, down) }, 2, { frame.instHold(track, \fog, down) }) },
+lpSide: { |frame, track, n, down|
+	case
+	{ n == 1 } { frame.instHold(track, \echo, down) }
+	{ n == 2 } { frame.instHold(track, \fog, down) }
+	{ (track[\texturePatch] == true) and: { down and: { n == 4 and: { ce.lfoBank.notNil } } } } {
+		ce.bankToggleRoute(0, 0, ce.instSend)
+	}
+	{ (track[\texturePatch] == true) and: { down and: { n == 4 and: { track.livePatches.notEmpty } } } } {
+		ce.patchToggle(\wind, ce.instSend)
+	}
+	{ (track[\texturePatch] == true) and: { down and: { n.inclusivelyBetween(3, 5) or: { n == 7 and: { track.livePatches.notEmpty } } } } } {
+		var cc = if(n == 7) { lfoOnCC } { [coupleOnCC, lfoOnCC, panOnCC][n - 3] };
+		ce.setCC(cc, (ce.val(cc) <= 0.5).binaryValue, ce.instSend)
+	}
+	{ (track[\texturePatch] == true) and: { down and: { n == 6 } } } {
+		ce.setCC(eventTargetCC, ((ce.val(eventTargetCC) * 3).round == 0).binaryValue, ce.instSend) }
+},
+lpTexture: { |frame, track| if(track[\texturePatch] == true) {
+	(couple: ce.val(coupleOnCC) > 0.5, lfo: ce.val(lfoOnCC) > 0.5, couplingDepth: ce.val(coupleDepthCC),
+		lfoDepth: ce.val(lfoDepthCC), lfoRate: ce.val(lfoRateCC), pan: ce.val(panOnCC) > 0.5,
+		panDepth: ce.val(panDepthCC), panRate: ce.val(panRateCC), drift: (ce.val(eventTargetCC) * 3).round > 0)
+} },
 // column 8's and the side buttons' lights: lit = active, flashing = waiting for the bar (a chord pad: arriving or leaving)
 lpLeds8: { |frame, track| var leds = (), c = ce.instColours[7], ch = track[\chapter], cl = track[\chordL];
 	var lit = { |on, wait| [c[on.binaryValue], wait.binaryValue] };
@@ -234,7 +287,59 @@ lpLeds8: { |frame, track| var leds = (), c = ce.instColours[7], ch = track[\chap
 		leds[ce.lpNote(8, 8)] = lit.(track.holds[\tension][\on], false);
 		leds[ce.lpCC(\side, 1)] = lit.(track.holds[\echo][\on], false);
 		leds[ce.lpCC(\side, 2)] = lit.(track.holds[\fog][\on], false) };
+	frame.lpTexture(track) !? { |patch|
+		leds[ce.lpCC(\side, 3)] = lit.(patch[\couple], false);
+		if(track.livePatches.notEmpty) {
+			var routed = ce.lfoBank !? { |bank| bank[\sources][0][\routes][0] !? { |r| r[\enabled] } };
+			leds[ce.lpCC(\side, 4)] = lit.(routed ? (ce.patchValue(\wind, \enabled) == 1), false);
+			leds[ce.lpCC(\side, 7)] = lit.(patch[\lfo], false)
+		} { leds[ce.lpCC(\side, 4)] = lit.(patch[\lfo], false) };
+		leds[ce.lpCC(\side, 5)] = lit.(patch[\pan], false);
+		leds[ce.lpCC(\side, 6)] = lit.(patch[\drift], false) };
 	leds },
+textureBuild: { |frame, track|
+	var toggle = ce[\lkToggle];
+	track[\textureReply] = (ticks: 0);
+	ce.onCC(coupleDepthCC, { |v| if(v <= 0) { frame.textureClear(track) }; ce.lpUi });
+	ce.onCC(coupleOnCC, { |v|
+		if(v <= 0.5) { frame.textureClear(track) };
+		ce.lpRepaint
+	});
+	[lfoOnCC, panOnCC, eventTargetCC].do { |cc| ce.onCC(cc, { ce.lpRepaint }) };
+	[lfoDepthCC, lfoRateCC, panDepthCC, panRateCC, eventDepthCC, eventRateCC].do { |cc| ce.onCC(cc, { ce.lpUi }) };
+	ce[\lkToggle] = { |engine, note, on|
+		toggle.value(engine, note, on);
+		if(on.not and: { [40, 41].includes(note.asInteger) }) { frame.textureClear(track) }
+	}
+},
+textureClear: { |frame, track| var state = track[\textureReply];
+	state[\ticks] = 0;
+	state.removeAt(\next)
+},
+// Respond to the actual audible Ticks onsets, including delayed clusters after they reach their scheduled 16th.
+textureReplies: { |frame, track, k, notes|
+	var state = track[\textureReply], depth = ce.val(coupleDepthCC), level = 0.8 * ce.val(replyLevelCC), replies = [];
+	var canReply = { |step| step >= ((state[\last] ? -4) + 4) };
+	if((ce.val(coupleOnCC) > 0.5) and: { depth > 0 } and: {
+		[40, 41].every { |n| ce.lkOn[n].notNil and: { ce.lkPadValue(n, 1) * ce.instPadGain(n) > 0 } }
+	}) {
+		var next = state.removeAt(\next), onsets;
+		if(next == k and: { level > 0 and: { canReply.(k) } }) {
+			var gain = (ce.lkPadValue(41, 1) / 0.8).squared;
+			state[\last] = k;
+			replies = frame.padShot(track, 1, 0, k, 0.3, 4, 0, false).collect { |note|
+				note.put(\lane, \n41).put(\tag, "metal reply").put(\post, frame.padPost(41, level, gain)) }
+		};
+		onsets = notes.select { |note| (note[\lane] == \n40) and: {
+			note[\instrument].notNil and: { ((note[\amp] ? 1) * (note[\post] ? 1)) > 0 } } };
+		onsets.collect { |note| note[\at] ? 0 }.asSet.size.do {
+			state[\ticks] = (state[\ticks] + 1) % 4;
+			if(state[\ticks] == 0 and: { canReply.(k + 1) and: { ce.hash3(40, 41, k) < depth } }) {
+				state[\next] = k + 1 }
+		}
+	} { frame.textureClear(track) };
+	replies
+},
 // the mood i (wraps) from the next bar
 instMood: { |frame, track, i| var l = track.chapter;
 	l.pending = i % moods.size; ce.status("Chapter (next)", moods[l.pending].name); ce.uiPush; ce.lpRepaint },
@@ -288,12 +393,14 @@ lkPadNames: ["Glitch", "Hiss", "Braaam", "Accents", "Ticks", "Metal", "Riser", "
 	"Morse", "Drone", "Shimmer", "Rumble", "Crash rev", "Wind", "Static", "Birds"],
 lkPadColours: [[7, 5], [7, 5], [11, 9], [11, 9], [7, 5], [7, 5], [11, 9], [11, 9],
 	[11, 9], [47, 45], [47, 45], [47, 45], [11, 9], [47, 45], [47, 45], [47, 45]],
+padPost: { |frame, n, post, gain| post * padDb[n - 36].dbamp * gain * ce.instPadGain(n) },
 // what a running pad plays at 16th k (rel: 16ths since it started), with its knobs; the notes go to its own lane
 padNotes: { |frame, track, n, rel, k|
 	var top = padTop.indexOf(n), c = top ?? { padBottom.indexOf(n) }, row = if(top.notNil) { 0 } { 1 }, kind = padKind[n - 36];
 	var knob = { |i| ce.lkPadValue(n, i) }, cat = [0, 0, 1, 1, 1, 2, 2, 2][c];
-	var gain = (knob.(1) / 0.8).squared, k1 = knob.(2), k2 = knob.(3), space = knob.(4);
-	var lane = ("n" ++ n).asSymbol, msgs = List[], notes, extra = if(kind == \hit) { (k2 * 5).round.asInteger } { 0 };
+	var patternGain = if(track[\texturePatch] == true and: { n == 41 }) { ce.val(metalPatternCC) } { 1 };
+	var gain = (knob.(1) / 0.8).squared * patternGain, k1 = knob.(2), k2 = knob.(3), space = knob.(4);
+	var lane = ("n" ++ n).asSymbol, voice = bankVoices[n], msgs = List[], notes, extra = if(kind == \hit) { (k2 * 5).round.asInteger } { 0 };
 	// its grid in 16ths (019's at Frequency 0.5): a rhythmic FX every beat, a one-shot every 2 bars, the riser its
 	// Length (2 ... 4 bars)
 	var period = case { kind == \rise } { 16 * (2 + (k2 * 2).round.asInteger) } { cat == 0 } { 4 } { 32 };
@@ -304,7 +411,8 @@ padNotes: { |frame, track, n, rel, k|
 		var st = (x[0] ++ n).asSymbol;
 		if(ce.stateVal[st] != x[1]) { ce.stateVal[st] = x[1]; msgs.add((msg: [\c_set, ce.stateBus[st], x[1]])) } };
 	notes = case
-		{ gain == 0 } { [] }
+		{ gain == 0 or: { ce.instPadGain(n) <= 0 } } { [] }
+		{ voice.notNil and: { ce.patchEventAllows(voice, k).not or: { ce.bankAllows(voice, k).not } } } { [] }
 		{ cat == 2 } { frame.padScape(track, c, row, rel, k, k1, k2) }
 		{ fire } { frame.padShot(track, c, row, k, 0.3, period, if(kind == \rise) { k1 } { 0 }, extra == 0) }
 		{ [] };
@@ -314,7 +422,7 @@ padNotes: { |frame, track, n, rel, k|
 		notes = notes ++ extra.collect { |j| at = at + if(ce.rand((k * 0.29) + (j * 0.13) + (n * 0.017)) < 0.65) { 0.5 } { 1 };
 			hits.collect { |x| x.copy.put(\at, (x[\at] ? 0) + at).put(\post, (x[\post] ? 1) * (0.7 ** (j + 1))) } }.flatten };
 	notes.do { |x| if(x[\instrument].notNil) {
-		x[\lane] = lane; x[\post] = (x[\post] ? 1) * padDb[n - 36].dbamp * gain * ce.instPadGain(n) } };
+		x[\lane] = lane; x[\post] = frame.padPost(n, x[\post] ? 1, gain) } };
 	notes ++ msgs
 },
 // a hit at pos (16ths) on the grid (period); Rate adds hits between: on the grid's 8ths over the knob's first half (up to

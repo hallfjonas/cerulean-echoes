@@ -30,6 +30,8 @@
 //                          fader (from its next note), a pad voice as a Launchkey pad tap (~ce.lkToggle; the frame
 //                          starts it on the next 16th)
 //   long press (≥ ~ce.lpHoldSeconds; virtual: right-click)   active, without switching it on or off
+//   row 7 of a focused variant with freeze: true           tap: queue freeze/unfreeze; hold: queue reset
+//   row 8 of a focused variant with shape: true            queues the alternate rhythm and its Shape controls
 //   top button 1 (impulse) a toggle: lit while on (no sound job yet); the other top buttons: no job
 //   column 8, side buttons the frame's (optional): lpPad8: { |frame, track, row, down| } a pad of column 8 pressed /
 //                          let go; lpSide: { |frame, track, n, down| } a round side button (n 1-8 from the top);
@@ -37,7 +39,7 @@
 //                          [8 names of column 8, from the top], side: [8 names of the side buttons]) for the view;
 //                          ccStart: (cc: value) start values of CCs only the frame sets
 // Lights (~ce.instLeds): a variant that plays stands bright in its column's colour, one that is off is dim; rows 7-8
-// of columns 1-7 are dark; impulse lit while on; column 8 and the side buttons as the frame lights them.
+// of columns 1-7 light only for Freeze or Shape. Column 8 and the side buttons follow the frame.
 (
 ~ce.lpHoldSeconds = 0.4;
 ~ce.instShift = 256;
@@ -51,10 +53,19 @@
 	var ce = self, json = self.readJSON(path), shift = self.instShift, slotCCs = self[\slotCCs], track, cols;
 	var start, mute, build, held = (), lkLeds = self[\lkLeds], mixChanged = self[\mixChanged], applyStart = self[\applyStart];
 	var dawButton = self[\dawButton], columnButton = self[\surfColumnButton], ctlRowName = self[\ctlRowName];
-	var colName = self[\colName], mods = (), swallow = Set[];
+	var colName = self[\colName], mods = (), swallow = Set[], freezeHeld = (), seqHeld = (), globalHeld = Set[];
+	// An explicit start list enables these slots without changing an older instrument's variant defaults.
+	var unmute = (json[\start] ? ())[\unmute] ? [];
+	var playing = (json[\start] ? ())[\instrument] !? { |saved| saved[\playing] };
 	var column = { |c, ci| var vs = (c[\variants] ? []).keep(6).collect { |v|
+			var on = if(playing.notNil) { playing.includesEqual(self.instVariantId(v).asString) } {
+				v[\on] == true or: { v[\slot].notNil and: { unmute.includesEqual(v[\slot]) } }
+			};
 			(name: v[\name] ? "", ci: ci, slot: v[\slot] !? { |s| s.asSymbol }, pad: v[\pad] !? { |p| p.asInteger },
-				on: v[\on] == true, playing: v[\on] == true, level: 0, gain: (v[\db] ? 0).asFloat.dbamp) };
+				on: on, playing: on, level: 0, gain: (v[\db] ? 0).asFloat.dbamp,
+				freeze: v[\freeze].asString == "true", shape: v[\shape].asString == "true", edit: v[\edit],
+				seqProfile: v[\seqProfile] !? (_.asSymbol),
+				kickActivity: v[\kickActivity].asString == "true") };
 		(name: c[\name] ? "", n: ci + 1, variants: vs, down: ()) };
 	// the stems' CCs move up (a fresh core per load, sc/engine.scd: the next track gets the plain numbers back)
 	self.cc = 0 ! (256 + shift);
@@ -62,15 +73,25 @@
 		if("12".includes(slot.asString[0])) { c.collect { |x| x + shift } } { c } };
 	json[\ccCount] = 256 + shift;
 	track = self.loadStemTrack(path, slots, json);
+	track[\texturePatch] = json[\texturePatch].asString == "true";
+	track[\columnMix] = json[\columnMix].asString == "true";
+	track[\performanceLayout] = track[\columnMix] and: { json[\performanceLayout].asString == "true" };
 	cols = (json[\columns] ? []).keep(8).collect(column);
 	if(cols.size < 8) { cols = cols ++ (cols.size..7).collect { |ci| column.((), ci) } };
 	// the start: every stem variant's fader at 0 (level 0; a backing stem's fader too, stemtrack.scd starts it at 1),
 	// the slot stems not on muted; the LC's knobs and faders take the active sounds' values after the build (instShowAll)
-	start = (track.start ? ()).copy; mute = (start[\mute] ? []).copy;
+	start = (track.start ? ()).copy; mute = (start[\mute] ? []).reject { |s| unmute.includesEqual(s) };
 	cols.do { |c| c[\variants].do { |v| v[\slot] !? { |s| track.ccStart[self.slotCCs(s)[\fader]] = 0;
-		if(track.columns[s].notNil and: { v[\on].not }) { mute = mute.add(s.asString) } } } };
+		if(track.columns[s].notNil) {
+			if(v[\on].not) { if(mute.includesEqual(s.asString).not) { mute = mute.add(s.asString) } } {
+				if(playing.notNil) { mute = mute.reject { |id| id.asString == s.asString } }
+			}
+		} } } };
 	(5..36).do { |c| track.ccStart[c] = 0 };
 	(track[\frame][\ccStart] ? ()).keysValuesDo { |c, v| track.ccStart[c.asInteger] = v };
+	if(track[\texturePatch]) {
+		track.maps.putAll(track[\frame][\textureMaps] ? ());
+		track.ccStart.putAll(track[\frame][\textureCcStart] ? ()) };
 	track.start = start.put(\mute, mute);
 	// bySlot / byPad: a variant by its stem's slot or its pad note; top: the Launchpad's top buttons' toggles (1 impulse)
 	track.inst = (columns: cols, bySlot: (), byPad: (), top: false ! 8);
@@ -78,24 +99,98 @@
 	track.tagLines = self.instTags(track);
 	build = track[\build];
 	track[\build] = { |t, ce2| build.(t, ce2); ce.instBuild(t); ce2.lpRepaint };
-	track[\lpPress] = { |t, row, col, vel| if(col == 8) { ce.instPad8(t, row, true) } {
-		ce.instVariant(row, col) !? { held[ce.lpNote(row, col)] = Main.elapsedTime } } };
-	track[\lpRelease] = { |t, row, col|
-		if(col == 8) { ce.instPad8(t, row, false) };
-		held.removeAt(ce.lpNote(row, col)) !? { |at| ce.instVariant(row, col) !? { |v|
-			if((Main.elapsedTime - at) >= ce.lpHoldSeconds) { ce.instSelect(v) } { ce.instTap(v) } } } };
+	track[\lpPress] = { |t, row, col, vel| case
+		{ ce.instSeqMode } {
+			if(row == 8 and: { col <= 4 }) { seqHeld[col] = Main.elapsedTime } {
+				if(row <= 2) { ce.instSeqStep((row - 1) * 8 + col - 1) }
+			}
+		}
+		{ ce.instBankMode and: { col <= 7 and: { row >= 7 } } } { ce.instBankPad(row, col) }
+		{ col == 8 } { globalHeld.add(row); ce.instPad8(t, row, true) }
+		{ row == 7 } { ce.instFreezeStem(cols[col - 1]) !? { |stem|
+			freezeHeld[col] = (at: Main.elapsedTime, stem: stem) } }
+		{ row == 8 } { ce.instShapeStem(cols[col - 1]) !? { |stem|
+			ce.performSeqShapeToggle(stem); ce.lpRepaint } }
+		{ ce.instVariant(row, col) !? { |v| var note = ce.lpNote(row, col), prior = held[note];
+			var press = (at: Main.elapsedTime, note: note, variant: v);
+			if(prior.notNil) { ce.instEndEdit(t, prior) };
+			held[note] = press;
+			if(ce.instBankMode.not and: { ce.instEditable(t, v) }) { var begin = { ce.instBeginEdit(t, held, press); nil };
+				if(ce.lpHoldSeconds <= 0) { begin.value } { SystemClock.sched(ce.lpHoldSeconds, begin) } }
+		} } };
+	track[\lpRelease] = { |t, row, col| case
+		{ col == 8 and: { globalHeld.includes(row) } } { globalHeld.remove(row); ce.instPad8(t, row, false) }
+		{ ce.instSeqMode } {
+			if(row == 8) { seqHeld.removeAt(col) !? { |at|
+				ce.instSeqVariation(col - 1, (Main.elapsedTime - at) >= ce.lpHoldSeconds)
+			} };
+			held.removeAt(ce.lpNote(row, col))
+		}
+		{ ce.instBankMode and: { col <= 7 and: { row >= 7 } } } { }
+		{ col == 8 } { }
+		{ row == 7 } { freezeHeld.removeAt(col) !? { |p|
+			ce.performSeqAction(p[\stem], if((Main.elapsedTime - p[\at]) >= ce.lpHoldSeconds) { \reset } { \toggle });
+			ce.lpRepaint } }
+		{ held.removeAt(ce.lpNote(row, col)) !? { |p| var v = p[\variant];
+			case
+			{ t.inst[\editing] === p } { ce.instEndEdit(t, p) }
+			{ p[\edited] != true and: { (Main.elapsedTime - p[\at]) < ce.lpHoldSeconds } } { ce.instTap(v) }
+			{ ce.instEditable(t, v).not } { ce.instSelect(v) }
+		} } };
+	track[\lpCancel] = { |t, row, col|
+		if(col == 8 and: { globalHeld.includes(row) }) { globalHeld.remove(row); ce.instPad8(t, row, false) };
+		if(row == 8) { seqHeld.removeAt(col) };
+		if(row == 7) { freezeHeld.removeAt(col) } {
+			held.removeAt(ce.lpNote(row, col)) !? { |p| ce.instEndEdit(t, p) }
+		}
+	};
+	// Boundary changes repaint the pads and refresh the LC when the page or its values change.
+	if(track.inst.bySlot.values.any { |v| v[\freeze] or: { v[\shape] } }) {
+		self.performSeqChanged = { |s, stem, action|
+			if(s.track === track) { track.inst.bySlot[stem[\slot]] !? { |v| var c = cols[v[\ci]];
+				if([\reset, \shape].includes(action) and: { track[\columnMix] or: { s.instLast(c) === v } }) {
+					s.instShow(c); s.instLcNames(c[\n]) };
+				s.lpRepaint } } } };
 	// the virtual Launchpad's right-click: active, nothing switched
-	track[\lpFocus] = { |t, row, col| ce.instVariant(row, col) !? { |v| ce.instSelect(v) } };
-	// the round buttons: the side ones the frame's, top 1 (impulse) a toggle
+	track[\lpFocus] = { |t, row, col| if(ce.instSeqMode.not) { ce.instVariant(row, col) !? { |v|
+		if(t[\performanceLayout] and: { ce.instBankMode.not }) { ce.instPerformanceFocus(t, row, col, v) } { ce.instSelect(v) }
+	} } };
+	// The instrument's performance edge. The focused phrase owns Freeze; Mod toggles the patch panel.
 	track[\lpButton] = { |t, where, n, down| case
 		{ where == \side } { t[\frame][\lpSide] !? { |f| f.(t[\frame], t, n, down) } }
-		{ where == \top and: { n == 1 } and: { down } } { ce.instTop(t, 1) } };
+		{ down and: { n == 1 } } { ce.instTop(t, 1) }
+		{ down and: { n == 2 and: { t.livePatches.notEmpty } } } {
+			ce.instFocusedFreeze !? { |stem| ce.performSeqAction(stem, \toggle); ce.lpRepaint } }
+		{ down and: { n == 3 and: { t.livePatches.notEmpty } } } {
+			if(ce.lfoBank.notNil) {
+				freezeHeld.clear;
+				seqHeld.clear;
+				if(ce.instSeqMode) { ce.instToggleSeq(t) };
+				t.inst[\editing] !? { |edit| ce.instEndEdit(t, edit) };
+				t.inst.top[2] = t.inst.top[2].not;
+				ce.instEditRefresh([1])
+			} { ce.instTop(t, 3) }
+		}
+		{ down and: { n == 4 and: { t[\performanceLayout] } } } {
+			freezeHeld.clear;
+			seqHeld.clear;
+			ce.instToggleSeq(t)
+		}
+	};
 	track[\lpLeds] = { |t| ce.instLeds };
 	// the view's names: column 8's and the side buttons' from the frame (lpLabels)
 	track[\lpView] = { |t| var lb = t[\frame][\lpLabels] ? ();
+		var side = if(t[\texturePatch]) { t[\frame][\textureSideLabels] !? { |names| names.(t[\frame], t) } } ? lb[\side] ? ("" ! 8);
+		var top = if(t.livePatches.notEmpty) { ["impulse", "freeze", "mod", "", "", "", "", ""] } {
+			["impulse", "dice", "", "", "", "", "", ""] };
+		if(t[\performanceLayout]) { top[3] = "seq" };
 		(name: t.name, columns: cols.collect { |c, ci| (name: c[\name], variants: if(ci == 7 and: { lb[\pads].notNil }) { lb[\pads] } {
-			c[\variants].collect { |v| v[\name] } }) },
-			rows: "" ! 8, top: ["impulse", "dice", "", "", "", "", "", ""], side: lb[\side] ?? { "" ! 8 }) };
+			c[\variants].collect { |v| v[\name] } }, editable: c[\variants].collect { |v| ce.instEditable(t, v) }) },
+			rows: "" ! 8, top: top, side: side, bank: ce.bankView, mod: if(t.livePatches.notEmpty) { t.inst.top[2] },
+			seq: if(ce.instSeqMode) { ce.instSeqView },
+			freeze: cols.collect { |c| (self.instFreezeState(c) ? "").asString },
+			shape: cols.collect { |c| (self.instShapeState(c) ? "").asString },
+			texture: t[\frame][\lpTexture] !? { |f| f.(t[\frame], t) }) };
 	track[\uiCols] = { |t, ce2| ce.instUi };
 	// the lights follow what changes elsewhere: a mute that waited for the bar, a Launchkey pad; the LC view's mutes are
 	// the columns' (the stems' own mutes are the variants' on / off, shown on the Launchpad)
@@ -103,7 +198,11 @@
 	self.lkLeds = { |s| lkLeds.value(s); s.lpRepaint };
 	// the start's mutes take over at once (pause.scd) without a mixChanged: lights anew, else they flash on; a start's
 	// LC values went to the active sounds: the LC shows them again
-	self.applyStart = { |s, st, send| applyStart.value(s, st, send); s.instShowAll; s.lpRepaint };
+	self.applyStart = { |s, st, send|
+		applyStart.value(s, st, send);
+		if(track[\performanceLayout]) { s.instRestorePerformance(st[\instrument], send) };
+		s.instShowAll; s.lpRepaint
+	};
 	self.mixUi = { |s, m| s.instMix };
 	// held Solo/Arm and Mute/Select per device (lcxl3-daw.scd hands every LC's and the keys' named buttons here); a
 	// column button while one is held: solo (button 1) or mute (button 2) the column, the rest does nothing; its release
@@ -122,7 +221,9 @@
 	self.ctlRowName = { |s, tags, m, col, row| if(col <= 7 and: { s.track === track }) {
 		s.instRowName(cols[col - 1], row.asString) } { ctlRowName.value(s, tags, m, col, row) } };
 	self.colName = { |s, tags, m, col| if(col <= 7 and: { s.track === track }) {
-		s.instLast(cols[col - 1]) !? { |v| v[\name] } ? "" } { colName.value(s, tags, m, col) } };
+		if(s.instEditColumn(col)) { s.instEditGroup(col) } {
+			if(track[\columnMix]) { cols[col - 1][\name] } { s.instLast(cols[col - 1]) !? { |v| v[\name] } ? "" } }
+	} { colName.value(s, tags, m, col) } };
 	track
 };
 ~ce.instKnobCC = { |self, n, k| [12, 20, 28][k - 1] + n };
@@ -141,6 +242,8 @@
 		self.onPress(cc[\b1], { col.pressB1 }) } };
 	cols.do { |c| var n = c[\n];
 		c[\variants].do { |v| if(v[\on] and: { v[\pad].notNil }) { self.lkOn[v[\pad]] = true } };
+		if(t[\columnMix] and: { n <= 7 }) { self.instColumnStart(c) };
+		if(t[\performanceLayout] and: { n <= 7 }) { c[\variants].do { |v| self.instRegisterPerformanceParams(v) } };
 		if(n <= 7) {
 			c[\muteL] = self.latch(1, 0, { |i| self.instLevels(c, self.instSend); self.uiPush });
 			c[\soloL] = self.latch(1, 0, { |i| cols.do { |x| self.instLevels(x, self.instSend) }; self.uiPush });
@@ -157,23 +260,37 @@
 // a column's variants at their levels: a stem's fader = its level × its gain (0 while the column is not heard; a
 // backing or fx stem's also while it is off), a pad voice's Level knob = its level (its gain: instPadGain)
 ~ce.instLevels = { |self, c, send| var t = self.track, heard = self.instHeard(c).binaryValue;
-	c[\variants].do { |v| var lv = v[\level] * heard;
+	var columnLevel = c[\level] ? 1;
+	c[\variants].do { |v| var lv = v[\level] * columnLevel * heard;
 		case
-		{ v[\pad].notNil } { self.lkPadSet[v[\pad]] = (self.lkPadSet[v[\pad]] ? ()).put(self.instPadKnobs[\level], lv) }
+		{ v[\pad].notNil } { if(t[\columnMix].not) {
+			self.lkPadSet[v[\pad]] = (self.lkPadSet[v[\pad]] ? ()).put(self.instPadKnobs[\level], lv) } }
 		{ v[\slot].isNil } { }
 		{ t.backing[v[\slot]].notNil } { self.setCC(self.slotCCs(v[\slot])[\fader], if(v[\playing]) { lv * v[\gain] } { 0 }, send) }
 		{ self.setCC(self.slotCCs(v[\slot])[\fader], lv * v[\gain], send) } } };
 // a pad voice's gain (its variant's db; the frame's padNotes multiplies its notes by it), 1 without a variant
-~ce.instPadGain = { |self, note| self.track !? { |t| t[\inst] !? { |i| i.byPad[note] !? { |v| v[\gain] } } } ? 1 };
+~ce.instPadGain = { |self, note| self.track !? { |t| t[\inst] !? { |i| i.byPad[note] !? { |v|
+	if(t[\columnMix]) { var c = i.columns[v[\ci]]; v[\gain] * v[\level] * c[\level] * self.instHeard(c).binaryValue }
+		{ v[\gain] }
+} } } ? 1 };
 
 // The LC's controls of column c reach its active sound (not while the LC only shows a new sound's values: instQuiet)
-~ce.instKnob = { |self, c, k, x, send| if(self.instQuiet != true) { self.instLast(c) !? { |v|
+~ce.instKnob = { |self, c, k, x, send| if(self.instQuiet != true) {
 	case
+	{ c[\n] == 1 and: { self.instBankMode } } {
+		self.setPatchParam(self.bankParam(self.lfoBank[\selected], self.bankKnobs[k - 1]), x, send) }
+	{ self.instEditColumn(c[\n]) } { self.instEditTurn(c[\n], k, x, send) }
+	{ self.track[\columnMix] } { self.instColumnTurn(c, k, x, send) }
+	{ self.instLast(c) !? { |v|
+	var shape = self.instShapeActiveStem(v);
+	case
+	{ shape.notNil } { if(self.performSeqShapeKnob(shape, k, x)) { self.lpRepaint; self.uiPush } }
 	{ v[\pad].notNil } { var pk = self.instPadKnobs[\own][k - 1];
 		self.lkPadSet[v[\pad]] = (self.lkPadSet[v[\pad]] ? ()).put(pk, x) }
-	{ v[\slot].notNil } { self.setCC(self.slotCCs(v[\slot])[[\k1, \k2, \k3][k - 1]], x, send) } } } };
-~ce.instFader = { |self, c, x, send| if(self.instQuiet != true) { self.instLast(c) !? { |v|
-	v[\level] = x; self.instLevels(c, send) } } };
+	{ v[\slot].notNil } { self.setCC(self.slotCCs(v[\slot])[[\k1, \k2, \k3][k - 1]], x, send) } } } } };
+~ce.instFader = { |self, c, x, send| if(self.instQuiet != true) { if(self.track[\columnMix]) {
+	c[\level] = x; self.instLevels(c, send)
+} { self.instLast(c) !? { |v| v[\level] = x; self.instLevels(c, send) } } } };
 // a button (b1 / b2): its press and its release go to the slot CC of the sound that was active at the press (a stem
 // track's hooks: Pattern at the next bar, the add-on's hold / toggle / step); a pad voice has neither
 ~ce.instButton = { |self, c, which, x, send| if(self.instQuiet != true) { var v;
@@ -183,6 +300,14 @@
 	self.uiPush } };
 
 ~ce.instStem = { |self, v| v !? { v[\slot] !? { |s| self.track.columns[s] ?? { self.track.backing[s] } } } };
+~ce.instFreezeStem = { |self, c| var v = if(self.track[\columnMix]) { c[\variants].detect { |x| x[\freeze] } } { self.instLast(c) };
+	if(v.notNil and: { v[\freeze] }) { self.instStem(v) } };
+~ce.instFreezeState = { |self, c| self.instFreezeStem(c) !? { |stem| self.performSeqStatus(stem) } };
+~ce.instShapeStem = { |self, c| var v = if(self.track[\columnMix]) { c[\variants].detect { |x| x[\shape] } } { self.instLast(c) };
+	if(v.notNil and: { v[\shape] }) { self.instStem(v) } };
+~ce.instShapeActiveStem = { |self, v|
+	if(v.notNil and: { v[\shape] }) { self.instStem(v) !? { |stem| if(self.performSeqShapeActive(stem)) { stem } } } };
+~ce.instShapeState = { |self, c| self.instShapeStem(c) !? { |stem| self.performSeqShapeStatus(stem) } };
 // the name of a variant's own knob k (1-3): a stem's k1-k3, a pad voice's instPadKnobs.own
 ~ce.instOwnName = { |self, v, k| case
 	{ v.isNil } { "" }
@@ -191,24 +316,34 @@
 // the name of a control of column c's active sound (row: k1 k2 k3 fader b1 b2), nil = none
 ~ce.instRowName = { |self, c, row| var v = self.instLast(c), col = self.instStem(v);
 	case
+	{ row.beginsWith("k") and: { c[\n] == 1 and: { self.instBankMode } } } {
+		self.bankSpecs[row[1].digit - 1][\label] }
+	{ row.beginsWith("k") and: { self.instEditColumn(c[\n]) } } { self.instEditName(c[\n], row[1].digit) }
+	{ self.track[\columnMix] and: { row.beginsWith("k") } } { self.instColumnName(c, row[1].digit) }
 	{ v.isNil } { nil }
-	{ row == "fader" } { "Level" }
-	{ row.beginsWith("k") } { var name = self.instOwnName(v, row[1].digit); if(name.isEmpty) { "-" } { name } }
+	{ row == "fader" } { if(self.track[\columnMix]) { "Column Level" } { "Level" } }
+	{ row.beginsWith("k") } {
+		var k = row[1].digit, name = if(self.instShapeActiveStem(v).notNil) { ["Steps", "Pulses", "Rotate"][k - 1] } {
+			self.instOwnName(v, k) };
+		if(name.isEmpty) { "-" } { name } }
 	{ col.isNil } { nil }
 	{ [\b1, \b2].includes(row.asSymbol) } { col[\stem][\controls][row.asSymbol] !? { |x| x[\label] } } };
 // the column's active sound: the variant pressed last, else its first (nil: an empty column)
 ~ce.instLast = { |self, c| c[\last] ?? { c[\variants][0] } };
 // the values of a sound's controls on the LC: knobs 1-3, its level
-~ce.instValues = { |self, v| case
+~ce.instValues = { |self, v| var shape = self.instShapeActiveStem(v); case
 	{ v.isNil } { [0, 0, 0, 0] }
+	{ shape.notNil } { var values = self.performSeqShapeValues(shape);
+		[(values[0] - 1) / 15, values[1] / 16, values[2] / 15, v[\level]] }
 	{ v[\pad].notNil } { self.instPadKnobs[\own].collect { |k| self.lkPadValue(v[\pad], k) } ++ [v[\level]] }
 	{ v[\slot].notNil } { var cc = self.slotCCs(v[\slot]); [\k1, \k2, \k3].collect { |kk| self.val(cc[kk]) } ++ [v[\level]] }
 	{ [0, 0, 0, v[\level]] } };
 // column c's LC controls take its active sound's values without acting (the knobs' LEDs follow, the fader's pickup is
 // released: a device's fader acts again when it meets the new level)
 ~ce.instShow = { |self, c, push = true, send| if(c[\n] <= 7) { var s = send ?? { self.instSend };
+	var values = self.instDisplayValues(c);
 	self.instQuiet = true;
-	protect { self.instValues(self.instLast(c)).do { |x, i|
+	protect { values.do { |x, i|
 		self.setCC(if(i < 3) { self.instKnobCC(c[\n], i + 1) } { 4 + c[\n] }, x, s) } } { self.instQuiet = false };
 	if(push) { self.uiPush } } };
 ~ce.instShowAll = { |self, push = true, send| self.track.inst.columns.do { |c| self.instShow(c, false, send) };
@@ -216,17 +351,116 @@
 // every LC in DAW mode: the displays of column n anew (the active sound's names)
 ~ce.instLcNames = { |self, n| self.lcDaw.keysValuesDo { |uid, st| if(st.state == \on) {
 	[4, 12, 20, 28].do { |k| self.dawNameKnob(uid, k + n) } } } };
+~ce.instFocusedFreeze = { |self| var inst = self.track.inst;
+	var variant = (inst[\editing] !? { |edit| edit[\variant] }) ? inst[\focused];
+	if(self.track.livePatches.notEmpty and: { variant.notNil and: { variant[\freeze] } }) { self.instStem(variant) }
+};
 // v becomes its column's active sound (the LC shows its controls)
 ~ce.instSelect = { |self, v| var c = self.track.inst.columns[v[\ci]];
+	self.track.inst[\focused] = v;
 	if(self.instLast(c) !== v) { c[\last] = v; self.instShow(c, false); self.instLcNames(c[\n]); self.status(c[\name], v[\name]) };
 	self.lpRepaint; self.uiPush };
 // a tap toggles: off → on and active; on → off, active or not (the column's active sound stays where it is, so an active
 // one that stops keeps the LC's controls)
 ~ce.instTap = { |self, v| var on = self.instOn(v);
 	self.instToggle(v); if(on.not) { self.instSelect(v) } { self.uiPush } };
+~ce.instPerformanceSnapshot = { |self|
+	var variants = self.track.inst.columns.collect { |c| c[\variants] }.flatten;
+	var knobs = (), sequences = (), texture = ();
+	var keys = [\k1, \k2, \k3];
+	variants.do { |v| var id = self.instVariantId(v);
+		v[\slot] !? { |slot| var cc = self.slotCCs(slot); knobs[id] = keys.collect { |key| self.val(cc[key]) } };
+		v[\seqProfile] !? {
+			var stem = self.instStem(v), state = self.performSeqState(stem);
+			sequences[id] = (selected: state[\wantedVariant] ? state[\variant] ? 0, variants: self.performSeqVariants(stem))
+		}
+	};
+	(self.track.frame[\textureEditCcs] ? ()).values.asSet.do { |cc| texture[cc.asSymbol] = self.val(cc) };
+	(playing: variants.select { |v| self.instOn(v) }.collect { |v| self.instVariantId(v) }, knobs: knobs,
+		sequences: sequences, texture: texture)
+};
+~ce.instRestorePerformance = { |self, saved, send|
+	saved !? {
+		var keys = [\k1, \k2, \k3], validTexture = (self.track.frame[\textureEditCcs] ? ()).values;
+		self.track.inst.columns.do { |c| c[\variants].do { |v| var id = self.instVariantId(v);
+			(saved[\knobs] ? ())[id] !? { |values| var cc = self.slotCCs(v[\slot]);
+				values.keep(3).do { |value, i| self.setCC(cc[keys[i]], value.asFloat.clip(0, 1), send) }
+			};
+			if(v[\seqProfile].notNil) { (saved[\sequences] ? ())[id] !? { |sequence|
+				self.performSeqRestore(self.instStem(v), sequence)
+			} }
+		} };
+		(saved[\texture] ? ()).keysValuesDo { |key, value| var cc = key.asString.asInteger;
+			if(validTexture.includes(cc)) { self.setCC(cc, value.asFloat.clip(0, 1), send) }
+		}
+	}
+};
+~ce.instSeqMode = { |self| self.track.inst.top[3] == true };
+~ce.instPerformanceFocus = { |self, t, row, col, variant|
+	var edit = t.inst[\editing];
+	if((edit !? { (edit[\variant] === variant) and: { edit[\sticky] == true } }) ? false) {
+		self.instEndEdit(t, edit)
+	} {
+		self.instSelect(variant);
+		t.inst[\editing] = (variant: variant, note: self.lpNote(row, col), columns: (1..7), sticky: true);
+		self.instEditRefresh((1..7))
+	}
+};
+~ce.instToggleSeq = { |self, t|
+	var edit = t.inst[\editing], variant = (edit !? { edit[\variant] }) ? t.inst[\focused];
+	if(self.instSeqMode) {
+		t.inst.top[3] = false;
+		t.inst.removeAt(\editing);
+		t.inst.removeAt(\seqOrigin) !? { |p| if(p[\sticky] == true) { t.inst[\editing] = p } };
+		self.instEditRefresh((1..7))
+	} {
+		if((variant !? { variant[\seqProfile].notNil }) ? false) {
+			var column = t.inst.columns[variant[\ci]], index = column[\variants].indexOf(variant);
+			t.inst.top[2] = false;
+			t.inst.top[3] = true;
+			t.inst[\focused] = variant;
+			t.inst[\seqOrigin] = edit;
+			t.inst[\editing] = (variant: variant, note: self.lpNote(index + 1, column[\n]), columns: (1..7));
+			self.instEditRefresh((1..7))
+		} { self.status("Seq", "Focus seq hats or seq bass"); self.uiPush }
+	}
+};
+~ce.instSeqStep = { |self, step|
+	var v = self.track.inst[\editing][\variant];
+	self.performSeqStep(self.instStem(v), v[\seqProfile], step);
+	self.lpRepaint
+};
+~ce.instSeqVariation = { |self, index, capture|
+	var v = self.track.inst[\editing][\variant], stem = self.instStem(v);
+	if(capture) { self.performSeqCapture(stem, index) } { self.performSeqSelectVariation(stem, index) };
+	self.instEditRefresh((1..7))
+};
+~ce.instSeqView = { |self|
+	var v = self.track.inst[\editing][\variant], stem = self.instStem(v), state = self.performSeqState(stem);
+	(name: v[\name], variation: state[\variant] ? 0, pending: state[\wantedVariant],
+		variations: self.performSeqVariationNames,
+		steps: self.performSeqPreview(stem, v[\seqProfile]).collect(_.notEmpty))
+};
+~ce.instBankMode = { |self| self.lfoBank.notNil and: { self.track.inst.top[2] } };
+~ce.instBankPad = { |self, row, col|
+	var bank = self.lfoBank;
+	if(row == 7) {
+		if(col <= self.bankKeys) { bank[\selected] = col - 1; self.instEditRefresh([1]) }
+	} { self.bankToggleRoute(bank[\selected], col - 1, self.instSend) }
+};
+~ce.bankFeedback = { |self, source, key, v|
+	var knob = self.bankKnobs.indexOf(key);
+	if(self.instBankMode and: { source == self.lfoBank[\selected] and: { knob.notNil } }) {
+		var cc = self.instKnobCC(1, knob + 1);
+		self.cc[cc] = v;
+		self.knobOut(cc, v);
+		self.uiSend('/ce/cc', cc, v)
+	}
+};
+
 // a top button's toggle (n 1: impulse; lit while on)
 ~ce.instTop = { |self, t, n| t.inst.top[n - 1] = t.inst.top[n - 1].not;
-	self.status(["impulse", "dice"][n - 1] ? n, if(t.inst.top[n - 1]) { "on" } { "off" }); self.lpRepaint; self.uiPush };
+	self.status(["impulse", "freeze", "mod"][n - 1] ? n, if(t.inst.top[n - 1]) { "on" } { "off" }); self.lpRepaint; self.uiPush };
 
 ~ce.instMute = { |self, c| c[\muteL] !? { |l| l.pending = 1 - l.pending;
 	self.status(c[\name], if(l.pending == 1) { "mute (next bar)" } { "on (next bar)" }); self.uiPush } };
@@ -261,13 +495,35 @@
 		self.uiSend('/ce/act', \mute, slot.asString);
 		self.mixMsgs(t, slot).do { |e| self.server.sendMsg(*e[\msg]) };
 		self.mixChanged } };
-// every variant's pad: on bright, off dim (rows 7-8: dark, no job yet); top button 1 lit while on; column 8 and the
-// side buttons: the frame's (lpLeds8)
+// Every variant's pad: on bright, off dim. Freeze: live dim, pending flashing, frozen bright.
+// Top button 1 lights while on; column 8 and the side buttons follow the frame's lpLeds8.
 ~ce.instLeds = { |self| var leds = (), t = self.track;
 	t.inst.columns.do { |c, ci| var colour = self.instColours[ci];
-		c[\variants].do { |v, ri| leds[self.lpNote(ri + 1, ci + 1)] = [colour[self.instOn(v).binaryValue], 0] } };
+		c[\variants].do { |v, ri| leds[self.lpNote(ri + 1, ci + 1)] = [colour[self.instOn(v).binaryValue], 0] };
+		self.instFreezeState(c) !? { |state| leds[self.lpNote(7, ci + 1)] = [colour[(state != \live).binaryValue],
+			(state != \live and: { state != \frozen }).binaryValue] };
+		self.instShapeState(c) !? { |state| leds[self.lpNote(8, ci + 1)] = [colour[(state != \authored).binaryValue],
+			[\shapePending, \shapeEditPending, \authoredPending].includes(state).binaryValue] } };
+	t.inst[\editing] !? { |p| leds[p[\note]] = [self.instColours[p[\variant][\ci]][1], 2] };
 	t.inst.top.do { |on, i| if(on) { leds[self.lpCC(\top, i + 1)] = [self.instColours[7][1], 0] } };
+	self.instFocusedFreeze !? { |stem| var state = self.performSeqStatus(stem);
+		leds[self.lpCC(\top, 2)] = [self.instColours[7][(state != \live).binaryValue],
+			(state != \live and: { state != \frozen }).binaryValue] };
+	if(self.instBankMode) {
+		var selected = self.lfoBank[\selected], routes = self.lfoBank[\sources][selected][\routes];
+		(1..7).do { |n| var route = routes[n - 1];
+			leds[self.lpNote(7, n)] = [if(n <= self.bankKeys) { if(n == (selected + 1)) { 37 } { 39 } } { 0 }, 0];
+			leds[self.lpNote(8, n)] = [if(route.notNil) { if(route[\enabled]) { 21 } { 23 } } { 0 }, 0]
+		}
+	};
 	t[\frame][\lpLeds8] !? { |f| leds.putAll(f.(t[\frame], t)) };
+	if(self.instSeqMode) {
+		var view = self.instSeqView;
+		(1..8).do { |row| (1..8).do { |col| leds.removeAt(self.lpNote(row, col)) } };
+		view[\steps].do { |on, i| leds[self.lpNote((i div: 8) + 1, (i % 8) + 1)] = [if(on) { 37 } { 39 }, 0] };
+		view[\variations].do { |name, i| leds[self.lpNote(8, i + 1)] =
+			[if(i == view[\variation] or: { i == view[\pending] }) { 21 } { 23 }, (i == view[\pending]).binaryValue] }
+	};
 	leds };
 
 // The LC view (sc/ui/instrument.html, ~ce.uiState), columns 1-7, each its active sound's:
@@ -287,7 +543,12 @@
 			labels[44 + n] = (self.instRowName(c, "b2") ? "").asString.toLower;
 			on[44 + n] = col !? { col.addonOn(nil) } ? false } };
 	(rows: rows, names: names, labels: labels, on: on,
-		inst: (last: t.inst.columns.collect { |c| self.instLast(c) !? { |v| c[\variants].indexOf(v) + 1 } ? 0 })) };
+		inst: (last: t.inst.columns.collect { |c| self.instLast(c) !? { |v| c[\variants].indexOf(v) + 1 } ? 0 },
+			shape: t.inst.columns.collect { |c|
+				self.instColumnShape(c) !? { |stem| self.performSeqShapeValues(stem) } ? [] },
+			edit: t.inst[\editing] !? { |p| (note: p[\note], name: p[\variant][\name], columns: p[\columns],
+				page: if(t[\performanceLayout]) { if(self.instSeqMode) { "Seq" } { "Sound" } },
+				groups: if(t[\performanceLayout].not) { self.instEditGroups }) })) };
 // a stem's [pattern now, next]; a Chords button whose frame steps progressions (nextChords): the frame's chordRow
 ~ce.instPatterns = { |self, col| var t = self.track;
 	case

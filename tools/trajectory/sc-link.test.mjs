@@ -7,16 +7,64 @@ import { spawn, execFileSync } from 'child_process'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
+import vm from 'node:vm'
 import { fileURLToPath } from 'url'
 import { encode, decode } from './osc.mjs'
 import { actArgs, FADER_MODES, findSclang, lpArgs, MENU_SENSES, loadArgs, pageCode, scLogEvent, staleEngines } from './sc-link.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
+const viewFunction = (file, name, next) => {
+  const source = fs.readFileSync(path.resolve(here, '../../sc/ui', file), 'utf8')
+  const start = source.indexOf(`const ${name} =`), end = source.indexOf(next, start)
+  return vm.runInNewContext(`${source.slice(start, end)}\n${name}`)
+}
+
+test('one LC moves the view frame to its reported mode before any control value changes', () => {
+  const page = viewFunction('index.html', 'highlightedPage', '// panel label')
+  const modes = [{ kind: 'lc', mode: 2 }]
+  assert.equal(page('foundation', modes, false, false), 'colour')
+  assert.equal(page('colour', [{ kind: 'lc', mode: 1 }], false, false), 'foundation')
+  assert.equal(page('foundation', modes, false, true), 'foundation')
+  assert.equal(page('colour', modes, true, false), 'foundation')
+  assert.equal(page('foundation', [...modes, { kind: 'lc', mode: 1 }], false, false), null)
+})
+
+test('a rehearsal pad sends focus alone on right-click and Control-click', () => {
+  const press = viewFunction('instrument.html', 'press', 'const cancelGestures')
+  const classes = new Set(), listeners = {}, actions = []
+  const node = { setPointerCapture() {}, classList: { contains: c => classes.has(c), add: c => classes.add(c), remove: c => classes.delete(c) },
+    addEventListener(type, cb) { listeners[type] = cb } }
+  press(node, v => actions.push(v), () => 100, () => actions.push('focus'), () => actions.push('cancel'))
+  const dispatch = (type, options = {}) => listeners[type]({ button: 0, pointerId: 1, preventDefault() {}, ...options })
+  for (const options of [{ button: 2 }, { ctrlKey: true }]) {
+    dispatch('pointerdown', options); dispatch('contextmenu', options); dispatch('pointerup', options)
+  }
+  assert.deepEqual(actions, ['focus', 'focus'])
+  dispatch('pointerdown'); dispatch('pointerup')
+  assert.deepEqual(actions, ['focus', 'focus', 100, 0])
+})
 
 test('OSC: what the link sends reads back the same', () => {
   const m = decode(encode('/ce/cc', [{ i: 13 }, { f: 0.5 }, 'x']))
   assert.equal(m.address, '/ce/cc')
   assert.deepEqual(m.args, [13, 0.5, 'x'])
+})
+
+test('texture sliders address a specific pad and show actual pan and speed values', () => {
+  const osc = decode(encode('/ce/act', actArgs({ kind: 'lkpad', args: [40, 8, 0.5] })))
+  assert.deepEqual(osc.args, ['lkpad', 40, 8, 0.5])
+  const route = decode(encode('/ce/act', actArgs({ kind: 'lforoute', args: [0, 1, 'shimmer', 'pan', 0.375, 1] })))
+  assert.deepEqual(route.args, ['lforoute', 0, 1, 'shimmer', 'pan', 0.375, 1])
+  const parameter = decode(encode('/ce/act', actArgs({ kind: 'param', args: ['wind.pan', 0.75] })))
+  assert.deepEqual(parameter.args, ['param', 'wind.pan', 0.75])
+  const text = viewFunction('index.html', 'textureValue', 'const lkEditHtml')
+  const speed = { label: 'Speed', min: 0.04, max: 8, unit: 'Hz', scale: 'exp' }
+  assert.equal(text(speed, 0), '0.04 Hz')
+  assert.equal(text(speed, 0.5), '0.57 Hz')
+  assert.equal(text(speed, 1), '8.00 Hz')
+  const pan = { label: 'Pan', min: -100, max: 100, unit: 'pan' }
+  assert.equal(text(pan, 0.5), 'Centre')
+  assert.equal(text(pan, 0.75), '50% R')
 })
 
 test('SC log message: its kind, text and 16th become an event of the log', () => {
@@ -60,6 +108,11 @@ test('virtual Launchpad: a pad or round button as OSC arguments, its Programmer-
   assert.deepEqual(lpArgs({ cc: [91, 300] }), ['cc', [{ i: 91 }, { i: 127 }]], 'values are clamped to 0-127')
   assert.deepEqual(lpArgs({ focus: [81, 127] }), ['focus', [{ i: 81 }, { i: 127 }]], 'a right-click: edit focus')
   assert.throws(() => lpArgs({ note: [5, 100] }), /lp:/)
+  assert.deepEqual(lpArgs({ cancel: [23, 0] }), ['cancel', [{ i: 23 }, { i: 0 }]])
+  assert.deepEqual(lpArgs({ cancel: [84, 0] }), ['cancel', [{ i: 84 }, { i: 0 }]])
+  assert.throws(() => lpArgs({ cancel: [24, 127] }), /lp:/)
+  assert.throws(() => lpArgs({ cancel: [28, 0] }), /lp:/)
+  assert.throws(() => lpArgs({ cancel: [17, 0] }), /lp:/)
   assert.throws(() => lpArgs({}), /lp:/)
 })
 
@@ -106,7 +159,8 @@ test('instrument: its view is served, a click reaches SC as the Launchpad note, 
     assert.match(await view.text(), /Launchpad X/)
     const first = listen()
     // the fake SC says hello first, so the link learns where SC listens
-    const lights = { name: 'i', columns: [{ name: 'low', variants: ['kick'] }], rows: [], top: [], lit: { 81: [5, 0] } }
+    const lights = { name: 'i', columns: [{ name: 'low', variants: ['kick'] }], rows: [], top: [], lit: { 81: [5, 0] },
+      shape: ['', 'shape'], texture: { couple: true, lfo: false, couplingDepth: 0.75, lfoDepth: 0.7, lfoRate: 0.5 } }
     await new Promise(resolve => udp.send(encode('/ce/lp', [JSON.stringify(lights)]), osc, '127.0.0.1', resolve))
     assert.deepEqual((await until(() => first.find(e => e.type === 'lp')))?.data, lights, 'the lights reach the open page')
     const later = listen()
@@ -115,9 +169,15 @@ test('instrument: its view is served, a click reaches SC as the Launchpad note, 
     assert.equal((await post({ note: [81, 100] })).status, 204)
     assert.equal((await post({ note: [81, 0] })).status, 204)
     assert.equal((await post({ cc: [91, 127] })).status, 204)
-    const sent = await until(() => got.filter(m => m.address === '/ce/lp').length >= 3 && got.filter(m => m.address === '/ce/lp'))
-    assert.deepEqual(sent?.map(m => m.args), [['note', 81, 100], ['note', 81, 0], ['cc', 91, 127]], 'clicks reach SC as the device sends them')
+    assert.equal((await post({ cancel: [23, 0] })).status, 204)
+    const sent = await until(() => got.filter(m => m.address === '/ce/lp').length >= 4 && got.filter(m => m.address === '/ce/lp'))
+    assert.deepEqual(sent?.map(m => m.args), [['note', 81, 100], ['note', 81, 0], ['cc', 91, 127], ['cancel', 23, 0]],
+      'pad gestures and cancellations reach SC')
     assert.notEqual((await post({ note: [200, 1] })).status, 204, 'a number off the device is refused')
+    const textureCc = await fetch(base + '/sc/cc', { method: 'POST', headers: { Origin: base }, body: '[[406,0.5]]' })
+    assert.equal(textureCc.status, 204)
+    assert.deepEqual((await until(() => got.find(m => m.address === '/ce/cc')))?.args, [406, 0.5],
+      'the high-numbered virtual texture control reaches SuperCollider')
   } finally {
     udp.close()
     abort.abort()

@@ -15,6 +15,11 @@ notes: { |col, k|
 	var ce = col[\ce], st = col[\st], kit = ce.moodOf(col), b = (k / 16).floor, t = k / 16, c = col.knob(\k3);
 	var fm = fx.fadeMain(c), fe = fx.fadeExtra(c), out = List[], tone = kit[\tone], noise = kit[\noise], adsr = kit[\adsr];
 	var tt = t + kit[\seed].(col[\patLatch], b), r = ce.rand(tt), lp = (lpOn: 1, bright: kit[\ccMap].(\k1), lo: 700, hi: 12000, tone: tone), rr;
+	if(col[\track][\texturePatch] == true) { ce.mapBus[\textureSeaLfo] !? { |bus|
+		// 030 uses the global tone bus instead of 007's track-specific tone map.
+		lp[\tone] = ("c" ++ (ce.mapBus[\tone] ? ce.toneBus)).asSymbol;
+		lp[\cutMod] = ("c" ++ bus).asSymbol
+	} };
 	if((k % 8) == 0 and: { r >= 0.25 }) {
 		out.add(noise.(2, 6, lp ++ (cutMul: 0.35 + (0.65 * ce.sine(tt / 3)), pan: 0.2 + (0.6 * r), hold: 8, lane: \sea,
 			g: 6 * fm, nolog: fm <= 0) ++ adsr.(0.6 + r, nil, 0.8, 1.5 + (1.5 * r))))
