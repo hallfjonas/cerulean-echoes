@@ -1086,6 +1086,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				ce.setCC(13, 0.8, {}); ce.setCC(29, 0.25, {}); ce.lpIn(\focus, tick, 127);
 				results.add(ce.lkPadValue(40, 2) == 0.8 and: { ce.lkPadValue(41, 2) == 0.4 });
 				results.add(ce.val(18) == 0.4 and: { ce.val(10) == 0.4 and: { trim.() == 0.5 } });
+				results.add(ce.snapshot[\start][\lkPads][40.asSymbol][2.asSymbol] == 0.8);
 				results.add(ce.instOn(ce.instVariant(4, 6)) and: { ce.instOn(ce.instVariant(5, 6)) });
 				results.every(_.value) or: { results.postln; false } });
 			check.("% Seq edits steps and recalls or captures a bar without changing the mix or triggering a stem pad".format(name), {

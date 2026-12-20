@@ -15,7 +15,7 @@
 	self.lkPadEditor !? { |specs|
 		var velocity = self.track[\frame][\lkPadVelocity] !? { |p| p[\knob] };
 		((1..8) ++ specs.collect { |s| s[\knob] }).asSet.difference(Set[velocity])
-	} ? Set[]
+	} ? if((self.track ? ())[\performanceLayout] == true) { Set[2, 3, 4] } { Set[] }
 };
 ~ce.snapshot = { |self|
 	var cc = (), lk = (), lkPads = (), press = (), page = (), knobs = self.lkPadConfigKnobs, mix = self.track !? { |t| t[\mix] }, slots = (), t = self.track ? (), start;
@@ -33,7 +33,7 @@
 		if(differs.(v, (t[\ccStart] ? ())[c])) { cc[c.asSymbol] = v } } };
 	([1] ++ (21..28)).do { |n| if(differs.(self.lkCC[n], (t[\lkStart] ? ())[n])) { lk[n.asSymbol] = self.lkCC[n] } };
 	if(knobs.notEmpty) { self.lkPadSet.keysValuesDo { |note, values|
-		var frame = t[\frame], defaults = frame.lkPadDefaults(note), pad = ();
+		var frame = t[\frame], defaults = frame[\lkPadDefaults] !? { frame.lkPadDefaults(note) } ? (0 ! 8), pad = ();
 		values.keysValuesDo { |k, v|
 			if(knobs.includes(k) and: { differs.(v, defaults[k - 1]) }) { pad[k.asSymbol] = v } };
 		if(pad.size > 0) { lkPads[note.asSymbol] = pad } } };

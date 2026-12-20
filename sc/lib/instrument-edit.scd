@@ -42,7 +42,8 @@
 		var lane = self.track.livePatches.detect { |patch| v[\pad].notNil and: { patch[\lane] == ("n" ++ v[\pad]).asSymbol } };
 		lane !? { (param: self.patchParamId(lane[\id], (pan: \pan, panSpeed: \speed, panDepth: \strength)[key]),
 			panLfo: if(key != \pan) { lane[\id] }) } }
-	{ key == \decay } { self.instControlOf(v, \decay) }
+	{ key == \decay } { self.instControlOf(v, \decay) ?? { self.instControlOf(v, \length) !? { |ctl| ctl.put(\label, "Length") } } }
+	{ key == \space and: { v[\pad].notNil } } { self.instControlOf(v, key) !? { |ctl| ctl.put(\label, "Space") } }
 	{ [\tone, \space, \variation, \cluster, \depth, \rate].includes(key) } { self.instControlOf(v, key) }
 };
 ~ce.instEditAliases = (Brightness: \tone, Cutoff: \tone, Tone: \tone, Length: \length, Decay: \length, Release: \length,
@@ -84,18 +85,17 @@
 	}
 	{ ctl[\seq].notNil } { self.performSeqEdit(ctl[\seq], ctl[\key], value); self.lpRepaint }
 	{ ctl[\trim].notNil } { var v = ctl[\trim]; v[\level] = value; self.instLevels(self.track.inst.columns[v[\ci]], send) }
-	{ ctl[\pad].notNil } { var pad = ctl[\pad];
-		self.lkPadSet[pad] = (self.lkPadSet[pad] ? ()).put(ctl[\knob], value);
-		if(self.lkTarget == pad) { self.syncLkKnobs } }
+	{ ctl[\pad].notNil } { self.setLkPadValue(ctl[\pad], ctl[\knob], value, send) }
 	{ self.setCC(ctl[\cc], value, send) } };
 ~ce.instEditControl = { |self, n, k|
 	var v = self.track.inst[\editing][\variant], key = self.instEditKey(n, k);
 	if(self.track[\performanceLayout]) { self.instPerformanceControl(v, key) } { self.instControlOf(v, key) }
 };
-~ce.instEditName = { |self, n, k| if(self.instEditControl(n, k).notNil) {
-	var key = self.instEditKey(n, k);
-	if(self.track[\performanceLayout]) { self.instPerformanceLabels[key] ? self.instEditLabels[key] } { self.instEditLabels[key] }
-} { "-" } };
+~ce.instEditName = { |self, n, k|
+	var ctl = self.instEditControl(n, k), key = self.instEditKey(n, k);
+	ctl !? { ctl[\label] ? if(self.track[\performanceLayout]) { self.instPerformanceLabels[key] ? self.instEditLabels[key] } {
+		self.instEditLabels[key] } } ? "-"
+};
 ~ce.instEditValue = { |self, n, k| self.instEditControl(n, k) !? { |ctl| self.instControlValue(ctl) } ? 0 };
 ~ce.instEditTurn = { |self, n, k, value, send| self.instEditControl(n, k) !? { |ctl| self.instWriteControl(ctl, value, send) } };
 
@@ -104,8 +104,9 @@
 	c[\variants].do { |v|
 		v[\level] = 1;
 		v[\edit] = (v[\edit] ? ()).copy;
-		[\k1, \k2, \k3].do { |knob, i|
-			self.instEditAliases[self.instOwnName(v, i + 1).asSymbol] !? { |key| v[\edit][key] = v[\edit][key] ? knob } };
+		[\k1, \k2, \k3].do { |knob, i| var name = self.instOwnName(v, i + 1).asSymbol;
+			var key = if(self.track[\performanceLayout] and: { name == \Decay }) { \decay } { self.instEditAliases[name] };
+			key !? { v[\edit][key] = v[\edit][key] ? knob } };
 		v[\pad] !? { |pad| self.lkPadSet[pad] = (self.lkPadSet[pad] ? ()).put(1, 0.8) }
 	};
 	c[\controls] = self.instEditRows[0].collect { |key| c[\variants].collect { |v| self.instControlOf(v, key) }.reject(_.isNil) };
