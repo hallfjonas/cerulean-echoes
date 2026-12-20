@@ -272,7 +272,7 @@
 // the name of a control of column c's active sound (row: k1 k2 k3 fader b1 b2), nil = none
 ~ce.instRowName = { |self, c, row| var v = self.instLast(c), col = self.instStem(v);
 	case
-	{ row.beginsWith("k") and: { c[\n] == 1 and: { self.instBankMode } } {
+	{ row.beginsWith("k") and: { c[\n] == 1 and: { self.instBankMode } } } {
 		self.bankSpecs[row[1].digit - 1][\label] }
 	{ row.beginsWith("k") and: { self.instEditColumn(c[\n]) } } { self.instEditName(c[\n], row[1].digit) }
 	{ self.track[\columnMix] and: { row.beginsWith("k") } } { self.instColumnName(c, row[1].digit) }
