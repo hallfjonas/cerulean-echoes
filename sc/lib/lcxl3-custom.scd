@@ -9,8 +9,7 @@
 	// the MIDI In of the same device (not DAW, not the DIN outs), or nil (also with lcFeedback false: a muted test run
 	// never moves the user's knobs)
 	opened: { |d, ce, src|
-		var to = if(ce.lcFeedback == false) { nil } { MIDIClient.destinations.detect { |m| m.device == src.device
-			and: { m.name.containsi("DAW").not } and: { m.name.containsi("DIN").not } } };
+		var to = if(ce.lcFeedback == false) { nil } { ce.lcTargetPort(src, false) };
 		ce.lcOuts[src.uid] = to !? { { var o = MIDIOut.newByName(to.device, to.name); o.latency = 0; o }.try { nil } } },
 	inCC: { |d, ce, uid, val, num, chan|
 		if(ce.controlBy(uid)) {

@@ -764,16 +764,16 @@ const setText = (el, t) => { if (el && el.textContent !== t) { el.textContent = 
 // Devices (user, 2026-11-22): the list is in the player's sidebar (the panel tells it on every change); here only a
 // warning while a device seen since the panel loaded is gone (a loose cable mid-set). Several of a kind: by count.
 // Each page's label names the Launch Controls on that mode ('lc foundation', 'lc foundation (custom)' in its custom mode).
-const seenPorts = new Map()   // device name → kind, every device SC reported since the panel loaded
+const seenPorts = new Map()   // device ID or name → kind, for the disconnect warning
 let sentPorts = null
 const lcShort = d => d.name.replace(/LCXL3/i, 'LC').toLowerCase() + (d.via === 'custom' ? ' (custom)' : '')
 const showDevices = () => {
-  for (const { name, kind } of S.midi) seenPorts.set(name, kind)
+  for (const { id, name, kind } of S.midi) seenPorts.set(id ?? name, kind)
   for (const el of document.querySelectorAll('.lab .devs')) {
     const mode = el.dataset.page === 'foundation' ? 1 : 2
     setText(el, S.midi.filter(d => d.kind === 'lc' && d.mode === mode).map(lcShort).join(' · '))
   }
-  const now = new Set(S.midi.map(d => d.name)), gone = { lc: 0, launchkey: 0 }
+  const now = new Set(S.midi.map(d => d.id ?? d.name)), gone = { lc: 0, launchkey: 0 }
   for (const [name, kind] of seenPorts) if (!now.has(name) && kind in gone) gone[kind]++
   const say = (n, one) => n ? (n > 1 ? n + ' ' + one + 's' : one) + ' missing' : ''
   const warn = [say(gone.lc, 'launch control'), say(gone.launchkey, 'launchkey')].filter(Boolean).join(' · ')

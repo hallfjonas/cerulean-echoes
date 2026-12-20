@@ -29,8 +29,9 @@ you move something. Every control sends a number from 0 to 127.
 - **Play** starts the track (stopped), resumes it (paused) or stops it; **Record** arms recording like key R.
 - Screen: the track name and the mode's name; while a knob or fader moves: the column's name, the control's name and
   value, and the column's button 2 (`b2: lift`). On a stem track the surface below changes some of this.
-- The player's MIDI panel lists each LC once with its mode (`mode 1 · foundation`); the Live view names the LCs on each
-  mode next to its title. Quit the player: the LC is back in Custom Mode 1.
+- The player’s **Controllers** list shows each LC’s current mode. Turn a knob to see which controller moved. If two
+  controllers report the same name, the list identifies their inputs separately by port and ID. Quit the player to
+  return the LC to Custom Mode 1.
 - The custom modes are the fallback, for other programs and an LC that lands in one: load
   `midi-layouts/lcxl3-mode1.syx` / `-mode2.syx` into Novation Components, slot 1 and slot 2. In a custom mode the
   slot picks the mode, and the panel shows the LC with `custom mode`.

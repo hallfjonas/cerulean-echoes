@@ -90,22 +90,31 @@
 	(mix: (muted: names.(m.muted), soloed: names.(m.soloed), pending: m.pend.asArray.sort),
 		pages: (self[\pageVal] ? ()).keys.asArray.sort.collect { |id| [id, (self.pageVal[id] * 127 / 4).round.asInteger] }) };
 ~ce.uiPush = { |self| if(self.uiOn) { self.uiSend('/ce/state', self.toJSON(self.uiState)) } };
-// One entry per device (its ports grouped by the name before " / "): (name, kind, note) and for a Launch Control its
-// mode (1 | 2), the mode's name (the track's @mode tag) and how it plays: via daw (the engine keeps it in DAW mode)
-// or custom (its custom mode; mode unknown until it sends a CC).
+// Pair a DAW and Custom port when the device name makes that pairing unambiguous. Otherwise list each input.
 ~ce.uiDevices = { |self|
-	var devs = ();
-	self.midiPorts.keysValuesDo { |uid, p|
-		var dev = p.name.asString.split($/)[0].stripWhiteSpace.asSymbol;
-		var e = devs[dev] ?? { var n = (name: dev.asString); devs[dev] = n; n }, st = self.lcDaw[uid];
-		e.kind = e.kind ? p.kind;
-		p.note !? { e.note = p.note };
-		case
-		{ p.kind != \lc } { }
-		{ st.notNil and: { st.state == \on } } { e.via = "daw"; e.mode = st.mode }
-		{ e.via != "daw" } { e.via = "custom"; self.lcMode[uid] !? { |m| e.mode = m } } };
-	devs.do { |e| e.mode !? { |m| e.modeName = self.modeName(m) } };
-	devs.keys.asArray.sort.collect { |k| devs[k] } };
+	var others = Dictionary.new;
+	var controllers = self.lcInputGroups.collect { |group|
+		var daw = group[\ports].detect { |uid| self.lcDaw[uid] !? { |st| st.state == \on } ? false };
+		var custom = group[\ports].detect { |uid| self.lcMode[uid].notNil };
+		var mode = if(daw.notNil) { self.lcDaw[daw][\mode] } { custom !? { self.lcMode[custom] } };
+		var port = self.midiPorts[group[\id]];
+		(id: group[\id].asString, name: group[\name], kind: \lc, mode: mode,
+			modeName: mode !? { self.modeName(mode) }, via: if(daw.notNil) { "daw" } { "custom" },
+			active: group[\ports].includes(self.activeLcPort),
+			input: if(group[\ambiguous] == true) { port[\port] ? port[\name].asString.split($/).last.stripWhiteSpace },
+			note: port[\note])
+	};
+	self.midiPorts.do { |p|
+		if(p[\kind] != \lc) {
+			var name = self.midiDeviceName(p), entry = others[name] ?? { var e = (name: name); others[name] = e; e };
+			entry[\kind] = entry[\kind] ? p[\kind];
+			p[\note] !? { entry[\note] = p[\note] }
+		}
+	};
+	(controllers ++ others.keys.asArray.sort.collect { |name| others[name] }).sort { |a, b|
+		if(a[\name] == b[\name]) { a[\id].asString < b[\id].asString } { a[\name] < b[\name] }
+	}
+};
 ~ce.uiPorts = { |self| self.uiSend('/ce/midi', self.toJSON(self.uiDevices)) };
 
 // Spectrum of the master output for the UI: an analyser at the tail of the server's root group (after every track

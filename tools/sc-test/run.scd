@@ -368,8 +368,21 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		devs = ce.uiDevices; lc = devs.detect { |d| d.name == "LCXL3 1" };
 		(devs.collect(_.name) == ["LCXL3 1", "LCXL3 2", "Launchkey MK4 25"]) and: { lc.via == "daw" } and: { lc.mode == 2 }
 			and: { lc.modeName == "colour" }
-			and: { devs[1].via == "custom" } and: { devs[1].mode == 2 } and: { devs[2].mode.isNil }
-			and: { got.size == 2 } });
+			and: { lc.id == "1" } and: { devs[1].via == "custom" } and: { devs[1].mode == 2 } and: { devs[2].mode.isNil }
+			and: { devs[1].active == true } and: { got.size == 3 } });
+	check.("Device list: equal-named Launch Controls keep distinct inputs and activity", {
+		var ce = loadCe.value, devs, first;
+		ce.server = (sendMsg: { });
+		ce.midiPorts[31] = (name: "LCXL3 / MIDI Out", kind: \lc, driver: 'lcxl3-custom');
+		ce.midiPorts[32] = (name: "LCXL3 / MIDI Out", kind: \lc, driver: 'lcxl3-custom');
+		ce.midiPorts[33] = (name: "LCXL3 / DIN Out", kind: \lc, driver: 'lcxl3-custom');
+		ce.midiCC(80, 13, 31, 0);
+		first = ce.uiDevices.detect(_.active);
+		ce.midiCC(80, 13, 32, 0);
+		devs = ce.uiDevices;
+		(first.id == "31") and: { devs.collect(_.id) == ["31", "32"] }
+			and: { devs.collect(_.active) == [false, true] } and: { devs.every { |d| d.input == "MIDI Out" } } });
+
 
 	// --- stems and stem tracks (sc/lib/stems.scd, addons.scd, stemtrack.scd) ---
 	{
