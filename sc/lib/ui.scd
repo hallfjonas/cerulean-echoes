@@ -223,6 +223,7 @@
 };
 ~ce.uiHello = { |self|
 	self.uiLayout;
+	self.uiBassMidi(true);
 	self.uiSend('/ce/ccs', self.toJSON(self.cc));
 	self.uiSend('/ce/pages', self.toJSON(self[\pageVal] ? ()));
 	self[\surfUi] !? { self.surfUi };

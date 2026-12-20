@@ -824,6 +824,55 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			pressed = play.(file, 4, [[1.5, cc]]);
 			(~sig.(log, 8) != ~sig.(pressed, 8)) and: { ~sig.(log, 0).keep(~sig.(log, 0).count { |s| s.split($ )[0].asFloat < 6 }) == ~sig.(pressed, 0).keep(~sig.(pressed, 0).count { |s| s.split($ )[0].asFloat < 6 }) } });
 		if(name.beginsWith("019-lsd-opus")) {
+			check.("% external bass sends one scheduled note, obeys mute, and falls back on disconnect".format(name), {
+				var ce = ~lastCe, track = ce.track, col = track.columns['1:4'], queue = List[], sent = List[], results = List[];
+				var notes, first, port = (uid: 551, device: "Test B1", name: "USB MIDI"), ports = [port], synth;
+				synth = (allNotesOff: { }, noteOn: { |out, channel, pitch, velocity| sent.add([\on, channel, pitch, velocity]) },
+					noteOff: { |out, channel, pitch| sent.add([\off, channel, pitch]) });
+				ce.bassMidiDestinations = { ports };
+				ce.bassMidiOpen = { synth };
+				ce.bassMidiSchedule = { |self, at, fn| queue.add([at, fn]) };
+				track.mix.muted.clear;
+				track.mix.soloed.clear;
+				ce.setCC(col[\ccs][\fader], 0.8, {});
+				notes = col[\colCode][\notes].(col, 2);
+				first = notes.detect { |n| n[\bassMidi] == true };
+				results.add(first.notNil and: { notes.size > 1 });
+				results.add(ce.routeBassMidi(col[\stemName], notes, 2, 0.2, 10).not);
+				ce.setBassMidi("551", 3);
+				results.add(ce.bassMidiState[\connected] == true);
+				results.add(ce.routeBassMidi(col[\stemName], notes, 2, 0.2, 10) and: { queue.size == 1 });
+				results.add((queue.first[0] - 10.2).abs < 1e-6);
+				queue.removeAt(0)[1].value;
+				results.add(sent.size == 1 and: { sent.first.keep(3) == [\on, 3, first[\midi]] });
+				ce.bassMidiFlush;
+				queue.removeAt(0)[1].value;
+				results.add(sent.size == 2 and: { sent.last == [\off, 3, first[\midi]] });
+				track.mix.muted.add('1:4');
+				ce.routeBassMidi(col[\stemName], notes, 2, 0.2, 12);
+				results.add(queue.isEmpty);
+				track.mix.muted.clear;
+				ce.routeBassMidi(col[\stemName], notes, 2, 0.2, 13);
+				ports = []; ce.refreshBassMidi;
+				queue.removeAt(0)[1].value;
+				results.add(sent.size == 2 and: { ce.routeBassMidi(col[\stemName], notes, 2, 0.2, 14).not });
+				results.every(_.value) or: { results.postln; false }
+			});
+
+			check.("% the MIDI route replaces only the software Groove Bass voice".format(name), {
+				var armed = false, routed, messages = List[];
+				routed = play.(file, 2, [[0, {
+					var ce = ~lastCe;
+					ce.track.mix.muted.remove('1:4');
+					ce.track.mix.soloed.clear;
+					ce.bassMidiOut = (name: "test");
+					ce.bassMidiSchedule = { |self, at, send| messages.add([at, send]); armed = true }
+				}]]);
+				armed and: { messages.notEmpty }
+					and: { routed.detect { |e| e[1] == \s1_4 }.isNil }
+					and: { routed.any { |e| e[1] == \s1_1 } }
+			});
+
 			check.("% percussion Reverb changes the send while the same bongo hits play".format(name), {
 				var ce = ~lastCe, col = ce.track.columns['1:5'], note = { col[\colCode][\notes].(col, 3).detect { |n| n[\lane] == \space } };
 				var room = col.stateName(\percRoom), bongo = col.stateName(\bongoRoom), before, dry, wet;
