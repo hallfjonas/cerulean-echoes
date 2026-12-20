@@ -242,8 +242,9 @@
   <section id="spaceLab" data-pages="labs/space"></section>
   <section id="tracksLab" data-pages="labs/tracks"></section>
   <section id="panelSide" data-pages="live">
-    <h2>MIDI devices</h2>
-    <output id="devices"></output>
+    <h2>Controllers</h2>
+    <p id="controllerIdentify" hidden>Turn a knob to identify its Launch Control.</p>
+    <div id="devices"></div>
   </section>
   <section id="placeholderNote" data-pages="labs/sets"></section>
 </aside>
@@ -316,6 +317,7 @@ import { createScSource } from './sc-source.mjs'
 import { createSmoother } from './smoothing.mjs'
 import * as midi from './midi.mjs'
 import { createScEngine } from './engine-sc.mjs'
+import { paintControllers } from './controller-panel.mjs'
 import { mountSettings, SETTINGS } from './settings.mjs'
 import { mountOutputDevice } from './output-device.mjs'
 import { mountAudienceMic, mountMicPanel } from './audience-mic.mjs'
@@ -841,15 +843,12 @@ const sendPanelNames = () => $('scPanel').contentWindow?.postMessage({ panelName
 // the MIDI devices SuperCollider sees (the panel sends the list on every change; the panel itself only warns when one
 // goes missing): one line per device, in the sidebar; a Launch Control with its mode ('mode 1 · foundation') and, in
 // its custom mode, 'custom mode'
-const KIND_NAMES = { lc: 'Launch Control', launchkey: 'Launchkey' }
 let scPorts = []
-const deviceLine = ({ name, kind, mode, modeName, via, note }) =>
-  [KIND_NAMES[kind] ?? kind, name, mode && ['mode ' + mode, modeName].filter(Boolean).join(' · '),
-    via === 'custom' ? 'custom mode' : '', note].filter(Boolean).join(' · ')
 const showDevices = () => {
-  const lines = !onSc() ? [] : scPorts.length ? scPorts.map(deviceLine)
-    : ['no controller found: mouse only']
-  $('devices').replaceChildren(...lines.map(line => Object.assign(document.createElement('div'), { textContent: line })))
+  const available = onSc() ? scPorts : []
+  const lcCount = available.filter(device => device.kind === 'lc').length
+  $('controllerIdentify').hidden = lcCount < 2
+  paintControllers($('devices'), available, onSc())
 }
 // who drives the surface (sc/lib/lcxl3-keyboard.scd, controlNow): the Launch Control or the keys, never both; SC
 // decides once and reports, the Settings choice asks

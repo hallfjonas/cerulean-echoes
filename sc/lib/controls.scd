@@ -97,6 +97,31 @@
 ~ce.driverFor = { |self, uid| self.midiPorts[uid] !? { |p|
 	self.midiKinds.detect { |d| if(p.driver.notNil) { d.name == p.driver } { d.kind == p.kind } } } };
 ~ce.midiPorts = ();    // uid → (name, kind, driver: the driver's name)
+~ce.midiDeviceName = { |self, port| port[\device] ? port[\name].asString.split($/)[0].stripWhiteSpace };
+~ce.lcInputGroups = { |self|
+	var named = Dictionary.new;
+	self.midiPorts.keysValuesDo { |uid, port|
+		if(port[\kind] == \lc and: { (port[\port] ? port[\name]).asString.containsi("DIN").not }) {
+			var name = self.midiDeviceName(port);
+			named[name] = (named[name] ? []).add(uid)
+		}
+	};
+	named.keys.asArray.sort.collect { |name|
+		var uids = named[name].sort;
+		var daw = uids.select { |uid| self.midiPorts[uid][\driver] == 'lcxl3-daw' };
+		var custom = uids.reject { |uid| daw.includes(uid) };
+		if(daw.size <= 1 and: { custom.size <= 1 }) {
+			[(name: name, id: daw.first ? custom.first, ports: uids)]
+		} { uids.collect { |uid| (name: name, id: uid, ports: [uid], ambiguous: true) } }
+	}.flatten(1)
+};
+~ce.lcTargetPort = { |self, src, daw|
+	var choices = MIDIClient.destinations.select { |m| (m.device == src.device) and: {
+		m.name.containsi("DIN").not and: { m.name.containsi("DAW") == daw }
+	} };
+	// An equal device and endpoint name gives the driver no reliable way to pick the physical controller.
+	if(choices.size == 1) { choices.first }
+};
 ~ce.repaint = { |self| self.midiPorts.keysDo { |uid| self.driverFor(uid) !? { |d| d.repaint(self, uid) } } };
 ~ce.lkCC = 0 ! 128;
 // The LC XL 3 knobs are endless but each device keeps its own value and sends it absolutely: with two Launch Controls
@@ -193,7 +218,18 @@
 	{ self.isFaderCC(num) } { self.faderMove(uid, num, val / 127) }
 	{ self.setCC(num, val / 127, { |msg| self.server.sendMsg(*msg) }) } };
 // One CC message from a port (also usable without hardware, for tests)
-~ce.midiCC = { |self, val, num, uid, chan| self.driverFor(uid) !? { |d| d.inCC(self, uid, val, num, chan) } };
+~ce.midiCC = { |self, val, num, uid, chan| self.driverFor(uid) !? { |d|
+	var active = d.kind == \lc and: { uid != self.activeLcPort } and: { self.controlBy(uid) } and: {
+		if(d.name == 'lcxl3-daw') {
+			chan == 15 and: { num.inclusivelyBetween(13, 36) } and: {
+				self.lcDaw[uid] !? { |st| st.state == \on } ? false
+			}
+		} { self.isKnobCC(num) }
+	};
+	if(active) { self.activeLcPort = uid };
+	d.inCC(self, uid, val, num, chan);
+	if(active) { self.uiPorts }
+} };
 // A Launchkey control: kept in lkCC; the track may turn it into state buses (lkCtl: level, room, echo)
 ~ce.setLkCC = { |self, num, v, send|
 	if(self.lkTarget.notNil and: { (21..28).includes(num) }) { self.lkPadTurn(num - 20, v, send) } {
@@ -367,7 +403,7 @@
 		if(self.midiPorts[e.uid].isNil) {
 			var d = self.midiDriverOf(name), kind = d !? { d.kind };
 			MIDIIn.connect(0, e);
-			self.midiPorts[e.uid] = (name: name, kind: kind, driver: d !? { d.name });
+			self.midiPorts[e.uid] = (name: name, device: e.device, port: e.name, kind: kind, driver: d !? { d.name });
 			self.driverFor(e.uid) !? { |d| d.opened(self, e) };
 			found.add(name -> kind);
 		}
@@ -385,7 +421,10 @@
 ~ce.midiGone = { |self, uid|
 	"MIDI gone: %".format(self.midiPorts[uid].name).postln;
 	self.midiPorts.removeAt(uid); self.lcOuts.removeAt(uid);
-	self.lcRaw.removeAt(uid); self.lcDaw.removeAt(uid); self.uiPorts;
+	self.lcRaw.removeAt(uid); self.lcDaw.removeAt(uid); self.lcMode.removeAt(uid);
+	self.caught.removeAt(uid); self.pickRaw.removeAt(uid);
+	if(self.activeLcPort == uid) { self.activeLcPort = nil };
+	self.uiPorts;
 	self.controlUi };
 ~ce.connectMidi = { |self|
 	MIDIClient.initialized.not.if { MIDIClient.init(verbose: false) };

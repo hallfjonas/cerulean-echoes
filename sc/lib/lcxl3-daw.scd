@@ -241,7 +241,7 @@
 	opened: { |d, ce, src|
 		var name = src.device ++ " / " ++ src.name, to;
 		if(ce.lcFeedback == false) { ce.lcDaw[src.uid] = (name: name, state: \off, mode: 1) } {
-			to = MIDIClient.destinations.detect { |m| m.device == src.device and: { m.name.containsi("DAW") } };
+			to = ce.lcTargetPort(src, true);
 			to = to !? { { var o = MIDIOut.newByName(to.device, to.name); o.latency = 0; o }.try { nil } };
 			ce.dawStart(src.uid, name, to);
 			if(to.isNil) { ce.dawFallback(src.uid, "no DAW In port") } } },
