@@ -5,6 +5,7 @@
 // the Break.
 (
 strip: (space: \k2),
+bassMidi: true,
 notes: { |col, k|
 	var ce = col[\ce], st = col[\st], kit = ce.kitOf(col), tr = col[\track], fr = tr[\frame], b = (k / 16).floor, s16 = k % 16;
 	var out = List[], l, deg, c, w, gw, f, lp, oct, note, adsr = kit[\adsr], line = kit[\line];
@@ -24,13 +25,13 @@ notes: { |col, k|
 			kit[\syn].(wave, m, g * gw, lp ++ (hold: 1, at: at) ++ (args ? ())) };
 		deg = l[0][b % 2][s16];
 		deg !? {
-			out.add(note.(\sawtooth, deg, 0, 0.75 * 0.3));
+			out.add(note.(\sawtooth, deg, 0, 0.75 * 0.3, (bassMidi: true)));
 			out.add(note.(\triangle, deg, 0, 0.6 * 0.3));
 			out.add(note.(\sawtooth, deg, 0, 0.3 * 1.2, (pan: 0, hp: 200)));
 			out.add(note.(\sawtooth, deg, topLate, 0.3 * 1.2, (pan: 1, hp: 200)));
 		};
 		if(c > 0) { l[1][s16] !? { |d|
-			out.add(note.(\sawtooth, d, 0, 0.75 * (c * 0.16)));
+			out.add(note.(\sawtooth, d, 0, 0.75 * (c * 0.16), (bassMidi: true)));
 			out.add(note.(\triangle, d, 0, 0.6 * (c * 0.16)));
 		} };
 		out

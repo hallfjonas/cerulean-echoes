@@ -194,7 +194,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   let logFile = path.join(os.tmpdir(), `cerulean-sc-engine-${oscPort}.log`)
   let sc = { address: '127.0.0.1', port: 57120 }   // learnt from SC's first message
   let child = null, bound = false, bindError = null
-  const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null, lkpadedit: null, params: null, pages: null, surface: null, lp: null }
+  const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null, lkpadedit: null, params: null, pages: null, surface: null, lp: null, bassmidi: null }
   const host = { running: false, ready: false, track: null, paused: false, snapshot: false, snapshotSame: false, error: null, device: process.env.CE_SC_OUT_DEVICE ?? '', switching: false,
     mic: '', micGain: MIC_GAIN_DEFAULT }
   let lastMidi = null
@@ -204,6 +204,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   let faderMode = null
   let menuSense = null
   let drumController = ''
+  let bassMidi = { output: '', channel: 1 }
   const clients = new Set()
   const waiters = new Set()
   // the set's history for the set view: kept for the whole server session (survives track loads and SC restarts),
@@ -266,6 +267,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       case '/ce/ready': setHost({ running: true, ready: true, error: null }); if (faderMode) toSc('/ce/fadermode', faderMode)
         if (menuSense) toSc('/ce/menusense', { f: menuSense })
         toSc('/ce/drum-controller', drumController)
+        toSc('/ce/bassmidi', bassMidi.output, { i: bassMidi.channel - 1 })
         toSc('/ce/micgain', { f: host.micGain }); break
       case '/ce/loaded': snapshot = null; setHost({ track: m.args[0], paused: false, snapshot: false, snapshotSame: false, error: null }); break
       case '/ce/paused': setHost({ paused: true }); break
@@ -284,6 +286,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       case '/ce/state': state.state = json(); broadcast('state', state.state); break
       case '/ce/note': queueNote(m.args); break
       case '/ce/beat': state.beat = { bar: m.args[0], beat: m.args[1], chord: m.args[2] }; broadcast('beat', state.beat); break
+      case '/ce/bassmidi': state.bassmidi = json(); broadcast('bassmidi', state.bassmidi); break
       case '/ce/midi': state.midi = json(); broadcast('midi', state.midi); break
       case '/ce/params': state.params = json(); broadcast('params', state.params); break
       case '/ce/param': (state.params ??= Object.create(null))[String(m.args[0])] = m.args[1]
@@ -376,6 +379,8 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     broadcast('params', {})
     state.lkpadedit = null
     broadcast('lkpadedit', null)
+    state.bassmidi = null
+    broadcast('bassmidi', null)
     state.lp = null   // an instrument sends its Launchpad again while it loads; another track has none
     broadcast('lp', null)   // the Live page drops a Launchpad panel the last track had
     toSc('/ce/load', ...loadArgs(file, slots, init))
@@ -516,7 +521,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     if (request.method === 'GET' && route === '/events') {
       response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' })
       response.write('retry: 1000\n\n')
-      for (const k of ['layout', 'ccs', 'state', 'beat', 'midi', 'lk', 'lkpadedit', 'params', 'pages', 'surface', 'control', 'lp']) if (state[k]) send(response, k, state[k])
+      for (const k of ['layout', 'ccs', 'state', 'beat', 'midi', 'lk', 'lkpadedit', 'params', 'pages', 'surface', 'control', 'lp', 'bassmidi']) if (state[k]) send(response, k, state[k])
       send(response, 'sc', host.ready)
       send(response, 'host', host)
       send(response, 'sethistory', setHistory)
@@ -573,6 +578,14 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
         if (!FADER_MODES.includes(mode)) return json(400, { error: `fader mode: ${FADER_MODES.join(', ')}` })
         faderMode = mode
         if (host.ready) toSc('/ce/fadermode', mode)
+        return response.writeHead(204).end()
+      }
+      if (route === '/bass-midi') {
+        const { output, channel } = JSON.parse(body)
+        if (typeof output !== 'string' || (output !== '' && !/^-?\d{1,10}$/.test(output)) ||
+            !Number.isInteger(channel) || channel < 1 || channel > 16) return json(400, { error: 'Invalid bass MIDI route' })
+        bassMidi = { output, channel }
+        if (host.ready) toSc('/ce/bassmidi', output, { i: channel - 1 })
         return response.writeHead(204).end()
       }
       if (route === '/controller-rig') {

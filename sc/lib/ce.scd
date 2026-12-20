@@ -21,7 +21,7 @@ var dir = thisProcess.nowExecutingPath.dirname;
 	fxLowCut: 150,                // Hz, high-pass on every reverb and delay input (with safety 1), 0 = none
 );
 ["sounds.scd", "controls.scd", "lcxl3-custom.scd", "lcxl3-daw.scd", "lcxl3-surface.scd", "launchkey-mk4.scd", "launchpad-x.scd", "mixer.scd", "steps.scd", "score.scd",
-	"live-patch.scd", "lfo-bank.scd", "setup.scd", "ui.scd", "strudel.scd", "mini.scd", "addons.scd", "stems.scd", "stemlayers.scd", "stemtrack.scd",
+	"live-patch.scd", "bass-midi.scd", "lfo-bank.scd", "setup.scd", "ui.scd", "strudel.scd", "mini.scd", "addons.scd", "stems.scd", "stemlayers.scd", "stemtrack.scd",
 	"stemkit.scd", "performseq.scd", "instrument.scd", "instrument-edit.scd", "controller-rig.scd", "stempages.scd", "stemmenu.scd", "lcxl3-keyboard.scd", "pause.scd", "log.scd"].do { |f| (dir +/+ f).load };
 ~ce
 )

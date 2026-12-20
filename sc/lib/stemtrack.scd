@@ -94,7 +94,7 @@
 		name: json[\name], bpm: bpm, swing: self.numOf(json[\swing] ? 0), frame: frame, frameFile: frameFile,
 		slots: (), columns: (), backing: (), pending: (), lab: json[\lab] == true, undo: (),
 		mix: (muted: Set[], soloed: Set[], pend: Set[], bar: -inf, gains: ()),
-		ccCount: json[\ccCount] ?? { if(json[\fx].notNil) { 256 } }, ccStart: (), lkNote: frame[\lkNote], lkCtl: frame[\lkCtl], lkStart: frame[\lkStart],
+		bassMidiSlot: frame[\bassMidiSlot], ccCount: json[\ccCount] ?? { if(json[\fx].notNil) { 256 } }, ccStart: (), lkNote: frame[\lkNote], lkCtl: frame[\lkCtl], lkStart: frame[\lkStart],
 		lpPress: frame[\lpPress] !? { |f| { |t, row, col, vel| f.(frame, t, row, col, vel) } },
 		lpRelease: frame[\lpRelease] !? { |f| { |t, row, col| f.(frame, t, row, col) } },
 		lpButton: frame[\lpButton] !? { |f| { |t, where, n, down| f.(frame, t, where, n, down) } },

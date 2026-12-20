@@ -320,8 +320,9 @@ test('fader behaviour and knob menus: kept by the server, sent to SC on change a
   const got = []
   const senseGot = []
   const rigs = []
+  const bassRoutes = []
   fakeSc.on('message', buf => { const m = decode(buf); if (m.address === '/ce/fadermode') got.push(m.args[0])
-    if (m.address === '/ce/menusense') senseGot.push(m.args[0]); if (m.address === '/ce/drum-controller') rigs.push(m.args[0]) })
+    if (m.address === '/ce/menusense') senseGot.push(m.args[0]); if (m.address === '/ce/drum-controller') rigs.push(m.args[0]); if (m.address === '/ce/bassmidi') bassRoutes.push(m.args) })
   await new Promise(resolve => fakeSc.bind(0, '127.0.0.1', resolve))
   const until = async (test, ms = 5000) => {
     for (const end = Date.now() + ms; Date.now() < end; await new Promise(resolve => setTimeout(resolve, 50))) if (test()) return true
@@ -330,18 +331,24 @@ test('fader behaviour and knob menus: kept by the server, sent to SC on change a
   const choose = mode => fetch(base + '/sc/fader-mode', { method: 'POST', body: JSON.stringify({ mode }) })
   const sense = x => fetch(base + '/sc/menu-sense', { method: 'POST', body: JSON.stringify({ sense: x }) })
   const rig = drums => fetch(base + '/sc/controller-rig', { method: 'POST', body: JSON.stringify({ drums }) })
+  const bass = (output, channel) => fetch(base + '/sc/bass-midi', { method: 'POST', body: JSON.stringify({ output, channel }) })
   try {
     for (let i = 0; i < 50; i++) {
       try { if ((await fetch(base + '/catalogue')).ok) break } catch {}
       await new Promise(resolve => setTimeout(resolve, 100))
     }
     assert.equal((await rig('3102')).status, 204)
+    assert.equal((await bass('551', 4)).status, 204)
+    assert.equal((await bass('551', 17)).status, 400)
     assert.equal((await rig('unknown')).status, 400)
     assert.equal((await choose('jump')).status, 204, 'kept while SC is not running')
     assert.equal((await sense(1.6)).status, 204)
     assert.equal((await sense(5)).status, 400, 'an unknown sensitivity is refused')
     await new Promise(resolve => fakeSc.send(encode('/ce/ready', []), osc, '127.0.0.1', resolve))
     assert.ok(await until(() => rigs.includes('3102')), 'SC gets the saved controller setup on ready')
+    assert.ok(await until(() => bassRoutes.some(([id, ch]) => id === '551' && ch === 3)))
+    assert.equal((await bass('', 4)).status, 204)
+    assert.ok(await until(() => bassRoutes.some(([id, ch]) => id === '' && ch === 3)))
     assert.equal((await rig('')).status, 204)
     assert.ok(await until(() => rigs.includes('')), 'the role can be cleared while SC is running')
     assert.ok(await until(() => got.includes('jump')), 'SC gets the setting when it is ready')

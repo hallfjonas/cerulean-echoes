@@ -417,6 +417,7 @@
 	self.midiPorts.keysDo { |uid| self.driverFor(uid) !? { |d| d.watch(self, uid) } };
 	self.controlDecide;
 	self.controlUi;
+	self.refreshBassMidi;
 	if(found.notEmpty and: { self.midiPorts.values.any { |p| p.kind == \lc }.not }) {
 		"No Launch Control XL 3 yet: plug one in, it is picked up within 2 s".warn };
 };

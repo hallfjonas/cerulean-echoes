@@ -4,6 +4,7 @@
 (
 Event.addEventType(\ceMulti, { |server|
 	var parent = currentEnvironment, bps = thisThread.clock.tempo, beats = thisThread.beats;
+	var ce = topEnvironment[\ce], routed = ce.routeBassMidi(parent[\stem], ~notes, bps, ~latency ? 0.2, thisThread.seconds);
 	// control messages that belong to the step: (msg: [\c_set, bus, v] or [\n_set, node, …], at: 16ths)
 	// one bundle per offset, not per message: many stems' control messages in one 16th are more timed bundles than
 	// scsynth's queue holds
@@ -14,8 +15,8 @@ Event.addEventType(\ceMulti, { |server|
 		var e = n.copy, at = (n[\at] ? 0) / 4;   // 16ths → beats
 		// the fader at the note's start (Strudel postgain); at 0 the note is not played (Strudel gates the stem)
 		var lv = topEnvironment[\ce].noteLevel(parent[\stem], n[\lane]);
-		if(lv > 0) {
-		e.removeAt(\at);
+		if(lv > 0 and: { routed.not }) {
+		e.removeAt(\at); e.removeAt(\bassMidi);
 		e[\type] = \note;
 		e[\group] = parent[\group];
 		e[\out] = parent[\lanes][n[\lane] ? \main];

@@ -91,6 +91,7 @@ var lpActivate = { |track, slot| if(slot != active) {
 (
 chapterBars: 1,
 masterless: true,
+bassMidiSlot: '1:4',
 global: (fog: fogCC, thin: 12, tension: tensionCC, wumms: 19, delay: 27, space: 28, tune: tuneCC, bpm: bpmCC),
 aliases: (67: 19, 75: 27, 83: tuneCC, 59: tensionCC, 91: 43),
 padColours: padColours,

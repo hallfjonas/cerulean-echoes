@@ -108,6 +108,21 @@ works as Main. Connecting the saved second input restores the drum bank at the c
 the controller a different MIDI input ID, identify the input again and select Drums. Choosing **Main** clears the saved
 Drums assignment.
 
+## Donner B-1 bass in 019
+
+1. Power the B-1 and connect its USB-C port to the Mac. Connect its mono **MAIN OUT** to a line input on your mixer
+   or audio interface and monitor that input alongside the Mac.
+2. Load **019 LSD Opus** or **019 LSD Opus LP**. In the Live sidebar under **Bass output**, choose the B-1 USB MIDI
+   port and match the MIDI channel to the one on the synth. Keep the B-1's own sequencer stopped.
+3. Raise **Groove Bass**, column 4 of Mode 1. Its existing pattern, octave and harmony controls drive the B-1.
+   Use the mixer or B-1 to set the analog level. The Groove Bass fader at zero, mute, and solo still gate its MIDI notes.
+4. Choose **Internal synth** to return to the software bass. That is also the starting setting on a fresh player
+   session. Pause and Stop release the active MIDI note. If the device leaves the MIDI list, the internal bass resumes.
+
+The route uses the main pitched note of each bass hit. The remaining 019 voices play as usual. The B-1 obeys the note
+timing from 019, so its sequencer and MIDI clock are unnecessary for this setup. Record the mixed hardware signal
+if you want the B-1 in the recording. [Donner B-1 specifications](https://us.donnermusic.com/collections/keyboard/products/donner-synthesizer-and-sequencer-analog-bass-b1)
+
 ## Good to know
 
 - **Last moved wins.** If two controllers move the same control, the one you touched last sets the value. Button

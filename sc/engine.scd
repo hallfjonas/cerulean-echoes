@@ -57,7 +57,7 @@
 var here = thisProcess.nowExecutingPath.dirname, port = (thisProcess.argv[0] ? "57131").asInteger;
 var serverPort = (thisProcess.argv[1] ? "57140").asInteger;
 var faderMode = \pickup, mute = "CE_SC_MUTE".getenv == "1", toPlayer = NetAddr("127.0.0.1", port), stopTrack, loadTrack, setInit, current, currentSlots, playedPattern, pausedAt, sendSnapshot, pauseWatch, baselineJSON, recorder, recStart, recStop, addRecorder, outputs, bootOn, switchDevice;
-var drumController;
+var drumController, bassMidiPort = "", bassMidiChannel = 0;
 var quitEngine, playerPid = "CE_PLAYER_PID".getenv, playerGone = false, menuSense = 1.3;
 var micDevice, micGain = -20, micMeterNode = 2000000000, micSignal, micMeterStart, inputs, useInput, quietInput;
 var switchMic;
@@ -170,7 +170,7 @@ stopTrack = {
 	pauseWatch !? (_.stop);
 	pauseWatch = nil;
 	recStop.value;
-	~ce !? { |ce| ce.player !? (_.stop); ce.player = nil; ce.stopUI };
+	~ce !? { |ce| ce.player !? (_.stop); ce.player = nil; ce.bassMidiFlush; ce.stopUI };
 	~ceClock !? { |c| c.clear };
 	s.freeAll;
 	micMeterStart.value;
@@ -207,6 +207,9 @@ loadTrack = { |path, slots, init|
 	ce.setFaderMode(faderMode);
 	ce.menuSense = menuSense;
 	ce.drumController = drumController;
+	ce.bassMidiWanted = bassMidiPort;
+	ce.bassMidiChannel = bassMidiChannel;
+	ce.bassMidiDisabled = mute;
 	// tests and agents' trial runs (CE_SC_MUTE=1): the master goes to a bus no speaker hears, so nothing plays beside
 	// the user's own set (the groups sit at the tail of the root group, after Server.volume: muting that would not reach them)
 	if(mute) { ce.mainOut = s.options.numAudioBusChannels - 2 };   // the last two buses: the allocators never get there
@@ -263,6 +266,11 @@ OSCdef(\ce_host_drum_controller, { |msg|
 	drumController = if(msg[1].asString.notEmpty) { msg[1].asString.asInteger };
 	~ce !? { |ce| ce.setDrumController(drumController) }
 }, '/ce/drum-controller').permanent_(true);
+OSCdef(\ce_host_bassmidi, { |msg|
+	bassMidiPort = msg[1].asString;
+	bassMidiChannel = msg[2].asInteger.clip(0, 15);
+	~ce !? { |ce| ce.setBassMidi(bassMidiPort, bassMidiChannel) }
+}, '/ce/bassmidi').permanent_(true);
 // the player's Knob menus setting (controls.scd, menuSense), kept the same way
 OSCdef(\ce_host_menusense, { |msg| menuSense = msg[1].asFloat.clip(0.5, 3); ~ce !? { |c| c.menuSense = menuSense } }, '/ce/menusense').permanent_(true);
 OSCdef(\ce_host_record, { |msg|
@@ -286,6 +294,7 @@ OSCdef(\ce_host_pause, {
 	~ce !? { |c| if(c.player.notNil and: { pausedAt.isNil }) {
 		c.player.stop;
 		c.player = nil;
+		c.bassMidiFlush;
 		c.uiBeat !? (_.stop);
 		pausedAt = ~ceClock.beats;
 		c.transport.playing = false;

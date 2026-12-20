@@ -248,6 +248,12 @@
     <output id="controllerRigStatus" aria-live="polite"></output>
   </section>
   <section id="placeholderNote" data-pages="labs/sets"></section>
+  <section id="bassMidi" data-pages="live" hidden>
+    <h2>Bass output</h2>
+    <label>Groove Bass <select id="bassMidiOutput" aria-label="Groove Bass output"></select></label>
+    <label>MIDI channel <select id="bassMidiChannel"></select></label>
+    <output id="bassMidiStatus" aria-live="polite"></output>
+  </section>
 </aside>
 <div id="sideHandle">
   <button id="sideToggle" class="handle-btn" title="Hide the sidebar (key S)" aria-label="Hide the sidebar">‹</button>
@@ -319,6 +325,7 @@ import { createSmoother } from './smoothing.mjs'
 import * as midi from './midi.mjs'
 import { createScEngine } from './engine-sc.mjs'
 import { mountControllerRig, paintControllers } from './controller-panel.mjs'
+import { mountBassMidi } from './bass-midi.mjs'
 import { mountSettings, SETTINGS } from './settings.mjs'
 import { mountOutputDevice } from './output-device.mjs'
 import { mountAudienceMic, mountMicPanel } from './audience-mic.mjs'
@@ -356,7 +363,9 @@ createScSource({ onLine: smoother.push, onStatus: text => { scVisuals = text } }
 const scTap = createScTap({ onBatch: batch => recorder.addEvents(batch) })
 // the LC surface's moves as SC echoes them (/ce/act: page knobs, mutes, solos, resets, swaps) reach the take
 const actListeners = new Set()
+const bassMidi = mountBassMidi($('bassMidi'), $('bassMidiOutput'), $('bassMidiChannel'), $('bassMidiStatus'))
 const engine = createScEngine({ onEvent: (type, data) => {
+  if (type === 'bassmidi') return bassMidi.update(data)
   if (type === 'stemerror') toast(`Slot ${data[0]} (${data[1]}) is silent: ${data[2]}`, { kind: 'error' })
   else if (type === 'act') for (const listener of actListeners) listener(surfaceMessage(data))
   else scTap.push(type, data)
@@ -886,6 +895,7 @@ addEventListener('message', event => {
 const showStatus = () => {
   if (settings.get('lcFrame') !== sentLcFrame) sendLcFrame()
   if (onSc() !== shownOnSc) { shownOnSc = onSc(); showDevices(); showControl() }
+  bassMidi.show(onSc() && Boolean(engine.host().track))
   showTransport()
   exportBox.show()
   showRecording()
