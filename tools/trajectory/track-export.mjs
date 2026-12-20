@@ -30,13 +30,15 @@ export const exportTrack = ({ repo, sourceFile, snapshot, name, overwrite = fals
   if (!TRACK_NAME.test(name ?? '')) {
     throw fail(400, 'Name: three digits, then lowercase words with dashes, like 009-house-4')
   }
-  if (!sourceFile?.endsWith('.track')) throw fail(409, 'Only a stem track can be exported')
+  const extension = path.extname(sourceFile ?? '')
+  if (extension !== '.track' && extension !== '.instrument') throw fail(409, 'Only a stem track or a supported instrument can be exported')
   if (!snapshot) throw fail(409, 'Nothing to export: pause or stop a track first')
+  const source = JSON.parse(fs.readFileSync(sourceFile, 'utf8'))
+  if (extension === '.instrument' && source.performanceLayout !== true) throw fail(409, 'This instrument does not support saving yet')
   const dir = path.join(repo, 'sc', 'tracks', name)
-  const file = path.join(dir, `${name}.track`)
+  const file = path.join(dir, name + extension)
   const exists = fs.existsSync(file)
   if (exists && !overwrite) throw fail(409, `${name} exists`)
-  const source = JSON.parse(fs.readFileSync(sourceFile, 'utf8'))
   const track = exportedTrack(source, snapshot, name)
   const frameFrom = path.join(path.dirname(sourceFile), source.frame)
   const frameTo = path.join(dir, track.frame)

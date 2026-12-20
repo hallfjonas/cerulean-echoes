@@ -481,7 +481,7 @@ const build = () => {
   grid.title = 'tap: on / off · right-click: focus · hold an editable pad: sound, events and motion'
   for (let n = 1; n <= 8; n++) {
     const b = el('button', 'rb', lp.top?.[n - 1] || ''); b.dataset.num = topCc(n)
-    press(b, v => post({ cc: [topCc(n), v ? 127 : 0] }), () => 127); grid.append(b)
+    press(b, v => postGesture({ cc: [topCc(n), v ? 127 : 0] }), () => 127); grid.append(b)
   }
   grid.append(el('div'))   // the logo
   for (let r = 1; r <= 8; r++) {
@@ -489,12 +489,12 @@ const build = () => {
       const c = lp.columns[col - 1], label = col === 8 ? c?.variants?.[r - 1] : r <= 6 ? c?.variants?.[r - 1] : (c?.variants?.length ? lp.rows?.[r - 1] : '')
       const num = padNote(r, col), p = el('button', 'pad', label ?? ''); p.dataset.num = num; p.dataset.col = col; p.dataset.row = r
       const variant = col <= 7 && r <= 6 && !!label, editable = variant && c?.editable?.[r - 1]
-      if (variant || (r === 7 && col <= 7)) {
-        p.dataset.gesture = ''
-        if (editable) p.title = 'tap to play · hold to edit · space on a focused pad also holds'
-        press(p, v => postGesture({ note: [num, v] }), heightVelocity(p),
-          variant ? () => postGesture({ focus: [num, 127] }) : null, () => postGesture({ cancel: [num, 0] }), editable)
-      } else press(p, v => post({ note: [num, v] }), heightVelocity(p), () => post({ focus: [num, 127] }))
+      p.dataset.soundLabel = label ?? ''
+      p.dataset.editable = String(Boolean(editable))
+      p.dataset.gesture = ''
+      press(p, v => postGesture({ note: [num, v] }), heightVelocity(p),
+        variant ? () => { if (!S.lp?.seq) postGesture({ focus: [num, 127] }) } : null,
+        () => postGesture({ cancel: [num, 0] }), editable || !!lp.top?.[3])
       grid.append(p)
     }
     const s = el('button', 'rb', lp.side?.[r - 1] || ''); s.dataset.num = sideCc(r)
@@ -539,6 +539,23 @@ const paint = () => {
     node.classList.toggle('lit', colour > 0 && BRIGHT.has(colour))
     node.classList.toggle('flash', chan === 1); node.classList.toggle('pulse', chan === 2)
   })
+  const sequence = S.lp?.seq
+  document.querySelectorAll('.pad').forEach(p => {
+    const row = Number(p.dataset.row), col = Number(p.dataset.col)
+    if (sequence) {
+      const step = (row - 1) * 8 + col
+      const label = row <= 2 ? String(step).padStart(2, '0') : row === 8 ? sequence.variations[col - 1] ?? '' : ''
+      setText(p, label)
+      p.title = row <= 2 ? 'Step ' + step : label ? label + ' · tap to queue · hold to capture' : ''
+      p.setAttribute('aria-disabled', String(!label))
+    } else {
+      setText(p, p.dataset.soundLabel)
+      p.removeAttribute('aria-disabled')
+      p.title = p.dataset.editable === 'true'
+        ? (S.lp?.top?.[3] === 'seq' ? 'Tap to play · hold or right-click to edit' : 'Tap to play · hold to edit') : ''
+    }
+  })
+  if (sequence) return
   const bankOn = S.lp?.mod && S.lp?.bank
   const bank = S.layout?.lfoBank
   const routeRedraw = (pad, col) => {
@@ -593,7 +610,10 @@ const update = () => {
     const bank = editing?.columns?.indexOf(n) ?? -1, inEdit = bank >= 0
     const stepValue = inEdit ? null : st.inst?.shape?.[n - 1]?.[row - 1]
     const label = stepValue == null ? name : `${name} ${stepValue}`
-    setText(k.querySelector('.lab'), label); k.title = inEdit ? `${editing.groups[bank]} · ${label}` : label
+    setText(k.querySelector('.lab'), label)
+    const detail = name === 'volume' && editing?.page
+      ? ' · ' + (v === 0 ? '−∞' : (v <= 0.5 ? 20 * Math.log10(v * 2) : (v - 0.5) * 6).toFixed(1)) + ' dB' : ''
+    k.title = inEdit ? `${editing.page ?? editing.groups?.[bank]} · ${label}${detail}` : label
     k.classList.toggle('free', !name); k.classList.toggle('edit-unused', name === '-')
   })
   document.querySelectorAll('.fd').forEach(f => {
@@ -631,7 +651,7 @@ const update = () => {
   const last = st.inst?.last ?? []
   document.querySelectorAll('.pad[data-col]').forEach(p => {
     const col = +p.dataset.col
-    p.classList.toggle('cur', col <= 7 && (last[col - 1] || 1) === +p.dataset.row && !!S.lp?.columns?.[col - 1]?.variants?.[+p.dataset.row - 1])
+    p.classList.toggle('cur', !S.lp?.seq && col <= 7 && (last[col - 1] || 1) === +p.dataset.row && !!S.lp?.columns?.[col - 1]?.variants?.[+p.dataset.row - 1])
   })
   showWhat()
 }
@@ -644,8 +664,11 @@ const showWhat = () => {
   const mood = (S.state?.head ?? []).find(h => h[0] === 'Chapter')?.[1]
   const edit = S.state?.inst?.edit
   const groups = edit?.groups?.map((group, i) => `${edit.columns[i]} ${group}`).join(' / ')
-  setText(node, [edit?.name && `editing ${edit.name} · ${groups}`, bpm && bpm + ' bpm', mood, S.beat?.chord]
-    .filter(Boolean).join(' · '))
+  const seq = S.lp?.seq, selected = seq?.variations[seq.pending ?? seq.variation]
+  const focused = edit && (edit.page
+    ? [edit.page, edit.name, selected && selected + (seq.pending != null ? ' queued' : '')].filter(Boolean).join(' · ')
+    : `editing ${edit.name} · ${groups}`)
+  setText(node, [focused, bpm && bpm + ' bpm', mood, S.beat?.chord].filter(Boolean).join(' · '))
 }
 const showBeat = () => {
   const b = S.beat
@@ -731,12 +754,12 @@ const connect = () => {
         if ((!local && !route) || (local && route && local.voice === route.voice && local.target === route.target &&
             local.enabled === route.enabled && Math.abs(local.amount - route.amount) < 0.0001)) routeDrafts.delete(key)
       }))
-      S.lp = data; build(); paint(); updateModPanel()
+      S.lp = data; build(); paint(); update(); updateModPanel()
     }
     else if (type === 'layout') { S.layout = data; build() }
     else if (type === 'state') {
       const before = S.state?.inst?.edit, after = data?.inst?.edit
-      if (before?.note !== after?.note) KCC.forEach(base => {
+      if (before?.note !== after?.note || before?.page !== after?.page) KCC.forEach(base => {
         for (const col of [...before?.columns ?? [], ...after?.columns ?? []]) delete mine[base + col]
       })
       S.state = data; update()

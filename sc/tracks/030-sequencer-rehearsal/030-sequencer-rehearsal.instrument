@@ -10,7 +10,12 @@
     { "id": "wind", "label": "Dove", "stem": "lk", "lane": "n49", "defaults": { "strength": 0.45, "enabled": 0 } },
     { "id": "shimmer", "label": "Shimmer", "stem": "lk", "lane": "n46", "defaults": { "enabled": 0 } },
     { "id": "ticks", "label": "Ticks", "stem": "lk", "lane": "n40", "defaults": { "enabled": 0 } },
-    { "id": "metal", "label": "Metal", "stem": "lk", "lane": "n41", "defaults": { "enabled": 0 } }
+    { "id": "metal", "label": "Metal", "stem": "lk", "lane": "n41", "defaults": { "enabled": 0 } },
+    { "id": "drone", "label": "Drone", "stem": "lk", "lane": "n45", "defaults": { "enabled": 0 } },
+    { "id": "glitch", "label": "Glitch", "stem": "lk", "lane": "n36", "defaults": { "enabled": 0 } },
+    { "id": "hiss", "label": "Hiss", "stem": "lk", "lane": "n37", "defaults": { "enabled": 0 } },
+    { "id": "riser", "label": "Riser", "stem": "lk", "lane": "n42", "defaults": { "enabled": 0 } },
+    { "id": "birds", "label": "Birds", "stem": "lk", "lane": "n51", "defaults": { "enabled": 0 } }
   ],
   "lfoBank": {
     "routes": [
@@ -19,6 +24,7 @@
     ]
   },
   "columnMix": true,
+  "performanceLayout": true,
   "frame": "../030-texture-machine/030-texture-machine-frame.scd",
   "chapters": [
     "Dark",
@@ -76,19 +82,19 @@
   },
   "columns": [
     { "name": "low", "variants": [
-      { "name": "kick", "slot": "1:1", "edit": { "tone": "k1", "space": "k2" } },
+      { "name": "kick", "slot": "1:1", "kickActivity": true, "edit": { "tone": "k1", "space": "k2" } },
       { "name": "909 kick", "slot": "1:7" },
       { "name": "rumble", "slot": "1:2" },
       { "name": "sub", "slot": "1:3" },
       { "name": "pump sub", "slot": "2:7" } ] },
     { "name": "tops", "variants": [
-      { "name": "seq hats", "slot": "1:6", "freeze": true, "shape": true,
+      { "name": "seq hats", "slot": "1:6", "freeze": true, "shape": true, "seqProfile": "hat",
         "edit": { "tone": "k3", "density": "k1", "variation": "k2" } },
       { "name": "909 clap", "slot": "b:3" },
       { "name": "congas", "slot": "1:5" },
       { "name": "swung 16ths", "slot": "b:4", "db": -10 } ] },
     { "name": "bass", "variants": [
-      { "name": "seq bass", "slot": "1:4", "freeze": true,
+      { "name": "seq bass", "slot": "1:4", "freeze": true, "seqProfile": "bass",
         "edit": { "tone": "k3", "density": "k1", "variation": "k2" } },
       { "name": "rolling bass", "slot": "b:5" },
       { "name": "sparse bass", "slot": "b:6" },

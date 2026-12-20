@@ -42,7 +42,7 @@
 			if(val > 0) { t[\lpPress] !? { |f| f.(t, row, col, val / 127) } } { t[\lpRelease] !? { |f| f.(t, row, col) } } }
 		{ kind == \focus and: { row.inclusivelyBetween(1, 8) } and: { col.inclusivelyBetween(1, 8) } } {
 			t[\lpFocus] !? { |f| f.(t, row, col) } }
-		{ kind == \cancel and: { row.inclusivelyBetween(1, 7) } and: { col.inclusivelyBetween(1, 7) } } {
+		{ kind == \cancel and: { row.inclusivelyBetween(1, 8) } and: { col.inclusivelyBetween(1, 8) } } {
 			t[\lpCancel] !? { |f| f.(t, row, col) } }
 		{ kind == \cc and: { num.inclusivelyBetween(91, 98) } } { t[\lpButton] !? { |f| f.(t, \top, num - 90, val > 0) } }
 		{ kind == \cc and: { col == 9 } and: { row.inclusivelyBetween(1, 8) } } { t[\lpButton] !? { |f| f.(t, \side, row, val > 0) } } }

@@ -103,10 +103,118 @@
 	state[\buttonDown] = down
 };
 
+// Each variation stores parameter edits and explicit step edits. Playback reads the draft at the bar line.
+~ce.performSeqVariationNames = ["Main", "Sparse", "Lift", "Fill"];
+~ce.performSeqEditDefaults = (steps: 1, rotate: 0, repeats: 0, chance: 1, accent: 0.5,
+	swing: 0, repeatSpacing: 0.5, gateLength: 0.5);
+~ce.performSeqEditKeys = [\activity] ++ ~ce.performSeqEditDefaults.keys.asArray;
+~ce.performSeqVariants = { |self, col| var state = self.performSeqState(col);
+	if(state[\variants].isNil) { state[\variants] = Array.fill(4, { |i| (preset: i, controls: (), steps: ()) }) };
+	state[\variants]
+};
+~ce.performSeqDraft = { |self, col| var state = self.performSeqState(col);
+	self.performSeqVariants(col)[state[\wantedVariant] ? state[\variant] ? 0]
+};
+~ce.performSeqActivity = { |self, col, recipe|
+	recipe[\controls][\activity] ?? { (col.knob(\k1) + [0, -0.3, 0.25, 0.4][recipe[\preset]]).clip(0, 1) }
+};
+~ce.performSeqEditValue = { |self, col, key| var recipe = self.performSeqDraft(col);
+	if(key == \activity) { self.performSeqActivity(col, recipe) } {
+		recipe[\controls][key] ? self.performSeqEditDefaults[key] }
+};
+~ce.performSeqEdit = { |self, col, key, value| self.performSeqDraft(col)[\controls][key] = value };
+~ce.performSeqRecipeCopy = { |self, recipe|
+	recipe.copy.put(\controls, recipe[\controls].copy).put(\steps, recipe[\steps].copy)
+};
+~ce.performSeqSelectVariation = { |self, col, index|
+	var state = self.performSeqState(col);
+	state[\wantedVariant] = if((state[\variant] ? 0) != index) { index }
+};
+~ce.performSeqCapture = { |self, col, index|
+	var state = self.performSeqState(col);
+	state[\playedRecipe] !? { |recipe|
+		self.performSeqVariants(col)[index] = self.performSeqRecipeCopy(recipe);
+		self.performSeqSelectVariation(col, index)
+	}
+};
+~ce.performSeqRender = { |self, col, profile, bar, recipe, preview = false|
+	var state = self.performSeqState(col), controls = self.performSeqEditDefaults.copy.putAll(recipe[\controls]);
+	var density = self.performSeqActivity(col, recipe), seedBar = recipe[\seedBar] ? bar;
+	var shape = recipe[\shape] ? if(recipe[\captured] != true and: { state[\shapeFrom].notNil }) {
+		self.performSeqShapeValues(col) };
+	var base, count, rotation, variation = recipe[\variation] ? col.knob(\k2);
+	var anchor = (degree: 0, vel: 0.64, hold: 0.8, at: 0);
+	if(shape.notNil) {
+		shape = shape.copy;
+		recipe[\controls][\activity] !? { shape[1] = (density * shape[0]).round.asInteger };
+		base = self.performSeqShapePhrase(seedBar, recipe[\shapeFrom] ? state[\shapeFrom] ? 0, shape)
+	} {
+		base = self.performSeqPhrase(profile, seedBar - state[\origin], density, variation)
+	};
+	count = 1 + (controls[\steps] * 15).round.asInteger;
+	rotation = (controls[\rotate] * (count - 1)).round.asInteger;
+	Array.fill(16, { |step|
+		var chosen = recipe[\steps][step.asSymbol], index = (step - rotation) % count;
+		var hits = base[index], chance = controls[\chance];
+		case
+		{ chosen == 0 } { [] }
+		{ chosen == 1 } { if(hits.isEmpty) { [anchor] } { hits } }
+		{ preview or: { chance >= 1 } or: { self.hash3(self.performSeqProfiles[profile][\seed], seedBar, step + 48) < chance } } { hits }
+		{ [] }
+	}).collect { |hits, step|
+		var repeats = (controls[\repeats] * 3).round.asInteger, accent = controls[\accent] - 0.5;
+		var gap = controls[\repeatSpacing].linlin(0, 1, 0.08, 0.28);
+		hits.collect { |hit|
+			var at = hit[\at] + ((step % 2) * controls[\swing] * 0.25);
+			var vel = (hit[\vel] * (1 + (accent * (if(step % 4 == 0) { 0.65 } { -0.4 })))).clip(0, 1);
+			var hold = hit[\hold] * (2 ** ((controls[\gateLength] - 0.5) * 4));
+			Array.fill(repeats + 1, { |i| var onset = at + (gap * i);
+				if(onset < 1) { hit.copy.putAll((at: onset, hold: if(i < repeats) { hold.min(gap) } { hold },
+					vel: vel * (0.75 ** i))) }
+			}).reject(_.isNil)
+		}.flatten(1)
+	}
+};
+~ce.performSeqPreview = { |self, col, profile| var state = self.performSeqState(col);
+	self.performSeqRender(col, profile, state[\bar] ? 0, self.performSeqDraft(col), true)
+};
+~ce.performSeqStep = { |self, col, profile, step|
+	var steps = self.performSeqDraft(col)[\steps], next = self.performSeqPreview(col, profile)[step].isEmpty.binaryValue;
+	steps[step.asSymbol] = next
+};
+~ce.performSeqRestore = { |self, col, saved|
+	var variants = self.performSeqVariants(col), state = self.performSeqState(col);
+	(saved[\variants] ? []).keep(4).do { |recipe, i|
+		var v = variants[i];
+		v[\preset] = (recipe[\preset] ? i).asInteger.clip(0, 3);
+		(recipe[\controls] ? ()).keysValuesDo { |key, value|
+			if(self.performSeqEditKeys.includes(key)) { v[\controls][key] = value.asFloat.clip(0, 1) }
+		};
+		(0..15).do { |step| var key = step.asSymbol;
+			(recipe[\steps] ? ())[key] !? { |x| v[\steps][key] = x.asInteger.clip(0, 1) }
+		};
+		if(recipe[\captured].asString == "true") {
+			v[\captured] = true;
+			v[\seedBar] = (recipe[\seedBar] ? 0).asInteger.max(0);
+			v[\variation] = (recipe[\variation] ? 0).asFloat.clip(0, 1);
+			if(recipe[\shape] !? { |shape| shape.size == 3 } ? false) {
+				var shape = recipe[\shape].collect(_.asInteger);
+				shape[0] = shape[0].clip(1, 16);
+				shape[1] = shape[1].clip(0, shape[0]);
+				shape[2] = shape[2].clip(0, shape[0] - 1);
+				v[\shape] = shape;
+				v[\shapeFrom] = (recipe[\shapeFrom] ? 0).asInteger.max(0)
+			}
+		}
+	};
+	state[\variant] = (saved[\selected] ? 0).asInteger.clip(0, 3)
+};
 ~ce.performSeqHits = { |self, col, k, profile|
 	var state = self.performSeqState(col), bar = (k / 16).floor.asInteger;
 	if(state[\bar] != bar) {
 		var action = state.removeAt(\pending), shapeWanted = state.removeAt(\shapeWanted), shapeEdit = state.removeAt(\shapeEdit);
+		var edited = self.track[\performanceLayout] == true, variation = state.removeAt(\wantedVariant);
+		if(variation.notNil) { state[\variant] = variation };
 		if(shapeWanted.notNil) { state[\shapeFrom] = if(shapeWanted) { bar * 16 } { nil } };
 		if(shapeEdit.notNil) { state[\shape] = shapeEdit };
 		// Keep the cached phrase on a freeze, and read the queued knob edits when released.
@@ -122,11 +230,26 @@
 				[\k1, \k2].do { |key| self.setCC(col[\ccs][key], self.numOf(col[\stem][\controls][key][\default]), { |msg| }) }
 			});
 		if(state[\phrase].isNil or: { state[\frozen].not }) {
-			state[\phrase] = if(state[\shapeFrom].notNil) {
-				self.performSeqShapePhrase(bar, state[\shapeFrom], self.performSeqShapeValues(col))
-			} { self.performSeqPhrase(profile, bar - state[\origin], col.knob(\k1), col.knob(\k2)) } };
+			state[\phrase] = if(edited) {
+				var recipe = self.performSeqVariants(col)[state[\variant] ? 0], heard = self.performSeqRecipeCopy(recipe);
+				if(heard[\captured] != true and: { state[\shapeFrom].notNil }) {
+					heard[\shape] = self.performSeqShapeValues(col).copy;
+					heard[\shapeFrom] = state[\shapeFrom]
+				};
+				heard[\controls][\activity] = self.performSeqActivity(col, recipe);
+				heard[\variation] = recipe[\variation] ? col.knob(\k2);
+				heard[\seedBar] = recipe[\seedBar] ? bar;
+				heard[\captured] = true;
+				state[\playedRecipe] = heard;
+				self.performSeqRender(col, profile, bar, recipe)
+			} {
+				if(state[\shapeFrom].notNil) { self.performSeqShapePhrase(bar, state[\shapeFrom], self.performSeqShapeValues(col)) } {
+					self.performSeqPhrase(profile, bar - state[\origin], col.knob(\k1), col.knob(\k2)) }
+			}
+		};
 		state[\bar] = bar;
 		if(action != \reset and: { shapeWanted.notNil or: { shapeEdit.notNil } }) { action = \shape };
+		if(action.isNil and: { variation.notNil }) { action = \variation };
 		action !? { self[\performSeqChanged] !? { |changed| changed.(self, col, action) } }
 	};
 	state[\phrase][k % 16]

@@ -663,7 +663,7 @@ const exportBox = {
   shown: false, name: '', ask: false,
   show() {
     const entry = entryOf(savedId)
-    const wanted = Boolean(savedId && entry?.stems && transport !== 'playing')
+    const wanted = Boolean(savedId && (entry?.stems || entry?.exportable) && transport !== 'playing')
     if (wanted !== this.shown) {
       this.shown = wanted
       $('exportState').hidden = !wanted

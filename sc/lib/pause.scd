@@ -18,7 +18,7 @@
 	} ? Set[]
 };
 ~ce.snapshot = { |self|
-	var cc = (), lk = (), lkPads = (), press = (), page = (), knobs = self.lkPadConfigKnobs, mix = self.track !? { |t| t[\mix] }, slots = (), t = self.track ? ();
+	var cc = (), lk = (), lkPads = (), press = (), page = (), knobs = self.lkPadConfigKnobs, mix = self.track !? { |t| t[\mix] }, slots = (), t = self.track ? (), start;
 	// a mute or solo pressed and waiting for its bar line counts as done
 	var effective = { |kind, applied| var a = applied.asArray.collect(_.asString).asSet,
 		p = (mix !? { mix[\pend] } ? Set[]).select { |k| k.beginsWith(kind) }.collect { |k| k.drop(kind.size + 1) }.asSet;
@@ -26,6 +26,10 @@
 	var differs = { |v, start| (v - (start ? 0)).abs > 0.0005 };
 	(0..127).do { |c| if(self.ccAlias[c].isNil and: { self.isKnobCC(c) or: { self.isFaderCC(c) } }) {
 		var v = self.cc[c] ? 0;
+		if(t[\performanceLayout] == true and: { c.inclusivelyBetween(13, 35) and: { c % 8 != 4 } }) {
+			var n = ((c - 13) % 8) + 1, k = (c - 13) div: 8;
+			v = self.instPlayValues(t.inst.columns[n - 1])[k]
+		};
 		if(differs.(v, (t[\ccStart] ? ())[c])) { cc[c.asSymbol] = v } } };
 	([1] ++ (21..28)).do { |n| if(differs.(self.lkCC[n], (t[\lkStart] ? ())[n])) { lk[n.asSymbol] = self.lkCC[n] } };
 	if(knobs.notEmpty) { self.lkPadSet.keysValuesDo { |note, values|
@@ -38,9 +42,10 @@
 		var p = self.pageIdParse(id), start = p !? { self.knobStart(t, p[0], p[1], p[2]) };
 		if(differs.(v, start !? { |k| k[\v] }) ) { page[id.asSymbol] = v } };
 	(t[\slots] ? ()).keysValuesDo { |slot, ref| slots[slot.asSymbol] = ref };
-	(slots: slots, start: (cc: cc, lk: lk, lkPads: lkPads, parameters: self.patchSnapshot, press: press, page: page,
-		mute: mix !? { effective.("mute", mix[\muted]) } ? [],
-		solo: mix !? { effective.("solo", mix[\soloed]) } ? []))
+	start = (cc: cc, lk: lk, lkPads: lkPads, parameters: self.patchSnapshot, press: press, page: page,
+		mute: mix !? { effective.("mute", mix[\muted]) } ? [], solo: mix !? { effective.("solo", mix[\soloed]) } ? []);
+	if(t[\performanceLayout] == true) { start[\instrument] = self.instPerformanceSnapshot };
+	(slots: slots, start: start)
 };
 
 // A start state (a track's "start", or a snapshot's): set before the first note. Presses replay the buttons, so a

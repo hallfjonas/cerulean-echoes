@@ -63,3 +63,19 @@ test('a bad name, no state or a track that is not a stem track is refused', () =
   const notStem = sourceFile.replace('.track', '.scd')
   assert.throws(() => exportTrack({ repo, sourceFile: notStem, snapshot, name: '009-house-4' }), { status: 409 })
 })
+
+test('the performance instrument saves as an instrument with its frame and variation state', () => {
+  const { repo, sourceFile, source } = makeRepo()
+  const instrument = sourceFile.replace('.track', '.instrument')
+  fs.writeFileSync(instrument, JSON.stringify({ ...source, performanceLayout: true, columns: [{ name: 'bass' }] }))
+  const start = {
+    parameters: { 'slot.1:4.volume': 0.25 },
+    instrument: { playing: [], sequences: { 'slot.1:4': { selected: 1 } } }
+  }
+  const { file } = exportTrack({ repo, sourceFile: instrument, snapshot: { start }, name: '009-house-4' })
+  assert.equal(path.extname(file), '.instrument')
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8'))
+  assert.deepEqual(saved.columns, [{ name: 'bass' }])
+  assert.deepEqual(saved.start, start)
+  assert.ok(fs.existsSync(path.join(path.dirname(file), saved.frame)))
+})
