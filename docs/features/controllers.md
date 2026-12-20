@@ -93,6 +93,21 @@ you move something. Every control sends a number from 0 to 127.
 - Use [auto-perform](auto-perform.md). It plays into a virtual controller named `LCXL3 Auto`. Its name contains
   `LCXL3`, so the track treats it like a real LC.
 
+## Optional Drums controller in 030
+
+In `030-sequencer-rehearsal`, open **Controllers** in the Live sidebar. Turn a knob on the second Launch Control and
+choose **Drums** beside the entry marked **last moved**. The first LC and Launchpad keep working as the Main rig.
+
+The drum bank is Kick, 909 Kick, Seq Hats, 909 Clap, Congas, Swung 16ths, Metal Hits, and Accents, left to right.
+Top buttons cue the stems. Faders adjust individual stem Volume within the existing Main mix, with pickup. Knob rows
+use Activity, Tone, and Reverb or Space wherever the stem supplies those controls. Bring up the Main group faders
+to hear the corresponding drum stems.
+
+The player remembers the chosen MIDI input in this browser independently of saved tracks. With one available LC, it
+works as Main. Connecting the saved second input restores the drum bank at the current gains. If the computer gives
+the controller a different MIDI input ID, identify the input again and select Drums. Choosing **Main** clears the saved
+Drums assignment.
+
 ## Good to know
 
 - **Last moved wins.** If two controllers move the same control, the one you touched last sets the value. Button

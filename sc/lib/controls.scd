@@ -212,11 +212,14 @@
 // A knob, fader or button of a Launch Control as the engine numbers it (Mode 2: + 48): knob value scaling, the fader
 // behaviour, the Mode 1 / 2 fader handover, presses
 ~ce.lcControl = { |self, uid, val, num|
-	self.lcModeSwitch(uid, num);
-	case
-	{ self.isKnobCC(num) } { self.knobTurn(uid, num, val) }
-	{ self.isFaderCC(num) } { self.faderMove(uid, num, val / 127) }
-	{ self.setCC(num, val / 127, { |msg| self.server.sendMsg(*msg) }) } };
+	if(self.drumRole(uid)) { self.drumControl(uid, val, num) } {
+		self.lcModeSwitch(uid, num);
+		case
+		{ self.isKnobCC(num) } { self.knobTurn(uid, num, val) }
+		{ self.isFaderCC(num) } { self.faderMove(uid, num, val / 127) }
+		{ self.setCC(num, val / 127, { |msg| self.server.sendMsg(*msg) }) }
+	}
+};
 // One CC message from a port (also usable without hardware, for tests)
 ~ce.midiCC = { |self, val, num, uid, chan| self.driverFor(uid) !? { |d|
 	var active = d.kind == \lc and: { uid != self.activeLcPort } and: { self.controlBy(uid) } and: {

@@ -25,6 +25,7 @@
   },
   "columnMix": true,
   "performanceLayout": true,
+  "drumBank": ["1:1", "1:7", "1:6", "b:3", "1:5", "b:4", "f:1", "f:3"],
   "frame": "../030-texture-machine/030-texture-machine-frame.scd",
   "chapters": [
     "Dark",

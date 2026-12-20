@@ -19,11 +19,11 @@
 	outKnob: { |d, ce, uid, c, v|
 		var out = ce.lcOuts[uid], b = (v * 127).round.asInteger.clip(0, 127);
 		var nums = [c] ++ ce.ccAlias.keys.asArray.select { |k| ce.ccAlias[k] == c };
-		out !? { var raw = ce.lcRaw[uid] ?? { var e = (); ce.lcRaw[uid] = e; e };
+		if(ce.drumRole(uid).not) { out !? { var raw = ce.lcRaw[uid] ?? { var e = (); ce.lcRaw[uid] = e; e };
 			nums.do { |num|
 				if(raw[num] != b) {
 					raw[num] = b;
 					{ var ch = ce.lcChan[num]; if(ch.notNil) { out.control(ch, num, b) } { 16.do { |k| out.control(k, num, b) } } }
-						.try { |e| "Launch Control feedback: %".format(e.errorString).warn } } } } }
+						.try { |e| "Launch Control feedback: %".format(e.errorString).warn } } } } } }
 ));
 )
