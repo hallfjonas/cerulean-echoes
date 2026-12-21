@@ -3,7 +3,7 @@
 ~ce.instEditGroups = ["Voice", "Sound", "Motion"];
 ~ce.instEditRows = [[\density, \variation, \tone], [\trim, \length, \space], [\cluster, \depth, \rate]];
 ~ce.instEditLabels = (tone: "Tone", length: "Length", space: "Space", density: "Density", variation: "Variation",
-	cluster: "Cluster", trim: "Trim", depth: "Depth", rate: "Rate");
+	cluster: "Cluster", trim: "Trim", depth: "Depth", rate: "Rate", brightness: "Brightness", complexity: "Complexity");
 // Held layout for instruments that opt in. Each inner array is one physical LC row.
 ~ce.instPerformanceRows = [
 	[\steps, \pulses, \cycle, \division, \repeats, \repeatSpacing, \voicing, \register],
@@ -39,7 +39,34 @@
 		var activity = self.patchParamId(self.instVariantId(v), \activity);
 		self.patchParams[activity] = (key: \activity, start: 0.5, apply: { self.drumFeedback });
 		self.patchValues[activity] = 0.5
+	};
+	if(v[\fill]) { var fill = self.instFillId(v);
+		self.patchParams[fill] = (key: \complexity, start: 0, apply: { });
+		self.patchValues[fill] = 0
 	}
+};
+// A sound without a Complexity of its own ("fill": true in the instrument file) gets one here: the higher it is, the more
+// 16ths join in, in the order below. An empty 16th repeats the sound's last hit, softer and short, in the same bar or as
+// long as that hit is held (a held chord becomes a rhythm); a 16th that has a short hit adds an octave a 32nd later.
+~ce.instFillId = { |self, v| self.patchParamId(self.instVariantId(v), \complexity) };
+~ce.instFillFrom = [1, 0.8, 0.45, 0.65, 0.95, 0.75, 0.2, 0.5, 1, 0.7, 0.4, 0.3, 0.9, 0.6, 0.1, 0.55];
+~ce.instFill = { |self, v, k, notes|
+	var x = self.patchValues[self.instFillId(v)] ? 0, joins = x >= self.instFillFrom[(k % 16).asInteger], extra = [];
+	var hits = notes.select { |n| n[\instrument].notNil }, last = v[\lastHit], held = { |n| n[\hold] ? 1 };
+	if(hits.notEmpty) {
+		v[\lastHit] = (k: k, notes: hits);
+		if(joins) { extra = hits.select { |n| n[\freq].notNil and: { held.(n) <= 1 } }.collect { |n|
+			var up = n.copy.putAll((freq: n[\freq] * 2, amp: (n[\amp] ? 1) * 0.35, at: (n[\at] ? 0) + 0.5, hold: held.(n) * 0.5));
+			n[\midi] !? { |m| up[\midi] = m + 12 }; up } }
+	} {
+		if(joins and: { last.notNil } and: { self.track.breakAt((k / 16).floor).not }) {
+			var gap = k - last[\k], sameBar = (k / 16).floor == (last[\k] / 16).floor;
+			extra = last[\notes].select { |n| gap > 0 and: { sameBar or: { gap < held.(n) } } }.collect { |n|
+				var again = n.copy.putAll((amp: (n[\amp] ? 1) * 0.5, hold: held.(n).min(1)));
+				if(held.(n) > 1 and: { n[\a].notNil }) { again.putAll((a: 0.005, d: 0.15, s: 0, r: 0.08)) };
+				again } }
+	};
+	notes ++ extra
 };
 ~ce.instPerformanceControl = { |self, v, key|
 	var stem = self.instStem(v), profile = v[\seqProfile];
@@ -62,7 +89,7 @@
 	{ self.instSoundKeys.includes(key) } { self.instControlOf(v, key) }
 };
 ~ce.instEditAliases = (Brightness: \tone, Cutoff: \tone, Tone: \tone, Length: \length, Decay: \length, Release: \length,
-	Reverb: \space, Space: \space, Rate: \density, Density: \density, Variation: \variation, Cluster: \cluster);
+	Reverb: \space, Space: \space, Rate: \density, Density: \density, Variation: \variation, Cluster: \cluster, Complexity: \complexity);
 ~ce.instEditable = { |self, track, v| track[\columnMix] or: { v[\edit].notNil } };
 ~ce.instEditColumn = { |self, n| (self.track.inst[\editing] !? { |p| p[\columns].includes(n) }) ? false };
 ~ce.instEditBank = { |self, n| self.track.inst[\editing][\columns].indexOf(n) };
@@ -137,10 +164,19 @@
 			key !? { v[\edit][key] = v[\edit][key] ? knob } };
 		v[\pad] !? { |pad| self.lkPadSet[pad] = (self.lkPadSet[pad] ? ()).put(1, 0.8) }
 	};
-	c[\controls] = c[\knobBind] !? { |bind| bind.collect { |b| [self.instBoundControl(c, b)] } }
+	c[\controls] = c[\knobBind] !? { |bind| bind.collect { |b|
+		if(b[\all].notNil) { c[\variants].collect { |v| self.instSharedControl(v, b[\all].asSymbol) }.reject(_.isNil) } {
+			[self.instBoundControl(c, b)] } } }
 		?? { self.instEditRows[0].collect { |key| c[\variants].collect { |v| self.instControlOf(v, key) }.reject(_.isNil) } };
 	c[\knobs] = c[\controls].collect { |controls| controls.first !? { |ctl| self.instControlValue(ctl) } ? 0 }
 };
+// A sound's own control for a job a whole column shares (all: brightness | complexity | …), nil without one: a sequenced
+// sound's Complexity is its Density
+~ce.instSharedControl = { |self, v, job| case
+	{ job == \brightness } { self.instControlOf(v, \tone) }
+	{ job == \complexity and: { v[\fill] } } { (param: self.instFillId(v)) }
+	{ job == \complexity and: { v[\seqProfile].notNil } } { self.instControlOf(v, \density) }
+	{ self.instControlOf(v, job) } };
 // The control of one entry of a column's "knobs" (the instrument file): a wheel of variants, a variant's Volume, or a
 // stem's knob under its own name
 ~ce.instBoundControl = { |self, c, b| var slot = b[\slot] !? (_.asSymbol), key = (b[\key] ? "").asSymbol;
@@ -150,19 +186,21 @@
 	{ (cc: self.slotCCs(slot)[key], label: self.instStem(self.track.inst.bySlot[slot])[\stem][\controls][key][\label]) } };
 // After the volume parameters exist: a wheel's own parameter, and the entries' start values. A wheel of variants
 // (wheel: [slots]) crossfades their levels: off at 0 (= 100 %), then each variant at an equal distance.
-~ce.instBindStart = { |self, c| (c[\knobBind] ? []).do { |b, i| var id = c[\controls][i][0][\param], start = b[\start] !? (_.asFloat);
+~ce.instBindStart = { |self, c| (c[\knobBind] ? []).do { |b, i| if(b[\all].isNil) { var id = c[\controls][i][0][\param], start = b[\start] !? (_.asFloat);
 	b[\wheel] !? { |slots| var variants = slots.collect { |s| self.track.inst.bySlot[s.asSymbol] };
 		var set = { |x| self.wheelLevels(x, slots.size + 1).do { |lv, k| variants[k][\wheel] = lv } };
 		start = start ? 0; set.(start);
 		self.patchParams[id] = (key: \wheel, start: start, apply: { |x, send| set.(x); self.instLevels(c, send) }) };
 	if(start.notNil and: { id.notNil }) {
 		self.patchParams[id][\start] = start; self.patchValues[id] = start;
-		if(b[\wheel].isNil) { self.track.inst.bySlot[b[\slot].asSymbol][\level] = self.instVolumeLevel(start) } } } };
+		if(b[\wheel].isNil) { self.track.inst.bySlot[b[\slot].asSymbol][\level] = self.instVolumeLevel(start) } } } } };
 ~ce.instColumnShape = { |self, c| var stem = self.instShapeStem(c);
 	if(stem.notNil and: { self.performSeqShapeActive(stem) }) { stem } };
 ~ce.instColumnName = { |self, c, k| case
 	{ self.instColumnShape(c).notNil } { ["Steps", "Pulses", "Rotate"][k - 1] }
-	{ c[\knobBind].notNil } { c[\controls][k - 1][0][\label] }
+	{ c[\knobBind].notNil } { var all = c[\knobBind][k - 1][\all];
+		if(all.isNil) { c[\controls][k - 1][0][\label] } {
+			if(c[\controls][k - 1].isEmpty) { "-" } { self.instEditLabels[all.asSymbol] } } }
 	{ c[\controls][k - 1].notEmpty } { self.instEditLabels[self.instEditRows[0][k - 1]] }
 	{ "-" } };
 ~ce.instColumnValue = { |self, c, k| var controls = c[\controls][k - 1];

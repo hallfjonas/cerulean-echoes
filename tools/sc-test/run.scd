@@ -1026,7 +1026,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				hits.asArray };
 			var pattern = { |column, slot, density, variation, bars = 1|
 				var run = rig.value, ce = run[0], track = run[1];
-				if(wheels and: { column == 2 }) {
+				if(wheels) {
 					ce.setCC(ce.slotCCs(slot)[\k1], density, {}); ce.setCC(ce.slotCCs(slot)[\k2], variation, {}) } {
 					ce.setCC(12 + column, density, {}); ce.setCC(20 + column, variation, {}) };
 				bars.collect { |bar| readBar.(ce, track, slot, bar) } };
@@ -1238,14 +1238,16 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				var run = rig.value, ce = run[0], track = run[1], slot = '1:4', bass = track.columns[slot];
 				var pad = ce.lpNote(7, 3), live = ce.instLeds[pad], tap = { ce.lpIn(\note, pad, 127); ce.lpIn(\note, pad, 0) };
 				var results = List[], base, frozen, changed, reset;
+				// 021: Brightness, Complexity (the seq bass's Density), Variation
+				var density = if(wheels) { 23 } { 15 }, variation = if(wheels) { 31 } { 23 }, tone = if(wheels) { 15 } { 31 };
 				ce.lpHoldSeconds = 10;
 				ce.lpIn(\note, pad, 127); ce.lpIn(\cancel, pad, 0); ce.lpIn(\note, pad, 0);
 				results.add(ce.performSeqStatus(bass) == \live); results.add(ce.instLeds[pad] == live);
-				ce.setCC(15, 0.5, {}); ce.setCC(23, 0, {}); ce.setCC(31, 0.7, {});
+				ce.setCC(density, 0.5, {}); ce.setCC(variation, 0, {}); ce.setCC(tone, 0.7, {});
 				base = readBar.(ce, track, slot, 0);
 				tap.value; results.add(ce.performSeqStatus(bass) == \freezePending);
 				results.add(ce.instLeds[pad] != live);
-				ce.setCC(15, 1, {});
+				ce.setCC(density, 1, {});
 				frozen = readBar.(ce, track, slot, 1); results.add(ce.performSeqStatus(bass) == \frozen);
 				results.add(frozen == base); results.add(readBar.(ce, track, slot, 2) == base);
 				tap.value; results.add(ce.performSeqStatus(bass) == \releasePending);
@@ -1253,7 +1255,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				results.add(changed.size > base.size);
 				ce.lpHoldSeconds = -1; tap.value; results.add(ce.performSeqStatus(bass) == \resetPending);
 				reset = readBar.(ce, track, slot, 4); results.add(ce.performSeqStatus(bass) == \live);
-				results.add(reset == base); results.add((ce.val(31) - 0.7).abs < 1e-6);
+				results.add(reset == base); results.add((ce.val(tone) - 0.7).abs < 1e-6);
 				results.add(ce.val(7) == 1); results.add(ce.instLeds[pad] == live);
 				results.every(_.value) or: { "  row 7: %".format(results).postln; false } });
 			check.("% hats Shape page queues Euclidean steps, pulses, and rotation and preserves Freeze".format(name), {
@@ -1469,6 +1471,27 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					results.add(bars.flatten(1).every(_.notEmpty));
 					results.add(slots.every { |slot, i| bars[0][i] != bars[1][i] and: { bars[2][i].size < bars[0][i].size } });
 					results.every(_.value) or: { "  tops: % %".format(results, bars.collect { |b| b.collect(_.size) }).postln; false } });
+				check.("% bass, melody and harmony: Brightness and Complexity on knobs 1 and 2 reach every sound".format(name), {
+					var run = rig.value, ce = run[0], track = run[1], results = List[], near = { |a, b| (a - b).abs < 1e-6 };
+					var notes = { |slot, from| 32.collect { |s| ce.tickLatches(((from + s) / 16).floor);
+						track.slotStep(slot, from + s).count { |n| n[\instrument].notNil } }.sum };
+					var bright = [['1:4', 'b:5', 'b:6', 'b:7', 'b:8', 'f:4'], ['2:5', 'f:5', 'f:7', 'f:8'], ['2:1', '2:3']], few, many;
+					var fills = ['f:4', 'f:7', 'f:8', '2:1', '2:2', '2:3', '2:4'];
+					results.add([15, 16, 17, 23, 24, 25, 31, 32, 33].collect { |cc| ce.instUi[\names][cc] }
+						== ["Brightness", "Brightness", "Brightness", "Complexity", "Complexity", "Complexity", "Variation", "-", "-"]);
+					ce.setCC(20, 0.8, {});   // the strings enter with Tension
+					// the fx stems are off at the start and make no notes then
+					fills.do { |slot| var v = track.inst.bySlot[slot]; if(ce.instOn(v).not) { ce.instToggle(v) } };
+					few = fills.collect { |slot| notes.(slot, 0) };
+					// down first: a shared knob moves every sound by the same step, so all of them stand at 0 and then at full
+					[15, 16, 17, 23, 24, 25].do { |cc| ce.setCC(cc, 0.01, {}); ce.setCC(cc, 0, {}); ce.setCC(cc, 1, {}) };
+					bright.flatten.do { |slot| results.add(near.(ce.val(ce.slotCCs(slot)[if(slot == '1:4') { \k3 } { \k1 }]), 1)) };
+					['b:5', 'b:6', 'b:7', 'b:8', '2:5', '2:6', 'f:5'].do { |slot| results.add(near.(ce.val(ce.slotCCs(slot)[\k3]), 1)) };
+					results.add(near.(ce.val(ce.slotCCs('1:4')[\k1]), 1));
+					many = fills.collect { |slot| notes.(slot, 32) };
+					results.add(many.every { |n, i| n > few[i] });
+					results.add(fills.every { |slot| (track.columns[slot] ?? { track.backing[slot] })[\failed].isNil });
+					results.every(_.value) or: { "  shared knobs: % few % many %".format(results, few, many).postln; false } });
 				check.("% a captured hats phrase keeps its pattern when button 1 moves on".format(name), {
 					var run = rig.value, ce = run[0], track = run[1], col = track.columns['1:6'], first, second;
 					first = readBar.(ce, track, '1:6', 0); ce.performSeqCapture(col, 1);

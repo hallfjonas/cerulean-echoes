@@ -89,6 +89,11 @@ you move something. Every control sends a number from 0 to 127.
   All four pads are on at the start. Button 1 picks the 16ths of each beat the ghosts land on: off (the start), 4, 3+4,
   3; the kicks always stay four on the floor. Button 2 held: the kicks in double time. On the tops, button 1 cycles hats,
   bongos and clap together: straight, groove, sparse. In column 8, Fog is on knob 3 and Thin on the fader (030 has them the other way round).
+- The LC knobs of 021's bass, melody and harmony columns: Brightness on knob 1, Complexity on knob 2, for every sound of
+  the column by the same turn; knob 3 is the seq bass's Variation, free on the other two. A sound without a Complexity of
+  its own (FM bass, acid 303, italo arp, the pads, strings and stabs) gets one from the instrument (`"fill": true`): its
+  last hit comes back, softer and short, on more and more 16ths, and full 16ths add an octave. The drone and shimmer pads
+  have Brightness only.
 - The LC knobs of 021's tops column are three **wheels**, after 020's Hats knob: they go round without an end, and the
   sounds sit around them, off at the top and then every fifth of a turn, blending in between. Hats: closed, closed +
   open, open, shaker. Bongos: congas, echo bongos, space bongos, metal bells. Clap: clap, clap + snare, snare, rim.

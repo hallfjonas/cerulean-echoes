@@ -11,6 +11,8 @@
 //              (slot, key: k1 | k2 | k3)             that stem's knob, under its own name
 //              (slot, key: volume, label, start)     that variant's Volume
 //              (wheel: [slots], label, start)        an endless knob that crossfades the variants' levels, off at 0
+//              (all: brightness | complexity | …)    that job of every sound in the column that has it, by the same turn
+//   a variant's fill: true: a Complexity for a sound without its own (instrument-edit.scd, instFill)
 //   a column's buttons (optional): (b1: [slots], b2: [slots]): the stems a button presses together, instead of the
 //            active sound's; the view shows the first one's pattern and name
 // ~ce.loadTrack (stemtrack.scd) loads a .instrument path with ~ce.loadInstrument.
@@ -72,7 +74,7 @@
 				on: on, playing: on, level: 0, gain: (v[\db] ? 0).asFloat.dbamp,
 				freeze: v[\freeze].asString == "true", shape: v[\shape].asString == "true", edit: v[\edit],
 				seqProfile: v[\seqProfile] !? (_.asSymbol),
-				kickActivity: v[\kickActivity].asString == "true") };
+				kickActivity: v[\kickActivity].asString == "true", fill: v[\fill].asString == "true") };
 		(name: c[\name] ? "", n: ci + 1, variants: vs, down: (), knobBind: c[\knobs], buttonBind: c[\buttons]) };
 	// the stems' CCs move up (a fresh core per load, sc/engine.scd: the next track gets the plain numbers back)
 	self.cc = 0 ! (256 + shift);
@@ -109,6 +111,10 @@
 	track.inst = (columns: cols, bySlot: (), byPad: (), top: false ! 8);
 	cols.do { |c| c[\variants].do { |v| v[\slot] !? { |s| track.inst.bySlot[s] = v }; v[\pad] !? { |p| track.inst.byPad[p] = v } } };
 	track.tagLines = self.instTags(track);
+	// the sounds whose Complexity the instrument plays (instrument-edit.scd, instFill)
+	if(track[\performanceLayout] and: { track.inst.bySlot.values.any { |v| v[\fill] } }) { var step = track[\slotStep];
+		track[\slotStep] = { |t, slot, k| var notes = step.(t, slot, k), v = t.inst.bySlot[slot];
+			if(v.notNil and: { v[\fill] }) { ce.instFill(v, k, notes) } { notes } } };
 	build = track[\build];
 	track[\build] = { |t, ce2| build.(t, ce2); ce.instBuild(t); ce2.lpRepaint };
 	track[\lpPress] = { |t, row, col, vel| case

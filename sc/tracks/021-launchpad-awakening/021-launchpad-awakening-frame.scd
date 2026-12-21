@@ -21,21 +21,21 @@
 // @ctl 16:2.fader Level | the active sound's level; all start at 0.
 // @ctl 16:2.b1 Pattern | hats, bongos, clap: straight, groove, sparse.
 // @ctl 16:2.b2 Button 2 | the active sound's own button 2; Mute held: mute.
-// @ctl 16:3.k1 Knob 1 | the active sound's own first knob.
-// @ctl 16:3.k2 Knob 2 | the active sound's own second knob.
-// @ctl 16:3.k3 Knob 3 | the active sound's own third knob.
+// @ctl 16:3.k1 Brightness | every sound of the column: dull ↔ bright.
+// @ctl 16:3.k2 Complexity | every sound: as written ↔ more hits.
+// @ctl 16:3.k3 Variation | the seq bass: the same ↔ new every bar.
 // @ctl 16:3.fader Level | the active sound's level; all start at 0.
 // @ctl 16:3.b1 Pattern | the active sound's next pattern; Solo held: solo.
 // @ctl 16:3.b2 Button 2 | the active sound's own button 2; Mute held: mute.
-// @ctl 16:4.k1 Knob 1 | the active sound's own first knob.
-// @ctl 16:4.k2 Knob 2 | the active sound's own second knob.
-// @ctl 16:4.k3 Knob 3 | the active sound's own third knob.
+// @ctl 16:4.k1 Brightness | every sound of the column: dull ↔ bright.
+// @ctl 16:4.k2 Complexity | every sound: as written ↔ more hits.
+// @ctl 16:4.k3 - | no job.
 // @ctl 16:4.fader Level | the active sound's level; all start at 0.
 // @ctl 16:4.b1 Pattern | the active sound's next pattern; Solo held: solo.
 // @ctl 16:4.b2 Button 2 | the active sound's own button 2; Mute held: mute.
-// @ctl 16:5.k1 Knob 1 | the sound's own; drone, shimmer: Tone.
-// @ctl 16:5.k2 Knob 2 | the sound's own; drone Motion, shimmer Length.
-// @ctl 16:5.k3 Knob 3 | the sound's own; drone, shimmer: Space.
+// @ctl 16:5.k1 Brightness | every sound of the column: dull ↔ bright.
+// @ctl 16:5.k2 Complexity | every sound: as written ↔ more hits.
+// @ctl 16:5.k3 - | no job.
 // @ctl 16:5.fader Level | the active sound's level; all start at 0.
 // @ctl 16:5.b1 Pattern | the active sound's next pattern; Solo held: solo.
 // @ctl 16:5.b2 Button 2 | the active sound's own button 2; Mute held: mute.
