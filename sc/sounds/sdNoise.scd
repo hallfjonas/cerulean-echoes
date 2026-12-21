@@ -13,12 +13,12 @@ params: ~ce.sdParams((
 )),
 def: SynthDef(\ce_sdNoise, { |out = 0, post = 1, amp = 1, hold = 0.1, color = 0, pinkBuf = 0, whiteBuf = 0, brownBuf = 0,
 	a = 0.001, d = 0.05, s = 0.6, r = 0.01,
-	lpOn = 0, bright = 0, lo = 1000, hi = 1000, tone = 1, cutMul = 1, lpq = 1, hp = 0, thinF = 1, hpq = 1,
+	lpOn = 0, bright = 0, lo = 1000, hi = 1000, tone = 1, cutMul = 1, cutMod = 1, lpq = 1, hp = 0, thinF = 1, hpq = 1,
 	bp = 0, bpq = 1, pan = -1|
 	var buf = Select.kr(color, [pinkBuf, whiteBuf, brownBuf]);
 	var sig = PlayBuf.ar(2, buf, 1, loop: 1)[0];
 	sig = sig * 0.3 * EnvGen.ar(~ce.adsr(a, d, s, r, hold)) * amp;
-	sig = ~ce.sdFx([sig, sig], (lpOn: lpOn, bright: bright, lo: lo, hi: hi, tone: tone, cutMul: cutMul, lpq: lpq, hp: hp,
+	sig = ~ce.sdFx([sig, sig], (lpOn: lpOn, bright: bright, lo: lo, hi: hi, tone: tone, cutMul: cutMul * cutMod, lpq: lpq, hp: hp,
 		thinF: thinF, hpq: hpq, bp: bp, bpq: bpq, pan: pan, stereoIn: 0));
 	Line.kr(0, 0, hold + r + 0.05, doneAction: 2);
 	OffsetOut.ar(out, sig * post);   // post: the fader at the note's start (Strudel postgain)

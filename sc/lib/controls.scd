@@ -97,6 +97,31 @@
 ~ce.driverFor = { |self, uid| self.midiPorts[uid] !? { |p|
 	self.midiKinds.detect { |d| if(p.driver.notNil) { d.name == p.driver } { d.kind == p.kind } } } };
 ~ce.midiPorts = ();    // uid → (name, kind, driver: the driver's name)
+~ce.midiDeviceName = { |self, port| port[\device] ? port[\name].asString.split($/)[0].stripWhiteSpace };
+~ce.lcInputGroups = { |self|
+	var named = Dictionary.new;
+	self.midiPorts.keysValuesDo { |uid, port|
+		if(port[\kind] == \lc and: { (port[\port] ? port[\name]).asString.containsi("DIN").not }) {
+			var name = self.midiDeviceName(port);
+			named[name] = (named[name] ? []).add(uid)
+		}
+	};
+	named.keys.asArray.sort.collect { |name|
+		var uids = named[name].sort;
+		var daw = uids.select { |uid| self.midiPorts[uid][\driver] == 'lcxl3-daw' };
+		var custom = uids.reject { |uid| daw.includes(uid) };
+		if(daw.size <= 1 and: { custom.size <= 1 }) {
+			[(name: name, id: daw.first ? custom.first, ports: uids)]
+		} { uids.collect { |uid| (name: name, id: uid, ports: [uid], ambiguous: true) } }
+	}.flatten(1)
+};
+~ce.lcTargetPort = { |self, src, daw|
+	var choices = MIDIClient.destinations.select { |m| (m.device == src.device) and: {
+		m.name.containsi("DIN").not and: { m.name.containsi("DAW") == daw }
+	} };
+	// An equal device and endpoint name gives the driver no reliable way to pick the physical controller.
+	if(choices.size == 1) { choices.first }
+};
 ~ce.repaint = { |self| self.midiPorts.keysDo { |uid| self.driverFor(uid) !? { |d| d.repaint(self, uid) } } };
 ~ce.lkCC = 0 ! 128;
 // The LC XL 3 knobs are endless but each device keeps its own value and sends it absolutely: with two Launch Controls
@@ -187,16 +212,30 @@
 // A knob, fader or button of a Launch Control as the engine numbers it (Mode 2: + 48): knob value scaling, the fader
 // behaviour, the Mode 1 / 2 fader handover, presses
 ~ce.lcControl = { |self, uid, val, num|
-	self.lcModeSwitch(uid, num);
-	case
-	{ self.isKnobCC(num) } { self.knobTurn(uid, num, val) }
-	{ self.isFaderCC(num) } { self.faderMove(uid, num, val / 127) }
-	{ self.setCC(num, val / 127, { |msg| self.server.sendMsg(*msg) }) } };
+	if(self.drumRole(uid)) { self.drumControl(uid, val, num) } {
+		self.lcModeSwitch(uid, num);
+		case
+		{ self.isKnobCC(num) } { self.knobTurn(uid, num, val) }
+		{ self.isFaderCC(num) } { self.faderMove(uid, num, val / 127) }
+		{ self.setCC(num, val / 127, { |msg| self.server.sendMsg(*msg) }) }
+	}
+};
 // One CC message from a port (also usable without hardware, for tests)
-~ce.midiCC = { |self, val, num, uid, chan| self.driverFor(uid) !? { |d| d.inCC(self, uid, val, num, chan) } };
+~ce.midiCC = { |self, val, num, uid, chan| self.driverFor(uid) !? { |d|
+	var active = d.kind == \lc and: { uid != self.activeLcPort } and: { self.controlBy(uid) } and: {
+		if(d.name == 'lcxl3-daw') {
+			chan == 15 and: { num.inclusivelyBetween(13, 36) } and: {
+				self.lcDaw[uid] !? { |st| st.state == \on } ? false
+			}
+		} { self.isKnobCC(num) }
+	};
+	if(active) { self.activeLcPort = uid };
+	d.inCC(self, uid, val, num, chan);
+	if(active) { self.uiPorts }
+} };
 // A Launchkey control: kept in lkCC; the track may turn it into state buses (lkCtl: level, room, echo)
 ~ce.setLkCC = { |self, num, v, send|
-	if(self.lkTarget.notNil and: { (21..28).includes(num) }) { self.lkPadTurn(num - 20, v) } {
+	if(self.lkTarget.notNil and: { (21..28).includes(num) }) { self.lkPadTurn(num - 20, v, send) } {
 		if(num == 1 and: { v != self.lkCC[num] }) { self.releasePickup(\lk1) };
 		self.lkCC[num] = v;
 		self.track !? { |t|
@@ -224,26 +263,45 @@
 ~ce.lkTarget = nil;
 ~ce.lkPadToggles = { |self, chan| (chan == 9) and: { self.track !? { |t| t[\lkPadToggle] } ? false } };
 // knob k (1-8) of a pad: as turned, else the frame's lkPadDefaults
-~ce.lkPadValue = { |self, note, k| (self.lkPadSet[note] ? ())[k] ?? {
-	self.track !? { |t| t[\frame] !? { |f| f[\lkPadDefaults] !? { f.lkPadDefaults(note)[k - 1] } } } } ? 0 };
+~ce.lkPadValue = { |self, note, k| var param = self.patchPadParam(note, k);
+	if(param.notNil) { self.patchValues[param] } {
+		(self.lkPadSet[note] ? ())[k] ?? {
+			self.track !? { |t| t[\frame] !? { |f| f[\lkPadDefaults] !? { f.lkPadDefaults(note)[k - 1] } } } } ? 0
+	}
+};
 ~ce.lkPadName = { |self, note| self.track !? { |t| t[\lkPadNames] !? { |names| names[note - 36] } } ? note.asString };
 // the name of knob k (1-8) of a pad: the frame's lkPadKnobName (per pad, optional), else the track's lkPadKnobNames
 ~ce.lkPadKnobName = { |self, note, k| self.track !? { |t| t[\frame] !? { |f| f[\lkPadKnobName] !? { f.lkPadKnobName(note, k) } }
 	?? { t[\lkPadKnobNames] !? { |kn| kn[k - 1] } } } };
 // the value knob num (21-28) acts on: the target pad's knob, else the keys'
 ~ce.lkKnobValue = { |self, num| if(self.lkTarget.notNil) { self.lkPadValue(self.lkTarget, num - 20) } { self.lkCC[num] ? 0 } };
-~ce.lkPadTurn = { |self, k, v| var note = self.lkTarget, num = k + 20;
-	self.lkPadSet[note] = (self.lkPadSet[note] ? ()).put(k, v);
-	self.status("Pad " ++ self.lkPadName(note), (self.lkPadKnobName(note, k) ? k).asString ++ " " ++ (v * 100).round.asInteger);
-	self.lkKnobOut(num, v);
-	self.uiSend('/ce/lkcc', num, v) };
+// Store an edit on its pad, then let an opt-in frame apply it to sounding audio as well.
+~ce.setLkPadValue = { |self, note, k, v, send| var id = self.patchPadParam(note, k);
+	if(id.notNil) { self.setPatchParam(id, v, send) } {
+		self.lkPadSet[note] = (self.lkPadSet[note] ? ()).put(k, v);
+		self.track[\frame] !? { |f| f[\lkPadControl] !? { |fn| fn.(f, self, note, k, v, send) } };
+		if(note == self.lkTarget and: { k <= 8 }) {
+			self.lkKnobOut(k + 20, v);
+			self.uiSend('/ce/lkcc', k + 20, v) };
+		if(self.lkPadEditor.notNil and: { note == self.lkTarget }) { self.uiLkPadEdit };
+	}
+};
+~ce.lkPadTurn = { |self, k, v, send| var note = self.lkTarget;
+	self.setLkPadValue(note, k, v, send);
+	self.status("Pad " ++ self.lkPadName(note), (self.lkPadKnobName(note, k) ? k).asString ++ " " ++ (v * 100).round.asInteger)
+};
+~ce.lkPadEditor = { |self| self.track !? { |t| t[\frame] !? { |f| f[\lkPadEditor] } } };
+~ce.lkPadEdit = { |self, note, k, v, send|
+	if((36..51).includes(note) and: { (self.lkPadEditor ? []).any { |e| e[\knob] == k } }) {
+		self.setLkPadValue(note, k, v.clip(0, 1), send) }
+};
 // the knobs' target: a pad (36-51) or nil (the keys); every knob moves to the new target's value
 ~ce.lkTargetSet = { |self, note|
 	self.lkTarget = note;
 	self.syncLkKnobs;
 	(21..28).do { |n| self.uiSend('/ce/lkcc', n, self.lkKnobValue(n)) };
 	self.status("Knobs", if(note.isNil) { "keys" } { "pad " ++ self.lkPadName(note) });
-	self.lkLeds; self.uiPush };
+	self.lkLeds; self.uiPush; self.uiLkPadEdit };
 // Shift + click on the Live page: the pad becomes the target, or the keys again when it was
 ~ce.lkTargetToggle = { |self, note| if(self.lkPadToggles(9)) { self.lkTargetSet(if(self.lkTarget == note) { nil } { note }) } };
 // dir -1 / 1: the previous / next of the keys and the playing pads, round and round
@@ -348,7 +406,7 @@
 		if(self.midiPorts[e.uid].isNil) {
 			var d = self.midiDriverOf(name), kind = d !? { d.kind };
 			MIDIIn.connect(0, e);
-			self.midiPorts[e.uid] = (name: name, kind: kind, driver: d !? { d.name });
+			self.midiPorts[e.uid] = (name: name, device: e.device, port: e.name, kind: kind, driver: d !? { d.name });
 			self.driverFor(e.uid) !? { |d| d.opened(self, e) };
 			found.add(name -> kind);
 		}
@@ -366,7 +424,10 @@
 ~ce.midiGone = { |self, uid|
 	"MIDI gone: %".format(self.midiPorts[uid].name).postln;
 	self.midiPorts.removeAt(uid); self.lcOuts.removeAt(uid);
-	self.lcRaw.removeAt(uid); self.lcDaw.removeAt(uid); self.uiPorts;
+	self.lcRaw.removeAt(uid); self.lcDaw.removeAt(uid); self.lcMode.removeAt(uid);
+	self.caught.removeAt(uid); self.pickRaw.removeAt(uid);
+	if(self.activeLcPort == uid) { self.activeLcPort = nil };
+	self.uiPorts;
 	self.controlUi };
 ~ce.connectMidi = { |self|
 	MIDIClient.initialized.not.if { MIDIClient.init(verbose: false) };

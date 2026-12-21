@@ -226,6 +226,7 @@
 	var s = self.surfOf(st), lines = case
 	{ st.out.notNil and: { self.controlNow == \keyboard } } {
 		[self.track !? { |t| t.name.asString.toLower } ? "", "keyboard control", "pick in Settings"] }
+	{ self.drumRole(st[\uid]) } { [self.track.name.asString.toLower, "drums", ""] }
 	{ s.context == \browse and: { s.menu.notNil } } { self.menuLines(s.menu) }
 	{ s.context == \edit } { self.surfEditLines(st) }
 	{ [self.track !? { |t| t.name.asString.toLower } ? "",

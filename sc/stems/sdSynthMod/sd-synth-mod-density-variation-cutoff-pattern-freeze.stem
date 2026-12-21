@@ -1,0 +1,30 @@
+{
+  "format": 2,
+  "name": "sd-synth-mod-density-variation-cutoff-pattern-freeze",
+  "parent": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-grooves-bow.stem",
+  "about": "Two-note bass figure that follows the chord root.",
+  "meta": {
+    "displayName": "Seq bass",
+    "displayVersion": "two note",
+    "role": "bass",
+    "genres": ["groove-techno", "techno"],
+    "energy": 3,
+    "tags": ["root", "groove", "sequencer"],
+    "harmony": "scale"
+  },
+  "sample": { "name": "sdSynthMod" },
+  "pitch": "none",
+  "orbit": 1,
+  "code": "rehearsal-bass.scd",
+  "frame": { "break": "stay", "swing": false, "thin": false },
+  "patterns": [{ "label": "Two notes" }],
+  "controls": {
+    "k1": { "label": "Density", "about": "Two anchors, the motif, then rolling 16ths.", "param": "density", "range": [0, 1], "default": 0.5 },
+    "k2": { "label": "Variation", "about": "Repeat or vary accents and timing per bar.", "param": "variation", "range": [0, 1], "default": 0 },
+    "k3": { "label": "Cutoff", "about": "Open the low-pass on the bass voice.", "param": "lo", "range": [350, 2500], "curve": "exp", "default": 0.4 },
+    "fader": { "label": "Level", "about": "Root bass level." },
+    "b1": { "label": "Pattern", "about": "Two notes is the rehearsal groove." },
+    "b2": { "label": "Freeze", "about": "Freeze or release at the next bar.", "mode": "hold" }
+  },
+  "gain": 0.6
+}

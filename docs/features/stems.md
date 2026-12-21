@@ -467,6 +467,13 @@ after it and win. Pause keeps everything as it is, controls included: knobs and 
 effect at once, and Save as track writes the state at that moment. Stop ends the track; the next Play starts it as its file
 has it. Schema: `sc/stems/track.schema.json`.
 
+On tracks with the Launchkey texture editor, `start.lkPads` stores the edited settings by MIDI pad note and knob number.
+For 019, named strip settings such as Pan, Speed, and Strength are stored in `start.parameters`.
+The pad's timing and effects knobs use `start.lkPads`. An older saved pad block can also set Pan, Speed, and Strength.
+See [Live instrument redesign](live-instrument-redesign.md) for the pilot.
+Cue the textures from the pads when you play the saved track.
+The pad's velocity sets the level at each cue.
+
 ## The 009 pilot
 `sc/tracks/009-house/009-house.track` (catalogue `009-house`) is 009 rebuilt from 14 stems. The monolithic `009-house.scd` it was proven against
 is removed (git history). The proof was event by event against the `.scd` (every note with all its parameters):

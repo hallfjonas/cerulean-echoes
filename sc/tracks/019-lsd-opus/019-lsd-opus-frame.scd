@@ -35,7 +35,8 @@
 (
 var ce = ~ce, bpm = 134, beat = 60 / bpm, fogCC = 20, tensionCC = 11, bpmCC = 36, tuneCC = 35;
 // the drum pads: notes by pad column (top row, bottom row), when each running pad started, the note kit, levels (dB)
-var padTop = [40, 41, 42, 43, 48, 49, 50, 51], padBottom = [36, 37, 38, 39, 44, 45, 46, 47], padStarts = (), padLater = (), padKit;
+var texture = (ce.root +/+ "lib/lk-texture.scd").load.value([0.2, 0.2, 0.4, 0.4, 0.4, 0.7, 0.7, 0.7]);
+var padTop = texture.top, padBottom = texture.bottom, padStarts = (), padLater = (), padKit;
 var padDb = [18, 23.5, -3.5, 7, 9, 10, 15, 10, 23.5, 8, 4.5, 6.5, -3.5, -2.5, 11.5, 14.5];
 var moods = [(name: "Dark", steps: [0, 2, 3, 5, 7, 8, 10]), (name: "Tight", steps: [0, 1, 3, 5, 7, 8, 10]),
 	(name: "Warm", steps: [0, 2, 3, 5, 7, 9, 10])];
@@ -83,20 +84,14 @@ orbits: (1: (ir: "ir/orbit-1.6.wav", delay: [0.75 * beat, 0.3]), 2: (ir: "ir/orb
 // the global Space (column 8 knob 2) and Delay (column 7 knob 2): every column into orbit 4, a 6.5 s hall and a dotted
 // 8th echo of its own, whatever the column's own room and echo
 globalOrbit: 4,
-// state buses: room and echo amounts the language derives from knobs (columns whose Space is scaled, echo throws)
-states: { var e = (lkLevel: 0, lkBright: 0.5);
-	[0.27, 0.27, 0.44, 0.44, 0.44, 0.7, 0.7, 0.7].do { |r, i| e[("lkRoom" ++ (i + 1)).asSymbol] = r; e[("lkEcho" ++ (i + 1)).asSymbol] = 0;
-		e[("lkCrush" ++ (i + 1)).asSymbol] = 0 };
-	e }.value,
+states: (lkLevel: 0, lkBright: 0.5),
 samples: ["tr909/bd-01.wav", "tr909/oh-00.wav", "tr909/hh-00.wav",
 	// the Launchkey's drum pads: metal, the crash and wind (017-lsd-fx-2's)
 	"dirt/metal-00.wav", "tr909/cr-00.wav", "dirt/wind-00.wav"],
 
 stems: [
-	// the drum pads' FX: one lane per pad column, its room and echo from the Space of the pad that plays (padNotes)
-	(name: \lk, sounds: [\sdSampleMod, \sdSynthMod, \sdNoise], tensionEcho: false, thin: false,
-		lanes: (1..8).collect { |c| (name: ("c" ++ c).asSymbol, orbit: 1, level: 1.0, roomR: ("lkRoom" ++ c).asSymbol,
-			echoSend: ("lkEcho" ++ c).asSymbol, crush: ("lkCrush" ++ c).asSymbol) },
+	// Each Launchkey pad has its own strip, even when both textures in a column play together.
+	(name: \lk, sounds: [\sdSampleMod, \sdSynthMod, \sdNoise], tensionEcho: false, thin: false, lanes: texture.lanes,
 		// a note a whole 16th or more ahead (a riser's sweep, a burst) waits here for its own 16th (padLater): sent at
 		// once, a few long risers fill the server's queue of timed messages and every later note is dropped
 		notes: { |k| var tr = ce.track, out = List[];
@@ -134,35 +129,28 @@ lkCtl: { |ce, num, v, send|
 // target through the keys and the playing pads (lkPadToggle, sc/lib/controls.scd). While a pad is the target, the
 // Launchkey knobs set its own Level (silent at 0; unity at 80 %), Frequency (how often it plays; a soundscape: how fast
 // it moves), Offset (where in the bar), Burst (each hit of a rhythmic FX or one-shot repeated on the next 16ths: 1 ...
-// 8 hits, at most its grid), Crush (bit and rate reduction), Delay, Reverb (room), Resonance (a resonant low-pass
-// sweeping over 2 bars); Crush, Delay and Reverb act on its pad column's lane, so both pads of a column share them
-// (~ce.lkPadValue, kept until the next load; lkPadDefaults until turned). The pads light up on a Launchkey in DAW mode
-// (lkPadColours).
+// 8 hits, at most its grid), Pan strength, Delay, Reverb and Pan. The Live view also sets the pan LFO speed.
+// The pads light up on a Launchkey in DAW mode (lkPadColours).
 lkPadToggle: true,
-lkPadKnobNames: ["Level", "Frequency", "Offset", "Burst", "Crush", "Delay", "Reverb", "Resonance"],
+lkPadKnobNames: texture.knobNames,
+lkPadEditor: texture.editor,
 lkPadVelocity: (knob: 1, from: 0.4, to: 0.8),
-// a pad's knob values until turned: Space by its category (rhythmic FX, one-shots, soundscapes)
-lkPadDefaults: { |frame, n| var c = padTop.indexOf(n) ?? { padBottom.indexOf(n) };
-	[0, 0.5, 0, 0, 0, 0, [0.2, 0.2, 0.4, 0.4, 0.4, 0.7, 0.7, 0.7][c], 0] },
+lkPadDefaults: { |frame, n| texture[\defaults].(n) },
+lkPadControl: { |frame, ce, n, k, v, send| texture[\turn].(ce, n, k, v, send) },
 // by note (36-51): bottom row 36-39 + 44-47, top row 40-43 + 48-51
-lkPadNames: ["Glitch", "Hiss", "Braaam", "Accents", "Ticks", "Metal", "Riser", "Clank",
-	"Morse", "Drone", "Shimmer", "Rumble", "Crash rev", "Wind", "Static", "Birds"],
+lkPadNames: texture.names,
 lkPadColours: [[7, 5], [7, 5], [11, 9], [11, 9], [7, 5], [7, 5], [11, 9], [11, 9],
 	[11, 9], [47, 45], [47, 45], [47, 45], [11, 9], [47, 45], [47, 45], [47, 45]],
-// what a running pad plays at 16th k (rel: 16ths since it started), with its knobs; the notes go to its column's lane
+// What a running pad plays at 16th k (rel: 16ths since it started).
 padNotes: { |frame, track, n, rel, k|
 	var top = padTop.indexOf(n), c = top ?? { padBottom.indexOf(n) }, row = if(top.notNil) { 0 } { 1 };
 	var knob = { |i| ce.lkPadValue(n, i) }, cat = [0, 0, 1, 1, 1, 2, 2, 2][c];
 	var gain = (knob.(1) / 0.8).squared, f = knob.(2), off = (knob.(3) * 15).round.asInteger;
-	var burst = 1 + (knob.(4) * 7).round.asInteger, crush = knob.(5), echo = knob.(6), space = knob.(7);
-	var res = knob.(8), cut = 300 * (20 ** ce.sine(k / 32)), lane = ("c" ++ (c + 1)).asSymbol, msgs = List[], notes;
+	var burst = 1 + (knob.(4) * 7).round.asInteger, notes;
 	var period = switch(cat, 0, { [16, 8, 4, 2, 1][(f * 4.99).floor] }, 1, { [128, 64, 32, 16, 8, 4][(f * 5.99).floor] }, { 1 });
 	var fire = ((rel - off) % period) == 0;
-	if(rel % 16 == 0) { [["lkRoom", 0.1 + (0.85 * space)], ["lkEcho", 0.85 * echo], ["lkCrush", crush]].do { |x|
-		var st = (x[0] ++ (c + 1)).asSymbol;
-		if(ce.stateVal[st] != x[1]) { ce.stateVal[st] = x[1]; msgs.add((msg: [\c_set, ce.stateBus[st], x[1]])) } } };
 	notes = case
-		{ gain == 0 } { [] }
+		{ gain == 0 or: { ce.patchEventAllows(texture.ids[n - 36], k).not } } { [] }
 		{ cat == 2 } { frame.padScape(track, c, row, rel + off, k, f, 0, 0.3) }
 		{ fire } { frame.padShot(track, c, row, k, 0.3, period) }
 		{ [] };
@@ -170,9 +158,9 @@ padNotes: { |frame, track, n, rel, k|
 	if(fire and: { cat < 2 }) { notes = notes ++ (burst.min(period) - 1).collect { |j|
 		notes.select { |x| x[\instrument].notNil }.collect { |x| x.copy.put(\at, (x[\at] ? 0) + j + 1) } }.flatten };
 	notes.do { |x| if(x[\instrument].notNil) {
-		x[\lane] = lane; x[\post] = (x[\post] ? 1) * padDb[n - 36].dbamp * gain;
-		if(res > 0) { x.putAll((lpOn: 1, bright: 0, lo: (x[\lo] ? cut).min(cut), hi: (x[\lo] ? cut).min(cut), lpq: 1 + (14 * res))) } } };
-	notes ++ msgs
+		x[\lane] = n.asString.asSymbol;
+		x[\post] = (x[\post] ? 1) * padDb[n - 36].dbamp * gain } };
+	notes
 },
 // a rhythmic FX or a one-shot, fired on its grid (cx: complexity, fixed at 0.3; period: its grid in 16ths)
 padShot: { |frame, track, c, row, k, cx, period|

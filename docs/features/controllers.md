@@ -29,8 +29,9 @@ you move something. Every control sends a number from 0 to 127.
 - **Play** starts the track (stopped), resumes it (paused) or stops it; **Record** arms recording like key R.
 - Screen: the track name and the mode's name; while a knob or fader moves: the column's name, the control's name and
   value, and the column's button 2 (`b2: lift`). On a stem track the surface below changes some of this.
-- The player's MIDI panel lists each LC once with its mode (`mode 1 · foundation`); the Live view names the LCs on each
-  mode next to its title. Quit the player: the LC is back in Custom Mode 1.
+- The player’s **Controllers** list shows each LC’s current mode. Turn a knob to see which controller moved. If two
+  controllers report the same name, the list identifies their inputs separately by port and ID. Quit the player to
+  return the LC to Custom Mode 1.
 - The custom modes are the fallback, for other programs and an LC that lands in one: load
   `midi-layouts/lcxl3-mode1.syx` / `-mode2.syx` into Novation Components, slot 1 and slot 2. In a custom mode the
   slot picks the mode, and the panel shows the LC with `custom mode`.
@@ -91,6 +92,21 @@ you move something. Every control sends a number from 0 to 127.
 **No controller**
 - Use [auto-perform](auto-perform.md). It plays into a virtual controller named `LCXL3 Auto`. Its name contains
   `LCXL3`, so the track treats it like a real LC.
+
+## Optional Drums controller in 030
+
+In `030-sequencer-rehearsal`, open **Controllers** in the Live sidebar. Turn a knob on the second Launch Control and
+choose **Drums** beside the entry marked **last moved**. The first LC and Launchpad keep working as the Main rig.
+
+The drum bank is Kick, 909 Kick, Seq Hats, 909 Clap, Congas, Swung 16ths, Metal Hits, and Accents, left to right.
+Top buttons cue the stems. Faders adjust individual stem Volume within the existing Main mix, with pickup. Knob rows
+use Activity, Tone, and Reverb or Space wherever the stem supplies those controls. Bring up the Main group faders
+to hear the corresponding drum stems.
+
+The player remembers the chosen MIDI input in this browser independently of saved tracks. With one available LC, it
+works as Main. Connecting the saved second input restores the drum bank at the current gains. If the computer gives
+the controller a different MIDI input ID, identify the input again and select Drums. Choosing **Main** clears the saved
+Drums assignment.
 
 ## Good to know
 

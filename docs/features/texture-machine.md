@@ -131,6 +131,68 @@ its own level and nothing else scales it.
 - Column 8 and the side buttons are the frame's (`lpPad8`, `lpSide`, `lpLeds8`, `lpLabels` in the frame;
   `sc/lib/instrument.scd` hands them over).
 
+## Sequencer rehearsal
+
+Choose **030-sequencer-rehearsal** in Live for the first drum and bass experiment. Press Play and raise the
+first three faders for kick, hats and bass. The hats and bass start on the preset groove. Their first two knobs
+are **Density** and **Variation**. Density at the midpoint gives you the written pattern. Turn it down for
+fewer hits or up for ghost notes. Variation adds changes between bars. The third knob shapes the sound.
+
+A fader controls the whole column even when you select another sound. The three ordinary knobs adjust
+**Density**, **Variation**, and **Tone** for the sounds in the column that support those controls. Turning a
+shared knob moves those sounds together. An unused role is dimmed, including Density on the straight kick.
+
+Tap row 7 in the hats or bass column to freeze the last completed bar at the next bar line. Tap again to resume
+variation. Hold row 7 to recall the lane's starting pattern and sequencer settings on the next bar. Level and
+sound controls stay playable while the pattern is frozen. The bass keeps following the frame's harmony.
+
+Try taking both lanes from sparse to busy over the steady kick, freezing the bass while the hats move, then
+returning both to their starting grooves. Listen for changes you can repeat without looking at the screen.
+
+### Hold a pad to edit
+
+Hold a sound's pad for about 0.4 seconds. It pulses and **Density**, **Variation**, and **Tone** stay at the same
+positions in that column. While you hold, those knobs adjust that sound alone. The following two LC columns
+offer **Trim**, **Length**, **Space** and **Cluster**, **Depth**, **Rate**. They wrap from column 7 to 1 so the
+global column stays available. A dash shows an unavailable assignment. Trim sets one sound's level inside its
+column, while its fader remains the level of the whole column.
+
+Release to return to column control. The edited sound keeps its changes and its on or off state. A right-click
+or Control-click in the virtual grid selects the pad for focus. A quick ordinary tap toggles it. In the virtual
+grid, focus a pad and hold **Space** to leave the mouse free for the knobs. **Escape** releases a virtual hold.
+
+### Hat Shape
+
+With **seq hats** focused, tap row 8 in the tops column. It flashes until the next bar, when the LC's three tops
+knobs become **Steps**, **Pulses**, and **Rotate**. The first entry plays five evenly spread hits over 16 steps.
+Shorter cycles continue across bar lines. The fader still controls level, and row 7 can freeze a bar of shaped hats.
+Tap row 8 again to return to the authored groove and its Density, Variation, and Tone knobs on the next bar.
+
+### Texture patch
+
+Top button 3, **Mod**, opens the routing controls.
+
+Turn on **Ticks** and **Metal** in the Events column and raise its fader. Side button 3, **Couple**, makes every fourth
+audible tick eligible for a quieter metal reply on the next 16th. The virtual **Reply chance** control sets the
+chance of that reply. **Reply level** sets the answer's volume. **Metal pattern** sets Metal's independent
+rhythm level. To hear the route by itself, set Metal pattern to zero, Reply chance to full, and bring up Reply level.
+The patch adds at most one reply per beat. Turn Couple off or stop either voice to clear the pending reply.
+
+Bring up **Sea Wind** in the Atmosphere column and tap side button 7, **Filter**, for a continuous filter sweep.
+The virtual **Sea Wind depth** and **Filter rate** controls set the amount and a cycle of four to sixteen bars.
+Depth at zero gives Sea Wind its unmodulated cutoff.
+
+Bring up **Shimmer** in the Harmony column and tap side button 5, **Pan**, to move it left and right while the
+notes are sounding. **Shimmer pan depth** and **Pan rate** control the stereo balance independently of the
+Sea Wind filter. The rate covers four to sixteen bars, and depth at zero leaves Shimmer's stereo balance as it was.
+Try both LFOs with the kick out, then bring the kick and bass back while the textures keep moving.
+
+**Drift** is a third LFO with its own depth and rate in seconds. Choose Ticks pan, Metal pan, or both using
+**Drift target**. Side button 6 switches between both targets and bypass from the Launchpad.
+
+Side button 4 toggles the first route of **LFO 1**, which starts assigned to Dove Pan. In Mod, use
+row 7 to choose a source and row 8 to bypass its routes. Set the route destinations in the browser. See [Live instrument redesign](live-instrument-redesign.md) for all of the pilot's controls.
+
 ## Related
 
 - [Live tracks](live-tracks.md), [Stems](stems.md), [Controllers](controllers.md)

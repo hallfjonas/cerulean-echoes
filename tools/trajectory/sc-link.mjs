@@ -150,10 +150,10 @@ export const FADER_MODES = ['jump', 'pickup']
 export const MENU_SENSES = [1, 1.3, 1.6, 2]
 // /sc/act body { kind, args } as OSC arguments: knob id value, mute slot, solo slot, reset slot page, swap slot stem;
 // the computer keyboard (sc/lib/lcxl3-keyboard.scd): key name down, keybtn number value mode, control lc|keyboard;
-// the Launchkey knobs' target (Shift + pad, sc/lib/controls.scd): lktarget note
+// the Launchkey knobs' target (Shift + pad, sc/lib/controls.scd): lktarget note. Texture edit: lkpad note knob value.
 export const actArgs = ({ kind, args = [] }) => {
   const shapes = { knob: ['s', 'f'], mute: ['s'], solo: ['s'], reset: ['s', 'i'], swap: ['s', 's'], key: ['s', 'i'],
-    keybtn: ['i', 'i', 'i'], control: ['s'], lktarget: ['i'] }
+    keybtn: ['i', 'i', 'i'], control: ['s'], lktarget: ['i'], lkpad: ['i', 'i', 'f'], param: ['s', 'f'], lforoute: ['i', 'i', 's', 's', 'f', 'i'] }
   const shape = shapes[kind]
   if (!shape || args.length !== shape.length) throw new Error(`act '${kind}': ${Object.keys(shapes).join(', ')}`)
   return [kind, ...args.map((a, i) => shape[i] === 's' ? String(a) : shape[i] === 'i' ? { i: a | 0 } : { f: clamp01(a) })]
@@ -162,10 +162,12 @@ export const actArgs = ({ kind, args = [] }) => {
 // number (pads 11-88, buttons 19-99) and its velocity / value 0-127 (sc/lib/launchpad-x.scd)
 export const lpArgs = body => {
   // focus: the virtual Launchpad's right-click on a pad (edit focus), [note, 127]
-  const kind = body?.note ? 'note' : body?.cc ? 'cc' : body?.focus ? 'focus' : null
+  // cancel: clear a held edit or Freeze gesture without performing a tap, [note, 0]
+  const kind = ['note', 'cc', 'focus', 'cancel'].find(key => body?.[key])
   const [num, value] = (kind && body[kind]) ?? []
-  if (!kind || !Number.isInteger(num) || num < 11 || num > 99 || !Number.isFinite(value)) {
-    throw new Error("lp: { note: [11-88, 0-127] }, { cc: [19-99, 0-127] } or { focus: [11-88, 127] }")
+  if (!kind || !Number.isInteger(num) || num < 11 || num > 99 || !Number.isFinite(value)
+      || (kind === 'cancel' && (num < 21 || num > 87 || num % 10 < 1 || num % 10 > 7 || value !== 0))) {
+    throw new Error('lp: { note: [11-88, 0-127] }, { cc: [19-99, 0-127] }, { focus: [11-88, 127] } or { cancel: [pad in rows 1–7, columns 1–7, 0] }')
   }
   return [kind, [{ i: num }, { i: Math.max(0, Math.min(127, Math.round(value))) }]]
 }
@@ -192,7 +194,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   let logFile = path.join(os.tmpdir(), `cerulean-sc-engine-${oscPort}.log`)
   let sc = { address: '127.0.0.1', port: 57120 }   // learnt from SC's first message
   let child = null, bound = false, bindError = null
-  const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null, pages: null, surface: null, lp: null }
+  const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null, lkpadedit: null, params: null, pages: null, surface: null, lp: null }
   const host = { running: false, ready: false, track: null, paused: false, snapshot: false, snapshotSame: false, error: null, device: process.env.CE_SC_OUT_DEVICE ?? '', switching: false,
     mic: '', micGain: MIC_GAIN_DEFAULT }
   let lastMidi = null
@@ -201,6 +203,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   // the Faders setting a page sent last: SC gets it again whenever it (re)starts; null = SC's own default (pickup)
   let faderMode = null
   let menuSense = null
+  let drumController = ''
   const clients = new Set()
   const waiters = new Set()
   // the set's history for the set view: kept for the whole server session (survives track loads and SC restarts),
@@ -262,6 +265,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     switch (m.address) {
       case '/ce/ready': setHost({ running: true, ready: true, error: null }); if (faderMode) toSc('/ce/fadermode', faderMode)
         if (menuSense) toSc('/ce/menusense', { f: menuSense })
+        toSc('/ce/drum-controller', drumController)
         toSc('/ce/micgain', { f: host.micGain }); break
       case '/ce/loaded': snapshot = null; setHost({ track: m.args[0], paused: false, snapshot: false, snapshotSame: false, error: null }); break
       case '/ce/paused': setHost({ paused: true }); break
@@ -281,6 +285,10 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       case '/ce/note': queueNote(m.args); break
       case '/ce/beat': state.beat = { bar: m.args[0], beat: m.args[1], chord: m.args[2] }; broadcast('beat', state.beat); break
       case '/ce/midi': state.midi = json(); broadcast('midi', state.midi); break
+      case '/ce/params': state.params = json(); broadcast('params', state.params); break
+      case '/ce/param': (state.params ??= Object.create(null))[String(m.args[0])] = m.args[1]
+        broadcast('param', [String(m.args[0]), m.args[1]]); break
+      case '/ce/lkpadedit': state.lkpadedit = json(); broadcast('lkpadedit', state.lkpadedit); break
       case '/ce/lkccs': state.lk = json(); broadcast('lk', state.lk); break
       // where an uncaught fader physically sits (pickup, sc/lib/controls.scd): [key, 0..1], -1 = caught; not kept
       case '/ce/phys': broadcast('phys', [String(m.args[0]), m.args[1]]); break
@@ -364,6 +372,10 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     await start()
     const loaded = waitFor(m => m.address === '/ce/loaded' || m.address === '/ce/error', LOAD_TIMEOUT, 'answer to the load')
     loadedId = id
+    state.params = null
+    broadcast('params', {})
+    state.lkpadedit = null
+    broadcast('lkpadedit', null)
     state.lp = null   // an instrument sends its Launchpad again while it loads; another track has none
     broadcast('lp', null)   // the Live page drops a Launchpad panel the last track had
     toSc('/ce/load', ...loadArgs(file, slots, init))
@@ -504,7 +516,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     if (request.method === 'GET' && route === '/events') {
       response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' })
       response.write('retry: 1000\n\n')
-      for (const k of ['layout', 'ccs', 'state', 'beat', 'midi', 'lk', 'pages', 'surface', 'control', 'lp']) if (state[k]) send(response, k, state[k])
+      for (const k of ['layout', 'ccs', 'state', 'beat', 'midi', 'lk', 'lkpadedit', 'params', 'pages', 'surface', 'control', 'lp']) if (state[k]) send(response, k, state[k])
       send(response, 'sc', host.ready)
       send(response, 'host', host)
       send(response, 'sethistory', setHistory)
@@ -561,6 +573,14 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
         if (!FADER_MODES.includes(mode)) return json(400, { error: `fader mode: ${FADER_MODES.join(', ')}` })
         faderMode = mode
         if (host.ready) toSc('/ce/fadermode', mode)
+        return response.writeHead(204).end()
+      }
+      if (route === '/controller-rig') {
+        const { drums } = JSON.parse(body)
+        if (drums !== '' && (typeof drums !== 'string' || !/^-?\d{1,10}$/.test(drums) ||
+            Number(drums) < -2147483648 || Number(drums) > 2147483647)) return json(400, { error: 'Invalid controller input ID' })
+        drumController = drums
+        if (host.ready) toSc('/ce/drum-controller', drumController)
         return response.writeHead(204).end()
       }
       if (route === '/menu-sense') {

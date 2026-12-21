@@ -8,7 +8,8 @@
 strip: (lanes: [(name: \main, orbit: 1, roomR: 0.2), (name: \space, orbit: 2, roomR: 0.65, echoSend: 0.55)]),
 notes: { |col, k|
 	var ce = col[\ce], kit = ce.kitOf(col), b = (k / 16).floor, s = k % 16, out = List[];
-	var v = col[\patLatch].atBar(b), lvConga = col.knob(\k1), lvBongo = col.knob(\k2), lvBell = col.knob(\k3);
+	var v = col[\patLatch].atBar(b), lvConga = col.knob(\k1), lvBell = col.knob(\k3);
+	var lvBongo = if(col[\stem][\controls][\k2][\param] == "space") { 0.4 } { col.knob(\k2) };
 	var hit = { |rel, tag, g, args, lane = \main| out.add(kit[\smp].(rel, tag, g, args, \congas727).put(\lane, lane)) };
 	var tone = (lpOn: 1, bright: 0.5, lo: 1000, hi: 12000, tone: kit[\fog]);
 	var conga = { |c, g| if(lvConga > 0) { var x = (l: [0.85, 0], m: [1, 0], h: [1.3, 0], s: [1.15, 1])[c];
