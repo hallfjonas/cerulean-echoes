@@ -147,7 +147,12 @@ How to write an entry and bump the version: `CONTRIBUTING.md`, "Versions and the
 
 ## 0.1.0 — Sprint 2026-01-19 to 2026-02-01
 
-**Theme:** The first sample.
+**Theme:** The idea, and a first try with Strudel.
 
-- The repository starts: a first Strudel sketch and Book One, a story told in moods (mood trajectory, mood to musical
-  states), with chapters 3 (Haunted realization) and 4 (Constant pressure)
+- 2026-01-23: Johannes and Jonas share Sahara food and a beer at TRAUMA in Baumschulenweg and philosophize about
+  making music with code. Johannes tells Jonas about Strudel.
+- Jonas tries Strudel at home, and the repository starts on 2026-01-24: a first Strudel sketch and Book One, a story
+  told in moods (mood trajectory, mood to musical states), with chapters 3 (Haunted realization) and 4 (Constant
+  pressure)
+- Strudel turns out tedious: commenting code in and out, a hard engine, hard debugging. Jonas soon drops out, and the
+  repository rests until the summer.
