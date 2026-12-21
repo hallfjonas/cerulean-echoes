@@ -22,8 +22,9 @@ tracks safe. For what the project does, start at [docs/README.md](docs/README.md
 
 ## Versions and the changelog
 
-- One version per sprint. A sprint is two weeks, Monday to Sunday; the version is `0.<n>.0`, and each sprint adds one to
-  the middle number. The version lives in `tools/package.json` (the player shows it, `curl -s localhost:8766/identity`).
+- One version per sprint. A sprint is two weeks, Monday to Sunday, counted from Monday 2026-12-07 in steps of 14 days
+  (so 2026-12-21 starts one). The version is `0.<n>.0`; each sprint with at least one commit adds one to the middle
+  number, a sprint without commits gets no version. The version lives in `tools/package.json` (the player shows it, `curl -s localhost:8766/identity`).
 - One entry per version in `CHANGELOG.md`, newest first, written once, right after the sprint ends. Don't add to
   `CHANGELOG.md` in feature PRs; the PR descriptions are the raw material.
 - At the end of a sprint, in one PR (branch `release/<version>`):

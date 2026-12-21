@@ -1,9 +1,10 @@
 # Changelog
 
-One version per sprint (two weeks, Monday to Sunday), one entry per version, newest first.
+One version per sprint (two weeks, Monday to Sunday), one entry per version, newest first. Sprints without any
+commit get no version, so the dates jump where the project paused.
 How to write an entry and bump the version: `CONTRIBUTING.md`, "Versions and the changelog".
 
-## 0.2.0 — Sprint 2026-12-07 to 2026-12-20
+## 0.7.0 — Sprint 2026-12-07 to 2026-12-20
 
 **Theme:** 019-lsd-opus and the texture machine. The LC, Launchpad and Launchkey now play together as one setup.
 
@@ -37,7 +38,113 @@ How to write an entry and bump the version: `CONTRIBUTING.md`, "Versions and the
 - stem-loudness measures with the track's real master (#216)
 - TODO.md rewritten by topic, with links to plans, epics and PRs (#218, #220)
 
-## 0.1.0 — Before 2026-12-07
+## 0.6.0 — Sprint 2026-11-23 to 2026-12-06
 
-Everything up to the end of 2026-12-06, without a changelog: the move from Strudel to SuperCollider, the player, the
-stem library, the sound lab and the live tracks 001 to 018. See the git history and the merged PRs.
+**Theme:** Goodbye Strudel. SuperCollider is the only engine, the LC runs in DAW mode, and the player grows up.
+
+### Strudel removed
+- All Strudel tracks, the non-stem 009-house, set 011, the historic tracks and the Strudel checks are retired
+  (#94, #106); the Strudel engine and its packages are removed (#134); the tools need no npm packages (#136)
+
+### New tracks
+- 017-lsd-fx: 017's foundation under seven sparse FX columns (#122); 017-lsd-fx-2 with the Metal Story, Metal Mix and
+  Metal Space auto-performances (#124, #127)
+- 018-acid-tech-house: funky bass, Launchkey synth keys, shakers (#140)
+
+### Controllers
+- LC XL 3 in DAW mode: MIDI drivers, knob feedback, LEDs and screen, Mode-press defence and a player panel with the mode
+  per LC (#147 to #153, #191); the custom modes are now only the fallback (#154)
+- Launchkey: the keys play a chosen stem column, switchable live (#135); key pan on knob 8, drum pad bank on CC 31-38
+  (#133)
+- The player names Jonas and Jojo are deprecated; controls are named by role (#156)
+
+### Player
+- Live panel layout, the native app window, fader pickup across modes (#109, #115); Record is an always-clickable switch
+  (#119)
+- Space Analyzer: a frequency × time map of a stem track (#121)
+- Tracks lab: edit, check, save and play auto-performances, drag moves between voices (#138, #144)
+- Audio output device in Settings (#181); event log, one file per session (#183)
+- Launcher: shows which player runs (version, branch, commit, folder), asks before reusing another folder's player,
+  and quits cleanly (#171, #172, #174); `/player` opens the app, one player at a time (#180)
+
+### Stems
+- A stem can name its own column (#114); a failing column goes quiet, every stem is tested in every frame (#128); the
+  stem drawer greys out stems that don't fit the track (#129)
+
+### Tools, CI and plans
+- CI: SuperCollider job and Swift launcher check (#177, #178); test durations on every `npm test` (#173); no local SC
+  tests unless asked (#182)
+- Plans: sound quality (reverbs, anti-aliasing, club output) (#116, #139, #141, #142), Sound Machine (#117),
+  alt-rebuild (#113), multi-column stems (#103), code licence (#165), panel video (#70)
+
+## 0.5.0 — Sprint 2026-11-09 to 2026-11-22
+
+**Theme:** The player, the move to SuperCollider and stems as files. The busiest sprint so far (76 PRs).
+
+### The player (trajectory)
+- The player hub: catalogue, settings, auto-perform, Launchkey support, per-port MIDI (#19, #20, #24)
+- Auto-performances: script format v2, the player's display, performances for 007-010 (#26)
+- Audio recording, performance takes and replay (#34)
+- MIDI panel landing page with sidebar (#49), Black and TE themes and the UI redesign (#61, #62, #63, #86), icon
+  transport buttons and pause (#87), a Settings page behind a gear (#88, #95), dots to switch the set view (#108)
+
+### SuperCollider
+- The port: tracks 007-010, guides, port tools and the engine plan (#42); the sc-migration epic: feature tests with
+  `npm test` and CI (#58), the SC engine in the player (#59), 016 ported (#64), engine features, the launcher and the
+  001 / 002 ports (#91)
+- Strudel is deprecated, `DEPRECATION.md` added (#71); layout sheets and per-track `.syx` retired (#54); the Tools and
+  Analysis pages retired (#57)
+
+### Sound lab and stems
+- Stem library, Sample Designer, Stem Designer and stem swap (#65, #73, #90)
+- Tracks 001, 002, 007, 008, 010, 016 and 017 translated into stem tracks (#96 to #105)
+
+### Tracks
+- One file per track for 007, 009 and 010, any controllers (#18)
+- 016 groove techno, built to the new genre definitions in `docs/reference/genres.md` (#43, #44, #45)
+- 001-groove (80s groove house on D, 124 BPM) and 002-groove (#48, #50, #51)
+- Producer mode: Guitar Pro MIDI to live tracks (012, 013), later retired (#38, #53)
+- Samples: voice one-shots and voice pads (#9, #10, #12)
+
+### Controllers
+- Launchkey knobs on CC 21-28, SC pads drawn as on the device, octave ±2 (#60); LC XL 3 DAW mode report (#75)
+
+### Repo
+- Repository translated to English (#22); genre folders, no old/ folders (#21); CCPM skill and planning epics (#25,
+  #29, #31, #35, #37, #55, #56, #65, #67); workflow-review proposals P1-P17 built: hooks, tools, skills, rules (#23)
+
+## 0.4.0 — Sprint 2026-10-26 to 2026-11-08
+
+**Theme:** The Launch Control XL 3 arrives. Tracks become controller layouts, with Claude as co-author.
+
+- Track 006: the first LC XL 3 layout (Mode 16 for the stems, Mode 2 for the melodies, column 8 global), with lean,
+  lean-mix and arp variants
+- The two-controller template (foundation and colour) and live tracks 007 ambient, 008 groove techno, 009 happy and
+  cool house, 010 ambient house and 011 continuum with its set
+- Boards for trying sounds: drums, bass, synth, kick synth; ear-training tutorials; `lab/` as sounds, stems and tracks
+- 009: a harmony column with 10 chord progressions; wind phrases cut from Freesound recordings (CC BY 4.0)
+- Layout sheets (PDF) and custom modes (`.syx`) generated from the tracks' `@ctl` tags; an LC view in the browser
+- First Node tools: Strudel CPU check, stem loudness, layout sheets; SuperDirt setup; `CLAUDE.md` and skills;
+  listening references by genre (PR #4, #5, #6)
+
+## 0.3.0 — Sprint 2026-10-12 to 2026-10-25
+
+**Theme:** From books to tracks.
+
+- The first numbered tracks: 001, 002, 004 and 005 (Strudel), with bass snippets and shared global settings
+- Book Two sketches, then folded into the tracks; a first Launch Control XL 3 mapping
+- First recorded samples; a session with Johannes (PR #2, #3)
+
+## 0.2.0 — Sprint 2026-08-31 to 2026-09-13
+
+**Theme:** Book One, chapters 1 and 2.
+
+- Book One chapters 1 (Frozen stillness) and 2 (Playful escape) and a reworked chapter 4 (Strudel)
+- An effect manual; preparation for MIDI control (PR #1)
+
+## 0.1.0 — Sprint 2026-01-19 to 2026-02-01
+
+**Theme:** The first sample.
+
+- The repository starts: a first Strudel sketch and Book One, a story told in moods (mood trajectory, mood to musical
+  states), with chapters 3 (Haunted realization) and 4 (Constant pressure)
