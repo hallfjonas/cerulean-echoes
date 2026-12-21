@@ -89,7 +89,7 @@ you move something. Every control sends a number from 0 to 127.
   All four pads are on at the start. Button 1 picks the 16ths of each beat the ghosts land on: off (the start), 4, 3+4,
   3; the kicks always stay four on the floor. Button 2 steps the sub's pattern (pump, fifth, syncopated;
   the pump sub's too). On the tops, button 1 cycles hats,
-  bongos and clap together: straight, groove (the hats and shaker play 019-lsd-opus's Groove), sparse, off-beat (the clap stays). In column 8, Fog is on knob 3 and Thin on the fader (030 has them the other way round).
+  bongos and clap together: straight, groove (the hats and shaker play 019-lsd-opus's Groove), sparse, off-beat. In column 8, Fog is on knob 3 and Thin on the fader (030 has them the other way round).
 - The LC knobs of 021's bass, melody and harmony columns: Brightness on knob 1, Complexity on knob 2, for every sound of
   the column by the same turn; knob 3 is Echo on melody and harmony, and on bass the seq
   bass's Variation (the notes stay, their loudness and timing move a little from bar to bar). A sound without a Complexity of
@@ -97,11 +97,11 @@ you move something. Every control sends a number from 0 to 127.
   last hit comes back, softer and short, on more and more 16ths, and full 16ths add an octave. The drone and shimmer pads
   have Brightness only.
 - The LC knobs of 021's tops column are three **wheels**, after 020's Hats knob: they go round without an end, and the
-  sounds sit around them. Hats and Bongos have three blends each, a third of a turn apart, that fade into each other and
+  sounds sit around them. Each has three blends each, a third of a turn apart, that fade into each other and
   are never silent; the pad, its Volume (hold the pad) and the column fader set how loud they are. Hats: closed hat,
   open hat, shaker, each in front with the other two softer. Bongos: the same congas and bongos from calm to busy
-  (tumbao, talk, full); its pad is off at the start. Clap: off at the top, then every fifth of a turn clap,
-  clap + snare, snare, rim; it starts at off with its pad on. Shape (row 8) and a held pad borrow the knobs as before; the hats'
+  (tumbao, talk, full). Clap: the clap on 2 and 4, a snare backbeat with ghost notes, a syncopated rim shot. The
+  pads of Bongos and Clap are off at the start. Shape (row 8) and a held pad borrow the knobs as before; the hats'
   Density and Variation are on the held pad and on the Launchkey knobs. An instrument's column names its knobs with
   `"knobs"` (`sc/lib/instrument.scd`); a stem's knob goes round with `"endless": true` (`docs/features/stems.md`).
 - Auto-perform and takes play and record the Launchpad too (`lp` steps,

@@ -1,32 +1,47 @@
-// The clap wheel of 021, from the claps, ghosts and snares of 020's tops (tops-grve.scd). Knob 1 (Clap), points a fifth
-// apart, straight lines between: off (0 = 100 %), 909 clap, clap and snare half each, 909 snare, rim shot; whatever
-// sounds plays the same part. Button 1: Straight (2 and 4), Groove (late ghosts on 7, 11, 15), Sparse (only 4, no
-// ghosts), Off-beat (as Straight: the hats and congas move). Knob 3 (Complexity) in four steps: no ghosts; as written; a ghost before every bar; ghost snares and, every
-// fourth bar, a roll rising over the last beat. Button 2 held: a snare roll. Tension from the middle up: a snare roll
-// that thickens. Added parts play only while the wheel is not off.
+// The clap wheel of 021, after the claps, ghosts and snares of 020's tops (tops-grve.scd). Knob 1 (Clap) goes round three
+// corners, a third of a turn apart and never silent (the pad, its Volume and the column fader set the level). Each has its
+// own sound in front with its own rhythm, the other two softer (mix, below), straight lines between: the 909 clap on 2
+// and 4; the 909 snare, a backbeat with ghost notes; the rim shot, syncopated. Button 1, for all three: Straight; Groove
+// (late ghosts, the snare's second hit early); Sparse; Off-beat (the rim between the beats). Knob 3 (Complexity) in
+// four steps: the main hits; with ghosts; more of them; and, every fourth bar, a snare roll rising over the last beat.
+// Button 2 held: a snare roll. Tension from the middle up: a snare roll that thickens.
+// A figure is 16 steps, a digit the loudness (9 = full), "." a rest.
+(
+// the levels of clap, snare and rim at each corner
+var mix = [[1, 0.2, 0.25], [0.3, 1, 0.2], [0.3, 0.15, 1]];
+// each sound's figures by pattern, then by Complexity
+var figs = [
+	[["....9.......9...", "....9.......9...", "....9.......9..3"],
+		["....9.......9...", "....9..3...29..4", "....9..3.2.29..4"],
+		["............9...", "............9...", "............9..2"],
+		["....9.......9...", "....9.....3.9...", "....9.3...3.9..."]],
+	[["....8.......8...", "....8..2.2..8...", "....8..2.2..8.23"],
+		["....8.....6.....", "..2.8..3..6..3..", "..2.8..3.26..3.2"],
+		["............8...", "..........2.8...", "..........2.8..2"],
+		["....8.......8.2.", "..2.8.2...2.8.2.", "..2.8.2...2.8.23"]],
+	[["...7..7...7.....", "...7..7...7..3..", "3..7..7.3.7..3.7"],
+		["...7..6..7....7.", "..37..6..7.3..7.", "..37.26..7.3.27."],
+		["......7.........", "......7......5..", "...3..7......5.."],
+		["..7...7...7...7.", "..7...7...7..37.", "3.7..37...7..37."]]];
+var sounds = [["tr909/cp-00.wav", "RolandTR909_cp:0", 0.85, 0.48], ["tr909/sd-00.wav", "RolandTR909_sd:0", 0.7, 0.5],
+	["tr909/rim-00.wav", "RolandTR909_rim:0", 0.6, 0.56]];   // file, tag, level, pan
 (
 strip: (space: \k2),
 notes: { |col, k|
-	var ce = col[\ce], kit = ce.kitOf(col), b = (k / 16).floor, s = k % 16, out = List[];
-	var v = col[\patLatch].atBar(b) % 3, cx = (col.knob(\k3) * 3).round.asInteger, tension = ce.val(col[\track].global.tension) ? 0;
-	var w = ce.wheelLevels(col.knob(\k1), 5), up = w.sum;
-	var hit = { |file, tag, g, lo, hi, at, pan| if(g > 0) { out.add(kit[\smp].(file, tag, g, (lpOn: 1, bright: 0.5, lo: lo,
-		hi: hi, tone: kit[\fog], hp: 300, pan: pan, at: at), \clap909)) } };
-	var snare = { |g, at = 0| hit.("tr909/sd-00.wav", "RolandTR909_sd:0", g, 3500, 14000, at, 0.5) };
-	var clap = { |g, at = 0, pan = 0.48|
-		hit.("tr909/cp-00.wav", "RolandTR909_cp:0", g * (w[0] + (0.5 * w[1])), 3500, 14000, at, pan);
-		snare.(0.8 * g * ((0.5 * w[1]) + w[2]), at);
-		hit.("tr909/rim-00.wav", "RolandTR909_rim:0", 0.7 * g * w[3], 3500, 14000, at, pan) };
-	if(up > 0) {
-		if(s == 12 or: { s == 4 and: { v != 2 } }) { clap.(0.85) };
-		if(cx >= 1 and: { v == 1 }) { [7, 11, 15].indexOf(s) !? { |i| clap.([0.3, 0.2, 0.35][i], 0.3, [0.42, 0.56, 0.42][i]) } };
-		if(cx >= 2 and: { v == 0 } and: { s == 15 }) { clap.(0.22, 0.25, 0.42) };
-		if(cx >= 2 and: { v == 1 } and: { s == 9 }) { clap.(0.18, 0, 0.56) };
-		if(cx >= 3 and: { v != 2 }) {
-			if(s == 7 or: { s == 13 }) { snare.(0.08 * up) };
-			if((b % 4) == 3 and: { s >= 12 }) { snare.((0.1 + (0.05 * (s - 12))) * up); snare.((0.08 + (0.04 * (s - 12))) * up, 0.5) } };
-		if(col.held(\b2)) { snare.((0.1 + (0.025 * s)) * up) };
-		if(tension > 0.5 and: { ce.rand(k * 0.37) < tension }) { snare.((0.1 + (0.7 * (tension - 0.5))) * up) } };
+	var ce = col[\ce], kit = ce.kitOf(col), b = (k / 16).floor, s = (k % 16).asInteger, out = List[];
+	var v = col[\patLatch].atBar(b), cx = (col.knob(\k3) * 3).round.asInteger, tension = ce.val(col[\track].global.tension) ? 0;
+	var levels = ce.wheelMix(col.knob(\k1), mix);
+	var hit = { |i, g, at = 0| var x = sounds[i];
+		out.add(kit[\smp].(x[0], x[1], g, (lpOn: 1, bright: 0.5, lo: 3500, hi: 14000, tone: kit[\fog], hp: 300,
+			pan: x[3], at: at), \clap909)) };
+	figs.do { |f, i| var c = f[v][cx.min(2)][s];
+		// a soft hit on an odd 16th comes late
+		if(c != $.) { hit.(i, sounds[i][2] * levels[i] * c.digit / 9, if(s.odd and: { c.digit < 5 }) { 0.25 } { 0 }) } };
+	if(cx >= 3 and: { v != 2 } and: { (b % 4) == 3 } and: { s >= 12 }) {
+		hit.(1, 0.1 + (0.05 * (s - 12))); hit.(1, 0.08 + (0.04 * (s - 12)), 0.5) };
+	if(col.held(\b2)) { hit.(1, 0.1 + (0.025 * s)) };
+	if(tension > 0.5 and: { ce.rand(k * 0.37) < tension }) { hit.(1, 0.1 + (0.7 * (tension - 0.5))) };
 	out
 }
+)
 )

@@ -1038,7 +1038,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			check.("% normal start selects its voices and leaves all faders down".format(name), {
 				var run = rig.(false), ce = run[0], track = run[1], variants = track.inst.columns.collect { |c| c[\variants] }.flatten;
 				var playing = variants.select { |v| ce.instOn(v) }.collect { |v| v[\slot] }.asSet;
-				playing == (['1:1', '1:4', '1:6'] ++ if(wheels) { ['b:3', '1:7', '1:2', '1:3'] } { [] }).asSet and: { (5..11).every { |cc| ce.val(cc) == 0 } }
+				playing == (['1:1', '1:4', '1:6'] ++ if(wheels) { ['1:7', '1:2', '1:3'] } { [] }).asSet and: { (5..11).every { |cc| ce.val(cc) == 0 } }
 					and: { variants.every { |v| v[\level] == if(wheels and: { ['1:2', '1:3'].includes(v[\slot]) }) { 0 } { 1 } } } });
 			// Muting is applied at the mixer strip. The event log still records events scheduled on muted strips.
 			check.("% score schedules a steady kick, generated hats, and two-pitch bass".format(name), {
@@ -1413,7 +1413,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			// 0 and 100 %, a fifth apart four sounds; an LC knob goes round past 0, is put back in the middle near its end,
 			// and a late message from before that changes nothing
 			if(wheels) {
-				check.("% tops knobs are wheels: hats and bongos always blend, clap is off at 0 and 100 %".format(name), {
+				check.("% tops knobs are wheels of three blends that are never silent: hats, bongos, clap".format(name), {
 					var run = rig.value, ce = run[0], track = run[1], results = List[], bar = 0;
 					// what a stem plays over a bar with its wheel at x (key: \tag or \lane)
 					var heard = { |cc, slot, key, x| var found = Set[];
@@ -1430,10 +1430,12 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 						results.add(heard.(22, '1:5', \lane, i / 3) == sounds.asSet) };
 					results.add([0, 1 / 3, 2 / 3, 1].collect { |x| ce.wheelMix(x, [[1, 0], [0.5, 0.5], [0, 1]]).round(0.001) }
 						== [[1, 0], [0.5, 0.5], [0, 1], [1, 0]].collect { |l| l.collect(_.asFloat) });
-					[[30, 'b:3', \tag, [['RolandTR909_cp:0'], ['RolandTR909_cp:0', 'RolandTR909_sd:0'], ['RolandTR909_sd:0'], ['RolandTR909_rim:0']]]
-					].do { |w|
-						results.add(heard.(w[0], w[1], w[2], 0).isEmpty and: { heard.(w[0], w[1], w[2], 1).isEmpty });
-						w[3].do { |sounds, i| results.add(heard.(w[0], w[1], w[2], (i + 1) / (w[3].size + 1)) == sounds.asSet) } };
+					// the clap: all three sounds at every place, a different one in front at each corner
+					12.do { |i| results.add(heard.(30, 'b:3', \tag, i / 12) == Set['RolandTR909_cp:0', 'RolandTR909_sd:0', 'RolandTR909_rim:0']) };
+					['RolandTR909_cp:0', 'RolandTR909_sd:0', 'RolandTR909_rim:0', 'RolandTR909_cp:0'].do { |tag, i| var notes;
+						ce.setCC(30, i / 3, {}); ce.tickLatches(bar);
+						notes = 16.collect { |s| track.slotStep('b:3', (bar * 16) + s) }.flatten(1).select { |n| n[\instrument].notNil };
+						bar = bar + 1; results.add(notes.maxItem { |n| n[\amp] }[\tag].asSymbol == tag) };
 					results.every(_.value) or: { "  wheels: %".format(results).postln; false } });
 				check.("% low knobs: a wheel of the two kicks with a quiet point, ghost and sub volume".format(name), {
 					var run = rig.value, ce = run[0], results = List[], near = { |a, b| (a - b).abs < 1e-4 };

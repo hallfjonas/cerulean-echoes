@@ -2,7 +2,7 @@
   "format": 2,
   "name": "clap909-clap-space-complexity-pattern-roll",
   "parent": "clap909/clap909-brightness-space-complexity-pattern-roll.stem",
-  "about": "A wheel of clap, clap + snare, snare and rim.",
+  "about": "A wheel of clap, snare and rim, a rhythm each.",
   "meta": {
     "displayName": "909 clap",
     "displayVersion": "wheel",
@@ -51,13 +51,13 @@
   "controls": {
     "k1": {
       "label": "Clap",
-      "about": "off → clap → with snare → snare → rim → off.",
+      "about": "clap → snare → rim, always a blend of all.",
       "param": "amp",
       "range": [
         0,
         1
       ],
-      "default": 0.2,
+      "default": 0,
       "endless": true
     },
     "k2": {
@@ -72,7 +72,7 @@
     },
     "k3": {
       "label": "Complexity",
-      "about": "plain → ghosts → more → snare rolls.",
+      "about": "main hits → ghosts → more → snare rolls.",
       "default": 0.35
     },
     "fader": {
@@ -81,7 +81,7 @@
     },
     "b1": {
       "label": "Pattern",
-      "about": "straight → groove → sparse, only 4 → straight."
+      "about": "straight → groove → sparse → off-beat."
     },
     "b2": {
       "label": "Roll",

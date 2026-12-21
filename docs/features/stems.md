@@ -124,7 +124,7 @@ the sound: `tools/stems/knob.mjs`).
 
 `"endless": true` makes the knob go round on a Launch Control: 0 and 100 % are the same point, and it never stops at an
 end. It is for wheels, where sounds sit around the knob (`~ce.wheelLevels`, with an off point; `~ce.wheelMix`, blends without one, `sc/lib/stemkit.scd`; example:
-`clap909/clap-wheel.scd`).
+`clap909/clap-wheel.scd`, a blend).
 
 A knob maps its value 0..1 in exactly one way:
 - `param` + `range` (+ `curve`: `lin` default or `exp`): one parameter from `range[0]` (knob at 0) to `range[1]`.

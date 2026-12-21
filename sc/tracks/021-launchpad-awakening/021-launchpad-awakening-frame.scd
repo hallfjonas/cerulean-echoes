@@ -17,7 +17,7 @@
 // @ctl 16:1.b2 Sub pattern | pump, fifth, syncopated; Mute held: mute.
 // @ctl 16:2.k1 Hats | three blends: closed, open, shaker in front.
 // @ctl 16:2.k2 Bongos | three conga blends: tumbao, talk, full.
-// @ctl 16:2.k3 Clap | a wheel: clap, with snare, snare, rim.
+// @ctl 16:2.k3 Clap | three blends: clap, snare, rim, a rhythm each.
 // @ctl 16:2.fader Level | the active sound's level; all start at 0.
 // @ctl 16:2.b1 Pattern | straight, groove, sparse, off-beat.
 // @ctl 16:2.b2 Button 2 | the active sound's own button 2; Mute held: mute.
