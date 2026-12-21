@@ -1422,11 +1422,11 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					results.add([14, 22, 30].every { |cc, i| (ce.val(cc) - [0.2, 0, 0][i]).abs < 1e-6 });
 					results.add([14, 22, 30].every { |cc| ce.instUi[\endless].includes(cc) } and: { ce.instUi[\endless].includes(15).not });
 					[[14, '1:6', \tag, [['RolandTR909_hh:0'], ['RolandTR909_hh:0', 'RolandTR909_oh:0'], ['RolandTR909_oh:0'], ['RolandTR727_sh']]],
-						[22, '1:5', \lane, [[\congas], [\echo], [\space], [\bells]]],
+						[22, '1:5', \lane, [[\congas], [\congas, \echo], [\congas, \echo, \space]]],
 						[30, 'b:3', \tag, [['RolandTR909_cp:0'], ['RolandTR909_cp:0', 'RolandTR909_sd:0'], ['RolandTR909_sd:0'], ['RolandTR909_rim:0']]]
 					].do { |w|
 						results.add(heard.(w[0], w[1], w[2], 0).isEmpty and: { heard.(w[0], w[1], w[2], 1).isEmpty });
-						w[3].do { |sounds, i| results.add(heard.(w[0], w[1], w[2], (i + 1) / 5) == sounds.asSet) } };
+						w[3].do { |sounds, i| results.add(heard.(w[0], w[1], w[2], (i + 1) / (w[3].size + 1)) == sounds.asSet) } };
 					results.every(_.value) or: { "  wheels: %".format(results).postln; false } });
 				check.("% low knobs: a wheel of the two kicks with a quiet point, ghost and sub volume".format(name), {
 					var run = rig.value, ce = run[0], results = List[], near = { |a, b| (a - b).abs < 1e-4 };
@@ -1461,15 +1461,19 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					ce.setCC(45, 1, {}); results.add(both.([0, 2], []) and: { ce.instUi[\labels][45] == "double time" });
 					ce.setCC(45, 0, {}); results.add(both.([0], []));
 					results.every(_.value) or: { "  kicks: %".format(results).postln; false } });
-				check.("% tops button 1 cycles hats, bongos and clap through straight, groove, sparse".format(name), {
+				check.("% tops button 1 cycles hats, bongos and clap through straight, groove, sparse, off-beat".format(name), {
 					var run = rig.value, ce = run[0], track = run[1], slots = ['1:6', '1:5', 'b:3'], bar = 0, results = List[], bars;
 					ce.setCC(22, 0.2, {}); ce.setCC(30, 0.2, {});
-					bars = ["Straight", "Groove", "Sparse"].collect { |label|
+					bars = ["Straight", "Groove", "Sparse", "Off-beat"].collect { |label|
 						var hits = slots.collect { |slot| readBar.(ce, track, slot, bar).collect(_[0]) };
 						results.add(ce.instUi[\rows]['foundation:2'][0] == label);
 						ce.setCC(38, 1, {}); ce.setCC(38, 0, {}); bar = bar + 1; hits };
 					results.add(bars.flatten(1).every(_.notEmpty));
 					results.add(slots.every { |slot, i| bars[0][i] != bars[1][i] and: { bars[2][i].size < bars[0][i].size } });
+					// Groove: the hats on the open congas' steps; Off-beat: the hats between the beats only
+					results.add(bars[1][0].collect { |x| x.floor.asInteger }.asSet == Set[3, 6, 9, 10, 14]
+						and: { bars[1][1].collect { |x| x.floor.asInteger }.asSet.includesAll([3, 6, 9, 10, 14]) });
+					results.add(bars[3][0].collect { |x| x.floor.asInteger }.asSet == Set[2, 6, 10, 14]);
 					results.every(_.value) or: { "  tops: % %".format(results, bars.collect { |b| b.collect(_.size) }).postln; false } });
 				check.("% melody and harmony: knob 3 sends every sound into the echo, a saved state keeps it".format(name), {
 					var run = rig.value, ce = run[0], track = run[1], sent = List[], results = List[], fresh;

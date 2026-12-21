@@ -48,6 +48,9 @@
     },
     {
       "label": "Sparse"
+    },
+    {
+      "label": "Off-beat"
     }
   ],
   "controls": {
@@ -88,7 +91,7 @@
     },
     "b1": {
       "label": "Pattern",
-      "about": "straight → groove → sparse."
+      "about": "straight → groove → sparse → off-beat."
     },
     "b2": {
       "label": "Freeze",

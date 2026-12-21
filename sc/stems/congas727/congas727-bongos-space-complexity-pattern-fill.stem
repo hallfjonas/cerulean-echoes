@@ -2,7 +2,7 @@
   "format": 2,
   "name": "congas727-bongos-space-complexity-pattern-fill",
   "parent": "congas727/congas727-congas-space-bongos-agogo-pattern-fill.stem",
-  "about": "A wheel of congas, echo and space bongos, bells.",
+  "about": "A wheel of three conga and bongo blends.",
   "meta": {
     "displayName": "Bongos",
     "displayVersion": "wheel",
@@ -14,10 +14,8 @@
     "energy": 2,
     "tags": [
       "727",
-      "808",
       "congas",
       "bongos",
-      "bells",
       "wheel"
     ],
     "harmony": "scale"
@@ -47,23 +45,26 @@
     },
     {
       "label": "Sparse"
+    },
+    {
+      "label": "Off-beat"
     }
   ],
   "controls": {
     "k1": {
       "label": "Bongos",
-      "about": "off → congas → echo → space → bells → off.",
+      "about": "off → tumbao → talk → full → off.",
       "param": "amp",
       "range": [
         0,
         1
       ],
-      "default": 0.2,
+      "default": 0.25,
       "endless": true
     },
     "k2": {
       "label": "Reverb",
-      "about": "every voice's room.",
+      "about": "every layer's room.",
       "param": "space",
       "range": [
         0,
@@ -78,11 +79,11 @@
     },
     "fader": {
       "label": "Level",
-      "about": "the wheel's voices together."
+      "about": "the wheel's layers together."
     },
     "b1": {
       "label": "Pattern",
-      "about": "straight → groove, figures moved → sparse."
+      "about": "straight → groove → sparse → off-beat."
     },
     "b2": {
       "label": "Fill",

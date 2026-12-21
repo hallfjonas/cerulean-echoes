@@ -16,10 +16,10 @@
 // @ctl 16:1.b1 Pattern | where the ghosts land: off, 4, 3+4, 3.
 // @ctl 16:1.b2 Double time | twice the kicks while held; Mute held: mute.
 // @ctl 16:2.k1 Hats | a wheel: closed, both, open, shaker.
-// @ctl 16:2.k2 Bongos | a wheel: congas, echo, space, bells.
+// @ctl 16:2.k2 Bongos | a wheel: tumbao, talk, full.
 // @ctl 16:2.k3 Clap | a wheel: clap, with snare, snare, rim.
 // @ctl 16:2.fader Level | the active sound's level; all start at 0.
-// @ctl 16:2.b1 Pattern | hats, bongos, clap: straight, groove, sparse.
+// @ctl 16:2.b1 Pattern | straight, groove, sparse, off-beat.
 // @ctl 16:2.b2 Button 2 | the active sound's own button 2; Mute held: mute.
 // @ctl 16:3.k1 Brightness | every sound of the column: dull ↔ bright.
 // @ctl 16:3.k2 Complexity | every sound: as written ↔ more hits.

@@ -1,14 +1,14 @@
 // The clap wheel of 021, from the claps, ghosts and snares of 020's tops (tops-grve.scd). Knob 1 (Clap), points a fifth
 // apart, straight lines between: off (0 = 100 %), 909 clap, clap and snare half each, 909 snare, rim shot; whatever
 // sounds plays the same part. Button 1: Straight (2 and 4), Groove (late ghosts on 7, 11, 15), Sparse (only 4, no
-// ghosts). Knob 3 (Complexity) in four steps: no ghosts; as written; a ghost before every bar; ghost snares and, every
+// ghosts), Off-beat (as Straight: the hats and congas move). Knob 3 (Complexity) in four steps: no ghosts; as written; a ghost before every bar; ghost snares and, every
 // fourth bar, a roll rising over the last beat. Button 2 held: a snare roll. Tension from the middle up: a snare roll
 // that thickens. Added parts play only while the wheel is not off.
 (
 strip: (space: \k2),
 notes: { |col, k|
 	var ce = col[\ce], kit = ce.kitOf(col), b = (k / 16).floor, s = k % 16, out = List[];
-	var v = col[\patLatch].atBar(b), cx = (col.knob(\k3) * 3).round.asInteger, tension = ce.val(col[\track].global.tension) ? 0;
+	var v = col[\patLatch].atBar(b) % 3, cx = (col.knob(\k3) * 3).round.asInteger, tension = ce.val(col[\track].global.tension) ? 0;
 	var w = ce.wheelLevels(col.knob(\k1), 5), up = w.sum;
 	var hit = { |file, tag, g, lo, hi, at, pan| if(g > 0) { out.add(kit[\smp].(file, tag, g, (lpOn: 1, bright: 0.5, lo: lo,
 		hi: hi, tone: kit[\fog], hp: 300, pan: pan, at: at), \clap909)) } };

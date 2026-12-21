@@ -24,7 +24,7 @@ track, `021-launchpad-awakening`, that is designed for LC XL 3 + Launchpad X + L
   start, with `lkFollow`. The SC tests run the rehearsal's checks on it, plus a knob-follow check.
 - 021's low column: a wheel of the two kicks with a quiet point, ghost volume, sub volume. Button 1 picks where the
   ghosts land (off, 4, 3+4, 3), button 2 held doubles the kicks; on the tops, button 1 cycles hats, bongos and clap
-  (straight, groove, sparse). 021's own frame puts Fog on knob 3 and Thin on the fader.
+  (straight, groove, sparse, off-beat). 021's own frame puts Fog on knob 3 and Thin on the fader.
 - 021's bass, melody and harmony columns: Brightness on knob 1, Complexity on knob 2 for every sound of the column;
   knob 3 is Variation on bass, Echo on melody and harmony.
 - 021's tops column: its LC knobs are three wheels (Hats, Bongos, Clap) made from 020-divine-twnty-nine's tops, congas
