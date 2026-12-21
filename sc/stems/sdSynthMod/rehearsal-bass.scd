@@ -17,6 +17,7 @@ notes: { |col, k|
 				var chord = col.chordAt(bar);
 				midi = ce.scaleSteps(chord[\bass], chord[\scale], degree)
 			};
+			midi = midi + (hit[\transpose] ? 0);
 			[kit[\syn].(\sawtooth, midi, 0.30 * hit[\vel], args), kit[\syn].(\triangle, midi, 0.24 * hit[\vel], args)]
 		}.flatten(1)
 	}

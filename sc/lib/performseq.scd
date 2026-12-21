@@ -106,8 +106,9 @@
 // Each variation stores parameter edits and explicit step edits. Playback reads the draft at the bar line.
 ~ce.performSeqVariationNames = ["Main", "Sparse", "Lift", "Fill"];
 ~ce.performSeqEditDefaults = (steps: 1, rotate: 0, repeats: 0, chance: 1, accent: 0.5,
-	swing: 0, repeatSpacing: 0.5, gateLength: 0.5);
-~ce.performSeqEditKeys = [\activity] ++ ~ce.performSeqEditDefaults.keys.asArray;
+	swing: 0, repeatSpacing: 0.5, gateLength: 0.5, division: 0.5, velocity: 0.5,
+	repeatRamp: 0.5, repeatPace: 0.5, timing: 0.5, pitch: 0.5);
+~ce.performSeqEditKeys = [\activity, \pulses] ++ ~ce.performSeqEditDefaults.keys.asArray;
 ~ce.performSeqVariants = { |self, col| var state = self.performSeqState(col);
 	if(state[\variants].isNil) { state[\variants] = Array.fill(4, { |i| (preset: i, controls: (), steps: ()) }) };
 	state[\variants]
@@ -118,9 +119,17 @@
 ~ce.performSeqActivity = { |self, col, recipe|
 	recipe[\controls][\activity] ?? { (col.knob(\k1) + [0, -0.3, 0.25, 0.4][recipe[\preset]]).clip(0, 1) }
 };
-~ce.performSeqEditValue = { |self, col, key| var recipe = self.performSeqDraft(col);
-	if(key == \activity) { self.performSeqActivity(col, recipe) } {
-		recipe[\controls][key] ? self.performSeqEditDefaults[key] }
+~ce.performSeqEditValue = { |self, col, key|
+	var recipe = self.performSeqDraft(col), controls = recipe[\controls];
+	case
+	{ key == \activity } { self.performSeqActivity(col, recipe) }
+	{ key == \pulses } {
+		controls[key] ?? {
+			var profile = self.track.inst.bySlot[col[\slot]][\seqProfile];
+			self.performSeqPreview(col, profile).count(_.notEmpty) / 16
+		}
+	}
+	{ controls[key] ? self.performSeqEditDefaults[key] }
 };
 ~ce.performSeqEdit = { |self, col, key, value| self.performSeqDraft(col)[\controls][key] = value };
 ~ce.performSeqRecipeCopy = { |self, recipe|
@@ -142,7 +151,13 @@
 	var density = self.performSeqActivity(col, recipe), seedBar = recipe[\seedBar] ? bar;
 	var shape = recipe[\shape] ? if(recipe[\captured] != true and: { state[\shapeFrom].notNil }) {
 		self.performSeqShapeValues(col) };
-	var base, count, rotation, variation = recipe[\variation] ? col.knob(\k2);
+	var base, count, rotation, pulses, variation = recipe[\variation] ? col.knob(\k2);
+	var repeats = (controls[\repeats] * 3).round.asInteger, accent = controls[\accent] - 0.5;
+	var gap = controls[\repeatSpacing].linlin(0, 1, 0.08, 0.28);
+	var pace = 2 ** ((controls[\repeatPace] - 0.5) * 2);
+	var ramp = recipe[\controls][\repeatRamp] !? { |v| (v - 0.5) * 2 };
+	var velocity = 2 ** ((controls[\velocity] - 0.5) * 2);
+	var transpose = ((controls[\pitch] - 0.5) * 24).round.asInteger;
 	var anchor = (degree: 0, vel: 0.64, hold: 0.8, at: 0);
 	if(shape.notNil) {
 		shape = shape.copy;
@@ -153,24 +168,29 @@
 	};
 	count = 1 + (controls[\steps] * 15).round.asInteger;
 	rotation = (controls[\rotate] * (count - 1)).round.asInteger;
+	pulses = controls[\pulses] !? { |amount| (amount * count).round.asInteger };
 	Array.fill(16, { |step|
 		var chosen = recipe[\steps][step.asSymbol], index = (step - rotation) % count;
 		var hits = base[index], chance = controls[\chance];
+		if(pulses.notNil) {
+			hits = if((index * pulses) % count < pulses) { if(hits.isEmpty) { [anchor] } { hits } } { [] }
+		};
 		case
 		{ chosen == 0 } { [] }
 		{ chosen == 1 } { if(hits.isEmpty) { [anchor] } { hits } }
 		{ preview or: { chance >= 1 } or: { self.hash3(self.performSeqProfiles[profile][\seed], seedBar, step + 48) < chance } } { hits }
 		{ [] }
 	}).collect { |hits, step|
-		var repeats = (controls[\repeats] * 3).round.asInteger, accent = controls[\accent] - 0.5;
-		var gap = controls[\repeatSpacing].linlin(0, 1, 0.08, 0.28);
 		hits.collect { |hit|
 			var at = hit[\at] + ((step % 2) * controls[\swing] * 0.25);
-			var vel = (hit[\vel] * (1 + (accent * (if(step % 4 == 0) { 0.65 } { -0.4 })))).clip(0, 1);
+			var emphasis = 1 + (accent * (if(step % 4 == 0) { 0.65 } { -0.4 }));
+			var vel = (hit[\vel] * velocity * emphasis).clip(0, 1);
 			var hold = hit[\hold] * (2 ** ((controls[\gateLength] - 0.5) * 4));
-			Array.fill(repeats + 1, { |i| var onset = at + (gap * i);
-				if(onset < 1) { hit.copy.putAll((at: onset, hold: if(i < repeats) { hold.min(gap) } { hold },
-					vel: vel * (0.75 ** i))) }
+			Array.fill(repeats + 1, { |i| var elapsed = gap * (i ** pace), onset = at + elapsed;
+				var spacing = (gap * ((i + 1) ** pace)) - elapsed;
+				var gain = if(ramp.isNil) { 0.75 ** i } { 1 + (ramp * i / repeats.max(1)) };
+				if(onset < 1) { hit.copy.putAll((at: onset, hold: if(i < repeats) { hold.min(spacing) } { hold },
+					vel: (vel * gain).clip(0, 1), transpose: transpose)) }
 			}).reject(_.isNil)
 		}.flatten(1)
 	}
@@ -208,6 +228,26 @@
 		}
 	};
 	state[\variant] = (saved[\selected] ? 0).asInteger.clip(0, 3)
+};
+// Project the logical step grid onto the engine's sixteenth-note scheduler.
+~ce.performSeqClockPhrase = { |self, phrase, bar, controls|
+	var span = [4, 2, 1, 0.5, 0.25][((controls[\division] ? 0.5) * 4).round.asInteger];
+	var nudge = ((controls[\timing] ? 0.5) - 0.5) * 0.5;
+	if(span == 1 and: { nudge == 0 }) { phrase } {
+		var loopLength = 16 * span, phase = (bar * 16) % loopLength;
+		var result = Array.fill(16, { [] });
+		((16 / loopLength).ceil.asInteger + 3).do { |loop|
+			var start = ((loop - 1) * loopLength) - phase + nudge;
+			phrase.do { |hits, step| hits.do { |hit|
+				var at = start + ((step + hit[\at]) * span);
+				if(at >= 0 and: { at < 16 }) {
+					var tick = at.floor.asInteger;
+					result[tick] = result[tick].add(hit.copy.putAll((at: at - tick, hold: hit[\hold] * span)))
+				}
+			} }
+		};
+		result.collect { |hits| hits.sort { |a, b| a[\at] < b[\at] } }
+	}
 };
 ~ce.performSeqHits = { |self, col, k, profile|
 	var state = self.performSeqState(col), bar = (k / 16).floor.asInteger;
@@ -247,11 +287,15 @@
 					self.performSeqPhrase(profile, bar - state[\origin], col.knob(\k1), col.knob(\k2)) }
 			}
 		};
+		// Freeze holds the logical phrase. Its clock still advances across bar boundaries.
+		state[\clockPhrase] = if(edited) {
+			self.performSeqClockPhrase(state[\phrase], bar, state[\playedRecipe][\controls])
+		} { state[\phrase] };
 		state[\bar] = bar;
 		if(action != \reset and: { shapeWanted.notNil or: { shapeEdit.notNil } }) { action = \shape };
 		if(action.isNil and: { variation.notNil }) { action = \variation };
 		action !? { self[\performSeqChanged] !? { |changed| changed.(self, col, action) } }
 	};
-	state[\phrase][k % 16]
+	state[\clockPhrase][k % 16]
 };
 )

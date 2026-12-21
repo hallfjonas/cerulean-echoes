@@ -6,15 +6,22 @@
 	cluster: "Cluster", trim: "Trim", depth: "Depth", rate: "Rate");
 // Held layout for instruments that opt in. Each inner array is one physical LC row.
 ~ce.instPerformanceRows = [
-	[\activity, \steps, \rotate, \repeats, \chance, \accent, \swing],
-	[\hpf, \lpf, \pan, \panSpeed, \panDepth, \space, \delay],
-	[\volume, \tone, \decay, \variation, \cluster, \depth, \rate]
+	[\steps, \pulses, \cycle, \division, \repeats, \repeatSpacing, \voicing, \register],
+	[\velocity, \accent, \gateLength, \swing, \pitch, \loopLength, \routing, \random]
 ];
-~ce.instSequenceRow = [\division, \repeatSpacing, \timing, \gateLength, \register, \voicing, \cycle];
-~ce.instPerformanceLabels = (activity: "Activity", steps: "Steps", rotate: "Rotate", repeats: "Repeats",
-	chance: "Chance", accent: "Accent", swing: "Swing", hpf: "HPF", lpf: "LPF", pan: "Pan",
-	panSpeed: "Pan speed", panDepth: "Pan depth", space: "Reverb", delay: "Delay", volume: "Volume",
-	decay: "Decay", repeatSpacing: "Repeat spacing", gateLength: "Gate length");
+~ce.instPerformanceShift = [
+	[nil, \rotate, \cycleCount, nil, \repeatRamp, \repeatPace, \style, \phrase],
+	[\chance, \groove, nil, \timing, \harmony, \quantize, \output, \randomRate]
+];
+~ce.instSoundKeys = [\tone, \decay, \variation, \cluster, \panSpeed, \panDepth, \depth, \rate];
+~ce.instPanKeys = [\pan, \panSpeed, \panDepth];
+~ce.instPerformanceLabels = (steps: "Steps", pulses: "Pulses", rotate: "Rotate", cycle: "Cycle",
+	division: "Div", repeats: "Repeats", repeatSpacing: "Time", repeatRamp: "Ramp", repeatPace: "Pace",
+	voicing: "Voice", register: "Range", velocity: "Vel", chance: "Chance", accent: "Accent",
+	gateLength: "Gate", swing: "Timing", timing: "Nudge", pitch: "Pitch", loopLength: "Length",
+	routing: "Channel", random: "Random", cycleCount: "Cycles", style: "Style", phrase: "Phrase",
+	groove: "Groove", harmony: "Harmony", quantize: "Quant", output: "Out", randomRate: "Rate",
+	pan: "Pan", panSpeed: "Pan Rate", panDepth: "Pan Amt", space: "Reverb", volume: "Volume", decay: "Decay");
 ~ce.instVariantId = { |self, v| if(v[\pad].notNil) { ("pad." ++ v[\pad]).asSymbol } { ("slot." ++ v[\slot]).asSymbol } };
 ~ce.instVolumeId = { |self, v| self.patchParamId(self.instVariantId(v), \volume) };
 ~ce.instRegisterPerformanceParams = { |self, v|
@@ -36,17 +43,21 @@
 	var stem = self.instStem(v), profile = v[\seqProfile];
 	case
 	{ key == \volume } { (param: self.instVolumeId(v)) }
-	{ profile.notNil and: { self.performSeqEditKeys.includes(key) } and: { (key != \gateLength) or: { profile == \bass } } } {
+	{ key == \cycle and: { stem.notNil and: { profile.notNil } } } { (cycle: stem) }
+	{ profile.notNil and: { self.performSeqEditKeys.includes(key) } and: {
+		[\gateLength, \pitch].includes(key).not or: { profile == \bass } } } {
 		(seq: stem, key: key) }
-	{ key == \activity and: { v[\kickActivity] } } { (param: self.patchParamId(self.instVariantId(v), key)) }
-	{ key == \activity } { self.instControlOf(v, \density) }
-	{ [\pan, \panSpeed, \panDepth].includes(key) } {
+	{ [\activity, \pulses].includes(key) and: { v[\kickActivity] } } {
+		(param: self.patchParamId(self.instVariantId(v), \activity), label: "Activity") }
+	{ [\activity, \pulses].includes(key) } { self.instControlOf(v, \density) !? { |ctl| ctl.put(\label, "Activity") } }
+	{ self.instPanKeys.includes(key) } {
 		var lane = self.track.livePatches.detect { |patch| v[\pad].notNil and: { patch[\lane] == ("n" ++ v[\pad]).asSymbol } };
 		lane !? { (param: self.patchParamId(lane[\id], (pan: \pan, panSpeed: \speed, panDepth: \strength)[key]),
 			panLfo: if(key != \pan) { lane[\id] }) } }
 	{ key == \decay } { self.instControlOf(v, \decay) ?? { self.instControlOf(v, \length) !? { |ctl| ctl.put(\label, "Length") } } }
-	{ key == \space and: { v[\pad].notNil } } { self.instControlOf(v, key) !? { |ctl| ctl.put(\label, "Space") } }
-	{ [\tone, \space, \variation, \cluster, \depth, \rate].includes(key) } { self.instControlOf(v, key) }
+	{ key == \space } { self.instControlOf(v, key) }
+	{ key == \variation and: { profile.notNil } } { self.instControlOf(v, key) !? { |ctl| ctl.put(\label, "Humanize") } }
+	{ self.instSoundKeys.includes(key) } { self.instControlOf(v, key) }
 };
 ~ce.instEditAliases = (Brightness: \tone, Cutoff: \tone, Tone: \tone, Length: \length, Decay: \length, Release: \length,
 	Reverb: \space, Space: \space, Rate: \density, Density: \density, Variation: \variation, Cluster: \cluster);
@@ -57,9 +68,16 @@
 	if(self.track[\performanceLayout]) { self.track.inst[\editing][\variant][\name] } { self.instEditGroups[self.instEditBank(n)] } };
 ~ce.instEditKey = { |self, n, k|
 	if(self.track[\performanceLayout]) {
-		var row = if(k == 2 and: { self.instSeqMode }) { self.instSequenceRow } { self.instPerformanceRows[k - 1] };
-		row[n - 1]
+		if(k == 3) { self.track.inst[\editing][\soundKeys][n - 1] } {
+			var alt = if(self.track.inst[\shift] == true) { self.instPerformanceShift[k - 1][n - 1] };
+			alt ? self.instPerformanceRows[k - 1][n - 1]
+		}
 	} { self.instEditRows[self.instEditBank(n)][k - 1] }
+};
+
+// Keep the first three sound positions stable. The remaining slots hold that stem's controls.
+~ce.instPerformanceSoundKeys = { |self, v|
+	[\volume, \space, \pan] ++ self.instSoundKeys.select { |key| self.instPerformanceControl(v, key).notNil }.keep(5)
 };
 
 // Bind to an existing stem knob, a pad voice's own knob, or a motion control declared by its frame.
@@ -73,6 +91,8 @@
 };
 ~ce.instControlValue = { |self, ctl| case
 	{ ctl[\param].notNil } { self.patchValues[ctl[\param]] }
+	{ ctl[\cycle].notNil } { var state = self.performSeqState(ctl[\cycle]);
+		(state[\wantedVariant] ? state[\variant] ? 0) / 3 }
 	{ ctl[\seq].notNil } { self.performSeqEditValue(ctl[\seq], ctl[\key]) }
 	{ ctl[\trim].notNil } { ctl[\trim][\level] }
 	{ ctl[\pad].notNil } { self.lkPadValue(ctl[\pad], ctl[\knob]) }
@@ -85,6 +105,7 @@
 		};
 		self.setPatchParam(ctl[\param], value, send)
 	}
+	{ ctl[\cycle].notNil } { self.performSeqSelectVariation(ctl[\cycle], (value * 3).round.asInteger); self.lpRepaint }
 	{ ctl[\seq].notNil } { self.performSeqEdit(ctl[\seq], ctl[\key], value); self.lpRepaint; self.drumFeedback }
 	{ ctl[\trim].notNil } { var v = ctl[\trim]; v[\level] = value; self.instLevels(self.track.inst.columns[v[\ci]], send) }
 	{ ctl[\pad].notNil } { self.setLkPadValue(ctl[\pad], ctl[\knob], value, send) }
@@ -95,8 +116,9 @@
 };
 ~ce.instEditName = { |self, n, k|
 	var ctl = self.instEditControl(n, k), key = self.instEditKey(n, k);
-	ctl !? { ctl[\label] ? if(self.track[\performanceLayout]) { self.instPerformanceLabels[key] ? self.instEditLabels[key] } {
-		self.instEditLabels[key] } } ? "-"
+	if(self.track[\performanceLayout]) {
+		(ctl !? { ctl[\label] }) ? self.instPerformanceLabels[key] ? self.instEditLabels[key] ? "-"
+	} { ctl !? { self.instEditLabels[key] } ? "-" }
 };
 ~ce.instEditValue = { |self, n, k| self.instEditControl(n, k) !? { |ctl| self.instControlValue(ctl) } ? 0 };
 ~ce.instEditTurn = { |self, n, k, value, send| self.instEditControl(n, k) !? { |ctl| self.instWriteControl(ctl, value, send) } };
@@ -131,12 +153,14 @@
 	}
 };
 ~ce.instPlayValues = { |self, c|
-	if(self.track[\columnMix]) {
+	if(c[\n] == 8 and: { self.instGlobalCCs.notNil }) {
+		self.instGlobalCCs.collect { |cc| self.val(cc) } ++ [self.val(12)]
+	} { if(self.track[\columnMix]) {
 		var shape = self.instColumnShape(c);
 		var knobs = if(shape.notNil) { var s = self.performSeqShapeValues(shape); [(s[0] - 1) / 15, s[1] / 16, s[2] / 15] }
 			{ (1..3).collect { |k| self.instColumnValue(c, k) } };
 		knobs ++ [c[\level]]
-	} { self.instValues(self.instLast(c)) }
+	} { self.instValues(self.instLast(c)) } }
 };
 ~ce.instDisplayValues = { |self, c| var values = self.instPlayValues(c);
 	case
@@ -158,12 +182,21 @@
 	self.uiPush
 };
 ~ce.instBeginEdit = { |self, track, held, press|
-	if((self.track === track) and: { held[press[\note]] === press } and: { self.instBankMode.not } and: { self.instSeqMode.not } and: { (track.inst[\editing].isNil) or: { track.inst[\editing][\sticky] == true } }) {
-		var col = press[\variant][\ci];
-		press[\columns] = if(track[\performanceLayout]) { (1..7) } { (0..2).collect { |i| ((col + i) % 7) + 1 } };
-		press[\edited] = true;
-		track.inst[\editing] = press;
-		self.instEditRefresh(press[\columns])
+	if((self.track === track) and: { held[press[\note]] === press } and: { self.instBankMode.not }) {
+		var variant = press[\variant], edit = track.inst[\editing];
+		if(self.instSeqMode) {
+			press[\edited] = true;
+			self.instSeqFocus(track, variant)
+		} {
+			if(edit.isNil or: { edit[\sticky] == true }) {
+				press[\columns] = if(track[\performanceLayout]) { (1..8) } {
+					(0..2).collect { |i| ((variant[\ci] + i) % 7) + 1 } };
+				press[\soundKeys] = if(track[\performanceLayout]) { self.instPerformanceSoundKeys(variant) };
+				press[\edited] = true;
+				track.inst[\editing] = press;
+				self.instEditRefresh(press[\columns])
+			}
+		}
 	}
 };
 ~ce.instEndEdit = { |self, track, press|
