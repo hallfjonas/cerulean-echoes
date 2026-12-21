@@ -1465,6 +1465,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					ce.setCC(21, 0.5, {});
 					[["Off", []], ["4", [3]], ["3+4", [2, 3]], ["3", [2]]].do { |p|
 						results.add(both.([0], p[1]) and: { ce.instUi[\rows]['foundation:1'][0].asString == p[0] }); press.value };
+					ce.setCC(29, 0.5, {});   // the Sub knob at 0 plays no notes
 					[["pump", [1, 5, 9, 13]], ["fifth", [1, 5, 9, 13]], ["syncopated", [1, 5, 9, 13, 15]], ["pump", [1, 5, 9, 13]]].do { |p|
 						var subs = ['1:3', '2:7'].collect { |slot| track.columns[slot] };
 						results.add(ce.instUi[\labels][45] == p[0]);
