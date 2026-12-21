@@ -15,8 +15,8 @@
 // @ctl 16:1.fader Level | the active sound's level; all start at 0.
 // @ctl 16:1.b1 Pattern | where the ghosts land: off, 4, 3+4, 3.
 // @ctl 16:1.b2 Double time | twice the kicks while held; Mute held: mute.
-// @ctl 16:2.k1 Hats | a wheel: closed, both, open, shaker.
-// @ctl 16:2.k2 Bongos | a wheel: tumbao, talk, full.
+// @ctl 16:2.k1 Hats | three blends: closed, open, shaker in front.
+// @ctl 16:2.k2 Bongos | three conga blends: tumbao, talk, full.
 // @ctl 16:2.k3 Clap | a wheel: clap, with snare, snare, rim.
 // @ctl 16:2.fader Level | the active sound's level; all start at 0.
 // @ctl 16:2.b1 Pattern | straight, groove, sparse, off-beat.

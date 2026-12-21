@@ -53,13 +53,13 @@
   "controls": {
     "k1": {
       "label": "Bongos",
-      "about": "off → tumbao → talk → full → off.",
+      "about": "tumbao → talk → full → tumbao, always a blend.",
       "param": "amp",
       "range": [
         0,
         1
       ],
-      "default": 0.25,
+      "default": 0,
       "endless": true
     },
     "k2": {

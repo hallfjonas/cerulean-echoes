@@ -1,6 +1,6 @@
 // The bongos wheel of 021: congas and bongos after 020's perc synth (perc-voices-congas.scd, and the space bongos of
-// perc-voices-toms.scd). Knob 1 (Bongos) goes round, points a quarter apart: off (0 = 100 %), then three blends of the
-// same four layers (mix, below), from calm to busy: Tumbao, the open congas with a hint of slaps; Talk, the slaps up and
+// perc-voices-toms.scd). Knob 1 (Bongos) goes round three blends of the same four layers (mix, below), a third of a
+// turn apart, never silent (the pad, its Volume and the column fader set the level), from calm to busy: Tumbao, the open congas with a hint of slaps; Talk, the slaps up and
 // echo bongos answering; Full, all layers with the space bongos in front. Every layer's level moves in a straight line
 // from point to point, so the shared layers play on through a turn. Notes are degrees of the chord root in the mood's
 // scale (frame.degMidi, rootAt; in a frame without them, the chord's own scale).
@@ -40,7 +40,7 @@ update: { |col, send| rooms.keysValuesDo { |name, start| col.setState(name, amou
 notes: { |col, k|
 	var ce = col[\ce], kit = ce.kitOf(col), tr = col[\track], fr = tr[\frame], b = (k / 16).floor, s = (k % 16).asInteger, out = List[];
 	var grv = col[\patLatch].atBar(b), cx = ((col.knob(\k3) * 3).round.asInteger - (grv == 2).binaryValue).max(0);
-	var points = ce.wheelLevels(col.knob(\k1), 4), w = (0..3).collect { |i| points.collect { |p, n| p * mix[n][i] }.sum };
+	var w = ce.wheelMix(col.knob(\k1), mix);
 	var fill = col.held(\b2) or: { cx >= 3 and: { s >= 12 } }, busy = cx.min(2), at = if(s.odd) { late[grv] } { 0 };
 	var note = { |deg, oct| if((fr !? { fr[\degMidi] }).notNil and: { fr[\rootAt].notNil }) { fr.degMidi(deg + fr.rootAt(tr, b), oct, tr.chapterAt(b)) } {
 		var ch = col.chordAt(b), r = ch[\root] % 12, sc = ch[\scale] ? [5, 7, 8, 10, 0, 1, 3], d = (sc.indexOf(r) ? 0) + deg.round.asInteger;

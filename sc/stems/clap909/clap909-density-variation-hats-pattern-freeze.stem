@@ -2,7 +2,7 @@
   "format": 2,
   "name": "clap909-density-variation-hats-pattern-freeze",
   "parent": "clap909/clap909-density-variation-tone-pattern-freeze.stem",
-  "about": "Sequenced hats; a wheel of closed, open and shaker.",
+  "about": "Sequenced hats; a wheel blends closed, open, shaker.",
   "meta": {
     "displayName": "Seq hats",
     "displayVersion": "wheel",
@@ -76,13 +76,13 @@
     },
     "k3": {
       "label": "Hats",
-      "about": "off → closed → half each → open → shaker → off.",
+      "about": "closed → open → shaker, always a blend of all.",
       "param": "amp",
       "range": [
         0,
         1
       ],
-      "default": 0.2,
+      "default": 0,
       "endless": true
     },
     "fader": {

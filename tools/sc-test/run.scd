@@ -1022,7 +1022,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				16.do { |step| var k = (bar * 16) + step;
 					ce.tickLatches(bar);
 					track.slotStep(slot, k).do { |n| if(n[\instrument].notNil) {
-						hits.add([step + (n[\at] ? 0), n[\midi] ? 0, n[\amp], n[\hold]]) } } };
+						// layered sounds of one hit (hats, congas) count once
+						var hit = [step + (n[\at] ? 0), n[\midi] ? 0, n[\amp], n[\hold]];
+						if(hits.every { |x| x.keep(2) != hit.keep(2) }) { hits.add(hit) } } } };
 				hits.asArray };
 			var pattern = { |column, slot, density, variation, bars = 1|
 				var run = rig.value, ce = run[0], track = run[1];
@@ -1036,7 +1038,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			check.("% normal start selects its voices and leaves all faders down".format(name), {
 				var run = rig.(false), ce = run[0], track = run[1], variants = track.inst.columns.collect { |c| c[\variants] }.flatten;
 				var playing = variants.select { |v| ce.instOn(v) }.collect { |v| v[\slot] }.asSet;
-				playing == (['1:1', '1:4', '1:6'] ++ if(wheels) { ['1:5', 'b:3', '1:7', '1:2', '1:3'] } { [] }).asSet and: { (5..11).every { |cc| ce.val(cc) == 0 } }
+				playing == (['1:1', '1:4', '1:6'] ++ if(wheels) { ['b:3', '1:7', '1:2', '1:3'] } { [] }).asSet and: { (5..11).every { |cc| ce.val(cc) == 0 } }
 					and: { variants.every { |v| v[\level] == if(wheels and: { ['1:2', '1:3'].includes(v[\slot]) }) { 0 } { 1 } } } });
 			// Muting is applied at the mixer strip. The event log still records events scheduled on muted strips.
 			check.("% score schedules a steady kick, generated hats, and two-pitch bass".format(name), {
@@ -1411,7 +1413,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			// 0 and 100 %, a fifth apart four sounds; an LC knob goes round past 0, is put back in the middle near its end,
 			// and a late message from before that changes nothing
 			if(wheels) {
-				check.("% tops knobs are wheels: hats, bongos, clap, off at 0 and 100 %".format(name), {
+				check.("% tops knobs are wheels: hats and bongos always blend, clap is off at 0 and 100 %".format(name), {
 					var run = rig.value, ce = run[0], track = run[1], results = List[], bar = 0;
 					// what a stem plays over a bar with its wheel at x (key: \tag or \lane)
 					var heard = { |cc, slot, key, x| var found = Set[];
@@ -1419,11 +1421,16 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 						16.do { |s| track.slotStep(slot, (bar * 16) + s).do { |n| if(n[\instrument].notNil) { found.add(n[key].asSymbol) } } };
 						bar = bar + 1; found };
 					results.add([14, 22, 30].collect { |cc| ce.instUi[\names][cc] } == topNames);
-					results.add([14, 22, 30].every { |cc, i| (ce.val(cc) - [0.2, 0, 0][i]).abs < 1e-6 });
+					results.add([14, 22, 30].every { |cc, i| (ce.val(cc) - 0).abs < 1e-6 });
 					results.add([14, 22, 30].every { |cc| ce.instUi[\endless].includes(cc) } and: { ce.instUi[\endless].includes(15).not });
-					[[14, '1:6', \tag, [['RolandTR909_hh:0'], ['RolandTR909_hh:0', 'RolandTR909_oh:0'], ['RolandTR909_oh:0'], ['RolandTR727_sh']]],
-						[22, '1:5', \lane, [[\congas], [\congas, \echo], [\congas, \echo, \space]]],
-						[30, 'b:3', \tag, [['RolandTR909_cp:0'], ['RolandTR909_cp:0', 'RolandTR909_sd:0'], ['RolandTR909_sd:0'], ['RolandTR909_rim:0']]]
+					// the blends: every hat sound at every place, no bongos place silent, 100 % = 0
+					12.do { |i| results.add(heard.(14, '1:6', \tag, i / 12) == Set['RolandTR909_hh:0', 'RolandTR909_oh:0', 'RolandTR727_sh']);
+						results.add(heard.(22, '1:5', \lane, i / 12).includes(\congas)) };
+					[[\congas], [\congas, \echo], [\congas, \echo, \space], [\congas]].do { |sounds, i|
+						results.add(heard.(22, '1:5', \lane, i / 3) == sounds.asSet) };
+					results.add([0, 1 / 3, 2 / 3, 1].collect { |x| ce.wheelMix(x, [[1, 0], [0.5, 0.5], [0, 1]]).round(0.001) }
+						== [[1, 0], [0.5, 0.5], [0, 1], [1, 0]].collect { |l| l.collect(_.asFloat) });
+					[[30, 'b:3', \tag, [['RolandTR909_cp:0'], ['RolandTR909_cp:0', 'RolandTR909_sd:0'], ['RolandTR909_sd:0'], ['RolandTR909_rim:0']]]
 					].do { |w|
 						results.add(heard.(w[0], w[1], w[2], 0).isEmpty and: { heard.(w[0], w[1], w[2], 1).isEmpty });
 						w[3].do { |sounds, i| results.add(heard.(w[0], w[1], w[2], (i + 1) / (w[3].size + 1)) == sounds.asSet) } };

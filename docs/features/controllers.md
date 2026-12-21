@@ -96,10 +96,11 @@ you move something. Every control sends a number from 0 to 127.
   last hit comes back, softer and short, on more and more 16ths, and full 16ths add an octave. The drone and shimmer pads
   have Brightness only.
 - The LC knobs of 021's tops column are three **wheels**, after 020's Hats knob: they go round without an end, and the
-  sounds sit around them, off at the top and then every fifth of a turn, blending in between. Hats: closed, closed +
-  open, open, shaker. Bongos, points a quarter turn apart: three blends of the same
-  congas and bongos, from calm to busy (tumbao, talk, full). Clap: clap, clap + snare, snare, rim.
-  Bongos and Clap start at off with their pads on. Shape (row 8) and a held pad borrow the knobs as before; the hats'
+  sounds sit around them. Hats and Bongos have three blends each, a third of a turn apart, that fade into each other and
+  are never silent; the pad, its Volume (hold the pad) and the column fader set how loud they are. Hats: closed hat,
+  open hat, shaker, each in front with the other two softer. Bongos: the same congas and bongos from calm to busy
+  (tumbao, talk, full); its pad is off at the start. Clap: off at the top, then every fifth of a turn clap,
+  clap + snare, snare, rim; it starts at off with its pad on. Shape (row 8) and a held pad borrow the knobs as before; the hats'
   Density and Variation are on the held pad and on the Launchkey knobs. An instrument's column names its knobs with
   `"knobs"` (`sc/lib/instrument.scd`); a stem's knob goes round with `"endless": true` (`docs/features/stems.md`).
 - Auto-perform and takes play and record the Launchpad too (`lp` steps,
