@@ -39,10 +39,10 @@
       "label": "Straight"
     },
     {
-      "label": "Swung"
+      "label": "Groove"
     },
     {
-      "label": "Groove"
+      "label": "Sparse"
     }
   ],
   "controls": {
@@ -78,7 +78,7 @@
     },
     "b1": {
       "label": "Pattern",
-      "about": "straight → swung ghosts → groove."
+      "about": "straight → groove, late ghosts → sparse, only 4."
     },
     "b2": {
       "label": "Roll",

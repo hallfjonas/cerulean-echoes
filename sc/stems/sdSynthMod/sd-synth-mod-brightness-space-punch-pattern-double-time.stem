@@ -1,0 +1,78 @@
+{
+  "format": 2,
+  "name": "sd-synth-mod-brightness-space-punch-pattern-double-time",
+  "parent": "sdSynthMod/sd-synth-mod-brightness-space-punch-pattern-drop-out-5.stem",
+  "about": "Bass synth kick: straight, ghost, bounce, rumble.",
+  "meta": {
+    "displayName": "Techno kick",
+    "displayVersion": "Patterns",
+    "role": "kick",
+    "genres": [
+      "groove-techno"
+    ],
+    "energy": 5,
+    "tags": [
+      "kick",
+      "sine",
+      "wumms",
+      "bass-synth"
+    ],
+    "harmony": "none"
+  },
+  "sample": {
+    "name": "sdSynthMod",
+    "extra": [
+      "sdSampleMod"
+    ]
+  },
+  "pitch": "none",
+  "orbit": 1,
+  "code": "bass-kick-patterns.scd",
+  "frame": {
+    "thin": false
+  },
+  "patterns": [
+    {
+      "label": "Straight"
+    },
+    {
+      "label": "Ghost"
+    },
+    {
+      "label": "Bounce"
+    },
+    {
+      "label": "Rumble"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Brightness",
+      "about": "kick: dull thump ↔ bright click.",
+      "default": 0.5
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "kick, rumble and sub: dry ↔ reverb.",
+      "default": 0
+    },
+    "k3": {
+      "label": "Punch",
+      "about": "kick, rumble and sub: soft ↔ clicky attack.",
+      "default": 0
+    },
+    "fader": {
+      "label": "Level",
+      "about": "kick on every beat, on the global Tune."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "straight → ghost on 3 → bounce on 2 → rumble 2+3."
+    },
+    "b2": {
+      "label": "Double time",
+      "about": "a kick on every 8th while held.",
+      "mode": "hold"
+    }
+  }
+}

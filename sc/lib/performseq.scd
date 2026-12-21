@@ -3,12 +3,23 @@
 // thresholds above 0.5 add ghosts. Each row is [step, threshold, degree, velocity, hold, offset].
 (
 ~ce.performSeqProfiles = (
-	hat: (seed: 19, variation: 1, hits: [
+	// patterns: the profile per pattern of the stem's button 1 (a stem with one pattern plays the first)
+	hat: (seed: 19, variation: 1, patterns: [\hat, \hatGroove, \hatSparse], hits: [
 		[1, 0.74, 0, 0.22, 1, 0.06], [2, 0, 0, 0.58, 1, 0], [3, 0.91, 0, 0.27, 1, 0.10],
 		[4, 0.42, 0, 0.34, 1, 0], [5, 0.84, 0, 0.22, 1, 0.06], [6, 0, 0, 0.71, 1, 0],
 		[7, 0.62, 0, 0.28, 1, 0.10], [9, 0.81, 0, 0.25, 1, 0.06], [10, 0, 0, 0.57, 1, 0],
 		[11, 0.96, 0, 0.23, 1, 0.10], [12, 0.26, 0, 0.39, 1, 0], [13, 0.89, 0, 0.26, 1, 0.06],
 		[14, 0, 0, 0.74, 1, 0], [15, 0.54, 0, 0.34, 1, 0.12]
+	]),
+	hatGroove: (seed: 19, variation: 1, hits: [
+		[1, 0.80, 0, 0.20, 1, 0.06], [2, 0, 0, 0.62, 1, 0], [3, 0.15, 0, 0.36, 1, 0.12], [4, 0.60, 0, 0.30, 1, 0],
+		[5, 0.70, 0, 0.24, 1, 0.06], [6, 0, 0, 0.74, 1, 0], [7, 0.30, 0, 0.34, 1, 0.12], [9, 0.40, 0, 0.30, 1, 0.06],
+		[10, 0, 0, 0.60, 1, 0], [11, 0.10, 0, 0.42, 1, 0.12], [12, 0.65, 0, 0.30, 1, 0], [13, 0.75, 0, 0.24, 1, 0.06],
+		[14, 0, 0, 0.74, 1, 0], [15, 0.25, 0, 0.38, 1, 0.12]
+	]),
+	hatSparse: (seed: 19, variation: 1, hits: [
+		[2, 0.62, 0, 0.40, 1, 0], [3, 0.90, 0, 0.22, 1, 0.10], [6, 0, 0, 0.70, 1, 0], [10, 0.72, 0, 0.40, 1, 0],
+		[11, 0.40, 0, 0.32, 1, 0.12], [14, 0, 0, 0.74, 1, 0], [15, 0.84, 0, 0.26, 1, 0.12]
 	]),
 	bass: (seed: 37, variation: 0.5, hits: [
 		[1, 0.79, 0, 0.46, 0.60, 0.02], [2, 0, 0, 0.80, 0.90, 0], [3, 0.70, 0, 0.47, 0.57, 0.03],
@@ -18,6 +29,9 @@
 	])
 );
 
+// the profile that plays in a bar: the one of the pattern button 1 chose
+~ce.performSeqPatternProfile = { |self, col, profile, bar| self.performSeqProfiles[profile][\patterns] !? { |ps|
+	ps.clipAt(col[\patLatch] !? { |l| l.atBar(bar) } ? 0) } ? profile };
 ~ce.performSeqPhrase = { |self, profile, bar, density, variation|
 	var phrase = Array.fill(16, { [] }), p = self.performSeqProfiles[profile];
 	var amount = variation * p[\variation];
@@ -164,7 +178,7 @@
 		recipe[\controls][\activity] !? { shape[1] = (density * shape[0]).round.asInteger };
 		base = self.performSeqShapePhrase(seedBar, recipe[\shapeFrom] ? state[\shapeFrom] ? 0, shape)
 	} {
-		base = self.performSeqPhrase(profile, seedBar - state[\origin], density, variation)
+		base = self.performSeqPhrase(self.performSeqPatternProfile(col, profile, bar), seedBar - state[\origin], density, variation)
 	};
 	count = 1 + (controls[\steps] * 15).round.asInteger;
 	rotation = (controls[\rotate] * (count - 1)).round.asInteger;
@@ -284,7 +298,7 @@
 				self.performSeqRender(col, profile, bar, recipe)
 			} {
 				if(state[\shapeFrom].notNil) { self.performSeqShapePhrase(bar, state[\shapeFrom], self.performSeqShapeValues(col)) } {
-					self.performSeqPhrase(profile, bar - state[\origin], col.knob(\k1), col.knob(\k2)) }
+					self.performSeqPhrase(self.performSeqPatternProfile(col, profile, bar), bar - state[\origin], col.knob(\k1), col.knob(\k2)) }
 			}
 		};
 		// Freeze holds the logical phrase. Its clock still advances across bar boundaries.

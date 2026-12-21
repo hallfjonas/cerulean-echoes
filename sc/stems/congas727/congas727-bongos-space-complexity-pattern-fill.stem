@@ -40,13 +40,13 @@
   },
   "patterns": [
     {
-      "label": "Tumbao"
+      "label": "Straight"
     },
     {
-      "label": "Answer"
+      "label": "Groove"
     },
     {
-      "label": "Turned"
+      "label": "Sparse"
     }
   ],
   "controls": {
@@ -82,7 +82,7 @@
     },
     "b1": {
       "label": "Pattern",
-      "about": "three grooves, every figure moved."
+      "about": "straight → groove, figures moved → sparse."
     },
     "b2": {
       "label": "Fill",

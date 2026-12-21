@@ -84,9 +84,10 @@
 // @ctl g.b1 Chapter | the next of six moods, at the next bar.
 // @ctl g.b2 Break | 1st: low end out. 2nd: all back on the one.
 (
-// column 8: knobs Tension, Echo, Thin, fader Fog
+// column 8: knobs Tension, Echo, Thin, fader Fog (fogOnKnob, set by 021's frame: Fog and Thin change places)
 var ce = ~ce, bpm = 134, beat = 60 / bpm, globalKnobs = ce.instGlobalCCs ? [20, 28, 36];
-var tensionCC = globalKnobs[0], delayCC = globalKnobs[1], thinCC = globalKnobs[2], fogCC = 12, bpmCC = 402, tuneCC = 401;
+var tensionCC = globalKnobs[0], delayCC = globalKnobs[1], fogKnob = ce[\fogOnKnob] == true, thinCC = if(fogKnob) { 12 } { globalKnobs[2] },
+	fogCC = if(fogKnob) { globalKnobs[2] } { 12 }, bpmCC = 402, tuneCC = 401;
 // the drum pads: notes by pad column (top row, bottom row), when each running pad started, the note kit, levels (dB)
 var padTop = [40, 41, 42, 43, 48, 49, 50, 51], padBottom = [36, 37, 38, 39, 44, 45, 46, 47], padStarts = (), padLater = (), padKit;
 var bankVoices = ().putPairs([40, \ticks, 41, \metal, 46, \shimmer, 49, \wind]);

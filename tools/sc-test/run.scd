@@ -792,9 +792,10 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				silent = ce.lkRoute(60, 0.8, 0)[\notes].isEmpty;
 				ce.setState(lv, was, {});
 				r[\notes].notEmpty and: { r[\lanes] === ce.stemBus[t[\columns][t[\lkKeysSlot]][\stemName]] } and: { silent } });
+			// several presses: a random FX stem (lsd-radio-2.scd) may leave out every note of one press
 			check.("% Launchkey keys: every column the knob can pick plays notes".format(name), {
 				var ce = ~lastCe, t = ce.track, was = t[\lkKeysSlot], ok;
-				ok = ce.lkColumnChoices.every { |s| t[\lkKeysSlot] = s; ce.lkColumnNotes(60, 0.8).notEmpty };
+				ok = ce.lkColumnChoices.every { |s| t[\lkKeysSlot] = s; 20.collect { ce.lkColumnNotes(60, 0.8).notEmpty }.any(_.value) };
 				t[\lkKeysSlot] = was;
 				ok });
 		};
@@ -1442,6 +1443,31 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					fresh[0].applyStart(ce.jsonEvent(ce.toJSON(ce.snapshot[\start]).parseJSON), {});
 					ce = fresh[0]; results.add(is.([0, 0, 1, 0.5]));
 					results.every(_.value) or: { "  low: %".format(results).postln; false } });
+				check.("% button 1 cycles both kicks through four patterns, button 2 held doubles them".format(name), {
+					var run = rig.value, ce = run[0], track = run[1], results = List[], bar = 0;
+					var press = { ce.setCC(37, 1, {}); ce.setCC(37, 0, {}) };
+					var beats = { |list| (0, 4 .. 12).collect { |b| list + b }.flatten.sort };
+					var both = { |list| var ok = ['1:1', '1:7'].every { |slot|
+						readBar.(ce, track, slot, bar).collect { |h| h[0].round.asInteger }.asSet.asArray.sort == beats.(list) };
+						bar = bar + 1; ok };
+					ce.setCC(13, 0.5, {});
+					results.add(both.([0])); press.value; results.add(both.([0, 2])); press.value; results.add(both.([0, 1]));
+					press.value; results.add(both.([0, 1, 2]));
+					results.add(ce.instUi[\rows]['foundation:1'][0] == "Rumble");
+					press.value; results.add(both.([0]));
+					ce.setCC(45, 1, {}); results.add(both.([0, 2]) and: { ce.instUi[\labels][45] == "double time" });
+					ce.setCC(45, 0, {}); results.add(both.([0]));
+					results.every(_.value) or: { "  kicks: %".format(results).postln; false } });
+				check.("% tops button 1 cycles hats, bongos and clap through straight, groove, sparse".format(name), {
+					var run = rig.value, ce = run[0], track = run[1], slots = ['1:6', '1:5', 'b:3'], bar = 0, results = List[], bars;
+					ce.setCC(22, 0.2, {}); ce.setCC(30, 0.2, {});
+					bars = ["Straight", "Groove", "Sparse"].collect { |label|
+						var hits = slots.collect { |slot| readBar.(ce, track, slot, bar).collect(_[0]) };
+						results.add(ce.instUi[\rows]['foundation:2'][0] == label);
+						ce.setCC(38, 1, {}); ce.setCC(38, 0, {}); bar = bar + 1; hits };
+					results.add(bars.flatten(1).every(_.notEmpty));
+					results.add(slots.every { |slot, i| bars[0][i] != bars[1][i] and: { bars[2][i].size < bars[0][i].size } });
+					results.every(_.value) or: { "  tops: %".format(results).postln; false } });
 				check.("% an LC knob turns a wheel round past 0 and is put back in the middle".format(name), {
 					var run = rig.value, ce = run[0], uid = 3201, sent = List[], results = List[];
 					var turn = { |v| ce.midiCC(v, 14, uid, 0) }, at = { |step| (ce.val(14) - (step / 127)).abs < 1e-6 };
@@ -1517,6 +1543,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			check.("% build raises Tension to full and the release brings it back; echo throw and fog sweep".format(name), {
 				var ce = loadCe.value, t = ce.loadTrack(file), send = { |m| }, steps = List[], k = 0, fr, g = t[\global], mid;
 				var near = { |a, b| (a - b).abs < 1e-6 }, run = { |n| n.do { fr.instStep(t, k); k = k + 1 } };
+				var fog = if(name == "021-launchpad-awakening") { 36 } { 12 };   // 021: Fog on knob 3, Thin on the fader
 				ce.prepare(ScoreStreamPlayer.new, t); ce.patterns; fr = t[\frame];
 				steps.add(g[\tension] != 20);
 				ce.setCC(20, 0.3, send); steps.add(near.(ce.val(g[\tension]), 0.3));
@@ -1527,9 +1554,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				ce.setCC(20, 0.6, send); steps.add(near.(ce.val(g[\tension]), 0.6));
 				ce.setCC(28, 0.2, send); ce.lpIn(\cc, ce.lpCC(\side, 1), 127); steps.add(near.(ce.val(g[\delay]), 1));
 				ce.lpIn(\cc, ce.lpCC(\side, 1), 0); steps.add(near.(ce.val(g[\delay]), 0.2));
-				ce.setCC(12, 0.1, send); ce.lpIn(\cc, ce.lpCC(\side, 2), 127); run.(1); steps.add(ce.val(g[\fog]) > 0.1);
+				ce.setCC(fog, 0.1, send); ce.lpIn(\cc, ce.lpCC(\side, 2), 127); run.(1); steps.add(ce.val(g[\fog]) > 0.1);
 				run.(10); steps.add(near.(ce.val(g[\fog]), 1));
-				ce.lpIn(\cc, ce.lpCC(\side, 2), 0); run.(10); steps.add(near.(ce.val(g[\fog]), 0.1)); steps.add(near.(ce.val(12), 0.1));
+				ce.lpIn(\cc, ce.lpCC(\side, 2), 0); run.(10); steps.add(near.(ce.val(g[\fog]), 0.1)); steps.add(near.(ce.val(fog), 0.1));
 				steps.every(_.value) or: { "  steps: %".format(steps).postln; false } });
 		};
 	};

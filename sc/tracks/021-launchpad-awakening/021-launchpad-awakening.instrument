@@ -27,7 +27,7 @@
   "columnMix": true,
   "performanceLayout": true,
   "drumBank": ["1:1", "1:7", "1:6", "b:3", "1:5", "b:4", "f:1", "f:3"],
-  "frame": "../030-texture-machine/030-texture-machine-frame.scd",
+  "frame": "021-launchpad-awakening-frame.scd",
   "chapters": [
     "Dark",
     "Tight",
@@ -37,7 +37,7 @@
     "Edge"
   ],
   "slots": {
-    "1:1": "sdSynthMod/sd-synth-mod-brightness-space-punch-pattern-drop-out-5.stem",
+    "1:1": "sdSynthMod/sd-synth-mod-brightness-space-punch-pattern-double-time.stem",
     "1:2": "sdSynthMod/sd-synth-mod-filter-decay-motion-pattern-riser.stem",
     "1:3": "sdSynthMod/sd-synth-mod-drive-sweep-pump-pattern-octave.stem",
     "1:4": "sdSynthMod/sd-synth-mod-density-variation-cutoff-pattern-freeze.stem",
@@ -49,7 +49,7 @@
     "2:4": "sdSynthMod/sd-synth-mod-decay-resonance-drive-pattern-echo-throw.stem",
     "2:5": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-9.stem",
     "2:6": "sdSynthMod/sd-synth-mod-fm-decay-complexity-pattern-answer.stem",
-    "1:7": "kick909/kick909-brightness-space-punch-pattern-drop-out-2.stem",
+    "1:7": "kick909/kick909-brightness-space-punch-pattern-double-time.stem",
     "2:7": "sdSynthMod/sd-synth-mod-brightness-space-length-pattern-octave-4.stem"
   },
   "backing": {
@@ -88,14 +88,16 @@
     { "name": "low", "knobs": [
       { "wheel": ["1:1", "1:7"], "label": "Kicks", "start": 0.3333333 },
       { "slot": "1:2", "key": "volume", "label": "Rumble", "start": 0 },
-      { "slot": "1:3", "key": "volume", "label": "Sub", "start": 0 } ], "variants": [
+      { "slot": "1:3", "key": "volume", "label": "Sub", "start": 0 } ],
+      "buttons": { "b1": ["1:1", "1:7"], "b2": ["1:1", "1:7"] }, "variants": [
       { "name": "kick", "slot": "1:1", "kickActivity": true, "edit": { "tone": "k1", "space": "k2" } },
       { "name": "909 kick", "slot": "1:7" },
       { "name": "rumble", "slot": "1:2" },
       { "name": "sub", "slot": "1:3" },
       { "name": "pump sub", "slot": "2:7" } ] },
     { "name": "tops", "knobs": [
-      { "slot": "1:6", "key": "k3" }, { "slot": "1:5", "key": "k1" }, { "slot": "b:3", "key": "k1" } ], "variants": [
+      { "slot": "1:6", "key": "k3" }, { "slot": "1:5", "key": "k1" }, { "slot": "b:3", "key": "k1" } ],
+      "buttons": { "b1": ["1:6", "1:5", "b:3"] }, "variants": [
       { "name": "seq hats", "slot": "1:6", "freeze": true, "shape": true, "seqProfile": "hat",
         "edit": { "tone": "k3", "density": "k1", "variation": "k2" } },
       { "name": "909 clap", "slot": "b:3", "edit": { "tone": "k1", "space": "k2", "variation": "k3" } },

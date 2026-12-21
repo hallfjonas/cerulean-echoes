@@ -1,0 +1,109 @@
+{
+  "format": 2,
+  "name": "kick909-brightness-space-punch-pattern-double-time",
+  "parent": "kick909/kick909-brightness-space-punch-pattern-drop-out-2.stem",
+  "about": "909 kick: straight, ghost, bounce, rumble.",
+  "meta": {
+    "displayName": "909 kick",
+    "displayVersion": "patterns",
+    "role": "kick",
+    "genres": [
+      "house",
+      "ambient-house"
+    ],
+    "energy": 3,
+    "tags": [
+      "909",
+      "tight"
+    ],
+    "harmony": "none"
+  },
+  "sample": {
+    "name": "kick909",
+    "preset": {
+      "body": 33
+    }
+  },
+  "gain": 1,
+  "pitch": "none",
+  "frame": {
+    "break": "out"
+  },
+  "patterns": [
+    {
+      "label": "Straight",
+      "rhythm": "x ~ ~ ~ x ~ ~ ~ x ~ ~ ~ x ~ ~ ~",
+      "velocity": "1 ~ ~ ~ 1 ~ ~ ~ 1 ~ ~ ~ 1 ~ ~ ~"
+    },
+    {
+      "label": "Ghost",
+      "rhythm": "x ~ x ~ x ~ x ~ x ~ x ~ x ~ x ~",
+      "velocity": "1 ~ 0.3 ~ 1 ~ 0.3 ~ 1 ~ 0.3 ~ 1 ~ 0.3 ~"
+    },
+    {
+      "label": "Bounce",
+      "rhythm": "x x ~ ~ x x ~ ~ x x ~ ~ x x ~ ~",
+      "velocity": "1 0.5 ~ ~ 1 0.5 ~ ~ 1 0.5 ~ ~ 1 0.5 ~ ~"
+    },
+    {
+      "label": "Rumble",
+      "rhythm": "x x x ~ x x x ~ x x x ~ x x x ~",
+      "velocity": "1 0.5 0.4 ~ 1 0.5 0.4 ~ 1 0.5 0.4 ~ 1 0.5 0.4 ~"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Brightness",
+      "about": "dull ↔ bright.",
+      "param": "bright",
+      "range": [
+        0,
+        1
+      ]
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "dry ↔ reverb.",
+      "param": "space",
+      "range": [
+        0,
+        1
+      ]
+    },
+    "k3": {
+      "label": "Punch",
+      "about": "tight ↔ hard.",
+      "param": "punch",
+      "range": [
+        0,
+        1
+      ]
+    },
+    "fader": {
+      "label": "Level",
+      "about": "four on the floor."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "straight → ghost on 3 → bounce on 2 → rumble 2+3."
+    },
+    "b2": {
+      "label": "Double time",
+      "about": "a kick on every 8th while held.",
+      "mode": "hold"
+    }
+  },
+  "layers": [
+    {
+      "name": "Kick"
+    },
+    {
+      "name": "Double time",
+      "rhythm": "~ ~ x ~ ~ ~ x ~ ~ ~ x ~ ~ ~ x ~",
+      "velocity": "1",
+      "amount": {
+        "source": "b2"
+      }
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 // The clap wheel of 021, from the claps, ghosts and snares of 020's tops (tops-grve.scd). Knob 1 (Clap), points a fifth
 // apart, straight lines between: off (0 = 100 %), 909 clap, clap and snare half each, 909 snare, rim shot; whatever
-// sounds plays the same part. Button 1: Straight (2 and 4), Swung (late ghosts on 7, 11, 15), Groove (a ghost before the
-// bar). Knob 3 (Complexity) in four steps: no ghosts; as written; a ghost before every bar; ghost snares and, every
+// sounds plays the same part. Button 1: Straight (2 and 4), Groove (late ghosts on 7, 11, 15), Sparse (only 4, no
+// ghosts). Knob 3 (Complexity) in four steps: no ghosts; as written; a ghost before every bar; ghost snares and, every
 // fourth bar, a roll rising over the last beat. Button 2 held: a snare roll. Tension from the middle up: a snare roll
 // that thickens. Added parts play only while the wheel is not off.
 (
@@ -18,13 +18,11 @@ notes: { |col, k|
 		snare.(0.8 * g * ((0.5 * w[1]) + w[2]), at);
 		hit.("tr909/rim-00.wav", "RolandTR909_rim:0", 0.7 * g * w[3], 3500, 14000, at, pan) };
 	if(up > 0) {
-		if(s == 4 or: { s == 12 }) { clap.(0.85) };
-		if(cx >= 1) { switch(v,
-			1, { [7, 11, 15].indexOf(s) !? { |i| clap.([0.3, 0.2, 0.35][i], 0.3, [0.42, 0.56, 0.42][i]) } },
-			2, { if(s == 15) { clap.(0.25, 0.25, 0.42) } }) };
+		if(s == 12 or: { s == 4 and: { v != 2 } }) { clap.(0.85) };
+		if(cx >= 1 and: { v == 1 }) { [7, 11, 15].indexOf(s) !? { |i| clap.([0.3, 0.2, 0.35][i], 0.3, [0.42, 0.56, 0.42][i]) } };
 		if(cx >= 2 and: { v == 0 } and: { s == 15 }) { clap.(0.22, 0.25, 0.42) };
-		if(cx >= 2 and: { v != 0 } and: { s == 9 }) { clap.(0.18, 0, 0.56) };
-		if(cx >= 3) {
+		if(cx >= 2 and: { v == 1 } and: { s == 9 }) { clap.(0.18, 0, 0.56) };
+		if(cx >= 3 and: { v != 2 }) {
 			if(s == 7 or: { s == 13 }) { snare.(0.08 * up) };
 			if((b % 4) == 3 and: { s >= 12 }) { snare.((0.1 + (0.05 * (s - 12))) * up); snare.((0.08 + (0.04 * (s - 12))) * up, 0.5) } };
 		if(col.held(\b2)) { snare.((0.1 + (0.025 * s)) * up) };

@@ -23,6 +23,8 @@ track, `021-launchpad-awakening`, that is designed for LC XL 3 + Launchpad X + L
 - `sc/tracks/021-launchpad-awakening/021-launchpad-awakening.instrument`: 030-sequencer-rehearsal's layout, stems and
   start, with `lkFollow`. The SC tests run the rehearsal's checks on it, plus a knob-follow check.
 - 021's low column: a wheel of the two kicks with a quiet point, rumble volume, sub volume.
+  Button 1 cycles both kicks (straight, ghost, bounce, rumble), button 2 held doubles them; on the tops, button 1
+  cycles hats, bongos and clap (straight, groove, sparse). 021's own frame puts Fog on knob 3 and Thin on the fader.
 - 021's tops column: its LC knobs are three wheels (Hats, Bongos, Clap) made from 020-divine-twnty-nine's tops, congas
   and space bongos (PR 204); the endless knob comes from there too (`~ce.endlessTurn`).
 - `lp` steps in auto-perform scripts (`autoperform.mjs`, `sc-auto.mjs` → POST `/sc/lp`), takes (`take.mjs`: a port
