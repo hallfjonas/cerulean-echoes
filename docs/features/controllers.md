@@ -90,7 +90,8 @@ you move something. Every control sends a number from 0 to 127.
   3; the kicks always stay four on the floor. Button 2 held: the kicks in double time. On the tops, button 1 cycles hats,
   bongos and clap together: straight, groove, sparse. In column 8, Fog is on knob 3 and Thin on the fader (030 has them the other way round).
 - The LC knobs of 021's bass, melody and harmony columns: Brightness on knob 1, Complexity on knob 2, for every sound of
-  the column by the same turn; knob 3 is the seq bass's Variation, free on the other two. A sound without a Complexity of
+  the column by the same turn; knob 3 is Echo on melody and harmony, and on bass the seq
+  bass's Variation (the notes stay, their loudness and timing move a little from bar to bar). A sound without a Complexity of
   its own (FM bass, acid 303, italo arp, the pads, strings and stabs) gets one from the instrument (`"fill": true`): its
   last hit comes back, softer and short, on more and more 16ths, and full 16ths add an octave. The drone and shimmer pads
   have Brightness only.

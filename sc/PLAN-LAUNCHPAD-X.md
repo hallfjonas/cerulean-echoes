@@ -25,7 +25,8 @@ track, `021-launchpad-awakening`, that is designed for LC XL 3 + Launchpad X + L
 - 021's low column: a wheel of the two kicks with a quiet point, ghost volume, sub volume. Button 1 picks where the
   ghosts land (off, 4, 3+4, 3), button 2 held doubles the kicks; on the tops, button 1 cycles hats, bongos and clap
   (straight, groove, sparse). 021's own frame puts Fog on knob 3 and Thin on the fader.
-- 021's bass, melody and harmony columns: Brightness on knob 1, Complexity on knob 2 for every sound of the column.
+- 021's bass, melody and harmony columns: Brightness on knob 1, Complexity on knob 2 for every sound of the column;
+  knob 3 is Variation on bass, Echo on melody and harmony.
 - 021's tops column: its LC knobs are three wheels (Hats, Bongos, Clap) made from 020-divine-twnty-nine's tops, congas
   and space bongos (PR 204); the endless knob comes from there too (`~ce.endlessTurn`).
 - `lp` steps in auto-perform scripts (`autoperform.mjs`, `sc-auto.mjs` → POST `/sc/lp`), takes (`take.mjs`: a port

@@ -113,7 +113,7 @@
       { "name": "groove bass", "slot": "b:7" },
       { "name": "funk bass", "slot": "b:8" },
       { "name": "fm bass", "slot": "f:4", "fill": true } ] },
-    { "name": "melody", "knobs": [ { "all": "brightness" }, { "all": "complexity" }, { "all": "variation" } ],
+    { "name": "melody", "knobs": [ { "all": "brightness" }, { "all": "complexity" }, { "echo": true, "label": "Echo" } ],
       "variants": [
       { "name": "fm loop", "slot": "2:5" },
       { "name": "blips", "slot": "2:6" },
@@ -121,7 +121,7 @@
       { "name": "lead blips", "slot": "f:6" },
       { "name": "acid 303", "slot": "f:7", "fill": true },
       { "name": "italo arp", "slot": "f:8", "fill": true } ] },
-    { "name": "harmony", "knobs": [ { "all": "brightness" }, { "all": "complexity" }, { "all": "variation" } ],
+    { "name": "harmony", "knobs": [ { "all": "brightness" }, { "all": "complexity" }, { "echo": true, "label": "Echo" } ],
       "variants": [
       { "name": "pump pads", "slot": "2:1", "fill": true },
       { "name": "strings", "slot": "2:2", "fill": true },

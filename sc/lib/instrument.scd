@@ -12,6 +12,7 @@
 //              (slot, key: volume, label, start)     that variant's Volume
 //              (wheel: [slots], label, start)        an endless knob that crossfades the variants' levels, off at 0
 //              (all: brightness | complexity | …)    that job of every sound in the column that has it, by the same turn
+//              (echo: true, label)                   the echo send of every sound in the column
 //   a variant's fill: true: a Complexity for a sound without its own (instrument-edit.scd, instFill)
 //   a column's buttons (optional): (b1: [slots], b2: [slots]): the stems a button presses together, instead of the
 //            active sound's; the view shows the first one's pattern and name

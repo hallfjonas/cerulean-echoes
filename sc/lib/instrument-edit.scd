@@ -182,8 +182,16 @@
 ~ce.instBoundControl = { |self, c, b| var slot = b[\slot] !? (_.asSymbol), key = (b[\key] ? "").asSymbol;
 	case
 	{ b[\wheel].notNil } { (param: self.patchParamId("column." ++ c[\n], \wheel), label: b[\label] ? "Wheel", endless: true) }
+	{ b[\echo].notNil } { (param: self.patchParamId("column." ++ c[\n], \echo), label: b[\label] ? "Echo") }
 	{ key == \volume } { (param: self.instVolumeId(self.track.inst.bySlot[slot]), label: b[\label] ? "Volume") }
 	{ (cc: self.slotCCs(slot)[key], label: self.instStem(self.track.inst.bySlot[slot])[\stem][\controls][key][\label]) } };
+// A column's echo: every sound's strip sends into its orbit's echo, x = 0 none ... 1 full, at once also on sounding notes.
+// A slot stem's send is the state bus its Strip page moves too (the last move wins); fx stems and pad voices: the strip.
+~ce.instEcho = { |self, c, x, send| c[\variants].do { |v| var stem = self.instStem(v), state = stem !? { stem.stateName(\sEcho) };
+	if(state.notNil and: { self.stateBus[state].notNil }) { self.setState(state, x, send) } {
+		var strips = (self.stripNode ? ())[if(stem.notNil) { stem[\stemName] } { \lk }] ? ();
+		if(stem.notNil) { strips = strips.values } { strips = [strips[("n" ++ v[\pad]).asSymbol]].reject(_.isNil) };
+		strips.do { |id| send.([\n_set, id, \sEcho, x]) } } } };
 // After the volume parameters exist: a wheel's own parameter, and the entries' start values. A wheel of variants
 // (wheel: [slots]) crossfades their levels: off at 0 (= 100 %), then each variant at an equal distance.
 ~ce.instBindStart = { |self, c| (c[\knobBind] ? []).do { |b, i| if(b[\all].isNil) { var id = c[\controls][i][0][\param], start = b[\start] !? (_.asFloat);
@@ -191,9 +199,11 @@
 		var set = { |x| self.wheelLevels(x, slots.size + 1).do { |lv, k| variants[k][\wheel] = lv } };
 		start = start ? 0; set.(start);
 		self.patchParams[id] = (key: \wheel, start: start, apply: { |x, send| set.(x); self.instLevels(c, send) }) };
+	b[\echo] !? { start = start ? 0;
+		self.patchParams[id] = (key: \echo, start: start, apply: { |x, send| self.instEcho(c, x, send) }) };
 	if(start.notNil and: { id.notNil }) {
 		self.patchParams[id][\start] = start; self.patchValues[id] = start;
-		if(b[\wheel].isNil) { self.track.inst.bySlot[b[\slot].asSymbol][\level] = self.instVolumeLevel(start) } } } } };
+		if(b[\slot].notNil) { self.track.inst.bySlot[b[\slot].asSymbol][\level] = self.instVolumeLevel(start) } } } } };
 ~ce.instColumnShape = { |self, c| var stem = self.instShapeStem(c);
 	if(stem.notNil and: { self.performSeqShapeActive(stem) }) { stem } };
 ~ce.instColumnName = { |self, c, k| case

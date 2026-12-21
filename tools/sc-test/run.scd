@@ -1471,6 +1471,19 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					results.add(bars.flatten(1).every(_.notEmpty));
 					results.add(slots.every { |slot, i| bars[0][i] != bars[1][i] and: { bars[2][i].size < bars[0][i].size } });
 					results.every(_.value) or: { "  tops: % %".format(results, bars.collect { |b| b.collect(_.size) }).postln; false } });
+				check.("% melody and harmony: knob 3 sends every sound into the echo, a saved state keeps it".format(name), {
+					var run = rig.value, ce = run[0], track = run[1], sent = List[], results = List[], fresh;
+					[[32, 3], [33, 4]].do { |knob| track.inst.columns[knob[1]][\variants].do { |v| var stem = ce.instStem(v), state, strips;
+						sent.clear; ce.setCC(knob[0], 0, { |m| sent.add(m) }); ce.setCC(knob[0], 0.5, { |m| sent.add(m) });
+						state = stem !? { ce.stateBus[stem.stateName(\sEcho)] };
+						if(state.notNil) { results.add(ce.stateVal[stem.stateName(\sEcho)] == 0.5) } {
+							strips = ce.stripNode[if(stem.notNil) { stem[\stemName] } { \lk }];
+							strips = if(stem.notNil) { strips.values } { [strips[("n" ++ v[\pad]).asSymbol]] };
+							results.add(strips.notEmpty and: { strips.every { |id| sent.includesEqual([\n_set, id, \sEcho, 0.5]) } }) } } };
+					fresh = rig.value;
+					fresh[0].applyStart(ce.jsonEvent(ce.toJSON(ce.snapshot[\start]).parseJSON), {});
+					results.add(fresh[0].patchValues['column.4.echo'] == 0.5 and: { fresh[0].val(32) == 0.5 });
+					results.every(_.value) or: { "  echo: %".format(results).postln; false } });
 				check.("% bass, melody and harmony: Brightness and Complexity on knobs 1 and 2 reach every sound".format(name), {
 					var run = rig.value, ce = run[0], track = run[1], results = List[], near = { |a, b| (a - b).abs < 1e-6 };
 					var notes = { |slot, from| 32.collect { |s| ce.tickLatches(((from + s) / 16).floor);
@@ -1478,7 +1491,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					var bright = [['1:4', 'b:5', 'b:6', 'b:7', 'b:8', 'f:4'], ['2:5', 'f:5', 'f:7', 'f:8'], ['2:1', '2:3']], few, many;
 					var fills = ['f:4', 'f:7', 'f:8', '2:1', '2:2', '2:3', '2:4'];
 					results.add([15, 16, 17, 23, 24, 25, 31, 32, 33].collect { |cc| ce.instUi[\names][cc] }
-						== ["Brightness", "Brightness", "Brightness", "Complexity", "Complexity", "Complexity", "Variation", "-", "-"]);
+						== ["Brightness", "Brightness", "Brightness", "Complexity", "Complexity", "Complexity", "Variation", "Echo", "Echo"]);
 					ce.setCC(20, 0.8, {});   // the strings enter with Tension
 					// the fx stems are off at the start and make no notes then
 					fills.do { |slot| var v = track.inst.bySlot[slot]; if(ce.instOn(v).not) { ce.instToggle(v) } };
