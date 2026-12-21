@@ -1452,7 +1452,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					fresh[0].applyStart(ce.jsonEvent(ce.toJSON(ce.snapshot[\start]).parseJSON), {});
 					ce = fresh[0]; results.add(is.([0, 0, 1, 0.5]));
 					results.every(_.value) or: { "  low: %".format(results).postln; false } });
-				check.("% button 1 picks where the ghosts land, the kicks stay straight, button 2 held doubles them".format(name), {
+				check.("% button 1 picks where the ghosts land, the kicks stay straight, button 2 steps the subs' patterns".format(name), {
 					var run = rig.value, ce = run[0], track = run[1], results = List[], bar = 0;
 					var press = { ce.setCC(37, 1, {}); ce.setCC(37, 0, {}) };
 					var beats = { |list| (0, 4 .. 12).collect { |b| list + b }.flatten.sort };
@@ -1465,8 +1465,12 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					ce.setCC(21, 0.5, {});
 					[["Off", []], ["4", [3]], ["3+4", [2, 3]], ["3", [2]]].do { |p|
 						results.add(both.([0], p[1]) and: { ce.instUi[\rows]['foundation:1'][0].asString == p[0] }); press.value };
-					ce.setCC(45, 1, {}); results.add(both.([0, 2], []) and: { ce.instUi[\labels][45] == "double time" });
-					ce.setCC(45, 0, {}); results.add(both.([0], []));
+					[["pump", [1, 5, 9, 13]], ["fifth", [1, 5, 9, 13]], ["syncopated", [1, 5, 9, 13, 15]], ["pump", [1, 5, 9, 13]]].do { |p|
+						var subs = ['1:3', '2:7'].collect { |slot| track.columns[slot] };
+						results.add(ce.instUi[\labels][45] == p[0]);
+						results.add(steps.('1:3') == p[1] and: { subs.every { |x| x[\patLatch].now == subs[0][\patLatch].now } });
+						results.add(both.([0], []));
+						ce.setCC(45, 1, {}); ce.setCC(45, 0, {}) };
 					results.every(_.value) or: { "  kicks: %".format(results).postln; false } });
 				check.("% tops button 1 cycles hats, bongos and clap through straight, groove, sparse, off-beat".format(name), {
 					var run = rig.value, ce = run[0], track = run[1], slots = ['1:6', '1:5', 'b:3'], bar = 0, results = List[], bars;

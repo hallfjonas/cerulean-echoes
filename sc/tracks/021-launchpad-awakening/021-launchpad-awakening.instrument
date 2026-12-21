@@ -37,7 +37,7 @@
     "Edge"
   ],
   "slots": {
-    "1:1": "sdSynthMod/sd-synth-mod-brightness-space-punch-pattern-double-time.stem",
+    "1:1": "sdSynthMod/sd-synth-mod-brightness-space-punch-pattern-drop-out-5.stem",
     "1:2": "sdSynthMod/sd-synth-mod-filter-decay-motion-pattern-riser-2.stem",
     "1:3": "sdSynthMod/sd-synth-mod-drive-sweep-pump-pattern-octave.stem",
     "1:4": "sdSynthMod/sd-synth-mod-density-variation-cutoff-pattern-freeze.stem",
@@ -49,7 +49,7 @@
     "2:4": "sdSynthMod/sd-synth-mod-decay-resonance-drive-pattern-echo-throw.stem",
     "2:5": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-9.stem",
     "2:6": "sdSynthMod/sd-synth-mod-fm-decay-complexity-pattern-answer.stem",
-    "1:7": "kick909/kick909-brightness-space-punch-pattern-double-time.stem",
+    "1:7": "kick909/kick909-brightness-space-punch-pattern-drop-out-2.stem",
     "2:7": "sdSynthMod/sd-synth-mod-brightness-space-length-pattern-octave-4.stem"
   },
   "backing": {
@@ -89,7 +89,7 @@
       { "wheel": ["1:1", "1:7"], "label": "Kicks", "start": 0.3333333 },
       { "slot": "1:2", "key": "volume", "label": "Ghost", "start": 0 },
       { "slot": "1:3", "key": "volume", "label": "Sub", "start": 0 } ],
-      "buttons": { "b1": ["1:2"], "b2": ["1:1", "1:7"] }, "variants": [
+      "buttons": { "b1": ["1:2"], "b2": [ { "slot": "1:3", "key": "b1" }, { "slot": "2:7", "key": "b1" } ] }, "variants": [
       { "name": "kick", "slot": "1:1", "kickActivity": true, "edit": { "tone": "k1", "space": "k2" } },
       { "name": "909 kick", "slot": "1:7" },
       { "name": "ghost", "slot": "1:2" },

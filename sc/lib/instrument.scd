@@ -15,7 +15,8 @@
 //              (echo: true, label)                   the echo send of every sound in the column
 //   a variant's fill: true: a Complexity for a sound without its own (instrument-edit.scd, instFill)
 //   a column's buttons (optional): (b1: [slots], b2: [slots]): the stems a button presses together, instead of the
-//            active sound's; the view shows the first one's pattern and name
+//            active sound's; the view shows the first one's pattern and name. An entry (slot, key: b1) presses that
+//            stem's button 1 instead: button 2 of 021's low column steps the subs' patterns
 // ~ce.loadTrack (stemtrack.scd) loads a .instrument path with ~ce.loadInstrument.
 //
 // The Launch Control (columns 1-7): each column plays its ACTIVE sound with that sound's own controls, as in its stem
@@ -343,15 +344,17 @@
 ~ce.instFader = { |self, c, x, send| if(self.instQuiet != true) { if(self.track[\columnMix]) {
 	c[\level] = x; self.instLevels(c, send)
 } { self.instLast(c) !? { |v| v[\level] = x; self.instLevels(c, send) } } } };
-// the variants a button of column c presses: the ones its instrument file names (buttons), else the active sound
-~ce.instButtonSounds = { |self, c, which| (c[\buttonBind] ? ())[which] !? { |slots|
-	slots.collect { |s| self.track.inst.bySlot[s.asSymbol] } } ?? { [self.instLast(c)].reject(_.isNil) } };
+// what a button of column c presses, as [variant, that stem's button]: the ones its instrument file names (buttons),
+// else the active sound's own
+~ce.instButtonTargets = { |self, c, which| (c[\buttonBind] ? ())[which] !? { |entries|
+	entries.collect { |e| if(e.isKindOf(Dictionary)) { [self.track.inst.bySlot[e[\slot].asSymbol], e[\key].asSymbol] } {
+		[self.track.inst.bySlot[e.asSymbol], which] } } } ?? { [[self.instLast(c), which]].reject { |x| x[0].isNil } } };
 // a button (b1 / b2): its press and its release go to the slot CCs of the sounds it pressed (a stem
 // track's hooks: Pattern at the next bar, the add-on's hold / toggle / step); a pad voice has neither
 ~ce.instButton = { |self, c, which, x, send| if(self.instQuiet != true) { var vs;
-	if(x > 0.5) { vs = self.instButtonSounds(c, which); c[\down][which] = vs } { vs = c[\down].removeAt(which) ? [] };
-	vs.do { |v| v[\slot] !? { |s| self.setCC(self.slotCCs(s)[which], x, send) } };
-	if(x > 0.5 and: { which == \b1 } and: { vs.notEmpty } and: { vs.every { |v| v[\slot].isNil } }) { self.status(vs[0][\name], "no patterns") };
+	if(x > 0.5) { vs = self.instButtonTargets(c, which); c[\down][which] = vs } { vs = c[\down].removeAt(which) ? [] };
+	vs.do { |t| t[0][\slot] !? { |s| self.setCC(self.slotCCs(s)[t[1]], x, send) } };
+	if(x > 0.5 and: { which == \b1 } and: { vs.notEmpty } and: { vs.every { |t| t[0][\slot].isNil } }) { self.status(vs[0][0][\name], "no patterns") };
 	self.uiPush } };
 
 ~ce.instStem = { |self, v| v !? { v[\slot] !? { |s| self.track.columns[s] ?? { self.track.backing[s] } } } };
@@ -381,8 +384,8 @@
 		var k = row[1].digit, name = if(self.instShapeActiveStem(v).notNil) { ["Steps", "Pulses", "Rotate"][k - 1] } {
 			self.instOwnName(v, k) };
 		if(name.isEmpty) { "-" } { name } }
-	{ [\b1, \b2].includes(row.asSymbol) } { self.instStem(self.instButtonSounds(c, row.asSymbol)[0]) !? { |s|
-		s[\stem][\controls][row.asSymbol] !? { |x| x[\label] } } } };
+	{ [\b1, \b2].includes(row.asSymbol) } { self.instButtonTargets(c, row.asSymbol)[0] !? { |t| self.instStem(t[0]) !? { |s|
+		s[\stem][\controls][t[1]] !? { |x| x[\label] } } } } };
 // the column's active sound: the variant pressed last, else its first (nil: an empty column)
 ~ce.instLast = { |self, c| c[\last] ?? { c[\variants][0] } };
 // the values of a sound's controls on the LC: knobs 1-3, its level
@@ -600,19 +603,21 @@
 //   rows      foundation:<n> → [pattern now, pattern next] ("" for a pad voice; the pump pads' Chords: the frame's
 //             progressions, chordRow)
 //   names     knob CC (13-19, 21-27, 29-35) → its own knob names; fader CC (5-11) → "Level"; "" = an empty column
-//   labels    button 2 (CC 44 + n) → its button 2's name, lower case ("" for a pad voice)
+//   labels    button 2 (CC 44 + n) → its button 2's name (one that steps patterns: the pattern), lower case ("" = a pad voice)
 //   on        button 2 (CC 44 + n) → true while its add-on is on (held, toggled, stepped)
 //   endless   the knob CCs that go round now (a wheel, ~ce.endlessTurn)
 //   inst      last: the row (1-6) of each column's active sound, 0 = an empty column
 // The mutes and solos are the columns' (~ce.instMix: mix.muted / soloed "1:<n>", pending "mute 1:<n>" / "solo 1:<n>").
 ~ce.instUi = { |self| var rows = (), names = (), labels = (), on = (), unavailable = List[], t = self.track;
-	t.inst.columns.do { |c| var n = c[\n];
+	t.inst.columns.do { |c| var n = c[\n], b2, stem;
 		if(n <= 7) {
-			rows[("foundation:" ++ n).asSymbol] = self.instPatterns(self.instStem(self.instButtonSounds(c, \b1)[0]));
+			rows[("foundation:" ++ n).asSymbol] = self.instPatterns(self.instStem((self.instButtonTargets(c, \b1)[0] ? [])[0]));
 			(1..3).do { |k| names[self.instKnobCC(n, k)] = self.instRowName(c, "k" ++ k) ? "" };
 			names[4 + n] = self.instRowName(c, "fader") ? "";
-			labels[44 + n] = (self.instRowName(c, "b2") ? "").asString.toLower;
-			on[44 + n] = self.instStem(self.instButtonSounds(c, \b2)[0]) !? { |col| col.addonOn(nil) } ? false } };
+			// a button 2 that steps patterns shows the one chosen, as button 1 does
+			b2 = self.instButtonTargets(c, \b2)[0] ? [nil, \b2]; stem = self.instStem(b2[0]);
+			labels[44 + n] = if(b2[1] == \b1) { self.instPatterns(stem)[1] } { self.instRowName(c, "b2") ? "" }.asString.toLower;
+			on[44 + n] = if(b2[1] == \b2) { stem !? { |col| col.addonOn(nil) } } ? false } };
 	if(self.instEditColumn(8)) { (1..3).do { |k| names[self.instKnobCC(8, k)] = self.instEditName(8, k) } };
 	if(t[\performanceLayout]) { t.inst[\editing] !? { |edit|
 		edit[\columns].do { |n| (1..3).do { |k|

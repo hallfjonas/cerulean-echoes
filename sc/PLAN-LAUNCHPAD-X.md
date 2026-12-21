@@ -23,7 +23,7 @@ track, `021-launchpad-awakening`, that is designed for LC XL 3 + Launchpad X + L
 - `sc/tracks/021-launchpad-awakening/021-launchpad-awakening.instrument`: 030-sequencer-rehearsal's layout, stems and
   start, with `lkFollow`. The SC tests run the rehearsal's checks on it, plus a knob-follow check.
 - 021's low column: a wheel of the two kicks with a quiet point, ghost volume, sub volume. Button 1 picks where the
-  ghosts land (off, 4, 3+4, 3), button 2 held doubles the kicks; on the tops, button 1 cycles hats, bongos and clap
+  ghosts land (off, 4, 3+4, 3), button 2 steps the subs' patterns; on the tops, button 1 cycles hats, bongos and clap
   (straight, groove, sparse, off-beat). 021's own frame puts Fog on knob 3 and Thin on the fader.
 - 021's bass, melody and harmony columns: Brightness on knob 1, Complexity on knob 2 for every sound of the column;
   knob 3 is Variation on bass, Echo on melody and harmony.
