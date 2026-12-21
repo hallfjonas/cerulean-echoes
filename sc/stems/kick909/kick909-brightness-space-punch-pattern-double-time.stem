@@ -42,13 +42,13 @@
     },
     {
       "label": "Bounce",
-      "rhythm": "x x ~ ~ x x ~ ~ x x ~ ~ x x ~ ~",
-      "velocity": "1 0.5 ~ ~ 1 0.5 ~ ~ 1 0.5 ~ ~ 1 0.5 ~ ~"
+      "rhythm": "x ~ ~ ~ x ~ ~ ~ x ~ ~ ~ x ~ ~ ~",
+      "velocity": "1 ~ ~ ~ 1 ~ ~ ~ 1 ~ ~ ~ 1 ~ ~ ~"
     },
     {
       "label": "Rumble",
-      "rhythm": "x x x ~ x x x ~ x x x ~ x x x ~",
-      "velocity": "1 0.5 0.4 ~ 1 0.5 0.4 ~ 1 0.5 0.4 ~ 1 0.5 0.4 ~"
+      "rhythm": "x ~ ~ ~ x ~ ~ ~ x ~ ~ ~ x ~ ~ ~",
+      "velocity": "1 ~ ~ ~ 1 ~ ~ ~ 1 ~ ~ ~ 1 ~ ~ ~"
     }
   ],
   "controls": {
@@ -85,7 +85,7 @@
     },
     "b1": {
       "label": "Pattern",
-      "about": "straight → ghost on 3 → bounce on 2 → rumble 2+3."
+      "about": "straight → ghost on 3 → straight for the rumble."
     },
     "b2": {
       "label": "Double time",

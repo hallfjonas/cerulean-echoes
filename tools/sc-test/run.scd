@@ -1443,16 +1443,19 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					fresh[0].applyStart(ce.jsonEvent(ce.toJSON(ce.snapshot[\start]).parseJSON), {});
 					ce = fresh[0]; results.add(is.([0, 0, 1, 0.5]));
 					results.every(_.value) or: { "  low: %".format(results).postln; false } });
-				check.("% button 1 cycles both kicks through four patterns, button 2 held doubles them".format(name), {
+				check.("% button 1 cycles the kicks and the rumble through four patterns, button 2 held doubles them".format(name), {
 					var run = rig.value, ce = run[0], track = run[1], results = List[], bar = 0;
 					var press = { ce.setCC(37, 1, {}); ce.setCC(37, 0, {}) };
 					var beats = { |list| (0, 4 .. 12).collect { |b| list + b }.flatten.sort };
-					var both = { |list| var ok = ['1:1', '1:7'].every { |slot|
-						readBar.(ce, track, slot, bar).collect { |h| h[0].round.asInteger }.asSet.asArray.sort == beats.(list) };
-						bar = bar + 1; ok };
-					ce.setCC(13, 0.5, {});
-					results.add(both.([0])); press.value; results.add(both.([0, 2])); press.value; results.add(both.([0, 1]));
-					press.value; results.add(both.([0, 1, 2]));
+					var steps = { |slot| readBar.(ce, track, slot, bar).collect { |h| h[0].round.asInteger }.asSet.asArray.sort };
+					var both = { |list, rumble = #[0]| var ok = ['1:1', '1:7'].every { |slot| steps.(slot) == beats.(list) }
+						and: { steps.('1:2') == beats.(rumble) }; bar = bar + 1; ok };
+					// the Rumble knob at 0: no rumble in any pattern
+					ce.setCC(13, 0.5, {}); ce.setCC(21, 0, {});
+					4.do { results.add(steps.('1:2').isEmpty); press.value; bar = bar + 1 };
+					ce.setCC(21, 0.5, {});
+					results.add(both.([0])); press.value; results.add(both.([0, 2])); press.value; results.add(both.([0], [2]));
+					press.value; results.add(both.([0], [1, 2]));
 					results.add(ce.instUi[\rows]['foundation:1'][0] == "Rumble");
 					press.value; results.add(both.([0]));
 					ce.setCC(45, 1, {}); results.add(both.([0, 2]) and: { ce.instUi[\labels][45] == "double time" });
