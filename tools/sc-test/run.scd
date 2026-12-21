@@ -905,9 +905,10 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 	instruments = if(only.notEmpty) { only.select { |f| f.endsWith(".instrument") } } {
 		(root +/+ "sc/tracks/*/*.instrument").pathMatch.sort };
 	instruments.do { |file|
-		var name = file.basename.splitext[0], log;
+		// 021-launchpad-awakening is built on the rehearsal (performance layout, column mix): the same checks
+		var name = file.basename.splitext[0], log, isRehearsal = ["030-sequencer-rehearsal", "021-launchpad-awakening"].includesEqual(name);
 		check.("% loads and plays notes".format(name), {
-			log = play.(file, 4, nil, name == "030-sequencer-rehearsal"); log.size > 0 });
+			log = play.(file, 4, nil, isRehearsal); log.size > 0 });
 		check.("% every sample file it loads exists".format(name), {
 			var m = missing.(~lastCe); if(m.notEmpty) { ("  missing: " ++ m.join(", ")).postln }; m.isEmpty });
 		if(name == "030-texture-machine") {
@@ -929,7 +930,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			var flipped = { |pos, fn| var v = ce.instVariant(*pos), was = ce.instOn(v); fn.value; ce.instOn(v) != was };
 			var held, expectedFocus, leds = ce.instLeds, lit = cols.every { |c, ci| c[\variants].every { |v, ri| leds[ce.lpNote(ri + 1, ci + 1)].notNil } };
 			var dark = (1..7).every { |col|
-				var rehearsal = name == "030-sequencer-rehearsal";
+				var rehearsal = isRehearsal;
 				var freeze = rehearsal and: { [2, 3].includes(col) }, shape = rehearsal and: { col == 2 };
 				(leds[ce.lpNote(7, col)].notNil == freeze) and: { leds[ce.lpNote(8, col)].notNil == shape } }
 				and: { leds[ce.lpNote(7, 8)].isNil };
@@ -959,7 +960,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		// the active sound's level; a pad voice: fader = its Level, knob 1 = its own first knob (its knob 2: Rate or Tone,
 		// named so on the view); held Mute/Select + button 2
 		// mutes the column, held Solo/Arm + button 1 solos it (at the next bar), nothing else; impulse toggles
-		if(name != "030-sequencer-rehearsal") { check.("% LC: a column plays its active sound's own controls; level with pickup, mute, solo, impulse".format(name), {
+		if(isRehearsal.not) { check.("% LC: a column plays its active sound's own controls; level with pickup, mute, solo, impulse".format(name), {
 			var ce = loadCe.value, t = ce.loadTrack(file), send = { |m| }, c, v, w, p, n, pn, cc, ccw, col, pressed = 0, steps = List[];
 			var near = { |a, b| (a - b).abs < 1e-6 }, press = { |x| ce.setCC(x, 1, send); ce.setCC(x, 0, send) };
 			var focus = { |x| ce.lpIn(\focus, ce.lpNote(t.inst.columns[x[\ci]][\variants].indexOf(x) + 1, x[\ci] + 1), 127) };
@@ -1003,7 +1004,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ce.lpIn(\cc, ce.lpCC(\top, 1), 127); ce.lpIn(\cc, ce.lpCC(\top, 1), 0); steps.add(ce.instLeds[ce.lpCC(\top, 1)].notNil);
 			ce.lpIn(\cc, ce.lpCC(\top, 1), 127); ce.lpIn(\cc, ce.lpCC(\top, 1), 0); steps.add(ce.instLeds[ce.lpCC(\top, 1)].isNil);
 			steps.every(_.value) or: { "  steps: %".format(steps).postln; false } }) };
-		if(name == "030-sequencer-rehearsal") {
+		if(isRehearsal) {
 			var rig = { |raise = true| var ce = loadCe.value, track = ce.loadTrack(file), setup;
 				setup = ce.prepare(ScoreStreamPlayer.new, track); ce.patterns; ce.applyStart(track[\start], {});
 				if(raise) { faders.(ce, nil, {}) }; [ce, track, setup] };
@@ -1392,6 +1393,20 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				ce.setCC(418, 1/3, {}); results.add(ce.instLeds[led] != off);
 				side.(ce, 6); results.add(ce.val(418) == 0 and: { ce.instLeds[led] == off });
 				results.every(_.value) and: { strips.every { |m, i| m[m.indexOf(\sPan) + 1] == ("c" ++ maps[i]).asSymbol } } });
+			// "lkFollow" (021, lp-grid.scd): the Launchkey knobs 1-7 follow the focused variant: their names are its jobs
+			// (column mix: its three knobs first), knob 1 moves its first knob, a new focus shows the new stem's values
+			if(File.readAllString(file).contains("\"lkFollow\": true")) {
+				check.("% Launchkey knobs follow the focused Launchpad variant".format(name), {
+					var run = rig.(false), ce = run[0], track = run[1], steps = List[];
+					var stems = track.inst.columns.collect { |c| c[\variants] }.flatten
+						.select { |x| ce.instStem(x).notNil and: { ce.lpJobs(track, ce.instStem(x)).size > 0 } };
+					var v = stems[0], w = stems[1], jobs;
+					ce.instSelect(v); jobs = ce.lpJobs(track, ce.instStem(v));
+					steps.add(track[\lkKnobNames].(track)[0][0] == jobs[0][\name]);
+					steps.add(track[\lkKnobNames].(track).size == 8);
+					ce.setLkCC(21, 0.6, {}); steps.add((ce.lpJobValue(jobs[0]) - 0.6).abs < 1e-6);
+					w !? { ce.instSelect(w); steps.add(ce.lkCC[21] == ce.lpJobValue(ce.lpJobs(track, ce.instStem(w))[0])) };
+					steps.every(_.value) or: { "  steps: %".format(steps).postln; false } }) };
 		};
 		// Launchpad column 8 and the side buttons (a frame with lpPad8, 030's): mood / home at the next bar (Chapter steps
 		// the same moods), a chord pad moves the root at the next bar and stays, the lit one again goes back to chord 1;

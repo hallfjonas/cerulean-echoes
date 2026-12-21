@@ -7,6 +7,9 @@
 // and has no note-off: noteOffAuto only reaches the capture. The requests go out one after the other in step order
 // (consecutive CCs of a tick share one), so a ramp never ends on an older value. The scripts stay as they are. The LC
 // surface's steps (page knobs, mutes, solos, resets, swaps) → POST /sc/act (→ /ce/act).
+// A Launchpad step (lpAuto) → POST /sc/lp { note | cc: [number, value] } (→ /ce/lp), the same numbers the device and the
+// virtual Launchpad send (sc/lib/launchpad-x.scd); it reaches the capture on port 'LPX Auto'. Nothing is sent while
+// holding: a press is an action, not a value the load could set.
 // hold() (before prime): nothing is sent, the values are kept and go with the load (loadInit() → POST /sc/load
 // { id, cc, lk }), so SC sets a script's bar 0 before its first note; live() after the load. Every step also
 // reaches onMessage listeners as the MIDI message a virtual port would send (ports 'LCXL3 Auto' / 'Launchkey MK4 25
@@ -25,6 +28,7 @@ import { resetPrefix } from './autoperform.mjs'
 
 export const AUTO_PORT = 'LCXL3 Auto'
 export const LK_AUTO_PORT = 'Launchkey MK4 25 Auto'
+export const LP_AUTO_PORT = 'LPX Auto'
 export const CC_STEP = 4
 
 const byte = value => Math.round(value * 127)
@@ -43,6 +47,7 @@ export const createScAuto = ({ post, now = () => performance.now(), onError = ()
   }
   // the next request: consecutive LC CCs as one /sc/cc, or consecutive Launchkey CCs plus the note after them as /sc/lk
   const nextRequest = () => {
+    if (queue[0].kind === 'lp') return ['lp', queue.shift().body]
     if (queue[0].kind === 'act') {
       const acts = []
       while (queue[0]?.kind === 'act') acts.push(queue.shift().act)
@@ -120,6 +125,11 @@ export const createScAuto = ({ post, now = () => performance.now(), onError = ()
     },
     noteOffAuto,
     releaseAutoKeys,
+    // a Launchpad pad (kind 'note') or round button ('cc') by its Programmer-mode number, value 0-127 (0 = let go)
+    lpAuto: (kind, number, value) => {
+      emit(LP_AUTO_PORT, kind === 'note' ? (value > 0 ? 0x90 : 0x80) : 0xb0, number, value)
+      enqueue({ kind: 'lp', body: { [kind]: [number, value] } })
+    },
     // back to 0: every value this output set (sent while live; while holding only forgotten, the load starts SC at 0)
     resetAuto: () => {
       for (const cc of lc.keys()) setAuto(cc, 0)

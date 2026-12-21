@@ -68,7 +68,7 @@ export const minutesOf = (bars, bpm) => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-export const stepKind = step => ['keys', 'pad', 'lk', 'press'].find(kind => kind in step) ?? 'cc'
+export const stepKind = step => ['lp', 'keys', 'pad', 'lk', 'press'].find(kind => kind in step) ?? 'cc'
 
 // the bars the ruler labels: every 4 bars when a bar is wide, every 8 or 16 when it is narrow
 export const rulerMarks = (bars, ppb) => {
@@ -133,7 +133,7 @@ const keyRank = (key, controls) => (isMainKey(key, controls) ? 0 : 1) + (typeof 
 
 // the control a folded stem shows on the Lanes level: a column's fader, Master for Global, the Launchkey mod wheel
 export const isMainKey = (key, controls) => {
-  if (typeof key !== 'number') return key === 'keys' || key === 'pad' || key === 'lk:1'
+  if (typeof key !== 'number') return key === 'keys' || key === 'pad' || key === 'lp' || key === 'lk:1'
   const name = controls.get(key)?.name ?? ''
   return name === 'Global Master' || (!name.startsWith('Global') && / Level$/.test(name))
 }
@@ -185,9 +185,9 @@ export function mountTracksLab({ section, stage, perform }) {
   const setStatus = text => { part('status').textContent = text }
   const trackOf = id => state.tracks.find(track => track.track === id)
   const controlName = cc => (state.controls.get(cc)?.name ?? `CC ${cc}`).replace(/^Global /, '')
-  const keyLabel = key => key === 'keys' ? 'Keys' : key === 'pad' ? 'Pads'
+  const keyLabel = key => key === 'keys' ? 'Keys' : key === 'pad' ? 'Pads' : key === 'lp' ? 'Launchpad'
     : typeof key === 'string' ? `LK ${key.slice(3)}` : controlName(key)
-  const stepText = step => ({ keys: () => `keys ${step.keys}`, pad: () => `pad ${step.pad}`, lk: () => `LK ${step.lk}`,
+  const stepText = step => ({ lp: () => `Launchpad ${step.lp}`, keys: () => `keys ${step.keys}`, pad: () => `pad ${step.pad}`, lk: () => `LK ${step.lk}`,
     press: () => `press ${controlName(step.press)}`, cc: () => controlName(step.cc) })[stepKind(step)]()
   const isButton = cc => !!state.controls.get(cc)?.button
 
@@ -412,6 +412,10 @@ export function mountTracksLab({ section, stage, perform }) {
       body = items.map(item => `<rect class="tl-hit${on(item)}" ${attrs(item)} x="${bx(item.step.bar)}" ` +
         `y="${y((item.step.pad - 36) / 16)}" width="3" height="6"><title>pad ${item.step.pad} @ ${fmt(item.step.bar)}` +
         `</title></rect>`).join('')
+    } else if (key === 'lp') {
+      body = items.map(item => `<rect class="tl-hit${on(item)}" ${attrs(item)} x="${bx(item.step.bar)}" y="12" ` +
+        `width="${Math.max(3, bx(item.step.hold ?? 0))}" height="6"><title>Launchpad ${escapeHtml(item.step.lp)} @ ` +
+        `${fmt(item.step.bar)}</title></rect>`).join('')
     } else if (typeof key === 'number' && isButton(key)) {
       body = items.map(item => `<line class="tl-press" x1="${bx(item.step.bar)}" x2="${bx(item.step.bar)}" y1="4" ` +
         `y2="${height - 4}"/><circle class="tl-dot press${on(item)}" ${attrs(item)} cx="${bx(item.step.bar)}" cy="8" ` +
@@ -590,7 +594,7 @@ export function mountTracksLab({ section, stage, perform }) {
   }
   const inspectStep = sel => {
     const { step, move, index } = sel
-    const keys = ['bar', 'value', 'ramp', 'velocity', 'length', 'keys', 'pad', 'lk']
+    const keys = ['bar', 'value', 'ramp', 'velocity', 'length', 'keys', 'pad', 'lk', 'lp', 'hold']
       .filter(key => key in step || (key === 'ramp' && 'value' in step))
       .filter(key => move.kind === 'handMade' || ['bar', 'value', 'ramp'].includes(key))
     return `${crumbs(sel)}<h3>Step</h3><p>${escapeHtml(stepText(step))}</p>${keys.map(key => `<div class="tl-field">` +
@@ -1077,7 +1081,7 @@ export function mountTracksLab({ section, stage, perform }) {
         const bar = Math.max(0, Number(el.value))
         move.bar = BUTTON_MOVES.includes(move.kind) ? Math.round(bar) : bar
       } else if (kind === 'step') {
-        const value = ['keys'].includes(key) ? el.value : Number(el.value)
+        const value = ['keys', 'lp'].includes(key) ? el.value : Number(el.value)
         editStep(findMove(el.dataset.move), Number(el.dataset.index), { [key]: value })
       }
     })
@@ -1175,7 +1179,7 @@ export function mountTracksLab({ section, stage, perform }) {
       const [bar, ramp] = [step.bar, step.ramp ?? 0]
       const end = bar + ramp
       const lane = state.tagged.filter(other => controlKey(other.step) === controlKey(step))
-      const [low, high] = ['keys', 'pad'].includes(stepKind(step)) ? [0, state.lab.bars]
+      const [low, high] = ['keys', 'pad', 'lp'].includes(stepKind(step)) ? [0, state.lab.bars]
         : laneRoom(lane, lane.indexOf(item), state.lab.bars)
       const rampStart = el.dataset.handle === 'start'
       state.sel = { type: 'step', move: move.id, index }

@@ -1,14 +1,38 @@
 # Plan: Launchpad awakening (021)
 
-Status: plan, 2026-12-21. Branch `feat/021-launchpad-awakening`, stacked on `release/0.8.0`.
+Status: in progress, 2026-12-21. Branch `feat/021-launchpad-awakening`, stacked on `release/0.8.0`, with the codex
+stack (#239 → #243) merged in.
 
 Goal: one way to play a Novation Launchpad X in every SC track, built from the pieces that already exist, and a first
 track, `021-launchpad-awakening`, that is designed for LC XL 3 + Launchpad X + Launchkey from the start.
 
-Reading of the ask (to confirm): "fuse the existing work" = bring the three Launchpad paths that grew side by side
-(stem-track frames, the instrument file, the codex pilot stack) and the two Launchpad views into one shared layer;
-"021" = the next track id, used for the showcase track and for this feature's name. Nothing existing is overwritten:
-009-house-lp, 019-lsd-opus-lp and 030-texture-machine keep playing as they do (rule: non-destructive).
+## Decisions (Jonas, 2026-12-21)
+- Build on the codex stack, taking its Launchpad parts: the top-row pages (freeze 2, mod 3, seq 4, shift 5, capture 6),
+  the seq step grid, the LFO bank, named parameters (`live-patch.scd`). #240 / #241 (LC identity, drum bank) merge on
+  their own. Left out: LFO patches in the browser's storage (the track file is the only source); the T-1 LC rows stay
+  on the seq page only.
+- Consequence: the instrument (`sc/lib/instrument.scd`) is the one Launchpad engine, since seq, mod and freeze live
+  there. 021 is therefore an **instrument**, not a stem track (section 4 changed). Stem-track frames with their own
+  Launchpad hooks (009-house-lp, 019-lsd-opus-lp) keep working; new Launchpad work goes into instruments.
+- Side buttons: an instrument's frame keeps them (030: echo, fog and the texture toggles; chapters live on column 8).
+
+## Done in this PR
+- `sc/lib/lp-grid.scd`: the shared parts: `~ce.lpTop` (top-button names by position; `instrument.scd`'s view uses
+  it), `~ce.lpJobs` / `~ce.lpFollow` (019-lsd-opus-lp's "Launchkey knobs follow the active stem", now for any
+  instrument with `"lkFollow": true`; synced from `instSelect`).
+- `sc/tracks/021-launchpad-awakening/021-launchpad-awakening.instrument`: 030-sequencer-rehearsal's layout, stems and
+  start, with `lkFollow`. The SC tests run the rehearsal's checks on it, plus a knob-follow check.
+- `lp` steps in auto-perform scripts (`autoperform.mjs`, `sc-auto.mjs` → POST `/sc/lp`), takes (`take.mjs`: a port
+  with `LPX` → `lp` steps; its CCs no longer become LC steps), `check-perform` and the Tracks lab.
+
+## Still open
+- An auto-performance for 021 that uses `lp` steps (`/auto-perform`, with a listening round).
+- The Launchpad panel in `index.html` from `parts.js` (UI lane #228 / #235), for stem tracks with a Launchpad.
+- Seq profiles beyond hats and bass (`performseq.scd` knows `hat` and `bass` only); a lead and a chord stem.
+- 021's own character: genre, stems and levels after a first play (it starts as the rehearsal).
+- Pressure (aftertouch) on held pads; device numbers from `sc/devices/launchpad-x.json` (#225).
+
+The sections below are the plan as first written (before the decisions).
 
 ## 1. What exists
 

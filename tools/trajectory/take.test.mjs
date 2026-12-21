@@ -4,7 +4,7 @@ import fs from 'fs'
 import path from 'path'
 import test from 'node:test'
 import { compile } from './autoperform.mjs'
-import { PERFORM, checkScript, controlsOf, tagSource, trackFileOf } from './check-perform.mjs'
+import { PERFORM, checkScript, controlsOf, playsLaunchpad, tagSource, trackFileOf } from './check-perform.mjs'
 import { SURFACE_PORT, addMessage, createRecorder, createSession, noteName, thin, toScript } from './take.mjs'
 
 const LC = 'LCXL3 1 MIDI In'
@@ -191,4 +191,39 @@ test('check-perform: surface steps are checked against the stem track (page knob
   assert.match(check([{ bar: 0, swap: '1:3', stem: 'nope/x.stem' }]).join(), /not in sc\/stems/)
   const hand = controlsOf('// @layout 099 Hand-written\n// @ctl 16:3.k1 Brightness | dull ↔ bright.')
   assert.match(checkScript({ track: 'x', steps: [{ bar: 0, mute: '1:3' }] }, hand, 'x').join(), /stem tracks only/)
+})
+
+test('a Launchpad: pads and round buttons become lp steps with their hold, never LC steps', () => {
+  const LP = 'LPX MIDI In'
+  const script = toScript(session([
+    [LP, 0x90, 82, 100, 1], [LP, 0x90, 82, 0, 1.01],
+    [LP, 0x90, 71, 90, 2], [LP, 0x80, 71, 0, 2.5],
+    [LP, 0xb0, 93, 127, 3], [LP, 0xb0, 93, 0, 3.01],
+    [LP, 0xb0, KNOB, 127, 4], [LP, 0xb0, KNOB, 0, 4.01],
+  ], [{ port: LP, cc: KNOB, value: 1, time: 1 }]), controls)
+  assert.deepEqual(script.steps, [
+    { bar: 1, lp: 82, hold: 0.01 },
+    { bar: 2, lp: 71, hold: 0.5 },
+    { bar: 3, lp: 93, hold: 0.01 },
+    { bar: 4, lp: KNOB, hold: 0.01 },
+  ])
+  assert.equal(script.take.source, 'human')
+  assert.equal(toScript(session([['LPX Auto', 0x90, 82, 127, 1]]), controls).take.source, 'auto')
+})
+
+test('check-perform: Launchpad steps only on a track that plays the Launchpad, by name or number', () => {
+  const track = '021-launchpad-awakening'
+  const file = trackFileOf(track)
+  const real = controlsOf(tagSource(file))
+  assert.equal(playsLaunchpad(file), true)
+  assert.equal(playsLaunchpad(trackFileOf('019-lsd-opus-lp')), true, 'a frame with lpPress')
+  assert.equal(playsLaunchpad(trackFileOf('018-acid-tech-house')), false)
+  real.launchpad = true
+  const check = steps => checkScript({ track, steps }, real, track)
+  assert.deepEqual(check([{ bar: 0, lp: 'r1c1' }, { bar: 1, lp: 'top 4' }, { bar: 2, lp: 55, hold: 0.25 }]), [])
+  assert.match(check([{ bar: 0, lp: 'r9c1' }]).join(), /not a pad/)
+  assert.match(check([{ bar: 0, lp: 'r1c1', hold: 0 }]).join(), /hold must be > 0/)
+  assert.match(check([{ bar: 0, lp: 'r1c1', velocity: 1 }]).join(), /needs bar, lp \(hold\)/)
+  const lc = controlsOf(tagSource(trackFileOf('018-acid-tech-house')))
+  assert.match(checkScript({ track: 'x', steps: [{ bar: 0, lp: 'r1c1' }] }, lc, 'x').join(), /does not play the Launchpad/)
 })

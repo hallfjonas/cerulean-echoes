@@ -7,6 +7,9 @@
 //   { bar, keys, velocity?, length? }    Launchkey keys: note names played together ('c3 e3 g3' = chord)
 //   { bar, pad, velocity? }              a Launchkey drum pad (note 36-51, channel 10)
 //   { bar, lk, value, ramp? }            a Launchkey CC: mod wheel 1 (keys level), knob 21-28 (keys) or 31-38 (drum pads)
+//   { bar, lp, hold? }                   a Launchpad X pad or round button, pressed then let go: 'r2c3' (row 2 from the top,
+//                                        column 3), 'top 4', 'side 1' or its Programmer-mode number (11-99); hold = bars it
+//                                        stays down (default: two scheduler ticks; an instrument's long press needs ~0.4 s)
 //   { bar, knob, value, ramp? }          a page knob of a stem track ('1:3 p2 k1': slot, page 2-3, knob 1-3)
 //   { bar, mute } / { bar, solo }        mute / solo a slot ('1:3'), toggled at the next bar as on the LC
 //   { bar, reset, page }                 a slot's knobs of a page (1-3) back to their defaults
@@ -56,6 +59,24 @@ export const keyNotes = keys => {
 }
 
 export const isLaunchkeyStep = step => step.keys !== undefined || step.pad !== undefined || step.lk !== undefined
+// A Launchpad step's target: { kind: 'note' (a pad) | 'cc' (a round button), number } by its Programmer-mode number
+// (sc/lib/launchpad-x.scd: pads 11-88, the right column 19-89, the top row 91-98), or null
+export const lpTarget = lp => {
+  const pad = (row, col) => ({ kind: 'note', number: (9 - row) * 10 + col })
+  const text = String(lp).trim().toLowerCase()
+  let m
+  if ((m = text.match(/^r([1-8])c([1-8])$/))) return pad(Number(m[1]), Number(m[2]))
+  if ((m = text.match(/^top ([1-8])$/))) return { kind: 'cc', number: 90 + Number(m[1]) }
+  if ((m = text.match(/^side ([1-8])$/))) return { kind: 'cc', number: (9 - Number(m[1])) * 10 + 9 }
+  if (!/^\d+$/.test(text)) return null
+  const n = Number(text), row = Math.floor(n / 10), col = n % 10
+  if (n >= 91 && n <= 98) return { kind: 'cc', number: n }
+  if (row >= 1 && row <= 8 && col === 9) return { kind: 'cc', number: n }
+  if (row >= 1 && row <= 8 && col >= 1 && col <= 8) return { kind: 'note', number: n }
+  return null
+}
+export const isLaunchpadStep = step => step.lp !== undefined
+export const usesLaunchpad = script => (script.steps ?? []).some(isLaunchpadStep)
 export const ACTS = ['mute', 'solo', 'reset', 'swap']
 export const actOf = step => {
   const kind = ACTS.find(k => step[k] !== undefined)
@@ -91,9 +112,10 @@ const addSegment = (curves, cc, step) => {
 // [{ bar, notes, velocity, length, midichan }] (a pad's length is 0: its note-off follows on the next tick)
 export const compile = script => {
   const curves = new Map(), lkCurves = new Map(), knobCurves = new Map()
-  const presses = [], notes = [], acts = []
+  const presses = [], notes = [], acts = [], lp = []
   for (const step of [...script.steps].sort((a, b) => a.bar - b.bar)) {
     if (actOf(step)) acts.push({ bar: step.bar, ...actOf(step) })
+    else if (step.lp !== undefined) { const target = lpTarget(step.lp); if (target) lp.push({ bar: step.bar, ...target, hold: step.hold ?? 0 }) }
     else if (step.knob !== undefined) addSegment(knobCurves, step.knob, step)
     else if (step.press !== undefined) presses.push({ bar: step.bar, cc: step.press })
     else if (step.keys !== undefined) notes.push({ bar: step.bar, notes: keyNotes(step.keys) ?? [],
@@ -104,8 +126,8 @@ export const compile = script => {
     else addSegment(curves, step.cc, step)
   }
   const ends = [...curves.values(), ...lkCurves.values(), ...knobCurves.values()].flat().map(s => s.bar + s.ramp)
-    .concat(presses.map(p => p.bar), acts.map(a => a.bar), notes.map(n => n.bar + n.length))
-  return { curves, lkCurves, knobCurves, presses, acts, notes, end: Math.max(0, script.bars ?? 0, ...ends) }
+    .concat(presses.map(p => p.bar), acts.map(a => a.bar), notes.map(n => n.bar + n.length), lp.map(p => p.bar + p.hold))
+  return { curves, lkCurves, knobCurves, presses, acts, notes, lp, end: Math.max(0, script.bars ?? 0, ...ends) }
 }
 
 const changesOf = (curves, end, stepBars, lk) => {
@@ -144,13 +166,15 @@ export const startBarOf = cycle => Math.max(0, Math.round(cycle))
 
 export const createPerformer =({ midi, engine, onChange = () => {} }) => {
   let timer = null, script = null, compiled = null, primed = null
-  let startBar = 0, from = 0, fired = 0, firedNotes = 0, firedActs = 0, held = [], sounding = []
+  let startBar = 0, from = 0, fired = 0, firedNotes = 0, firedActs = 0, firedLp = 0, held = [], sounding = [], lpHeld = []
   const written = new Map(), lkWritten = new Map(), knobWritten = new Map()
   const knob = (id, value) => midi.setAutoKnob?.(id, value)
 
   const release = () => {
     for (const press of held) midi.setAuto(press.cc, 0)
     held = []
+    for (const press of lpHeld) midi.lpAuto?.(press.kind, press.number, 0)
+    lpHeld = []
     midi.releaseAutoKeys()
     sounding = []
   }
@@ -191,6 +215,8 @@ export const createPerformer =({ midi, engine, onChange = () => {} }) => {
     }
     write(compiled.knobCurves, knobWritten, knob, from, keptByReset)
     firedNotes = compiled.notes.filter(note => note.bar < from - BAR_TOLERANCE).length
+    // Launchpad presses before `from` are skipped, like keys and pads
+    firedLp = compiled.lp.filter(press => press.bar < from - BAR_TOLERANCE).length
     write(compiled.curves, written, midi.setAuto, from, keptByReset)
     write(compiled.lkCurves, lkWritten, midi.setAutoLk, from)
   }
@@ -218,6 +244,16 @@ export const createPerformer =({ midi, engine, onChange = () => {} }) => {
       midi.setAuto(cc, 1)
       held.push({ cc, ticks: HOLD_TICKS })
     }
+    lpHeld = lpHeld.filter(press => {
+      if (--press.ticks > 0 || press.until > bar) return true
+      midi.lpAuto?.(press.kind, press.number, 0)
+      return false
+    })
+    for (; firedLp < compiled.lp.length && compiled.lp[firedLp].bar <= reached; firedLp++) {
+      const { kind, number, hold, bar: at } = compiled.lp[firedLp]
+      midi.lpAuto?.(kind, number, 127)
+      lpHeld.push({ kind, number, ticks: HOLD_TICKS, until: at + hold })
+    }
     for (; firedNotes < compiled.notes.length && compiled.notes[firedNotes].bar <= reached; firedNotes++) {
       const { notes, velocity, length, midichan } = compiled.notes[firedNotes]
       for (const note of notes) {
@@ -225,7 +261,7 @@ export const createPerformer =({ midi, engine, onChange = () => {} }) => {
         sounding.push({ note, midichan, off: bar + length })
       }
     }
-    if (bar > compiled.end && !held.length && !sounding.length) stop()
+    if (bar > compiled.end && !held.length && !sounding.length && !lpHeld.length) stop()
     else onChange({ bar, end: compiled.end, script, section: sectionAt(script, bar) })
   }
 

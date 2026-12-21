@@ -184,10 +184,13 @@
 	// the view's names: column 8's and the side buttons' from the frame (lpLabels)
 	track[\lpView] = { |t| var lb = t[\frame][\lpLabels] ? ();
 		var side = if(t[\texturePatch]) { t[\frame][\textureSideLabels] !? { |names| names.(t[\frame], t) } } ? lb[\side] ? ("" ! 8);
-		var top = if(t.livePatches.notEmpty) { ["impulse", "freeze", "mod", "", "", "", "", ""] } {
-			["impulse", "dice", "", "", "", "", "", ""] };
-		if(t[\performanceLayout]) { top[3] = "seq"; top[4] = "shift" };
-		if(ce.instSeqMode) { top[5] = "capture" };
+		// the top buttons' names by position (lp-grid.scd), only those this instrument uses
+		var top = ce.lpTop.collect { |name, i| case
+			{ i == 0 } { name }
+			{ i <= 2 } { if(t.livePatches.notEmpty) { name } { ["dice", ""][i - 1] } }
+			{ i <= 4 } { if(t[\performanceLayout]) { name } { "" } }
+			{ i == 5 } { if(ce.instSeqMode) { name } { "" } }
+			{ name } };
 		(name: t.name, columns: cols.collect { |c, ci| (name: c[\name], variants: if(ci == 7 and: { lb[\pads].notNil }) { lb[\pads] } {
 			c[\variants].collect { |v| v[\name] } }, editable: c[\variants].collect { |v| ce.instEditable(t, v) }) },
 			rows: "" ! 8, top: top, side: side, bank: ce.bankView, mod: if(t.livePatches.notEmpty) { t.inst.top[2] },
@@ -196,6 +199,8 @@
 			shape: cols.collect { |c| (self.instShapeState(c) ? "").asString },
 			texture: t[\frame][\lpTexture] !? { |f| f.(t[\frame], t) }) };
 	track[\uiCols] = { |t, ce2| ce.instUi };
+	// "lkFollow": true: the Launchkey knobs 1-7 follow the focused variant (lp-grid.scd)
+	if(json[\lkFollow].asString == "true") { self.lpFollow(track) };
 	// the lights follow what changes elsewhere: a mute that waited for the bar, a Launchkey pad; the LC view's mutes are
 	// the columns' (the stems' own mutes are the variants' on / off, shown on the Launchpad)
 	self.mixChanged = { |s| mixChanged.value(s); s.lpRepaint };
@@ -392,6 +397,7 @@
 ~ce.instSelect = { |self, v| var c = self.track.inst.columns[v[\ci]];
 	self.track.inst[\focused] = v;
 	if(self.instLast(c) !== v) { c[\last] = v; self.instShow(c, false); self.instLcNames(c[\n]); self.status(c[\name], v[\name]) };
+	self.lpFollowSync;
 	self.lpRepaint; self.uiPush };
 // a tap toggles: off → on and active; on → off, active or not (the column's active sound stays where it is, so an active
 // one that stops keeps the LC's controls)

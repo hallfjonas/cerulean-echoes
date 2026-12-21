@@ -2,6 +2,8 @@
 // fields (sections in order, inside `bars`, every step in a section), the shape of every step, every CC a control of
 // the track's @ctl tags, every press one of its buttons, on a stem track every page knob one of its @page knobs and
 // every mute / solo / reset / swap a slot with a stem, Launchkey pads 36-51, LK CCs 1 / 21-28 / 31-38, keys that parse,
+// Launchpad steps (lp) a pad or round button, and only on a track that plays the Launchpad (an instrument, or a frame
+// with lpPress),
 // velocities 0..1, and the `take` meta field of a take (perform/<track>/takes/<take>.json, checked like a script).
 // A track's scripts are checked against its SuperCollider version (sc/tracks/<id>/<id>.scd). A stem track (sc/tracks/<id>/<id>.track) takes its controls from
 // its stems and frame.
@@ -12,7 +14,7 @@ import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { parse } from '../lcxl-layout/ctl.mjs'
-import { LK_CCS, PADS, isLaunchkeyStep, keyNotes } from './autoperform.mjs'
+import { LK_CCS, PADS, isLaunchkeyStep, isLaunchpadStep, keyNotes, lpTarget } from './autoperform.mjs'
 import { trackTags } from '../stems/stem-tags.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -153,6 +155,15 @@ const checkLaunchkeyStep = (step, at) => {
   return errors
 }
 
+const checkLaunchpadStep = (step, at, launchpad) => {
+  const errors = []
+  if (!hasOnly(step, ['bar', 'lp'], ['hold'])) errors.push(`${at}: needs bar, lp (hold)`)
+  if (!lpTarget(step.lp)) errors.push(`${at}: lp '${step.lp}' is not a pad ('r1c1'-'r8c8'), 'top 1'-'top 8', 'side 1'-'side 8' or 11-99`)
+  if (step.hold !== undefined && !(step.hold > 0)) errors.push(`${at}: hold must be > 0 bars`)
+  if (!launchpad) errors.push(`${at}: the track does not play the Launchpad`)
+  return errors
+}
+
 export const checkScript = (script, controls, trackId) => {
   const errors = []
   if (script.track !== trackId) errors.push(`track is '${script.track}', expected '${trackId}'`)
@@ -165,9 +176,10 @@ export const checkScript = (script, controls, trackId) => {
     if (!isBar(step.bar)) errors.push(`${at}: bar must be a number ≥ 0`)
     else if (sections && !sections.some(s => s.from <= step.bar && step.bar < s.to))
       errors.push(`${at}: in no section`)
-    if (script.bars !== undefined && step.bar + (step.ramp ?? 0) > script.bars)
+    if (script.bars !== undefined && step.bar + (step.ramp ?? step.hold ?? 0) > script.bars)
       errors.push(`${at}: ends after bar ${script.bars}`)
     if (isSurfaceStep(step)) errors.push(...checkSurfaceStep(step, at, controls.surface ?? { slots: new Map(), knobs: new Set() }))
+    else if (isLaunchpadStep(step)) errors.push(...checkLaunchpadStep(step, at, controls.launchpad === true))
     else if (isLaunchkeyStep(step)) errors.push(...checkLaunchkeyStep(step, at))
     else if (step.press !== undefined) {
       if (keys !== 'bar,press') errors.push(`${at}: a press step has only bar and press`)
@@ -203,8 +215,20 @@ export const scTrackFileOf = trackId => {
 export const tagSource = file => /\.(track|instrument)$/.test(file) ? trackTags(file) : fs.readFileSync(file, 'utf8')
 
 // { file: errors[] } for every script and take of the track
+// a track that plays the Launchpad: an instrument, or a track whose source (an .scd, or a stem track's frame) has lpPress
+export const playsLaunchpad = file => {
+  if (file.endsWith('.instrument')) return true
+  try {
+    const source = file.endsWith('.track')
+      ? fs.readFileSync(path.join(path.dirname(file), JSON.parse(fs.readFileSync(file, 'utf8')).frame), 'utf8')
+      : fs.readFileSync(file, 'utf8')
+    return /\blpPress\s*:/.test(source)
+  } catch { return false }
+}
+
 export const checkTrack = file => {
   const controls = controlsOf(tagSource(file))
+  controls.launchpad = playsLaunchpad(file)
   return Object.fromEntries([...scriptFiles(trackIdOf(file)), ...takeFiles(trackIdOf(file))].map(script => {
     try { return [script, checkScript(JSON.parse(fs.readFileSync(script, 'utf8')), controls, trackIdOf(file))] }
     catch (error) { return [script, [error.message]] }
