@@ -1409,8 +1409,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				ce.setCC(418, 1/3, {}); results.add(ce.instLeds[led] != off);
 				side.(ce, 6); results.add(ce.val(418) == 0 and: { ce.instLeds[led] == off });
 				results.every(_.value) and: { strips.every { |m, i| m[m.indexOf(\sPan) + 1] == ("c" ++ maps[i]).asSymbol } } });
-			// 021's wheels (instrument file "knobs", stem "endless"): each LC knob of the tops turns one stem's wheel; off at
-			// 0 and 100 %, a fifth apart four sounds; an LC knob goes round past 0, is put back in the middle near its end,
+			// 021's wheels (instrument file "knobs", stem "endless"): each LC knob of the tops turns one stem's wheel, three
+			// blends a third of a turn apart; an LC knob goes round past 0, is put back in the middle near its end,
 			// and a late message from before that changes nothing
 			if(wheels) {
 				check.("% tops knobs are wheels of three blends that are never silent: hats, bongos, clap".format(name), {
@@ -1430,6 +1430,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 						results.add(heard.(22, '1:5', \lane, i / 3) == sounds.asSet) };
 					results.add([0, 1 / 3, 2 / 3, 1].collect { |x| ce.wheelMix(x, [[1, 0], [0.5, 0.5], [0, 1]]).round(0.001) }
 						== [[1, 0], [0.5, 0.5], [0, 1], [1, 0]].collect { |l| l.collect(_.asFloat) });
+					ce.instTap(track.inst.bySlot['b:3']);   // its pad is off at the start: a backing stem plays no notes then
 					// the clap: all three sounds at every place, a different one in front at each corner
 					12.do { |i| results.add(heard.(30, 'b:3', \tag, i / 12) == Set['RolandTR909_cp:0', 'RolandTR909_sd:0', 'RolandTR909_rim:0']) };
 					['RolandTR909_cp:0', 'RolandTR909_sd:0', 'RolandTR909_rim:0', 'RolandTR909_cp:0'].do { |tag, i| var notes;
@@ -1478,6 +1479,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				check.("% tops button 1 cycles hats, bongos and clap through straight, groove, sparse, off-beat".format(name), {
 					var run = rig.value, ce = run[0], track = run[1], slots = ['1:6', '1:5', 'b:3'], bar = 0, results = List[], bars;
 					ce.setCC(22, 0.2, {}); ce.setCC(30, 0.2, {});
+					ce.instTap(track.inst.bySlot['b:3']);   // off at the start
 					bars = ["Straight", "Groove", "Sparse", "Off-beat"].collect { |label|
 						var hits = slots.collect { |slot| readBar.(ce, track, slot, bar).collect(_[0]) };
 						results.add(ce.instUi[\rows]['foundation:2'][0] == label);
