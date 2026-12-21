@@ -1035,8 +1035,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			check.("% normal start selects its voices and leaves all faders down".format(name), {
 				var run = rig.(false), ce = run[0], track = run[1], variants = track.inst.columns.collect { |c| c[\variants] }.flatten;
 				var playing = variants.select { |v| ce.instOn(v) }.collect { |v| v[\slot] }.asSet;
-				playing == (['1:1', '1:4', '1:6'] ++ if(wheels) { ['1:5', 'b:3'] } { [] }).asSet and: { (5..11).every { |cc| ce.val(cc) == 0 } }
-					and: { variants.every { |v| v[\level] == 1 } } });
+				playing == (['1:1', '1:4', '1:6'] ++ if(wheels) { ['1:5', 'b:3', '1:7', '1:2', '1:3'] } { [] }).asSet and: { (5..11).every { |cc| ce.val(cc) == 0 } }
+					and: { variants.every { |v| v[\level] == if(wheels and: { ['1:2', '1:3'].includes(v[\slot]) }) { 0 } { 1 } } } });
 			// Muting is applied at the mixer strip. The event log still records events scheduled on muted strips.
 			check.("% score schedules a steady kick, generated hats, and two-pitch bass".format(name), {
 				var kick = log.select { |line| line[1] == \s1_1 }.collect(_[0]);
@@ -1425,6 +1425,23 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 						results.add(heard.(w[0], w[1], w[2], 0).isEmpty and: { heard.(w[0], w[1], w[2], 1).isEmpty });
 						w[3].do { |sounds, i| results.add(heard.(w[0], w[1], w[2], (i + 1) / 5) == sounds.asSet) } };
 					results.every(_.value) or: { "  wheels: %".format(results).postln; false } });
+				check.("% low knobs: a wheel of the two kicks with a quiet point, rumble and sub volume".format(name), {
+					var run = rig.value, ce = run[0], results = List[], near = { |a, b| (a - b).abs < 1e-4 };
+					var levels = { ['1:1', '1:7', '1:2', '1:3'].collect { |slot| ce.val(ce.slotCCs(slot)[\fader]) } };
+					var is = { |want| levels.value.every { |x, i| near.(x, want[i]) } }, fresh;
+					results.add([13, 21, 29].collect { |cc| ce.instUi[\names][cc] } == ["Kicks", "Rumble", "Sub"]);
+					results.add(ce.isEndless(13) and: { ce.isEndless(21).not });
+					results.add(is.([1, 0, 0, 0]));
+					ce.setCC(13, 0.5, {}); results.add(is.([0.5, 0.5, 0, 0]));
+					ce.setCC(13, 2 / 3, {}); results.add(is.([0, 1, 0, 0]));
+					ce.setCC(13, 0, {}); results.add(is.([0, 0, 0, 0]));
+					ce.setCC(21, 0.5, {}); results.add(is.([0, 0, 1, 0]));
+					ce.setCC(29, 0.25, {}); results.add(is.([0, 0, 1, 0.5]));
+					// a saved state brings them back
+					fresh = rig.value;
+					fresh[0].applyStart(ce.jsonEvent(ce.toJSON(ce.snapshot[\start]).parseJSON), {});
+					ce = fresh[0]; results.add(is.([0, 0, 1, 0.5]));
+					results.every(_.value) or: { "  low: %".format(results).postln; false } });
 				check.("% an LC knob turns a wheel round past 0 and is put back in the middle".format(name), {
 					var run = rig.value, ce = run[0], uid = 3201, sent = List[], results = List[];
 					var turn = { |v| ce.midiCC(v, 14, uid, 0) }, at = { |step| (ce.val(14) - (step / 127)).abs < 1e-6 };

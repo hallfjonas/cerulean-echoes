@@ -210,7 +210,7 @@
 ~ce.endlessJump = 40;
 // (num may be a Mode 2 alias of the knob: the same knob, so it goes round too)
 ~ce.isEndless = { |self, num| var c = self.ccAlias[num] ? num; self.endless.includes(c) or: {
-	self.instKnobTarget(c) !? { |cc| self.endless.includes(cc) } ? false } };
+	self.instKnobTarget(c) !? { |ctl| ctl[\endless] == true or: { ctl[\cc] !? { |cc| self.endless.includes(cc) } ? false } } ? false } };
 ~ce.endlessNext = { |self, cur, steps| (((cur * 127).round + steps) % 127) / 127 };
 ~ce.endlessEdge = { |self, raw| raw.notNil and: { raw <= 8 or: { raw >= 119 } } };
 ~ce.endlessTurn = { |self, uid, num, last, val|

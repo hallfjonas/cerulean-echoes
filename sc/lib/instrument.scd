@@ -6,8 +6,11 @@
 //            (pad: the Launchkey pad note whose voice it plays, the frame's padNotes); on: true = it plays from the
 //            start; db: its gain in dB (the mix: a stem's fader is its level × this gain, a pad voice's notes are
 //            multiplied by it through the frame, ~ce.instPadGain)
-//   a column's knobs (optional, with columnMix): [ (slot, key: k1 | k2 | k3) × 3 ]: the stem controls its LC knobs 1-3 turn,
-//            under their own names, instead of Density / Variation / Tone for the whole column (021's tops: three wheels)
+//   a column's knobs (optional, with performanceLayout): what its LC knobs 1-3 turn instead of Density / Variation /
+//            Tone for the whole column; three entries, each one of (021's low and tops columns):
+//              (slot, key: k1 | k2 | k3)             that stem's knob, under its own name
+//              (slot, key: volume, label, start)     that variant's Volume
+//              (wheel: [slots], label, start)        an endless knob that crossfades the variants' levels, off at 0
 // ~ce.loadTrack (stemtrack.scd) loads a .instrument path with ~ce.loadInstrument.
 //
 // The Launch Control (columns 1-7): each column plays its ACTIVE sound with that sound's own controls, as in its stem
@@ -265,7 +268,7 @@
 	cols.do { |c| var n = c[\n];
 		c[\variants].do { |v| if(v[\on] and: { v[\pad].notNil }) { self.lkOn[v[\pad]] = true } };
 		if(t[\columnMix] and: { n <= 7 }) { self.instColumnStart(c) };
-		if(t[\performanceLayout] and: { n <= 7 }) { c[\variants].do { |v| self.instRegisterPerformanceParams(v) } };
+		if(t[\performanceLayout] and: { n <= 7 }) { c[\variants].do { |v| self.instRegisterPerformanceParams(v) }; self.instBindStart(c) };
 		if(n <= 7) {
 			c[\muteL] = self.latch(1, 0, { |i| self.instLevels(c, self.instSend); self.uiPush });
 			c[\soloL] = self.latch(1, 0, { |i| cols.do { |x| self.instLevels(x, self.instSend) }; self.uiPush });
@@ -301,7 +304,7 @@
 // backing or fx stem's also while it is off), a pad voice's Level knob = its level (its gain: instPadGain)
 ~ce.instLevels = { |self, c, send| var t = self.track, heard = self.instHeard(c).binaryValue;
 	var columnLevel = c[\level] ? 1;
-	c[\variants].do { |v| var lv = v[\level] * columnLevel * heard;
+	c[\variants].do { |v| var lv = v[\level] * (v[\wheel] ? 1) * columnLevel * heard;
 		case
 		{ v[\pad].notNil } { if(t[\columnMix].not) {
 			self.lkPadSet[v[\pad]] = (self.lkPadSet[v[\pad]] ? ()).put(self.instPadKnobs[\level], lv) } }

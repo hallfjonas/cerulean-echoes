@@ -73,7 +73,7 @@
     "f:8": "sdSynthMod/sd-synth-mod-brightness-space-length-pattern-octave-2.stem"
   },
   "start": {
-    "unmute": ["1:1", "1:6", "1:4", "1:5", "b:3"],
+    "unmute": ["1:1", "1:6", "1:4", "1:5", "b:3", "1:7", "1:2", "1:3"],
     "cc": {
       "167": 0,
       "273": 0,
@@ -85,7 +85,10 @@
     }
   },
   "columns": [
-    { "name": "low", "variants": [
+    { "name": "low", "knobs": [
+      { "wheel": ["1:1", "1:7"], "label": "Kicks", "start": 0.3333333 },
+      { "slot": "1:2", "key": "volume", "label": "Rumble", "start": 0 },
+      { "slot": "1:3", "key": "volume", "label": "Sub", "start": 0 } ], "variants": [
       { "name": "kick", "slot": "1:1", "kickActivity": true, "edit": { "tone": "k1", "space": "k2" } },
       { "name": "909 kick", "slot": "1:7" },
       { "name": "rumble", "slot": "1:2" },

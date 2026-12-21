@@ -24,10 +24,12 @@
 	pan: "Pan", panSpeed: "Pan Rate", panDepth: "Pan Amt", space: "Reverb", volume: "Volume", decay: "Decay");
 ~ce.instVariantId = { |self, v| if(v[\pad].notNil) { ("pad." ++ v[\pad]).asSymbol } { ("slot." ++ v[\slot]).asSymbol } };
 ~ce.instVolumeId = { |self, v| self.patchParamId(self.instVariantId(v), \volume) };
+// a Volume knob's level: silent at 0, 1 in the middle, + 3 dB at the top
+~ce.instVolumeLevel = { |self, x| if(x <= 0.5) { x * 2 } { ((x - 0.5) * 6).dbamp } };
 ~ce.instRegisterPerformanceParams = { |self, v|
 	var id = self.instVolumeId(v);
 	self.patchParams[id] = (key: \volume, start: 0.5, apply: { |x, send|
-		v[\level] = if(x <= 0.5) { x * 2 } { ((x - 0.5) * 6).dbamp };
+		v[\level] = self.instVolumeLevel(x);
 		self.instLevels(self.track.inst.columns[v[\ci]], send);
 		self.releasePickup(("drum." ++ id).asSymbol);
 		self.drumFeedback
@@ -135,11 +137,27 @@
 			key !? { v[\edit][key] = v[\edit][key] ? knob } };
 		v[\pad] !? { |pad| self.lkPadSet[pad] = (self.lkPadSet[pad] ? ()).put(1, 0.8) }
 	};
-	c[\controls] = c[\knobBind] !? { |bind| bind.collect { |b| var slot = b[\slot].asSymbol, key = b[\key].asSymbol;
-		[(cc: self.slotCCs(slot)[key], label: self.instStem(self.track.inst.bySlot[slot])[\stem][\controls][key][\label])] } }
+	c[\controls] = c[\knobBind] !? { |bind| bind.collect { |b| [self.instBoundControl(c, b)] } }
 		?? { self.instEditRows[0].collect { |key| c[\variants].collect { |v| self.instControlOf(v, key) }.reject(_.isNil) } };
 	c[\knobs] = c[\controls].collect { |controls| controls.first !? { |ctl| self.instControlValue(ctl) } ? 0 }
 };
+// The control of one entry of a column's "knobs" (the instrument file): a wheel of variants, a variant's Volume, or a
+// stem's knob under its own name
+~ce.instBoundControl = { |self, c, b| var slot = b[\slot] !? (_.asSymbol), key = (b[\key] ? "").asSymbol;
+	case
+	{ b[\wheel].notNil } { (param: self.patchParamId("column." ++ c[\n], \wheel), label: b[\label] ? "Wheel", endless: true) }
+	{ key == \volume } { (param: self.instVolumeId(self.track.inst.bySlot[slot]), label: b[\label] ? "Volume") }
+	{ (cc: self.slotCCs(slot)[key], label: self.instStem(self.track.inst.bySlot[slot])[\stem][\controls][key][\label]) } };
+// After the volume parameters exist: a wheel's own parameter, and the entries' start values. A wheel of variants
+// (wheel: [slots]) crossfades their levels: off at 0 (= 100 %), then each variant at an equal distance.
+~ce.instBindStart = { |self, c| (c[\knobBind] ? []).do { |b, i| var id = c[\controls][i][0][\param], start = b[\start] !? (_.asFloat);
+	b[\wheel] !? { |slots| var variants = slots.collect { |s| self.track.inst.bySlot[s.asSymbol] };
+		var set = { |x| self.wheelLevels(x, slots.size + 1).do { |lv, k| variants[k][\wheel] = lv } };
+		start = start ? 0; set.(start);
+		self.patchParams[id] = (key: \wheel, start: start, apply: { |x, send| set.(x); self.instLevels(c, send) }) };
+	if(start.notNil and: { id.notNil }) {
+		self.patchParams[id][\start] = start; self.patchValues[id] = start;
+		if(b[\wheel].isNil) { self.track.inst.bySlot[b[\slot].asSymbol][\level] = self.instVolumeLevel(start) } } } };
 ~ce.instColumnShape = { |self, c| var stem = self.instShapeStem(c);
 	if(stem.notNil and: { self.performSeqShapeActive(stem) }) { stem } };
 ~ce.instColumnName = { |self, c, k| case
@@ -149,14 +167,14 @@
 	{ "-" } };
 ~ce.instColumnValue = { |self, c, k| var controls = c[\controls][k - 1];
 	if(controls.size == 1) { self.instControlValue(controls[0]) } { c[\knobs][k - 1] } };
-// the CC of the stem control that the LC knob with CC num turns right now (nil: none, or a control of another kind)
+// the control that the LC knob with CC num turns right now, alone (nil: none, or several at once)
 ~ce.instKnobTarget = { |self, num| var inst = self.track !? { |t| t[\inst] }, n = (num - 13) % 8 + 1, k = (num - 13) div: 8 + 1;
 	if(inst.notNil and: { num >= 13 } and: { num <= 36 }) { var c = inst.columns[n - 1], controls = c[\controls];
 		case
 		{ n == 1 and: { self.instBankMode } } { nil }
-		{ self.instEditColumn(n) } { self.instEditControl(n, k) !? { |ctl| ctl[\cc] } }
+		{ self.instEditColumn(n) } { self.instEditControl(n, k) }
 		{ controls.isNil or: { self.instColumnShape(c).notNil } } { nil }
-		{ controls[k - 1].size == 1 } { controls[k - 1][0][\cc] } } };
+		{ controls[k - 1].size == 1 } { controls[k - 1][0] } } };
 ~ce.instColumnTurn = { |self, c, k, value, send| var shape = self.instColumnShape(c), controls = c[\controls][k - 1];
 	if(shape.notNil) { if(self.performSeqShapeKnob(shape, k, value)) { self.lpRepaint; self.uiPush } } {
 		var delta = value - c[\knobs][k - 1];
