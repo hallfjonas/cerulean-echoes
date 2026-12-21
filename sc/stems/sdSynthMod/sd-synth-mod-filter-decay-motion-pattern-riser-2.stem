@@ -2,10 +2,10 @@
   "format": 2,
   "name": "sd-synth-mod-filter-decay-motion-pattern-riser-2",
   "parent": "sdSynthMod/sd-synth-mod-filter-decay-motion-pattern-riser.stem",
-  "about": "Bass synth rumble: on the beat, on 3, or on 2 and 3.",
+  "about": "Dark ghost kicks on the 16ths the pattern names.",
   "meta": {
-    "displayName": "Rumble",
-    "displayVersion": "patterns",
+    "displayName": "Ghost",
+    "displayVersion": "Bass synth",
     "role": "sub",
     "genres": [
       "groove-techno"
@@ -28,22 +28,22 @@
   },
   "pitch": "none",
   "orbit": 3,
-  "code": "bass-rumble-patterns.scd",
+  "code": "bass-ghost.scd",
   "frame": {
     "thin": false
   },
   "patterns": [
     {
-      "label": "Straight"
+      "label": "Off"
     },
     {
-      "label": "Ghost"
+      "label": "4"
     },
     {
-      "label": "Bounce"
+      "label": "3+4"
     },
     {
-      "label": "Rumble"
+      "label": "3"
     }
   ],
   "controls": {
@@ -76,11 +76,11 @@
     },
     "fader": {
       "label": "Level",
-      "about": "rumble under the kick, same pitch (C)."
+      "about": "ghosts between the kicks, same pitch (C)."
     },
     "b1": {
       "label": "Pattern",
-      "about": "on the beat; Bounce: on 3; Rumble: on 2 + 3."
+      "about": "off → 4th 16th → 3rd + 4th → only the 3rd."
     },
     "b2": {
       "label": "Riser",

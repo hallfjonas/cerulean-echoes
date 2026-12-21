@@ -88,12 +88,12 @@
   "columns": [
     { "name": "low", "knobs": [
       { "wheel": ["1:1", "1:7"], "label": "Kicks", "start": 0.3333333 },
-      { "slot": "1:2", "key": "volume", "label": "Rumble", "start": 0 },
+      { "slot": "1:2", "key": "volume", "label": "Ghost", "start": 0 },
       { "slot": "1:3", "key": "volume", "label": "Sub", "start": 0 } ],
-      "buttons": { "b1": ["1:1", "1:7", "1:2"], "b2": ["1:1", "1:7"] }, "variants": [
+      "buttons": { "b1": ["1:2"], "b2": ["1:1", "1:7"] }, "variants": [
       { "name": "kick", "slot": "1:1", "kickActivity": true, "edit": { "tone": "k1", "space": "k2" } },
       { "name": "909 kick", "slot": "1:7" },
-      { "name": "rumble", "slot": "1:2" },
+      { "name": "ghost", "slot": "1:2" },
       { "name": "sub", "slot": "1:3" },
       { "name": "pump sub", "slot": "2:7" } ] },
     { "name": "tops", "knobs": [

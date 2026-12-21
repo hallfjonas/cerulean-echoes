@@ -85,11 +85,10 @@ you move something. Every control sends a number from 0 to 127.
   Launchpad (its three knobs, then its page knobs), as `019-lsd-opus-lp` did for its stems. A drum pad that has the
   knobs keeps them. An instrument turns this on with `"lkFollow": true`.
 - The LC knobs of 021's low column: Kicks, a wheel that is quiet at the top and crossfades the kick and the 909 kick;
-  Rumble and Sub, their volumes (0 at the start, the middle is their normal level). All four pads are on at the start.
-  Button 1 cycles the kicks and the rumble: straight, ghost (a quiet kick on the 3rd 16th), bounce (the
-  rumble on the 3rd), rumble (the rumble on the 2nd and 3rd). In straight and ghost the rumble plays with the kick, four
-  on the floor. The Rumble knob at 0 is no rumble in every pattern. Button 2 held: double time. On the tops, button 1 cycles hats, bongos and clap together: straight, groove,
-  sparse. In column 8, Fog is on knob 3 and Thin on the fader (030 has them the other way round).
+  Ghost (the dark kicks between the beats) and Sub, their volumes (0 at the start, the middle is their normal level).
+  All four pads are on at the start. Button 1 picks the 16ths of each beat the ghosts land on: off (the start), 4, 3+4,
+  3; the kicks always stay four on the floor. Button 2 held: the kicks in double time. On the tops, button 1 cycles hats,
+  bongos and clap together: straight, groove, sparse. In column 8, Fog is on knob 3 and Thin on the fader (030 has them the other way round).
 - The LC knobs of 021's tops column are three **wheels**, after 020's Hats knob: they go round without an end, and the
   sounds sit around them, off at the top and then every fifth of a turn, blending in between. Hats: closed, closed +
   open, open, shaker. Bongos: congas, echo bongos, space bongos, metal bells. Clap: clap, clap + snare, snare, rim.

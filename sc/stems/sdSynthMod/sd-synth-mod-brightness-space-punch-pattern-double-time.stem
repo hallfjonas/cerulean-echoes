@@ -2,10 +2,10 @@
   "format": 2,
   "name": "sd-synth-mod-brightness-space-punch-pattern-double-time",
   "parent": "sdSynthMod/sd-synth-mod-brightness-space-punch-pattern-drop-out-5.stem",
-  "about": "Bass synth kick: straight, ghost, bounce, rumble.",
+  "about": "Bass synth kick, four on the floor, double time held.",
   "meta": {
     "displayName": "Techno kick",
-    "displayVersion": "Patterns",
+    "displayVersion": "Bass 2x",
     "role": "kick",
     "genres": [
       "groove-techno"
@@ -27,22 +27,13 @@
   },
   "pitch": "none",
   "orbit": 1,
-  "code": "bass-kick-patterns.scd",
+  "code": "bass-kick-double.scd",
   "frame": {
     "thin": false
   },
   "patterns": [
     {
       "label": "Straight"
-    },
-    {
-      "label": "Ghost"
-    },
-    {
-      "label": "Bounce"
-    },
-    {
-      "label": "Rumble"
     }
   ],
   "controls": {
@@ -67,7 +58,7 @@
     },
     "b1": {
       "label": "Pattern",
-      "about": "straight → ghost on 3 → bounce on 2 → rumble 2+3."
+      "about": "one pattern: four on the floor."
     },
     "b2": {
       "label": "Double time",

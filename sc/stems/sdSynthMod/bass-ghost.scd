@@ -1,6 +1,5 @@
-// Column code of the bass-synth rumble (from the opus rumble, 016): the kick in a dark reverb. Its patterns go
-// with bass-kick-patterns.scd's (021's low column steps both with one button): with the kick, four on the floor, in
-// Straight and Ghost; on the 3rd 16th of each beat in Bounce; on the 2nd and 3rd in Rumble.
+// Column code of the ghost of 021's low column: the bass-synth rumble (bass-rumble.scd), the kick in a dark reverb, on
+// the 16ths between the kicks its pattern names: off, the 4th of each beat, the 3rd and 4th, the 3rd.
 // Its knobs are three of the nine shared bass-synth jobs (~ce.bassSynth): every job acts on the kick, the rumble
 // and the sub. Wumms (column 8's fader): +3 dB per Wumms. Button 2 held: a noise riser over 2 bars. Out in the Break
 // (the riser plays on).
@@ -12,11 +11,11 @@ update: { |col, send| var j = col[\ce].bassSynth(col[\track]), s = 0.35 + (0.45 
 	col.setState(\room, 0.9 * s, send); col.setState(\echo, (0.4 * j[\motion] * 2 * s).min(0.9), send) },
 notes: { |col, k|
 	var ce = col[\ce], st = col[\st], kit = ce.kitOf(col), tr = col[\track], b = (k / 16).floor, t = k / 16, out = List[];
-	var j, w, gw, lp, r, tn, pos = k % 4, adsr = kit[\adsr], hits = [[0], [0], [2], [1, 2]];
+	var j, w, gw, lp, r, tn, pos = k % 4, adsr = kit[\adsr], hits = [[], [3], [2, 3], [2]];
 	if(col.held(\b2)) { st[\riserStart] = st[\riserStart] ? t.floor } { st[\riserStart] = nil };
 	if(tr.breakAt(b).not and: { hits[col[\patLatch].atBar(b)].includes(pos) }) {
 		j = ce.bassSynth(tr); tn = ce.bassTune(tr); w = ce.sine(b / 2);
-		gw = 0.67 * kit[\dB].(3 * ce.wumms(tr)) * (1 - (j[\pump] * [0.6, 0.6, 0.3, 0][pos]));
+		gw = 0.67 * kit[\dB].(3 * ce.wumms(tr)) * (1 - (j[\pump] * [1, 0.6, 0.3, 0][pos]));
 		lp = (lpOn: 1, bright: 0, lo: 100, hi: 100, tone: kit[\tone], lane: \pump,
 			cutMul: (2 ** ((j[\filter] - 0.5) * 6)) * (1 - (0.6 * j[\motion] * w)),
 			shape: 0.7 * j[\drive]);

@@ -1426,11 +1426,11 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 						results.add(heard.(w[0], w[1], w[2], 0).isEmpty and: { heard.(w[0], w[1], w[2], 1).isEmpty });
 						w[3].do { |sounds, i| results.add(heard.(w[0], w[1], w[2], (i + 1) / 5) == sounds.asSet) } };
 					results.every(_.value) or: { "  wheels: %".format(results).postln; false } });
-				check.("% low knobs: a wheel of the two kicks with a quiet point, rumble and sub volume".format(name), {
+				check.("% low knobs: a wheel of the two kicks with a quiet point, ghost and sub volume".format(name), {
 					var run = rig.value, ce = run[0], results = List[], near = { |a, b| (a - b).abs < 1e-4 };
 					var levels = { ['1:1', '1:7', '1:2', '1:3'].collect { |slot| ce.val(ce.slotCCs(slot)[\fader]) } };
 					var is = { |want| levels.value.every { |x, i| near.(x, want[i]) } }, fresh;
-					results.add([13, 21, 29].collect { |cc| ce.instUi[\names][cc] } == ["Kicks", "Rumble", "Sub"]);
+					results.add([13, 21, 29].collect { |cc| ce.instUi[\names][cc] } == ["Kicks", "Ghost", "Sub"]);
 					results.add(ce.isEndless(13) and: { ce.isEndless(21).not });
 					results.add(is.([1, 0, 0, 0]));
 					ce.setCC(13, 0.5, {}); results.add(is.([0.5, 0.5, 0, 0]));
@@ -1443,23 +1443,21 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					fresh[0].applyStart(ce.jsonEvent(ce.toJSON(ce.snapshot[\start]).parseJSON), {});
 					ce = fresh[0]; results.add(is.([0, 0, 1, 0.5]));
 					results.every(_.value) or: { "  low: %".format(results).postln; false } });
-				check.("% button 1 cycles the kicks and the rumble through four patterns, button 2 held doubles them".format(name), {
+				check.("% button 1 picks where the ghosts land, the kicks stay straight, button 2 held doubles them".format(name), {
 					var run = rig.value, ce = run[0], track = run[1], results = List[], bar = 0;
 					var press = { ce.setCC(37, 1, {}); ce.setCC(37, 0, {}) };
 					var beats = { |list| (0, 4 .. 12).collect { |b| list + b }.flatten.sort };
 					var steps = { |slot| readBar.(ce, track, slot, bar).collect { |h| h[0].round.asInteger }.asSet.asArray.sort };
-					var both = { |list, rumble = #[0]| var ok = ['1:1', '1:7'].every { |slot| steps.(slot) == beats.(list) }
-						and: { steps.('1:2') == beats.(rumble) }; bar = bar + 1; ok };
-					// the Rumble knob at 0: no rumble in any pattern
+					var both = { |kicks, ghosts| var ok = ['1:1', '1:7'].every { |slot| steps.(slot) == beats.(kicks) }
+						and: { steps.('1:2') == beats.(ghosts) }; bar = bar + 1; ok };
+					// the Ghost knob at 0: no ghosts in any pattern
 					ce.setCC(13, 0.5, {}); ce.setCC(21, 0, {});
-					4.do { results.add(steps.('1:2').isEmpty); press.value; bar = bar + 1 };
+					4.do { results.add(both.([0], [])); press.value };
 					ce.setCC(21, 0.5, {});
-					results.add(both.([0])); press.value; results.add(both.([0, 2])); press.value; results.add(both.([0], [2]));
-					press.value; results.add(both.([0], [1, 2]));
-					results.add(ce.instUi[\rows]['foundation:1'][0] == "Rumble");
-					press.value; results.add(both.([0]));
-					ce.setCC(45, 1, {}); results.add(both.([0, 2]) and: { ce.instUi[\labels][45] == "double time" });
-					ce.setCC(45, 0, {}); results.add(both.([0]));
+					[["Off", []], ["4", [3]], ["3+4", [2, 3]], ["3", [2]]].do { |p|
+						results.add(both.([0], p[1]) and: { ce.instUi[\rows]['foundation:1'][0].asString == p[0] }); press.value };
+					ce.setCC(45, 1, {}); results.add(both.([0, 2], []) and: { ce.instUi[\labels][45] == "double time" });
+					ce.setCC(45, 0, {}); results.add(both.([0], []));
 					results.every(_.value) or: { "  kicks: %".format(results).postln; false } });
 				check.("% tops button 1 cycles hats, bongos and clap through straight, groove, sparse".format(name), {
 					var run = rig.value, ce = run[0], track = run[1], slots = ['1:6', '1:5', 'b:3'], bar = 0, results = List[], bars;

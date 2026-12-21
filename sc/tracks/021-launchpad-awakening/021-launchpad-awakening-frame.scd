@@ -10,10 +10,10 @@
 // @col 16:7 7 atmosphere
 // @col 16:8 8 Global
 // @ctl 16:1.k1 Kicks | a wheel: quiet, kick, 909 kick.
-// @ctl 16:1.k2 Rumble | the rumble's volume.
+// @ctl 16:1.k2 Ghost | the ghost kicks' volume.
 // @ctl 16:1.k3 Sub | the sub's volume.
 // @ctl 16:1.fader Level | the active sound's level; all start at 0.
-// @ctl 16:1.b1 Pattern | kicks and rumble: straight, ghost, bounce, rumble.
+// @ctl 16:1.b1 Pattern | where the ghosts land: off, 4, 3+4, 3.
 // @ctl 16:1.b2 Double time | twice the kicks while held; Mute held: mute.
 // @ctl 16:2.k1 Hats | a wheel: closed, both, open, shaker.
 // @ctl 16:2.k2 Bongos | a wheel: congas, echo, space, bells.
