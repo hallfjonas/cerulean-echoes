@@ -29,9 +29,10 @@
 	])
 );
 
-// the profile that plays in a bar: the one of the pattern button 1 chose
-~ce.performSeqPatternProfile = { |self, col, profile, bar| self.performSeqProfiles[profile][\patterns] !? { |ps|
-	ps.clipAt(col[\patLatch] !? { |l| l.atBar(bar) } ? 0) } ? profile };
+// the profile that plays in a bar: the one of the pattern button 1 chose, or of a captured recipe's own pattern
+~ce.performSeqPattern = { |self, col, bar| col[\patLatch] !? { |l| l.atBar(bar) } ? 0 };
+~ce.performSeqPatternProfile = { |self, col, profile, bar, pattern| self.performSeqProfiles[profile][\patterns] !? { |ps|
+	ps.clipAt(pattern ?? { self.performSeqPattern(col, bar) }) } ? profile };
 ~ce.performSeqPhrase = { |self, profile, bar, density, variation|
 	var phrase = Array.fill(16, { [] }), p = self.performSeqProfiles[profile];
 	var amount = variation * p[\variation];
@@ -178,7 +179,7 @@
 		recipe[\controls][\activity] !? { shape[1] = (density * shape[0]).round.asInteger };
 		base = self.performSeqShapePhrase(seedBar, recipe[\shapeFrom] ? state[\shapeFrom] ? 0, shape)
 	} {
-		base = self.performSeqPhrase(self.performSeqPatternProfile(col, profile, bar), seedBar - state[\origin], density, variation)
+		base = self.performSeqPhrase(self.performSeqPatternProfile(col, profile, bar, recipe[\pattern]), seedBar - state[\origin], density, variation)
 	};
 	count = 1 + (controls[\steps] * 15).round.asInteger;
 	rotation = (controls[\rotate] * (count - 1)).round.asInteger;
@@ -230,6 +231,7 @@
 		if(recipe[\captured].asString == "true") {
 			v[\captured] = true;
 			v[\seedBar] = (recipe[\seedBar] ? 0).asInteger.max(0);
+			v[\pattern] = (recipe[\pattern] ? 0).asInteger.max(0);
 			v[\variation] = (recipe[\variation] ? 0).asFloat.clip(0, 1);
 			if(recipe[\shape] !? { |shape| shape.size == 3 } ? false) {
 				var shape = recipe[\shape].collect(_.asInteger);
@@ -293,6 +295,7 @@
 				heard[\controls][\activity] = self.performSeqActivity(col, recipe);
 				heard[\variation] = recipe[\variation] ? col.knob(\k2);
 				heard[\seedBar] = recipe[\seedBar] ? bar;
+				heard[\pattern] = recipe[\pattern] ?? { self.performSeqPattern(col, bar) };
 				heard[\captured] = true;
 				state[\playedRecipe] = heard;
 				self.performSeqRender(col, profile, bar, recipe)

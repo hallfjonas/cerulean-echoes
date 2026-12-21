@@ -1467,7 +1467,13 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 						ce.setCC(38, 1, {}); ce.setCC(38, 0, {}); bar = bar + 1; hits };
 					results.add(bars.flatten(1).every(_.notEmpty));
 					results.add(slots.every { |slot, i| bars[0][i] != bars[1][i] and: { bars[2][i].size < bars[0][i].size } });
-					results.every(_.value) or: { "  tops: %".format(results).postln; false } });
+					results.every(_.value) or: { "  tops: % %".format(results, bars.collect { |b| b.collect(_.size) }).postln; false } });
+				check.("% a captured hats phrase keeps its pattern when button 1 moves on".format(name), {
+					var run = rig.value, ce = run[0], track = run[1], col = track.columns['1:6'], first, second;
+					first = readBar.(ce, track, '1:6', 0); ce.performSeqCapture(col, 1);
+					ce.setCC(38, 1, {}); ce.setCC(38, 0, {});
+					second = readBar.(ce, track, '1:6', 1);
+					first.notEmpty and: { first == second } });
 				check.("% an LC knob turns a wheel round past 0 and is put back in the middle".format(name), {
 					var run = rig.value, ce = run[0], uid = 3201, sent = List[], results = List[];
 					var turn = { |v| ce.midiCC(v, 14, uid, 0) }, at = { |step| (ce.val(14) - (step / 127)).abs < 1e-6 };
