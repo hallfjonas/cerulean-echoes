@@ -45,6 +45,8 @@ User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms
 - Before a multi-file edit: `git status`, and look for sibling branches/PRs and other sessions working on the same
   track (`gh pr list`), so nothing is built twice or overwritten.
 - No file over 10 MB in git (a PreToolUse hook refuses the commit); recordings stay small or outside the repo.
+- Versions: one per two-week sprint (Mon to Sun), `0.<n>.0` in `tools/package.json`, one entry in `CHANGELOG.md`
+  written after the sprint ends, never in feature PRs; routine in `CONTRIBUTING.md`, "Versions and the changelog".
 
 ## Live tracks (SuperCollider)
 All live tracks play on SC (`sc/tracks/<id>/<id>.scd`: 001, 002, 007, 008, 009, 010, 016, 017; stem tracks 009-house-2/3, 009-house-lp (with a Launchpad), 019-lsd-opus(-lp: LC Mode 1 + Launchpad stems + Launchkey knobs), 017-lsd-fx(-2), 018-acid-tech-house),
