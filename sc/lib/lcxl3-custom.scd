@@ -21,9 +21,13 @@
 		var nums = [c] ++ ce.ccAlias.keys.asArray.select { |k| ce.ccAlias[k] == c };
 		if(ce.drumRole(uid).not) { out !? { var raw = ce.lcRaw[uid] ?? { var e = (); ce.lcRaw[uid] = e; e };
 			nums.do { |num|
-				if(raw[num] != b) {
+				if(ce.isEndless(num)) { if(ce.endlessEdge(raw[num])) { d.centreKnob(ce, uid, num) } } { if(raw[num] != b) {
 					raw[num] = b;
 					{ var ch = ce.lcChan[num]; if(ch.notNil) { out.control(ch, num, b) } { 16.do { |k| out.control(k, num, b) } } }
-						.try { |e| "Launch Control feedback: %".format(e.errorString).warn } } } } } }
+						.try { |e| "Launch Control feedback: %".format(e.errorString).warn } } } } } } },
+	// an endless knob near one of its ends: back to the middle (~ce.endlessTurn)
+	centreKnob: { |d, ce, uid, num| ce.lcOuts[uid] !? { |out| var ch = ce.lcChan[num];
+		(ce.lcRaw[uid] ? ())[num] = 64;
+		if(ch.notNil) { out.control(ch, num, 64) } { 16.do { |k| out.control(k, num, 64) } } } }
 ));
 )

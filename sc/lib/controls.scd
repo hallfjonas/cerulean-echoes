@@ -200,7 +200,26 @@
 	var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, last = raw[num];
 	raw[num] = val;
 	if(last.notNil and: { val != last }) {
-		self.setCC(num, self.knobNext(last, val, self.val(num)), { |msg| self.server.sendMsg(*msg) }) } };
+		if(self.isEndless(num)) { self.endlessTurn(uid, num, last, val) } {
+			self.setCC(num, self.knobNext(last, val, self.val(num)), { |msg| self.server.sendMsg(*msg) }) } } };
+// An endless knob (a stem control's "endless": true) goes round: the value moves by the device's steps modulo 127 (0 and
+// 100 % are the same point). Near either end the driver puts the device's knob back in the middle (outKnob, centreKnob),
+// so it never stops. A jump of more than endlessJump steps is a message the device sent before it took that position
+// over: the value stays, and the device is told again.
+~ce.endless = Set[];   // the stems' endless knob CCs (stems.scd fills it, a session starts with none)
+~ce.endlessJump = 40;
+~ce.isEndless = { |self, num| self.endless.includes(num) or: {
+	self.instKnobTarget(num) !? { |cc| self.endless.includes(cc) } ? false } };
+~ce.endlessNext = { |self, cur, steps| (((cur * 127).round + steps) % 127) / 127 };
+~ce.endlessEdge = { |self, raw| raw.notNil and: { raw <= 8 or: { raw >= 119 } } };
+~ce.endlessTurn = { |self, uid, num, last, val|
+	if((val - last).abs > self.endlessJump) {
+		self.lcRaw[uid][num] = last;
+		self.driverFor(uid) !? { |d| d[\centreKnob] !? { |f| f.(d, self, uid, num) } } } {
+		self.setCC(num, self.endlessNext(self.val(num), val - last), { |msg| self.server.sendMsg(*msg) }) } };
+// the LED of an endless knob lights as a circle: dark at 0 and 127 (the same point), brightest opposite
+~ce.ledBrightness = { |self, num, b|
+	if(self.isEndless(num)) { ((0.5 - (0.5 * cos(2pi * b / 127))) * 127).round.asInteger } { b } };
 // the shared value cur after a device's knob went from last to val (0..127)
 ~ce.knobNext = { |self, last, val, cur|
 	(if(val > last) { cur + ((val - last) * max((1 - cur) / (127 - last), 1 / 127)) } {

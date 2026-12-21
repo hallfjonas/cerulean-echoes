@@ -1,0 +1,93 @@
+{
+  "format": 2,
+  "name": "congas727-bongos-space-complexity-pattern-fill",
+  "parent": "congas727/congas727-congas-space-bongos-agogo-pattern-fill.stem",
+  "about": "A wheel of congas, echo and space bongos, bells.",
+  "meta": {
+    "displayName": "Bongos",
+    "displayVersion": "wheel",
+    "role": "perc",
+    "genres": [
+      "groove-techno",
+      "house"
+    ],
+    "energy": 2,
+    "tags": [
+      "727",
+      "808",
+      "congas",
+      "bongos",
+      "bells",
+      "wheel"
+    ],
+    "harmony": "scale"
+  },
+  "sample": {
+    "name": "congas727",
+    "extra": [
+      "sdSynthMod",
+      "sdSampleMod",
+      "clap909"
+    ]
+  },
+  "gain": 1.5,
+  "pitch": "none",
+  "orbit": 1,
+  "code": "bongos-wheel.scd",
+  "frame": {
+    "break": "stay",
+    "swing": false
+  },
+  "patterns": [
+    {
+      "label": "Tumbao"
+    },
+    {
+      "label": "Answer"
+    },
+    {
+      "label": "Turned"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Bongos",
+      "about": "off → congas → echo → space → bells → off.",
+      "param": "amp",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.2,
+      "endless": true
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "every voice's room.",
+      "param": "space",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.4
+    },
+    "k3": {
+      "label": "Complexity",
+      "about": "sparse → groove → busy → runs.",
+      "default": 0.35
+    },
+    "fader": {
+      "label": "Level",
+      "about": "the wheel's voices together."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "three grooves, every figure moved."
+    },
+    "b2": {
+      "label": "Fill",
+      "about": "a run on every 16th while held.",
+      "mode": "hold"
+    }
+  }
+}

@@ -6,6 +6,8 @@
 //            (pad: the Launchkey pad note whose voice it plays, the frame's padNotes); on: true = it plays from the
 //            start; db: its gain in dB (the mix: a stem's fader is its level × this gain, a pad voice's notes are
 //            multiplied by it through the frame, ~ce.instPadGain)
+//   a column's knobs (optional, with columnMix): [ (slot, key: k1 | k2 | k3) × 3 ]: the stem controls its LC knobs 1-3 turn,
+//            under their own names, instead of Density / Variation / Tone for the whole column (021's tops: three wheels)
 // ~ce.loadTrack (stemtrack.scd) loads a .instrument path with ~ce.loadInstrument.
 //
 // The Launch Control (columns 1-7): each column plays its ACTIVE sound with that sound's own controls, as in its stem
@@ -66,7 +68,7 @@
 				freeze: v[\freeze].asString == "true", shape: v[\shape].asString == "true", edit: v[\edit],
 				seqProfile: v[\seqProfile] !? (_.asSymbol),
 				kickActivity: v[\kickActivity].asString == "true") };
-		(name: c[\name] ? "", n: ci + 1, variants: vs, down: ()) };
+		(name: c[\name] ? "", n: ci + 1, variants: vs, down: (), knobBind: c[\knobs]) };
 	// the stems' CCs move up (a fresh core per load, sc/engine.scd: the next track gets the plain numbers back)
 	self.cc = 0 ! (256 + shift);
 	self.slotCCs = { |s, slot| var c = slotCCs.value(s, slot);
@@ -585,6 +587,7 @@
 //   names     knob CC (13-19, 21-27, 29-35) → its own knob names; fader CC (5-11) → "Level"; "" = an empty column
 //   labels    button 2 (CC 44 + n) → its button 2's name, lower case ("" for a pad voice)
 //   on        button 2 (CC 44 + n) → true while its add-on is on (held, toggled, stepped)
+//   endless   the knob CCs that go round now (a wheel, ~ce.endlessTurn)
 //   inst      last: the row (1-6) of each column's active sound, 0 = an empty column
 // The mutes and solos are the columns' (~ce.instMix: mix.muted / soloed "1:<n>", pending "mute 1:<n>" / "solo 1:<n>").
 ~ce.instUi = { |self| var rows = (), names = (), labels = (), on = (), unavailable = List[], t = self.track;
@@ -601,7 +604,7 @@
 			if(self.instEditControl(n, k).isNil) { unavailable.add(self.instKnobCC(n, k)) }
 		} }
 	} };
-	(rows: rows, names: names, labels: labels, on: on, unavailable: unavailable.asArray,
+	(rows: rows, names: names, labels: labels, on: on, endless: (13..36).select { |cc| self.isEndless(cc) }, unavailable: unavailable.asArray,
 		inst: (last: t.inst.columns.collect { |c| self.instLast(c) !? { |v| c[\variants].indexOf(v) + 1 } ? 0 },
 			shape: t.inst.columns.collect { |c|
 				self.instColumnShape(c) !? { |stem| self.performSeqShapeValues(stem) } ? [] },

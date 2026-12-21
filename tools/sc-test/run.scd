@@ -1011,6 +1011,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ce.lpIn(\cc, ce.lpCC(\top, 1), 127); ce.lpIn(\cc, ce.lpCC(\top, 1), 0); steps.add(ce.instLeds[ce.lpCC(\top, 1)].isNil);
 			steps.every(_.value) or: { "  steps: %".format(steps).postln; false } }) };
 		if(isRehearsal) {
+			// 021: the tops column's knobs are three wheels (its instrument file's "knobs"), the rehearsal's its Density,
+			// Variation and Tone; the hats' own Density and Variation are then reached at the stem
+			var wheels = name == "021-launchpad-awakening", topNames = if(wheels) { ["Hats", "Bongos", "Clap"] } { ["Density", "Variation", "Tone"] };
 			var rig = { |raise = true| var ce = loadCe.value, track = ce.loadTrack(file), setup;
 				setup = ce.prepare(ScoreStreamPlayer.new, track); ce.patterns; ce.applyStart(track[\start], {});
 				if(raise) { faders.(ce, nil, {}) }; [ce, track, setup] };
@@ -1022,15 +1025,17 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				hits.asArray };
 			var pattern = { |column, slot, density, variation, bars = 1|
 				var run = rig.value, ce = run[0], track = run[1];
-				ce.setCC(12 + column, density, {}); ce.setCC(20 + column, variation, {});
+				if(wheels and: { column == 2 }) {
+					ce.setCC(ce.slotCCs(slot)[\k1], density, {}); ce.setCC(ce.slotCCs(slot)[\k2], variation, {}) } {
+					ce.setCC(12 + column, density, {}); ce.setCC(20 + column, variation, {}) };
 				bars.collect { |bar| readBar.(ce, track, slot, bar) } };
 			var side = { |ce, n| var cc = ce.lpCC(\side, n);
 				ce.lpIn(\cc, cc, 127); ce.lpIn(\cc, cc, 0) };
 			var replies = { |events| events.select { |note| note[\tag] == "metal reply" } };
-			check.("% normal start selects three voices and leaves all faders down".format(name), {
+			check.("% normal start selects its voices and leaves all faders down".format(name), {
 				var run = rig.(false), ce = run[0], track = run[1], variants = track.inst.columns.collect { |c| c[\variants] }.flatten;
 				var playing = variants.select { |v| ce.instOn(v) }.collect { |v| v[\slot] }.asSet;
-				playing == Set['1:1', '1:4', '1:6'] and: { (5..11).every { |cc| ce.val(cc) == 0 } }
+				playing == (['1:1', '1:4', '1:6'] ++ if(wheels) { ['1:5', 'b:3'] } { [] }).asSet and: { (5..11).every { |cc| ce.val(cc) == 0 } }
 					and: { variants.every { |v| v[\level] == 1 } } });
 			// Muting is applied at the mixer strip. The event log still records events scheduled on muted strips.
 			check.("% score schedules a steady kick, generated hats, and two-pitch bass".format(name), {
@@ -1116,11 +1121,11 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				var hatCC = ce.slotCCs('1:6'), bassCC = ce.slotCCs('1:4'), pad = ce.lpNote(1, 2), shimmer = ce.lpNote(6, 5);
 				var columnTone = ce.val(32), notes = List[], view = { ce.instUi }, originallyOn = ce.instOn(hats);
 				ce.setCC(6, 0.6, send); ce.lpHoldSeconds = 0;
-				notes.add(view.()[\names][14] == "Density" and: { view.()[\names][30] == "Tone" });
+				notes.add([14, 22, 30].collect { |cc| view.()[\names][cc] } == topNames);
 				ce.lpIn(\note, pad, 127);
 				notes.add(view.()[\inst][\edit][\note] == pad and: { ce.instLeds[pad][1] == 2 });
 				notes.add(view.()[\inst][\edit][\columns] == (1..8) and: { view.()[\inst][\edit][\page] == "Stem" });
-				notes.add([13, 14, 29, 32].collect { |cc| view.()[\names][cc] } == ["Steps", "Pulses", "Volume", "Tone"]);
+				notes.add([13, 14, 29, 32].collect { |cc| view.()[\names][cc] } == ["Steps", "Pulses", "Volume", if(wheels) { "Hats" } { "Tone" }]);
 				notes.add(ce.val(29) == 0.5 and: { ce.val(hatCC[\fader]) == 0.6 });
 				ce.setCC(32, 0.21, send); ce.setCC(14, 0.86, send); ce.setCC(29, 0.25, send);
 				notes.add(ce.val(hatCC[\k3]) == 0.21 and: { ce.performSeqEditValue(track.columns['1:6'], \pulses) == 0.86 });
@@ -1278,7 +1283,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				results.add(kick.collect(_[0]).asSet.asArray.sort == [0, 4, 8, 12]);
 				tap.(8); results.add(ce.performSeqShapeStatus(hats) == \authoredPending);
 				results.add(readBar.(ce, track, slot, 6) == authored);
-				results.add([14, 22, 30].collect { |cc| ce.instUi[\names][cc] } == ["Density", "Variation", "Tone"]);
+				results.add([14, 22, 30].collect { |cc| ce.instUi[\names][cc] } == topNames);
 				results.every(_.value) or: { "  Shape: %".format(results).postln; false } });
 			check.("% Ticks schedule bounded Metal replies on the next 16th".format(name), {
 				var events = { |depth, enabled, muteAt, level = 0.3, pattern = 1|
@@ -1399,6 +1404,42 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				ce.setCC(418, 1/3, {}); results.add(ce.instLeds[led] != off);
 				side.(ce, 6); results.add(ce.val(418) == 0 and: { ce.instLeds[led] == off });
 				results.every(_.value) and: { strips.every { |m, i| m[m.indexOf(\sPan) + 1] == ("c" ++ maps[i]).asSymbol } } });
+			// 021's wheels (instrument file "knobs", stem "endless"): each LC knob of the tops turns one stem's wheel; off at
+			// 0 and 100 %, a fifth apart four sounds; an LC knob goes round past 0, is put back in the middle near its end,
+			// and a late message from before that changes nothing
+			if(wheels) {
+				check.("% tops knobs are wheels: hats, bongos, clap, off at 0 and 100 %".format(name), {
+					var run = rig.value, ce = run[0], track = run[1], results = List[], bar = 0;
+					// what a stem plays over a bar with its wheel at x (key: \tag or \lane)
+					var heard = { |cc, slot, key, x| var found = Set[];
+						ce.setCC(cc, x, {}); ce.tickLatches(bar);
+						16.do { |s| track.slotStep(slot, (bar * 16) + s).do { |n| if(n[\instrument].notNil) { found.add(n[key].asSymbol) } } };
+						bar = bar + 1; found };
+					results.add([14, 22, 30].collect { |cc| ce.instUi[\names][cc] } == topNames);
+					results.add([14, 22, 30].every { |cc, i| (ce.val(cc) - [0.2, 0, 0][i]).abs < 1e-6 });
+					results.add([14, 22, 30].every { |cc| ce.instUi[\endless].includes(cc) } and: { ce.instUi[\endless].includes(15).not });
+					[[14, '1:6', \tag, [['RolandTR909_hh:0'], ['RolandTR909_hh:0', 'RolandTR909_oh:0'], ['RolandTR909_oh:0'], ['RolandTR727_sh']]],
+						[22, '1:5', \lane, [[\congas], [\echo], [\space], [\bells]]],
+						[30, 'b:3', \tag, [['RolandTR909_cp:0'], ['RolandTR909_cp:0', 'RolandTR909_sd:0'], ['RolandTR909_sd:0'], ['RolandTR909_rim:0']]]
+					].do { |w|
+						results.add(heard.(w[0], w[1], w[2], 0).isEmpty and: { heard.(w[0], w[1], w[2], 1).isEmpty });
+						w[3].do { |sounds, i| results.add(heard.(w[0], w[1], w[2], (i + 1) / 5) == sounds.asSet) } };
+					results.every(_.value) or: { "  wheels: %".format(results).postln; false } });
+				check.("% an LC knob turns a wheel round past 0 and is put back in the middle".format(name), {
+					var run = rig.value, ce = run[0], uid = 3201, sent = List[], results = List[];
+					var turn = { |v| ce.midiCC(v, 14, uid, 0) }, at = { |step| (ce.val(14) - (step / 127)).abs < 1e-6 };
+					ce.midiPorts[uid] = (name: "LCXL3 1 / MIDI Out", kind: \lc, driver: 'lcxl3-custom');
+					ce.lcOuts[uid] = (control: { |o, chan, num, v| sent.add([num, v]) });
+					ce.lcRaw[uid] = (); ce.setCC(14, 25 / 127, {}); ce.lcRaw[uid][14] = 64; sent.clear;
+					turn.(44); results.add(at.(5));
+					turn.(34); results.add(at.(122)); results.add(sent.isEmpty);
+					turn.(5); results.add(at.(93)); results.add(sent.asArray == [[14, 64]]);
+					turn.(66); results.add(at.(95));
+					turn.(4); results.add(at.(95));
+					// Shape borrows the three knobs: they stop at their ends again
+					ce.performSeqShapeToggle(run[1].columns['1:6']); 16.do { |s| run[1].slotStep('1:6', s) };
+					results.add(ce.isEndless(14).not and: { ce.isEndless(22).not });
+					results.every(_.value) or: { "  round: %".format(results).postln; false } }) };
 			// "lkFollow" (021, lp-grid.scd): the Launchkey knobs 1-7 follow the focused variant: their names are its jobs
 			// (column mix: its three knobs first), knob 1 moves its first knob, a new focus shows the new stem's values
 			if(File.readAllString(file).contains("\"lkFollow\": true")) {

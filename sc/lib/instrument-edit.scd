@@ -87,7 +87,9 @@
 	{ key == \trim and: { self.track[\columnMix] } } { (trim: v) }
 	{ own.notNil and: { v[\pad].notNil } } { (pad: v[\pad], knob: self.instPadKnobs[\own][own]) }
 	{ cc = if(own.notNil) { self.slotCCs(v[\slot])[binding] } { (self.track.frame[\textureEditCcs] ? ())[binding] };
-		if(cc.notNil) { (cc: cc) } }
+		// an endless knob is a wheel of sounds: it keeps its own name in every layout
+		if(cc.notNil) { if(own.notNil and: { self.endless.includes(cc) }) {
+			(cc: cc, label: self.instStem(v)[\stem][\controls][binding][\label]) } { (cc: cc) } } }
 };
 ~ce.instControlValue = { |self, ctl| case
 	{ ctl[\param].notNil } { self.patchValues[ctl[\param]] }
@@ -133,17 +135,28 @@
 			key !? { v[\edit][key] = v[\edit][key] ? knob } };
 		v[\pad] !? { |pad| self.lkPadSet[pad] = (self.lkPadSet[pad] ? ()).put(1, 0.8) }
 	};
-	c[\controls] = self.instEditRows[0].collect { |key| c[\variants].collect { |v| self.instControlOf(v, key) }.reject(_.isNil) };
+	c[\controls] = c[\knobBind] !? { |bind| bind.collect { |b| var slot = b[\slot].asSymbol, key = b[\key].asSymbol;
+		[(cc: self.slotCCs(slot)[key], label: self.instStem(self.track.inst.bySlot[slot])[\stem][\controls][key][\label])] } }
+		?? { self.instEditRows[0].collect { |key| c[\variants].collect { |v| self.instControlOf(v, key) }.reject(_.isNil) } };
 	c[\knobs] = c[\controls].collect { |controls| controls.first !? { |ctl| self.instControlValue(ctl) } ? 0 }
 };
 ~ce.instColumnShape = { |self, c| var stem = self.instShapeStem(c);
 	if(stem.notNil and: { self.performSeqShapeActive(stem) }) { stem } };
 ~ce.instColumnName = { |self, c, k| case
 	{ self.instColumnShape(c).notNil } { ["Steps", "Pulses", "Rotate"][k - 1] }
+	{ c[\knobBind].notNil } { c[\controls][k - 1][0][\label] }
 	{ c[\controls][k - 1].notEmpty } { self.instEditLabels[self.instEditRows[0][k - 1]] }
 	{ "-" } };
 ~ce.instColumnValue = { |self, c, k| var controls = c[\controls][k - 1];
 	if(controls.size == 1) { self.instControlValue(controls[0]) } { c[\knobs][k - 1] } };
+// the CC of the stem control that the LC knob with CC num turns right now (nil: none, or a control of another kind)
+~ce.instKnobTarget = { |self, num| var inst = self.track !? { |t| t[\inst] }, n = (num - 13) % 8 + 1, k = (num - 13) div: 8 + 1;
+	if(inst.notNil and: { num >= 13 } and: { num <= 36 }) { var c = inst.columns[n - 1], controls = c[\controls];
+		case
+		{ n == 1 and: { self.instBankMode } } { nil }
+		{ self.instEditColumn(n) } { self.instEditControl(n, k) !? { |ctl| ctl[\cc] } }
+		{ controls.isNil or: { self.instColumnShape(c).notNil } } { nil }
+		{ controls[k - 1].size == 1 } { controls[k - 1][0][\cc] } } };
 ~ce.instColumnTurn = { |self, c, k, value, send| var shape = self.instColumnShape(c), controls = c[\controls][k - 1];
 	if(shape.notNil) { if(self.performSeqShapeKnob(shape, k, value)) { self.lpRepaint; self.uiPush } } {
 		var delta = value - c[\knobs][k - 1];

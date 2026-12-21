@@ -84,6 +84,12 @@ you move something. Every control sends a number from 0 to 127.
   mod, freeze, the LFO bank) and the Launchkey knobs 1 to 7 follow the sound you tapped or selected last on the
   Launchpad (its three knobs, then its page knobs), as `019-lsd-opus-lp` did for its stems. A drum pad that has the
   knobs keeps them. An instrument turns this on with `"lkFollow": true`.
+- The LC knobs of 021's tops column are three **wheels**, after 020's Hats knob: they go round without an end, and the
+  sounds sit around them, off at the top and then every fifth of a turn, blending in between. Hats: closed, closed +
+  open, open, shaker. Bongos: congas, echo bongos, space bongos, metal bells. Clap: clap, clap + snare, snare, rim.
+  Bongos and Clap start at off with their pads on. Shape (row 8) and a held pad borrow the knobs as before; the hats'
+  Density and Variation are on the held pad and on the Launchkey knobs. An instrument's column names its knobs with
+  `"knobs"` (`sc/lib/instrument.scd`); a stem's knob goes round with `"endless": true` (`docs/features/stems.md`).
 - Auto-perform and takes play and record the Launchpad too (`lp` steps,
   `tools/trajectory/perform/script-format-v2.md`).
 - Such a track's Live page shows one LC page and the Launchpad side by side, the Launchpad square and as high as the

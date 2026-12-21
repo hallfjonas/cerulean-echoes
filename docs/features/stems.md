@@ -122,6 +122,10 @@ A knob may have a `default` (0..1): where the knob starts before a controller mo
 starting points for a knob are in `sc/stems/knobs.json` (the Stem Designer's knob editor uses them, and the parameters of
 the sound: `tools/stems/knob.mjs`).
 
+`"endless": true` makes the knob go round on a Launch Control: 0 and 100 % are the same point, and it never stops at an
+end. It is for wheels, where sounds sit around the knob (`~ce.wheelLevels`, `sc/lib/stemkit.scd`; example:
+`clap909/clap-wheel.scd`).
+
 A knob maps its value 0..1 in exactly one way:
 - `param` + `range` (+ `curve`: `lin` default or `exp`): one parameter from `range[0]` (knob at 0) to `range[1]`.
 - `targets`: a list of `{ param, range, curve }` moved together.

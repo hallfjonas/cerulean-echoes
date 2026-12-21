@@ -112,7 +112,9 @@
 	if(self.drumRole(uid)) { self.drumFeedbackTo(uid) } {
 		(13..36).do { |k| var num = k + (48 * (st.mode - 1)), page = self.surfKnobInfo(st, k);
 			var b = ((page !? { |p| p[\v] } ?? { self.val(num) }) * 127).round.asInteger.clip(0, 127);
-			raw[num] = b; self.dawKnobSend(st, k, b) }
+			if(page.isNil and: { self.isEndless(num) }) {
+				raw[num] = 64; self.dawSend(st, { st.out.control(15, k, 64) }); self.dawLed(st, k, self.ledBrightness(num, b)) } {
+				raw[num] = b; self.dawKnobSend(st, k, b) } }
 	}
 };
 ~ce.dawKnobSend = { |self, st, k, b| self.dawSend(st, { st.out.control(15, k, b) }); self.dawLed(st, k, b) };
@@ -283,7 +285,7 @@
 		{ chan == 15 and: { num >= 13 } and: { num <= 36 } and: { ce.surfKnob(uid, num, val) } } { ce.dawValue(uid, num);
 			ce.surfKnobInfo(st, num) !? { |p| ce.dawLed(st, num, (p[\v] * 127).round.asInteger.clip(0, 127)) } }
 		{ chan == 15 and: { num >= 5 } and: { num <= 36 } } { ce.lcControl(uid, val, num + plus); ce.dawValue(uid, num);
-			if(num >= 13) { ce.dawLed(st, num, (ce.val(num + plus) * 127).round.asInteger.clip(0, 127)) } }
+			if(num >= 13) { ce.dawLed(st, num, ce.ledBrightness(num + plus, (ce.val(num + plus) * 127).round.asInteger.clip(0, 127))) } }
 		{ chan == 0 and: { num >= 37 } and: { num <= 52 } } {
 			if(ce.surfColumnButton(uid, num, val).not) { ce.lcControl(uid, val, num + plus) } }
 		{ chan == 0 and: { ce.dawButtons[num].notNil } } { ce.dawButton(uid, num, val) }
@@ -301,8 +303,14 @@
 		if(st.notNil and: { st.state == \on } and: { ce.drumRole(uid).not }) {
 			var raw = ce.lcRaw[uid] ?? { var e = (); ce.lcRaw[uid] = e; e }, plus = 48 * (st.mode - 1);
 			([c] ++ ce.ccAlias.keys.asArray.select { |k| ce.ccAlias[k] == c }).do { |num| var k = num - plus;
-				if(k >= 13 and: { k <= 36 } and: { raw[num] != b } and: { ce.surfKnobInfo(st, k).isNil }) {
-					raw[num] = b; ce.dawKnobSend(st, k, b) } } } }
+				if(k >= 13 and: { k <= 36 } and: { ce.surfKnobInfo(st, k).isNil }) {
+					if(ce.isEndless(num)) { ce.dawLed(st, k, ce.ledBrightness(num, b));
+						if(ce.endlessEdge(raw[num])) { d.centreKnob(ce, uid, num) } } {
+						if(raw[num] != b) { raw[num] = b; ce.dawKnobSend(st, k, b) } } } } } },
+	// an endless knob near one of its ends: back to the middle (~ce.endlessTurn)
+	centreKnob: { |d, ce, uid, num| var st = ce.lcDaw[uid];
+		if(st.notNil and: { st.state == \on }) { var k = num - (48 * (st.mode - 1));
+			(ce.lcRaw[uid] ? ())[num] = 64; ce.dawSend(st, { st.out.control(15, k, 64) }) } }
 ));
 ~ceDawShutDown ?? { ~ceDawShutDown = { topEnvironment[\ce] !? { |c| c[\dawLeave] !? { c.dawLeave } } };
 	ShutDown.add(~ceDawShutDown) };

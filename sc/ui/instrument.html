@@ -221,13 +221,17 @@ const KCC = [12, 20, 28]
 const polar = (r, deg) => { const a = deg * Math.PI / 180; return [12 + r * Math.cos(a), 12 + r * Math.sin(a)] }
 const arc = (a0, a1) => { const [x0, y0] = polar(9, a0), [x1, y1] = polar(9, a1)
   return `M${x0.toFixed(2)} ${y0.toFixed(2)}A9 9 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}` }
+// an endless knob (state.endless, a wheel) is a full ring with a marker, 0 and 127 the same point at the top; it goes round
+const RING = 'M12 3A9 9 0 1 1 12 21A9 9 0 1 1 12 3'
+const isEndless = cc => !!S.state?.endless?.includes(cc)
+const fitKnob = (cc, v) => isEndless(cc) ? ((Math.round(v * 127) % 127) + 127) % 127 / 127 : clamp(v)
 const knob = cc => {
   const k = el('div', 'cell kn'); k.dataset.cc = cc
   k.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path class=t d="${arc(135, 405)}"/><path class=v d=""/></svg><span class=lab></span>`
   let y0 = 0, v0 = 0
   k.addEventListener('pointerdown', e => { e.preventDefault(); k.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = S.cc[cc] ?? 0 })
-  k.addEventListener('pointermove', e => { if (k.hasPointerCapture(e.pointerId)) sendCc(cc, clamp(v0 + (y0 - e.clientY) / (e.shiftKey ? 800 : 200))) })
-  k.addEventListener('wheel', e => { e.preventDefault(); sendCc(cc, clamp((S.cc[cc] ?? 0) - Math.sign(e.deltaY) * (e.shiftKey ? 0.005 : 0.02))) }, { passive: false })
+  k.addEventListener('pointermove', e => { if (k.hasPointerCapture(e.pointerId)) sendCc(cc, fitKnob(cc, v0 + (y0 - e.clientY) / (e.shiftKey ? 800 : 200))) })
+  k.addEventListener('wheel', e => { e.preventDefault(); sendCc(cc, fitKnob(cc, (S.cc[cc] ?? 0) - Math.sign(e.deltaY) * (e.shiftKey ? 1 / 127 : 0.02))) }, { passive: false })
   return k
 }
 const fader = cc => {
@@ -616,7 +620,9 @@ const update = () => {
   // knobs: each shows its own name (names[cc], the stem's own control; column 8: the track's tag), always under the knob
   document.querySelectorAll('.kn').forEach(k => {
     const cc = +k.dataset.cc, row = Math.floor((cc - 13) / 8) + 1, n = cc - KCC[row - 1], v = clamp(S.cc[cc] ?? 0)
-    k.querySelector('.v').setAttribute('d', v > 0.001 ? arc(135, 135 + 270 * v) : '')
+    const wheel = isEndless(cc), at = 360 * v - 90
+    k.querySelector('.t').setAttribute('d', wheel ? RING : arc(135, 405))
+    k.querySelector('.v').setAttribute('d', wheel ? arc(at - 14, at + 14) : v > 0.001 ? arc(135, 135 + 270 * v) : '')
     const name = lower(st.names?.[cc] || tagName(n === 8 ? `g.k${row}` : `16:${n}.k${row}`))
     const bank = editing?.columns?.indexOf(n) ?? -1, inEdit = bank >= 0
     const stepValue = inEdit ? null : st.inst?.shape?.[n - 1]?.[row - 1]
