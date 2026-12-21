@@ -1436,6 +1436,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					turn.(5); results.add(at.(93)); results.add(sent.asArray == [[14, 64]]);
 					turn.(66); results.add(at.(95));
 					turn.(4); results.add(at.(95));
+					// an LC in Mode 2 sends the same knob as CC 62: it goes round too
+					ce.midiCC(64, 62, uid, 0); ce.midiCC(100, 62, uid, 0); results.add(at.(4));
 					// Shape borrows the three knobs: they stop at their ends again
 					ce.performSeqShapeToggle(run[1].columns['1:6']); 16.do { |s| run[1].slotStep('1:6', s) };
 					results.add(ce.isEndless(14).not and: { ce.isEndless(22).not });

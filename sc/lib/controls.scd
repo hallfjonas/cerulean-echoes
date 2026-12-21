@@ -208,8 +208,9 @@
 // over: the value stays, and the device is told again.
 ~ce.endless = Set[];   // the stems' endless knob CCs (stems.scd fills it, a session starts with none)
 ~ce.endlessJump = 40;
-~ce.isEndless = { |self, num| self.endless.includes(num) or: {
-	self.instKnobTarget(num) !? { |cc| self.endless.includes(cc) } ? false } };
+// (num may be a Mode 2 alias of the knob: the same knob, so it goes round too)
+~ce.isEndless = { |self, num| var c = self.ccAlias[num] ? num; self.endless.includes(c) or: {
+	self.instKnobTarget(c) !? { |cc| self.endless.includes(cc) } ? false } };
 ~ce.endlessNext = { |self, cur, steps| (((cur * 127).round + steps) % 127) / 127 };
 ~ce.endlessEdge = { |self, raw| raw.notNil and: { raw <= 8 or: { raw >= 119 } } };
 ~ce.endlessTurn = { |self, uid, num, last, val|
