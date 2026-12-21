@@ -917,6 +917,12 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				ce.mapBus[\textureSeaLfo].isNil and: { ce.mapBus[\textureShimmerPan].isNil }
 					and: { frame[\lpTexture].(frame, track).isNil } });
 		};
+		// a song start draws the whole Launchpad again (lpRefresh): Programmer mode, then every pad and button
+		check.("% Launchpad: a refresh sends Programmer mode and every pad and button".format(name), {
+			var ce = ~lastCe, old = ce.lpOuts, sent = Set[], modes = 0;
+			var out = (sysex: { modes = modes + 1 }, noteOn: { |o, chan, n| sent.add(n) }, control: { |o, chan, n| sent.add(n) });
+			ce.lpOuts = (1: out); ce.lpRefresh; ce.lpOuts = old;
+			modes == 1 and: { sent.size == 80 } });
 		// a tap on the (virtual) Launchpad toggles: a stem variant's mute or a pad voice switches at once; one that is off
 		// turns on and becomes its column's active sound; one that plays turns off with one tap, active or not, and the
 		// column's active sound stays where it was (an active one that stops stays active); a press held past

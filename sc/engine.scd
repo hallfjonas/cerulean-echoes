@@ -220,7 +220,7 @@ loadTrack = { |path, slots, init|
 	ce.sendInit(ce.prepare(s, track));
 	// MIDI: keep the ports already connected (connecting twice would double every message)
 	old !? { ce.midiPorts = old.midiPorts; ce.lcRaw = old.lcRaw; ce.lcOuts = old.lcOuts; ce.lcChan = old.lcChan;
-		ce.lcDaw = old.lcDaw; ce.surfLoad;
+		ce.lcDaw = old.lcDaw; ce.lpOuts = old.lpOuts; ce.surfLoad;
 		ce.control = old[\control];
 		old.midiWatch !? (_.stop) };
 	{ ce.connectMidi } .try { |e| "MIDI not available (%): the track plays, no controller".format(e.errorString).warn };
@@ -305,6 +305,7 @@ OSCdef(\ce_host_resume, {
 		pausedAt = nil;
 		c.transport.playing = true;
 		c.dawTransportLeds;
+		c.lpRefresh;
 		c.player = playedPattern.play(~ceClock, quant: 1);
 		c.uiBeatStart;
 		toPlayer.sendMsg('/ce/resumed') } }

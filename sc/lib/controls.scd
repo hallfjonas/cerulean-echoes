@@ -423,7 +423,7 @@
 // a port unplugged: forgotten (who has control stays as it is, lcxl3-keyboard.scd)
 ~ce.midiGone = { |self, uid|
 	"MIDI gone: %".format(self.midiPorts[uid].name).postln;
-	self.midiPorts.removeAt(uid); self.lcOuts.removeAt(uid);
+	self.midiPorts.removeAt(uid); self.lcOuts.removeAt(uid); self[\lpOuts] !? { |o| o.removeAt(uid) };
 	self.lcRaw.removeAt(uid); self.lcDaw.removeAt(uid); self.lcMode.removeAt(uid);
 	self.caught.removeAt(uid); self.pickRaw.removeAt(uid);
 	if(self.activeLcPort == uid) { self.activeLcPort = nil };

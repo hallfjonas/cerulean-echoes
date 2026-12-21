@@ -27,10 +27,10 @@
 			to = MIDIClient.destinations.detect { |m| m.device == src.device and: { m.name.contains("LPX") }
 				and: { m.name.contains("DAW").not } };
 			to = to !? { { var o = MIDIOut.newByName(to.device, to.name); o.latency = 0; o }.try { nil } };
-			to !? { ce.lpOuts[src.uid] = to; ce.lpSysex(to, [0x0E, 1]); ce.lpLit = (); ce.lpRepaint } } },
+			to !? { ce.lpOuts[src.uid] = to; ce.lpRefresh } } },
 	inCC: { |d, ce, uid, val, num, chan| ce.lpIn(\cc, num, val) },
 	inNote: { |d, ce, uid, note, vel, chan| ce.lpIn(\note, note, vel); [] },
-	repaint: { |d, ce, uid| ce.lpLit = (); ce.lpRepaint }
+	repaint: { |d, ce, uid| ce.lpRefresh }
 ));
 // A pad or button by its Programmer-mode number, from a device or the virtual Launchpad (value 0-127; kind \focus: the
 // virtual one's right-click on a pad)
@@ -60,6 +60,15 @@
 			o.control(w[1], n, w[0]) } { o.noteOn(w[1], n, w[0]) } }.try };
 			if(w[0] == 0) { self.lpLit.removeAt(n) } { self.lpLit[n] = w } } };
 	self.lpUi
+};
+// Every Launchpad drawn anew, at every song start and on connect: Programmer mode again (a mode button may have left
+// it), then every pad and button, the dark ones too (the last track's lights go)
+~ce.lpRefresh = { |self|
+	self.lpOuts.do { |o| self.lpSysex(o, [0x0E, 1]) };
+	self.lpLit = ();
+	(1..8).do { |row| (1..9).do { |col| self.lpLit[(row * 10) + col] = \unknown } };
+	(91..98).do { |n| self.lpLit[n] = \unknown };
+	self.lpRepaint
 };
 // the Live page's Launchpad: every lit number and the track's names (rows, columns, buttons; /ce/lp)
 ~ce.lpUi = { |self| var t = self.track;
