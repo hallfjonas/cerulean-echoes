@@ -1,6 +1,7 @@
 // Rehearsal sequencer: build one bar of hits, then read it a 16th at a time.
 // A density threshold of zero protects a hit. Thresholds up to 0.5 are the authored motif;
-// thresholds above 0.5 add ghosts. Each row is [step, threshold, degree, velocity, hold, offset].
+// thresholds above 0.5 add ghosts. Each row is [step, threshold, degree, velocity, hold, offset], for hats also
+// [shaker, decay]: the shaker's velocity relative to the hat's (0 = none), the open hat's decay in seconds.
 (
 ~ce.performSeqProfiles = (
 	// patterns: the profile per pattern of the stem's button 1 (a stem with one pattern plays the first)
@@ -11,11 +12,12 @@
 		[11, 0.96, 0, 0.23, 1, 0.10], [12, 0.26, 0, 0.39, 1, 0], [13, 0.89, 0, 0.26, 1, 0.06],
 		[14, 0, 0, 0.74, 1, 0], [15, 0.54, 0, 0.34, 1, 0.12]
 	]),
-	// the open congas' Groove (bongos-wheel.scd: 3, 6, 9, 10, 14, the busy one's 1, 7, 13), as late as they are
-	hatGroove: (seed: 19, variation: 1, hits: [
-		[3, 0, 0, 0.62, 1, 0.16], [6, 0, 0, 0.70, 1, 0], [14, 0, 0, 0.74, 1, 0], [10, 0.20, 0, 0.60, 1, 0], [9, 0.35, 0, 0.40, 1, 0.16],
-		[7, 0.62, 0, 0.32, 1, 0.16], [13, 0.72, 0, 0.36, 1, 0.16], [1, 0.82, 0, 0.26, 1, 0.16]
-	]),
+	// 019-lsd-opus's Groove (clap909/tops.scd): 16th hats with a strong, longer off-beat, the last 16th of a beat late,
+	// and a syncopated shaker on 3, 6, 10, 11, 14. All of it plays from the default Density on.
+	hatGroove: (seed: 19, variation: 1, hits: [0, 4, 8, 12].collect { |q| [
+		[q, 0.15, 0, 0.40, 1, 0, 0, 0.07], [q + 1, 0.42, 0, 0.20, 1, 0, 0, 0.07],
+		[q + 2, 0, 0, 0.72, 2, 0, [0, 1.25, 0.7, 1.25][q div: 4], 0.17],
+		[q + 3, 0.28, 0, 0.26, 1, 0.12, [1.9, 0, 1.9, 0][q div: 4], 0.07]] }.flatten(1)),
 	hatOffbeat: (seed: 19, variation: 1, hits: [
 		[2, 0, 0, 0.68, 1, 0], [6, 0, 0, 0.74, 1, 0], [10, 0, 0, 0.68, 1, 0], [14, 0, 0, 0.76, 1, 0],
 		[15, 0.60, 0, 0.30, 1, 0.12], [7, 0.70, 0, 0.28, 1, 0.12], [3, 0.82, 0, 0.24, 1, 0.12], [11, 0.90, 0, 0.26, 1, 0.12]
@@ -45,7 +47,7 @@
 			var accent = self.hash3(p[\seed], bar, step) - 0.5;
 			var timing = self.hash3(p[\seed], bar, step + 16);
 			phrase[step] = phrase[step].add((degree: row[2], vel: (row[3] * (1 + (0.32 * amount * accent))).clip(0, 1),
-				hold: row[4], at: row[5] + (0.12 * amount * timing)))
+				hold: row[4], at: row[5] + (0.12 * amount * timing), shaker: row[6], decay: row[7]))
 		}
 	};
 	phrase

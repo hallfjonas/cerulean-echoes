@@ -4,7 +4,7 @@
 // echo bongos answering; Full, all layers with the space bongos in front. Every layer's level moves in a straight line
 // from point to point, so the shared layers play on through a turn. Notes are degrees of the chord root in the mood's
 // scale (frame.degMidi, rootAt; in a frame without them, the chord's own scale).
-// Button 1: Straight; Groove (the open congas on 3, 6, 9, 10, 14: performseq.scd's hatGroove copies it); Sparse, straight
+// Button 1: Straight; Groove (the open congas on 3, 6, 9, 10, 14); Sparse, straight
 // with one step less Complexity; Off-beat. Knob 2: every layer's room. Knob 3 (Complexity) in four steps: sparse; the
 // figures as meant; the busy ones and little rolls; and a run down over the last beat. Button 2 held: that run on every
 // 16th. The odd 16ths come late (late, below), as a hand plays them.

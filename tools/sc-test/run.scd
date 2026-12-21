@@ -1477,9 +1477,10 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 						ce.setCC(38, 1, {}); ce.setCC(38, 0, {}); bar = bar + 1; hits };
 					results.add(bars.flatten(1).every(_.notEmpty));
 					results.add(slots.every { |slot, i| bars[0][i] != bars[1][i] and: { bars[2][i].size < bars[0][i].size } });
-					// Groove: the hats on the open congas' steps; Off-beat: the hats between the beats only
-					results.add(bars[1][0].collect { |x| x.floor.asInteger }.asSet == Set[3, 6, 9, 10, 14]
+					// Groove: 019-lsd-opus's 16th hats, the off-beat loudest; Off-beat: the hats between the beats only
+					results.add(bars[1][0].collect { |x| x.floor.asInteger } == (0..15)
 						and: { bars[1][1].collect { |x| x.floor.asInteger }.asSet.includesAll([3, 6, 9, 10, 14]) });
+					results.add(ce.performSeqPhrase(\hatGroove, 0, 0.5, 0).collect { |h| h[0][\shaker] > 0 }.indicesOfEqual(true) == [3, 6, 10, 11, 14]);
 					results.add(bars[3][0].collect { |x| x.floor.asInteger }.asSet == Set[2, 6, 10, 14]);
 					results.every(_.value) or: { "  tops: % %".format(results, bars.collect { |b| b.collect(_.size) }).postln; false } });
 				check.("% melody and harmony: knob 3 sends every sound into the echo, a saved state keeps it".format(name), {

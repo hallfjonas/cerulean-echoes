@@ -88,7 +88,7 @@ you move something. Every control sends a number from 0 to 127.
   Ghost (the dark kicks between the beats) and Sub, their volumes (0 at the start, the middle is their normal level).
   All four pads are on at the start. Button 1 picks the 16ths of each beat the ghosts land on: off (the start), 4, 3+4,
   3; the kicks always stay four on the floor. Button 2 held: the kicks in double time. On the tops, button 1 cycles hats,
-  bongos and clap together: straight, groove (the hats play the congas' rhythm), sparse, off-beat (the clap stays). In column 8, Fog is on knob 3 and Thin on the fader (030 has them the other way round).
+  bongos and clap together: straight, groove (the hats and shaker play 019-lsd-opus's Groove), sparse, off-beat (the clap stays). In column 8, Fog is on knob 3 and Thin on the fader (030 has them the other way round).
 - The LC knobs of 021's bass, melody and harmony columns: Brightness on knob 1, Complexity on knob 2, for every sound of
   the column by the same turn; knob 3 is Echo on melody and harmony, and on bass the seq
   bass's Variation (the notes stay, their loudness and timing move a little from bar to bar). A sound without a Complexity of
