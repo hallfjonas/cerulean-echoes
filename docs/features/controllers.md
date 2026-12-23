@@ -181,10 +181,10 @@ you move something. Every control sends a number from 0 to 127.
   pad and on Launchkey knob 3.
 - In column 8, Fog is on knob 3 and Thin on the fader (030 has them the other way round); Home returns to the start
   mood and chord 1; build is top button 6 (Note). All of these still switch at the next bar.
-- The LC knobs of 021's bass, melody and harmony columns: Brightness on knob 1, Complexity on knob 2, for every sound of
-  the column by the same turn; knob 3 is Echo on melody and harmony, and on bass the seq
+- The LC knobs of 021's bass, melody and harmony columns: Brightness on knob 1 and, on bass and melody,
+  Complexity on knob 2, for every sound of the column by the same turn (harmony's knob 2 has no job, its lines stay as written); knob 3 is Echo on melody and harmony, and on bass the seq
   bass's Variation (the notes stay, their loudness and timing move a little from bar to bar). A sound without a Complexity of
-  its own (FM bass, acid 303, italo arp, the pads, strings and stabs) gets one from the instrument (`"fill": true`): its
+  its own (FM bass, lead blips, acid 303, italo arp) gets one from the instrument (`"fill": true`): its
   last hit comes back, softer and short, on more and more 16ths, and full 16ths add an octave. The drone and shimmer pads
   have Brightness only.
   An instrument's column names its knobs with `"knobs"` (`sc/lib/instrument.scd`); a stem's knob goes round with

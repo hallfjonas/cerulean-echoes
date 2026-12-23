@@ -1845,18 +1845,18 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					fresh[0].applyStart(ce.jsonEvent(ce.toJSON(ce.snapshot[\start]).parseJSON), {});
 					results.add(fresh[0].patchValues['column.4.echo'] == 0.5 and: { fresh[0].val(32) == 0.5 });
 					results.every(_.value) or: { "  echo: %".format(results).postln; false } });
-				check.("% bass, melody and harmony: Brightness and Complexity on knobs 1 and 2 reach every sound".format(name), {
+				check.("% Brightness reaches every bass, melody and harmony sound, Complexity bass and melody".format(name), {
 					var run = rig.value, ce = run[0], track = run[1], results = List[], near = { |a, b| (a - b).abs < 1e-6 };
 					var notes = { |slot, from| 32.collect { |s| ce.tickLatches(((from + s) / 16).floor);
 						track.slotStep(slot, from + s).count { |n| n[\instrument].notNil } }.sum };
 					var bright = [['1:4', 'b:5', 'b:6', 'b:7', 'b:8', 'f:4'], ['2:5', 'f:5', 'f:7', 'f:8'], ['2:1', '2:3']], few, many;
-					var fills = ['f:4', 'f:7', 'f:8', '2:1', '2:2', '2:3', '2:4'];
+					var fills = ['f:4', 'f:7', 'f:8'], harmony = ['2:1', '2:2', '2:3', '2:4'], still;
 					results.add([15, 16, 17, 23, 24, 25, 31, 32, 33].collect { |cc| ce.instUi[\names][cc] }
-						== ["Brightness", "Brightness", "Brightness", "Complexity", "Complexity", "Complexity", "Variation", "Echo", "Echo"]);
+						== ["Brightness", "Brightness", "Brightness", "Complexity", "Complexity", "-", "Variation", "Echo", "Echo"]);
 					ce.setCC(20, 0.8, {});   // the strings enter with Tension
 					// the fx stems are off at the start and make no notes then
 					fills.do { |slot| var v = track.inst.bySlot[slot]; if(ce.instOn(v).not) { ce.instToggle(v) } };
-					few = fills.collect { |slot| notes.(slot, 0) };
+					few = fills.collect { |slot| notes.(slot, 0) }; still = harmony.collect { |slot| notes.(slot, 0) };
 					// down first: a shared knob moves every sound by the same step, so all of them stand at 0 and then at full
 					[15, 16, 17, 23, 24, 25].do { |cc| ce.setCC(cc, 0.01, {}); ce.setCC(cc, 0, {}); ce.setCC(cc, 1, {}) };
 					bright.flatten.do { |slot| results.add(near.(ce.val(ce.slotCCs(slot)[if(slot == '1:4') { \k3 } { \k1 }]), 1)) };
@@ -1864,7 +1864,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					results.add(near.(ce.val(ce.slotCCs('1:4')[\k1]), 1));
 					many = fills.collect { |slot| notes.(slot, 32) };
 					results.add(many.every { |n, i| n > few[i] });
-					results.add(fills.every { |slot| (track.columns[slot] ?? { track.backing[slot] })[\failed].isNil });
+					// harmony plays as written, whatever knob 2 says
+					results.add(harmony.collect { |slot| notes.(slot, 0) } == still);
+					results.add((fills ++ harmony).every { |slot| (track.columns[slot] ?? { track.backing[slot] })[\failed].isNil });
 					results.every(_.value) or: { "  shared knobs: % few % many %".format(results, few, many).postln; false } });
 				check.("% an LC knob turns a wheel round past 0 and is put back in the middle".format(name), {
 					var run = banked.value, ce = run[0], uid = 3201, sent = List[], results = List[], cc;

@@ -35,7 +35,7 @@
 // @ctl 16:4.b1 Patterns | list on Launchpad column 8; held: next pattern.
 // @ctl 16:4.b2 Button 2 | the active sound's own button 2; Mute held: mute.
 // @ctl 16:5.k1 Brightness | every sound of the column: dull ↔ bright.
-// @ctl 16:5.k2 Complexity | every sound: as written ↔ more hits.
+// @ctl 16:5.k2 - | no job.
 // @ctl 16:5.k3 Echo | every sound: dry ↔ echo.
 // @ctl 16:5.fader Level | the active sound's level; all start at 0.
 // @ctl 16:5.b1 Patterns | list on Launchpad column 8; held: next pattern.
