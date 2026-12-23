@@ -61,8 +61,8 @@
 (
 var frame;
 ~ce.fogOnKnob = true;
-// the second progression's chords: two bars each, 1 1 6 7 (F minor: Fm Fm D♭ E♭)
-~ce.moreProgs = [["1–6–7", [0, 0, -2, -1]]];
+// the second progression's chords, two bars each: 1 1 1 7 (in Tight, F phrygian: Fm, then E♭m; no major chord)
+~ce.moreProgs = [["1–7", [0, 0, 0, -1]]];
 frame = (thisProcess.nowExecutingPath.dirname +/+ "../030-texture-machine/030-texture-machine-frame.scd").load;
 ~ce.fogOnKnob = nil;
 ~ce.moreProgs = nil;

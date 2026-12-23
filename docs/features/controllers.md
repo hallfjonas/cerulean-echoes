@@ -141,12 +141,12 @@ you move something. Every control sends a number from 0 to 127.
   Bass, melody and harmony have two **progressions** each, `prog 1` and `prog 2`: not a rise in energy but two tracks to
   play with the same low and tops. Within one, every sound fits every other, so bring them in and out in any grouping.
 
-  | | prog 1 (the start) | prog 2 |
+  | | prog 1 (the start) | prog 2 (darker) |
   |---|---|---|
-  | Mood, chords | Tight, F all the time | Dark, 8 bars: Fm, Fm, D♭, E♭ (two bars each) |
-  | Bass | each sound's own first line | one shared line: two bouncing notes on the root, up to the third and the fifth |
-  | Melody | short loops against the bar, answers at its end | a two-bar melody (fm loop), the mallets between its notes, the blips answer |
-  | Harmony | the off-beat stab, strings F minor to D♭ | short stabs between the bass notes, strings and pads follow the chords |
+  | Mood, chords | Tight, F all the time | Tight, 8 bars: Fm for six, E♭m for two; no major chord |
+  | Bass | each sound's own first line | one shared line: the root in groups of three 16ths, a semitone up at the end |
+  | Melody | short loops against the bar, answers at its end | an octave lower: a slow line around the semitone above the root, the mallets fall A♭ G♭ F, few blips |
+  | Harmony | the off-beat stab, strings F minor to D♭ | one or two stabs a bar in the bass's gaps, low strings that end on a semitone rub |
 
   The chords and the mood belong to the whole track: they go to the progression that was sent last, in whichever of the
   three columns, so nothing clashes while you change column by column. The sub moves with the chords; its pattern stays.

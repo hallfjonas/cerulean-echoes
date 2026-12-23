@@ -1584,9 +1584,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					base = steps.(ce, track, '1:2', 4);
 					[3, 4, 5].do { |n| tap.(n); pickSet.(2) };
 					results.add([3, 4, 5].collect { |n| waiting.(n).size } == [6, 6, 3] and: { track.prog.pending == 0 });
-					applyAll.(ce); results.add(ce.instPendingAll.isEmpty and: { track[\frame].chordRow(track)[1] == "1–6–7" });
+					applyAll.(ce); results.add(ce.instPendingAll.isEmpty and: { track[\frame].chordRow(track)[1] == "1–7" });
 					ce.tickLatches(8); seen = [0, 2, 4, 6].collect { |bar| track[\frame].rootAt(track, 8 + bar) };
-					results.add(seen == [0, 0, -2, -1] and: { steps.(ce, track, '1:2', 8) == base });
+					results.add(seen == [0, 0, 0, -1] and: { steps.(ce, track, '1:2', 8) == base });
 					results.add([3, 4, 5].every { |n| ce.instUi[\rows][("foundation:" ++ n).asSymbol] == ["prog 2", "prog 2"] });
 					// one column alone moves the chords for all of them
 					tap.(3); pickSet.(1); applyAll.(ce); results.add(track.prog.pending == 0);

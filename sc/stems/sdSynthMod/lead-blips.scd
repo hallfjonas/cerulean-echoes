@@ -16,11 +16,13 @@ notes: { |col, k|
 	var oct = if(col.held(\b2)) { 12 } { 0 }, out = List[];
 	st[\rhythms] = st[\rhythms] ?? { (["~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x ~ x ~", "~ ~ ~ ~ ~ ~ ~ ~ x ~ ~ x ~ ~ x ~", "~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x x ~",
 		"~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x ~ x ~ x", "~ ~ ~ ~ ~ ~ x ~ ~ x ~ ~ x ~ ~ ~", "~ ~ ~ ~ ~ ~ ~ ~ x ~ x ~ ~ ~ ~ ~",
-		"~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x x ~ ~ x ~", "~ ~ ~ ~ x ~ ~ ~ ~ ~ x ~ ~ ~ x x"] ++ col.ownLines).collect { |x| x.split($ ).collect(_ == "x") } };
+		"~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x x ~ ~ x ~", "~ ~ ~ ~ x ~ ~ ~ ~ ~ x ~ ~ ~ x x"] ++ col.ownLines).collect { |x| x.split($ ).collect(_ != "~") } };
+	// a track's own line (col.ownLines) has its notes in it: a degree per hit instead of "x"
+	st[\own] = st[\own] ?? { col.ownLines.collect(kit[\line]) };
 	if((b % 2) == 1) { if(st[\rhythms][v][s16]) { n = 1 } } {
 		if(wild > 0 and: { st[\rhythms][v][s16] } and: { r >= (1 - (0.6 * wild)) }) { n = n + 1 };
 		if(st[\rhythms][v][s16] and: { fr[\stabGap].notNil } and: { fr.stabGap(tr, b) }) { n = n + 1 } };
-	tn = tones[(5 * ce.rand(t + (1024 * v))).trunc.asInteger];
+	tn = if(v >= 8) { st[\own][v - 8][s16] ? 0 } { tones[(5 * ce.rand(t + (1024 * v))).trunc.asInteger] };
 	n.do { [[0, 0.54, 0], [2, kit[\ramp].(rg, 0, 0.375) * 0.42, 1], [4, kit[\ramp].(rg, 0.375, 0.75) * 0.36, 2], [6, wild * 0.3, 3]].do { |x|
 		if(x[1] > 0) { out.addAll(col[\colCode].blip(col, j, fr.degMidi(tn + x[0] + root, 5, mood) + oct, x[1],
 			(pan: [0.12, 0.88][s16 % 2], at: x[2] * wild / 4))) } } };
