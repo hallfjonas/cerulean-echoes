@@ -1610,7 +1610,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 						others = ce.instSuggestOthers(v); from = ce.suggestEnergy([now] ++ others);
 						6.do { now = ce.suggestMake(now, parents, others, target, 4)[0] };
 						ce.suggestEnergy([now] ++ others) - from };
-					// the open hat has room to grow, the full shaker room to thin out
+					// the open hat has room to grow, the shaker's 16ths (its first pattern) room to thin out
+					aim.(ce, 3, 2); press.(ce, 2); pick.(ce, 2);
 					(walk.(2, 10) > 0) and: { others.size == 2 } and: { walk.(3, 0) < 0 }
 						and: { now.count(_.notNil) >= 3 } });
 				check.("% only Store keeps an edit: another pattern drops it at the bar line".format(name), {
