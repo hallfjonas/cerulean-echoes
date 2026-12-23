@@ -1,7 +1,7 @@
 // The pattern bank and permanent step grid of an instrument with "seqGrid": true (021). Every sequencer target has 16
 // places: the written patterns first, then the player's own. A place holds (rows: performseq.scd's hit rows, controls,
-// steps: tapped steps). Edits change the working copy; the stored one stays until Capture stores or overwrites it. The
-// player's own patterns are written to "<instrument>-patterns.json" beside the instrument file.
+// steps: tapped steps). An edit waits in a draft until Capture applies it to the working copy, which plays; the stored
+// one stays until Capture stores or overwrites it. The player's own patterns are written to "<instrument>-patterns.json" beside the instrument file.
 (
 ~ce.seqBankPlaces = 16;
 // rows: [step, threshold, degree, velocity, hold, offset (, shaker, decay)]
@@ -63,7 +63,7 @@
 	state[\variants] = stored.collect { |p| p !? { self.performSeqRecipeCopy(p) } };
 	state[\variant] = 0;
 	state.removeAt(\wantedVariant);
-	state.removeAt(\browsing);
+	self.seqBankCancel(col);
 	state[\redo] = true
 };
 // a pattern as JSON gives it back (numbers may come as strings)
@@ -86,23 +86,34 @@
 	var working = state[\variants][i], stored = state[\stored][i];
 	working.notNil and: { (working[\controls] != stored[\controls]) or: { working[\steps] != stored[\steps] } }
 };
-// Show another pattern without playing it. Going back to the one that plays ends the browsing; an edit of a pattern that
-// was only shown is dropped.
+// What the grid shows can differ from what plays: another place (state[\browsing]), or an edit (state[\draft], a copy of
+// the shown place's pattern). Both wait for seqBankConfirm.
+~ce.seqBankPending = { |self, col| var state = self.performSeqState(col); state[\browsing].notNil or: { state[\draft].notNil } };
+// Show another pattern without playing it; an edit that was not applied is dropped
 ~ce.seqBankBrowse = { |self, col, place|
-	var state = self.performSeqState(col), was = state[\browsing];
-	if(was.notNil and: { was != place } and: { was != (state[\variant] ? 0) }) {
-		state[\stored][was] !? { |p| state[\variants][was] = self.performSeqRecipeCopy(p) } };
+	var state = self.performSeqState(col);
+	if(place != self.seqBankPlace(col)) { state.removeAt(\draft) };
 	state[\browsing] = if(place != self.seqBankQueued(col)) { place }
 };
-~ce.seqBankCancel = { |self, col| self.seqBankBrowse(col, self.seqBankQueued(col)) };
-// play the shown pattern from the next bar, with its edits; true if there was one to confirm
+// change the shown pattern: edit.(recipe) changes a copy; an edit taken back leaves nothing to apply
+~ce.seqBankEdit = { |self, col, edit|
+	var state = self.performSeqState(col), playing = state[\variants][self.seqBankPlace(col)];
+	var draft = state[\draft] ?? { self.performSeqRecipeCopy(playing) };
+	edit.(draft);
+	state[\draft] = if((draft[\controls] != playing[\controls]) or: { draft[\steps] != playing[\steps] }) { draft }
+};
+// back to the pattern that plays
+~ce.seqBankCancel = { |self, col| var state = self.performSeqState(col); state.removeAt(\browsing); state.removeAt(\draft) };
+// play what the grid shows from the next bar; true if there was something to confirm
 ~ce.seqBankConfirm = { |self, col|
-	var state = self.performSeqState(col), place = state.removeAt(\browsing), queued = state[\wantedVariant];
-	place !? {
+	var state = self.performSeqState(col), pending = self.seqBankPending(col), place = self.seqBankPlace(col), queued = state[\wantedVariant];
+	if(pending) {
 		// a pattern that still waited for the bar line gives way, without its edits
-		queued !? { state[\stored][queued] !? { |p| state[\variants][queued] = self.performSeqRecipeCopy(p) } };
+		if(queued.notNil and: { queued != place }) { state[\stored][queued] !? { |p| state[\variants][queued] = self.performSeqRecipeCopy(p) } };
+		state.removeAt(\draft) !? { |draft| state[\variants][place] = draft };
+		state.removeAt(\browsing);
 		self.performSeqSelectVariation(col, place) };
-	place.notNil
+	pending
 };
 // show the next (dir 1) or previous (-1) pattern
 ~ce.seqBankStep = { |self, col, dir|
@@ -120,7 +131,6 @@
 		state[\variants][to] = self.performSeqRecipeCopy(copy);
 		state[\variants][from] = self.performSeqRecipeCopy(state[\stored][from]);
 		if(state[\wantedVariant].notNil) { state[\wantedVariant] = to } { state[\variant] = to };
-		state[\redo] = true;
 		to
 	}
 };
@@ -153,10 +163,10 @@
 		p !? { var read = self.seqBankRead(draft); p[\controls] = read[\controls]; p[\steps] = read[\steps] } };
 	if(state[\variants][selected].notNil) { state[\variant] = selected };
 	state.removeAt(\wantedVariant);
-	state.removeAt(\browsing);
+	self.seqBankCancel(col);
 	state[\redo] = true
 };
-// the 16th k of a banked column: a queued pattern takes over at the bar line, an edit from the next 16th. The pattern
+// the 16th k of a banked column: a queued pattern or an applied edit takes over at the bar line. The pattern
 // that was left goes back to its stored form: only Capture keeps an edit
 ~ce.seqBankHits = { |self, col, k, profile|
 	var state = self.performSeqState(col), bar = (k / 16).floor.asInteger, newBar = state[\bar] != bar, wanted;
