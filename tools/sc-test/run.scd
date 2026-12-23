@@ -1508,7 +1508,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					var run, ce, track, results = List[], base, first, seen, kept, places;
 					File.delete(bankFile);
 					run = banked.value; ce = run[0]; track = run[1];
-					aim.(ce, 1, 1); press.(ce, 7);   // the kick takes no suggestions
+					aim.(ce, 4, 2); press.(ce, 7);   // the clap has no sequencer
 					results.add(ce.instGridView[\pending].isNil and: { track[\lpView].(track)[\top][6] == "" });
 					aim.(ce, 3, 2);
 					results.add(track[\lpView].(track)[\top][6] == "suggest" and: { ce.instLeds[ce.lpCC(\top, 7)].notNil });
@@ -1542,6 +1542,35 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					results.add(kept == first);
 					File.delete(bankFile);
 					results.every(_.value) or: { "  suggest: % % % %".format(results, places, first, kept).postln; false } });
+				check.("% button 1 of an LC column suggests a pattern for every pad, Send B plays them".format(name), {
+					var run, ce, track, results = List[], tap, waiting, playing, before, shown, kick;
+					File.delete(bankFile);
+					run = banked.value; ce = run[0]; track = run[1];
+					tap = { |n| ce.setCC(36 + n, 1, {}); ce.setCC(36 + n, 0, {}) };
+					waiting = { |n| track.inst.columns[n - 1][\variants].select { |v| ce.instPending(v) }.collect { |v| v[\name] } };
+					playing = { |v| if(v[\seqProfile].notNil) { ce.seqBankQueued(ce.instStem(v)) } { ce.instStem(v)[\patLatch].pending } };
+					kick = track.columns['1:1'];
+					// every pad of the tops, the clap (another pattern of its stem) too; nothing plays yet
+					before = track.inst.columns[1][\variants].collect(playing);
+					tap.(2);
+					results.add(waiting.(2).size == 6 and: { track.inst.columns[1][\variants].collect(playing) == before });
+					results.add(ce.val(ce.slotCCs('b:4')[\fader]) == 0);
+					// the other columns add theirs; the kick keeps its four, ghost and sub stay off the kick
+					tap.(1); results.add(waiting.(1) == ["kick", "ghost", "sub", "pump sub"] and: { waiting.(2).size == 6 });
+					shown = ['1:1', '1:2', '1:3'].collect { |slot| ce.suggestBar(ce.performSeqPreview(track.columns[slot], track.inst.bySlot[slot][\seqProfile])) };
+					results.add([0, 4, 8, 12].every { |i| shown[0][i].notNil });
+					results.add((0..15).every { |i| shown[0][i].isNil or: { shown[1][i].isNil and: { shown[2][i].isNil } } });
+					tap.(3); results.add(waiting.(3).size == 6);
+					tap.(5); results.add(waiting.(5) == ["strings", "saw stab", "acid stab"]);
+					// cancel takes one pad back, Send B plays the rest
+					aim.(ce, 1, 1); cancel.(ce); results.add(waiting.(1).size == 3);
+					applyAll.(ce); results.add(ce.instPendingAll.isEmpty);
+					results.add(ce.seqBankQueued(kick) == 0 and: { track.inst.columns[1][\variants].collect(playing).every { |x, i| x != before[i] } });
+					// a suggestion can be stored before it is sent
+					aim.(ce, 3, 2); press.(ce, 7); press.(ce, 7); store.(ce);
+					results.add(ce.instGridView[\browsing] == 4 and: { ce.seqBankQueued(track.backing['s:2']) >= 16 });
+					File.delete(bankFile);
+					results.every(_.value) or: { "  column suggestions: % %".format(results, before).postln; false } });
 				check.("% suggestions move the tops' energy towards the target, a small step at a time".format(name), {
 					var run = banked.value, ce = run[0], track = run[1], v, now, others, parents, from;
 					var walk = { |row, target|
@@ -1709,7 +1738,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					[[3, 7, 11, 15], [2, 3, 6, 7, 10, 11, 14, 15], [2, 6, 10, 14], []].do { |want, i|
 						results.add(on.('1:2', i) == want); if(i < 3) { pick.(ce, 1) } };
 					pick.(ce, 2);   // 3: every hit sits where double time adds a kick
-					ce.setCC(37, 1, {});
+					ce.lpHoldSeconds = 0; ce.setCC(37, 1, {}); ce.lpHoldSeconds = 10;
 					results.add(on.('1:1', 4) == [0, 2, 4, 6, 8, 10, 12, 14] and: { on.('1:7', 4) == on.('1:1', 4) });
 					results.add(on.('1:2', 4).isEmpty);   // no ghost lands on an added kick
 					ce.setCC(37, 0, {});
@@ -1739,7 +1768,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					aim.(ce, 4, 1); sub = track.columns['2:7'];
 					pick.(ce, 2); results.add(sub[\patLatch].pending == 2);
 					results.add(fill.value == 0);
-					ce.setCC(38, 1, {}); results.add(fill.value > 0);
+					ce.lpHoldSeconds = 0; ce.setCC(38, 1, {}); ce.lpHoldSeconds = 10; results.add(fill.value > 0);
 					ce.setCC(38, 0, {}); results.add(fill.value == 0);
 					ce.setCC(46, 1, {}); results.add(ce.val(ce.slotCCs('1:6')[\fader]) == 0 and: { ce.val(ce.slotCCs('s:1')[\fader]) == 0 });
 					ce.setCC(46, 0, {}); results.add(ce.val(ce.slotCCs('1:6')[\fader]) > 0);

@@ -1,6 +1,7 @@
 // Pattern suggestions for the sequenced sounds of an instrument with a pattern bank (021; seqbank.scd). The instrument
 // file asks for them with "suggest": { "energy": 5, "sounds": ["1:6", …] }: the energy to steer towards (0..10) and the
-// slots that take part. Top button 7 (Suggest) makes four patterns for the targeted sound, best first. They sit behind
+// slots it counts (the tops); every other sequenced sound stays about as busy as it is. Top button 7 (Suggest) makes four
+// patterns for the targeted sound, best first; an LC column's button 1 one for every sound of the column. They sit behind
 // the bank's 16 places (places 16-23, two sets of four), so stepping through the stored patterns never meets them and nothing is written
 // to the file until the store button (Record Arm) stores one.
 // As every pattern on show, a suggestion plays only once it is sent (Send A / Send B).
@@ -58,15 +59,18 @@
 };
 // Up to `count` new bars for one sound, best first. now: its bar; parents: its other patterns; others: the bars of the
 // sounds that play beside it; energy: the target. A bar scores by how close it brings the energy (at most suggestStep per
-// suggestion), how little it doubles the others' accents, and how much it differs from what plays now.
-~ce.suggestMake = { |self, now, parents, others, energy, count|
+// suggestion; nil: as it is), how little it doubles the others' accents, and how much it differs from what plays now.
+// keep: steps that stay as they are now, every other hit is a soft one (the kick's four). avoid: steps that stay empty.
+~ce.suggestMake = { |self, now, parents, others, energy, count, keep, avoid|
 	var current = self.suggestEnergy([now] ++ others);
 	// a pattern keeps a few hits and one clear accent, however low the energy
 	var least = now.count(_.notNil).min(3).max(2), loud = (now.reject(_.isNil).collect { |r| r[3] }.maxItem ? 0.5).min(0.5);
-	var want = current + (energy - current).clip2(self.suggestStep), pool = [now] ++ parents, scored, picked = List[];
+	var want = current + ((energy ? current) - current).clip2(self.suggestStep), pool = [now] ++ parents, scored, picked = List[];
 	scored = self.suggestCandidates.collect {
 		var bar = if(0.5.coin) { now } { pool.choose };
 		rrand(1, 4).do { bar = self.suggestChange(bar, pool) };
+		if(keep.notNil) { bar = bar.collect { |r, i| if(keep.includes(i)) { now[i] } { r !? { r.copy.put(3, r[3].min(0.6)) } } } };
+		if(avoid.notNil) { bar = bar.collect { |r, i| if(avoid.includes(i)) { nil } { r } } };
 		(bar: bar, score: ((self.suggestEnergy([bar] ++ others) - want).abs / self.suggestStep)
 			+ (0.5 * self.suggestDoubling(bar, others))
 			+ (2 * (0.3 - self.suggestDistance(bar, now)).max(0)))
@@ -80,8 +84,7 @@
 
 // --- the Launchpad's side (instrument-grid.scd) ---
 // the targeted sound takes suggestions
-~ce.instSuggests = { |self, v| var s = self.track[\suggest];
-	s.notNil and: { v.notNil } and: { v[\seqProfile].notNil } and: { s[\sounds].includes(v[\slot]) } };
+~ce.instSuggests = { |self, v| self.track[\suggest].notNil and: { v.notNil } and: { v[\seqProfile].notNil } };
 // the place on show (or, with nothing browsed, the one that plays) is a suggestion
 ~ce.seqBankSuggested = { |self, col| self.seqBankPlace(col) >= self.seqBankPlaces };
 ~ce.seqBankLabel = { |self, place| if(place < self.seqBankPlaces) { "pattern %".format(place + 1) } {
@@ -93,37 +96,73 @@
 ~ce.instSuggestNow = { |self, v| var stem = self.instStem(v);
 	self.instSuggestBar(v, self.performSeqState(stem)[\variants][self.seqBankQueued(stem)]) };
 ~ce.instSuggestBar = { |self, v, recipe| self.suggestBar(self.performSeqRender(self.instStem(v), v[\seqProfile], 0, recipe, true)) };
-~ce.instSuggestOthers = { |self, v| self.track[\suggest][\sounds].collect { |slot| self.track.inst.bySlot[slot] }
-	.select { |x| x.notNil and: { x !== v } and: { self.instOn(x) } }.collect { |x| self.instSuggestNow(x) } };
+// the bar a sound's grid shows, sent or not
+~ce.instSuggestShown = { |self, v| self.instSuggestBar(v, self.performSeqDraft(self.instStem(v))) };
+// The sounds that play beside v and are steered with it: the counted ones (tops), or every other sequenced one. Those in
+// `fresh` just got a suggestion themselves and count with it.
+~ce.instSuggestCounted = { |self, v| self.track[\suggest][\sounds].includes(v[\slot]) };
+~ce.instSuggestOthers = { |self, v, fresh| var counted = self.instSuggestCounted(v);
+	self.instSeqVariants.select { |x| x !== v and: { self.instOn(x) } and: { self.instSuggestCounted(x) == counted } }
+		.collect { |x| if((fresh ? []).includes(x)) { self.instSuggestShown(x) } { self.instSuggestNow(x) } } };
+// Four new patterns for a sequenced sound, the best one on show; its place, nil without any. The kick keeps its beats,
+// ghost and sub stay off the kick's steps.
+~ce.instSuggestFor = { |self, v, fresh|
+	var stem = self.instStem(v), state = self.performSeqState(stem), now = self.instSuggestNow(v), profile = v[\seqProfile];
+	var queued = self.seqBankQueued(stem), size = self.seqBankPlaces + (2 * self.suggestCount), first, pitch, kick;
+	var beats = { |bar| (0..15).select { |i| bar[i].notNil } };
+	var keep = if(profile == \kick) { beats.(now).select { |i| i % 4 == 0 } };
+	var avoid = if([\ghost, \sub].includes(profile)) {
+		kick = self.instSeqVariants.detect { |x| x[\seqProfile] == \kick };
+		kick !? { beats.(self.instSuggestShown(kick)) } };
+	var bars = self.suggestMake(now, self.seqBankUsed(stem).collect { |i| self.instSuggestBar(v, state[\stored][i]) },
+		self.instSuggestOthers(v, fresh), if(self.instSuggestCounted(v)) { self.track[\suggest][\energy] }, self.suggestCount, keep, avoid);
+	if(bars.notEmpty) {
+		// a suggestion that plays keeps its place: the new ones take the other four
+		first = self.seqBankPlaces + if(queued.inclusivelyBetween(self.seqBankPlaces, self.seqBankPlaces + self.suggestCount - 1)) {
+			self.suggestCount } { 0 };
+		if(queued < self.seqBankPlaces) { state[\suggestHome] = queued };
+		pitch = state[\variants][queued][\controls][\pitch];
+		self.seqBankCancel(stem);
+		state[\suggestFirst] = first;
+		[\stored, \variants].do { |key| if(state[key].size < size) { state[key] = state[key] ++ (nil ! (size - state[key].size)) } };
+		self.suggestCount.do { |i|
+			// `written`: the bank neither saves nor overwrites them; storing makes a copy (seqBankStore)
+			var made = bars[i] !? { |bar| (preset: 0, controls: (), steps: (), rows: self.suggestRows(bar), written: true, fixed: profile != \bass) };
+			made !? { pitch !? { made[\controls][\pitch] = pitch } };
+			state[\stored][first + i] = made;
+			state[\variants][first + i] = made !? { self.performSeqRecipeCopy(made) } };
+		self.seqBankBrowse(stem, first) };
+	first
+};
+// --- an LC column's button 1: a suggestion for every sound of the column, each an active change (Send B sends all) ---
+~ce.instColumnSuggest = { |self, c|
+	var on = { |v| self.instOn(v) }, fresh = List[];
+	// the sounding ones first: each later one fits those before it
+	(c[\variants].select(on) ++ c[\variants].reject(on)).do { |v| if(self.instSuggestPad(v, fresh)) { fresh.add(v) } };
+	self.status(c[\name], if(fresh.isEmpty) { "no suggestions" } { "% suggestions: not sent".format(fresh.size) });
+	if(self.instSeqMode) { self.instEditRefresh((1..8)) } { self.lpRepaint };
+	self.uiPush
+};
+// shows a suggestion for one sound: a new pattern, or for a sound without a sequencer another one of its stem's own
+// patterns; false if it has none (a pad voice, a stem with one pattern)
+~ce.instSuggestPad = { |self, v, fresh| var stem = self.instStem(v), latch = stem !? { stem[\patLatch] };
+	case
+	{ v[\seqProfile].notNil } { self.instSuggestFor(v, fresh).notNil }
+	{ latch.notNil and: { stem[\stem][\patterns].size > 1 } } {
+		v[\browsing] = (0..(stem[\stem][\patterns].size - 1)).reject { |i| i == latch.pending }.choose; true }
+	{ false } };
 // Suggest pressed: shows the best of four new patterns; sent as any pattern on show. Pressed again: shows
 // the stored pattern the sound came from (it plays on if no suggestion was sent).
 ~ce.instSuggest = { |self|
-	var v = self.instTarget, stem, state, bars;
+	var v = self.instTarget, stem, state, first;
 	if(self.instSuggests(v).not) { self.status(v !? { |x| x[\name] } ? "", "no suggestions") } {
 		stem = self.instStem(v); state = self.performSeqState(stem);
 		if(self.seqBankSuggested(stem)) {
 			self.seqBankBrowse(stem, state[\suggestHome] ? 0);
 			self.status(v[\name], self.seqBankLabel(self.seqBankPlace(stem)) ++ if(state[\browsing].notNil) { ": not sent" } { "" })
 		} {
-			var queued = self.seqBankQueued(stem), size = self.seqBankPlaces + (2 * self.suggestCount);
-			bars = self.suggestMake(self.instSuggestNow(v),
-				self.seqBankUsed(stem).collect { |i| self.instSuggestBar(v, state[\stored][i]) },
-				self.instSuggestOthers(v), self.track[\suggest][\energy], self.suggestCount);
-			if(bars.isEmpty) { self.status(v[\name], "no suggestions") } {
-				// a suggestion that plays keeps its place: the new ones take the other four
-				var first = self.seqBankPlaces + if(queued.inclusivelyBetween(self.seqBankPlaces, self.seqBankPlaces + self.suggestCount - 1)) {
-					self.suggestCount } { 0 };
-				if(queued < self.seqBankPlaces) { state[\suggestHome] = queued };
-				self.seqBankCancel(stem);
-				state[\suggestFirst] = first;
-				[\stored, \variants].do { |key| if(state[key].size < size) { state[key] = state[key] ++ (nil ! (size - state[key].size)) } };
-				self.suggestCount.do { |i|
-					// `written`: the bank neither saves nor overwrites them; storing makes a copy (seqBankStore)
-					var made = bars[i] !? { |bar| (preset: 0, controls: (), steps: (), rows: self.suggestRows(bar), written: true, fixed: true) };
-					state[\stored][first + i] = made;
-					state[\variants][first + i] = made !? { self.performSeqRecipeCopy(made) } };
-				self.seqBankBrowse(stem, first);
-				self.status(v[\name], self.seqBankLabel(first) ++ ": not sent") }
+			first = self.instSuggestFor(v);
+			self.status(v[\name], if(first.isNil) { "no suggestions" } { self.seqBankLabel(first) ++ ": not sent" })
 		};
 		if(self.instSeqMode) { self.instEditRefresh((1..8)) } { self.lpRepaint };
 		self.uiPush }
