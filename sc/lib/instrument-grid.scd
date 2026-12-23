@@ -25,6 +25,13 @@
 	self.instBankLoad;
 	self.instSeqVariants.do { |v| var stem = self.instStem(v), profile = v[\seqProfile];
 		if(profile == \ghost) { stem[\seqHits] = { |k| self.performSeqHits(stem, k, \ghost) } };
+		if(profile == \sub) { stem[\seqHits] = { |k| var phrase = self.performSeqHits(stem, k, \sub);
+			// one note at a time: a hit ends where the next one starts
+			if(phrase.notEmpty) { var bar = self.performSeqState(stem)[\clockPhrase], step = (k % 16).asInteger;
+				var gap = (1..16).detect { |i| bar.wrapAt(step + i).notEmpty };
+				phrase = phrase.collect { |hit, i| var next = phrase[i + 1];
+					hit.copy.put(\gap, if(next.notNil) { next[\at] } { gap + bar.wrapAt(step + gap)[0][\at] } - hit[\at]) } };
+			phrase } };
 		if(profile == \kick) {
 			var hits = { |k| var h = self.performSeqHits(stem, k, \kick);
 				if(h.isEmpty and: { t.inst[\double] == true } and: { k % 2 == 0 }) {

@@ -52,10 +52,11 @@
 // A sound without a Complexity of its own ("fill": true in the instrument file) gets one here: the higher it is, the more
 // 16ths join in, in the order below. An empty 16th repeats the sound's last hit, softer and short, in the same bar or as
 // long as that hit is held (a held chord becomes a rhythm); a 16th that has a short hit adds an octave a 32nd later.
+// Only a sound that is on: the silent ones play on muted, and their extra notes would only load the sound server.
 ~ce.instFillId = { |self, v| self.patchParamId(self.instVariantId(v), \complexity) };
 ~ce.instFillFrom = [1, 0.8, 0.45, 0.65, 0.95, 0.75, 0.2, 0.5, 1, 0.7, 0.4, 0.3, 0.9, 0.6, 0.1, 0.55];
 ~ce.instFill = { |self, v, k, notes|
-	var x = self.patchValues[self.instFillId(v)] ? 0, joins = x >= self.instFillFrom[(k % 16).asInteger], extra = [];
+	var x = self.patchValues[self.instFillId(v)] ? 0, joins = self.instOn(v) and: { x >= self.instFillFrom[(k % 16).asInteger] }, extra = [];
 	var hits = notes.select { |n| n[\instrument].notNil }, last = v[\lastHit], held = { |n| n[\hold] ? 1 };
 	if(hits.notEmpty) {
 		v[\lastHit] = (k: k, notes: hits);
@@ -81,7 +82,7 @@
 	{ key == \activity and: { v[\kickActivity] and: { self.track[\seqGrid] == true } } } {
 		(param: self.patchParamId(self.instVariantId(v), \activity), label: "Activity") }
 	{ profile.notNil and: { self.performSeqEditKeys.includes(key) } and: {
-		[\gateLength, \pitch].includes(key).not or: { profile == \bass } } } {
+		[\gateLength, \pitch].includes(key).not or: { [\bass, \sub].includes(profile) } } } {
 		(seq: stem, key: key) }
 	{ [\activity, \pulses].includes(key) and: { v[\kickActivity] } } {
 		(param: self.patchParamId(self.instVariantId(v), \activity), label: "Activity") }
@@ -176,9 +177,9 @@
 		v[\pad] !? { |pad| self.lkPadSet[pad] = (self.lkPadSet[pad] ? ()).put(1, 0.8) }
 	};
 	c[\controls] = c[\knobBind] !? { |bind| bind.collect { |b|
-		if(b[\all].notNil) { c[\variants].reject { |v| b[\seq].asString == "false" and: { v[\seqProfile].notNil } }
+		if(b[\none].notNil) { [] } { if(b[\all].notNil) { c[\variants].reject { |v| b[\seq].asString == "false" and: { v[\seqProfile].notNil } }
 			.collect { |v| self.instSharedControl(v, b[\all].asSymbol) }.reject(_.isNil) } {
-			[self.instBoundControl(c, b)] } } }
+			[self.instBoundControl(c, b)] } } } }
 		?? { self.instEditRows[0].collect { |key| c[\variants].collect { |v| self.instControlOf(v, key) }.reject(_.isNil) } };
 	c[\knobs] = c[\controls].collect { |controls| controls.first !? { |ctl| self.instControlValue(ctl) } ? 0 }
 };
@@ -208,7 +209,7 @@
 		strips.do { |id| send.([\n_set, id, \sEcho, x]) } } } };
 // After the volume parameters exist: a wheel's own parameter, and the entries' start values. A wheel of variants
 // (wheel: [slots]) crossfades their levels: off at 0 (= 100 %), then each variant at an equal distance.
-~ce.instBindStart = { |self, c| (c[\knobBind] ? []).do { |b, i| if(b[\all].isNil) { var id = c[\controls][i][0][\param], start = b[\start] !? (_.asFloat);
+~ce.instBindStart = { |self, c| (c[\knobBind] ? []).do { |b, i| if(b[\all].isNil and: { b[\none].isNil }) { var id = c[\controls][i][0][\param], start = b[\start] !? (_.asFloat);
 	b[\wheel] !? { |slots| var variants = slots.collect { |s| self.track.inst.bySlot[s.asSymbol] };
 		var set = { |x| self.wheelLevels(x, slots.size + 1).do { |lv, k| variants[k][\wheel] = lv } };
 		start = start ? 0; set.(start);
@@ -227,9 +228,8 @@
 	if(stem.notNil and: { self.performSeqShapeActive(stem) }) { stem } };
 ~ce.instColumnName = { |self, c, k| case
 	{ self.instColumnShape(c).notNil } { ["Steps", "Pulses", "Rotate"][k - 1] }
-	{ c[\knobBind].notNil } { var all = c[\knobBind][k - 1][\all];
-		if(all.isNil) { c[\controls][k - 1][0][\label] } {
-			if(c[\controls][k - 1].isEmpty) { "-" } { self.instEditLabels[all.asSymbol] } } }
+	{ c[\knobBind].notNil } { var all = c[\knobBind][k - 1][\all], controls = c[\controls][k - 1];
+		case { controls.isEmpty } { "-" } { all.isNil } { controls[0][\label] } { self.instEditLabels[all.asSymbol] } }
 	{ c[\controls][k - 1].notEmpty } { self.instEditLabels[self.instEditRows[0][k - 1]] }
 	{ "-" } };
 ~ce.instColumnValue = { |self, c, k| var controls = c[\controls][k - 1];

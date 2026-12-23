@@ -13,6 +13,10 @@
 	\kick, ~ce.seqRows([0, 4, 8, 12]),
 	\ghostOff, [], \ghost4, ~ce.seqRows([3, 7, 11, 15]), \ghost34, ~ce.seqRows([2, 3, 6, 7, 10, 11, 14, 15]),
 	\ghost3, ~ce.seqRows([2, 6, 10, 14]),
+	// the sub after the kick: straight, or with the fifth or the third of the scale on beat 4; syncopated
+	\subStraight, ~ce.seqRows([1, 5, 9, 13], 1, 3), \subFifth, ~ce.seqRows([1, 5, 9], 1, 3) ++ [[13, 0, 4, 1, 3, 0]],
+	\subThird, ~ce.seqRows([1, 5, 9], 1, 3) ++ [[13, 0, 2, 1, 3, 0]],
+	\subSyncopated, ~ce.seqRows([1, 5, 9], 1, 3) ++ ~ce.seqRows([13, 15]),
 	// the open hats of the four hat patterns
 	\openStraight, ~ce.seqRows([2, 6, 10, 14], 0.68),
 	\openGroove, [2, 6, 10, 11, 14].collect { |s| [s, 0, 0, 0.72, 2, 0, 0, 0.17] },
@@ -28,8 +32,9 @@
 	\midStraight, ~ce.seqFigure(".4..4..4.4..4..4", 0.6, 0.1), \midGroove, ~ce.seqFigure("...4.......2..0.", 0.6, 0.16),
 	\midSparse, ~ce.seqFigure("....4.......4..."), \midOffbeat, ~ce.seqFigure("..4...4...4...4.")
 ].pairsDo { |name, rows| ~ce.performSeqProfiles[name] = (seed: 19, variation: 1, hits: rows) };
-// the written patterns of each target
-~ce.seqBankNames = (kick: [\kick], ghost: [\ghostOff, \ghost4, \ghost34, \ghost3],
+// the written patterns of each target; the first one plays when its pad is switched on, so it is never the empty one
+~ce.seqBankNames = (kick: [\kick], ghost: [\ghost4, \ghost34, \ghost3, \ghostOff],
+	sub: [\subStraight, \subFifth, \subThird, \subSyncopated],
 	hat: [\hat, \hatGroove, \hatSparse, \hatOffbeat], openHat: [\openStraight, \openGroove, \openSparse, \openOffbeat],
 	shaker: [\shakeStraight, \shakeGroove, \shakeSparse, \shakeOffbeat],
 	percLow: [\lowStraight, \lowGroove, \lowSparse, \lowOffbeat], percMid: [\midStraight, \midGroove, \midSparse, \midOffbeat],
@@ -40,6 +45,7 @@
 // a step added by a tap on an empty step
 ~ce.performSeqProfiles[\kick][\anchor] = (degree: 0, vel: 1, hold: 1, at: 0);
 ~ce.performSeqProfiles[\ghost4][\anchor] = (degree: 0, vel: 1, hold: 1, at: 0);
+~ce.performSeqProfiles[\subStraight][\anchor] = (degree: 0, vel: 1, hold: 2, at: 0);
 
 // sets up a column's bank; `own` = the stored patterns of its target (place → pattern), from the file
 ~ce.seqBankInit = { |self, col, profile, own|
@@ -118,11 +124,13 @@
 		out[i.asString.asSymbol] = (rows: p[\rows], controls: p[\controls], steps: p[\steps]) } };
 	out
 };
-// unsaved edits and the selected place, for a saved track state
-~ce.seqBankSnapshot = { |self, col| var drafts = ();
-	self.seqBankUsed(col).do { |i| if(self.seqBankDirty(col, i)) { var p = self.performSeqState(col)[\variants][i];
-		drafts[i.asString.asSymbol] = (controls: p[\controls], steps: p[\steps]) } };
-	(selected: self.seqBankPlace(col), drafts: drafts)
+// the selected place and its unsaved edit, for a saved track state (an edit of any other pattern ends at the bar line)
+~ce.seqBankSnapshot = { |self, col| var drafts = (), i = self.seqBankPlace(col);
+	// a suggestion is gone after a reload: the stored pattern it started from
+	if(self.seqBankSuggested(col)) { i = self.performSeqState(col)[\suggestHome] ? 0 };
+	if(self.seqBankDirty(col, i)) { var p = self.performSeqState(col)[\variants][i];
+		drafts[i.asString.asSymbol] = (controls: p[\controls], steps: p[\steps]) };
+	(selected: i, drafts: drafts)
 };
 ~ce.seqBankRestore = { |self, col, saved|
 	var state = self.performSeqState(col), selected = (saved[\selected] ? 0).asString.asInteger;
@@ -132,10 +140,13 @@
 	state.removeAt(\wantedVariant);
 	state[\redo] = true
 };
-// the 16th k of a banked column: a queued pattern takes over at the bar line, an edit from the next 16th
+// the 16th k of a banked column: a queued pattern takes over at the bar line, an edit from the next 16th. The pattern
+// that was left goes back to its stored form: only Capture keeps an edit
 ~ce.seqBankHits = { |self, col, k, profile|
 	var state = self.performSeqState(col), bar = (k / 16).floor.asInteger, newBar = state[\bar] != bar, wanted;
-	if(newBar) { wanted = state.removeAt(\wantedVariant); wanted !? { state[\variant] = wanted } };
+	if(newBar) { wanted = state.removeAt(\wantedVariant); wanted !? { var left = state[\variant] ? 0;
+		if(left != wanted) { state[\stored][left] !? { |p| state[\variants][left] = self.performSeqRecipeCopy(p) } };
+		state[\variant] = wanted } };
 	if(newBar or: { state[\redo] == true }) {
 		var recipe = state[\variants][state[\variant]];
 		var controls = self.performSeqEditDefaults.copy.putAll(recipe[\controls]);

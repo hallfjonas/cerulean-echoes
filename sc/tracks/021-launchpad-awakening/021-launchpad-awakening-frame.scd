@@ -11,8 +11,6 @@
 // @col 16:7 7 atmosphere
 // @col 16:8 8 Global
 // @ctl 16:1.k1 Kicks | kick ↔ 909 kick, never silent.
-// @ctl 16:1.k2 Ghost | the ghost kicks' volume.
-// @ctl 16:1.k3 Sub | the sub's volume.
 // @ctl 16:1.fader Level | the active sound's level; all start at 0.
 // @ctl 16:1.b1 Double | held: a kick on every 8th.
 // @ctl 16:1.b2 Mute | held: the column is silent.

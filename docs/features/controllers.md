@@ -86,13 +86,13 @@ you move something. Every control sends a number from 0 to 127.
   knobs, then its page knobs), as `019-lsd-opus-lp` did for its stems. A drum pad that has the knobs keeps them. An
   instrument turns this on with `"lkFollow": true`.
 - 021's **step grid** (`"seqGrid": true`): rows 7 and 8 always show the 16 steps of the pad tapped last, with a running
-  light. Shift + tap picks a pad without switching it. Kick, ghost, closed hat, open hat, shaker, low perc, mid perc
-  and the seq bass are sequenced: tap a step to add or remove it (heard from the next 16th). Any other pad shows what
-  it last played. Top buttons 1 / 2 (▲ / ▼) step the pad's patterns at the next bar; for the subs and the clap they step
+  light. Shift + tap picks a pad without switching it. Kick, ghost, closed hat, open hat, shaker, low perc, mid perc,
+  sub and the seq bass are sequenced: tap a step to add or remove it (heard from the next 16th). Any other pad shows what
+  it last played. Top buttons 1 / 2 (▲ / ▼) step the pad's patterns at the next bar; for the pump sub and the clap they step
   the patterns of their stem.
 - **Your own patterns:** every sequenced pad has 16 places. Edit a pattern (steps, or with Seq on the LC's pattern
-  knobs), then Capture stores it in the next empty place; it flashes while there is something to store. Holding Capture
-  drops the edit; Shift + Capture overwrites one of your own patterns, never the track's. They are written to
+  knobs), then Capture stores it in the next empty place; it flashes while there is something to store. Only
+  Capture keeps an edit: going to another pattern drops it at the bar line. Holding Capture drops it at once; Shift + Capture overwrites one of your own patterns, never the track's. They are written to
   `021-launchpad-awakening-patterns.json` beside the instrument file (commit it to keep them).
 - **Suggest** (top button 7) offers four new patterns for a tops pad: closed hat, open hat, shaker, low perc or mid perc.
   The first starts at the next bar, ▲ / ▼ step them, Capture stores the one you hear, and Suggest again returns to the
@@ -101,8 +101,12 @@ you move something. Every control sends a number from 0 to 127.
   (`"suggest": { "energy": 5, "sounds": [...] }`, 0 to 10; `sc/lib/suggest.scd`). Energy counts hits, how hard they are
   and how many steps they use; faders and knobs do not count. Being random, a replayed take suggests other patterns.
 - 021's low column: one kick pad for both kicks (LC knob 1 mixes kick ↔ 909 kick, never silent), ghost, sub, pump sub.
-  Knobs 2 and 3: ghost and sub volume. Button 1 held: a kick on every 8th. Button 2 held: mute. Ghost patterns: off
-  (the start), 4, 3+4, 3.
+  Knobs 2 and 3 have no job; ghost and sub start off, their level is the held pad's Volume. Button 1 held: a kick on
+  every 8th. Button 2 held: mute. Ghost patterns: 4 (the start), 3+4, 3, off. Sub patterns: straight, fifth on beat 4,
+  third on beat 4, syncopated.
+- 021's levels: every pad's `db` in the instrument file sets it against the kick, measured alone at its default knobs
+  with the column fader up (loudest 0.4 s, in LU below the kick): subs 3, bass 4 to 5, melody, clap and percussion 5 to
+  7, hats 8 to 9, harmony 6 to 9, events 9 to 10, atmosphere 9 to 12 (the riser 5).
 - 021's tops column: closed hat, open hat, shaker, clap, low perc, mid perc (clap and percussion off at the start).
   Knobs 1 to 3: Brightness and Space for every sound, Complexity for the clap. Button 1 held: swung 16ths on top.
   Button 2 held: mute. The percussion's blend (tumbao, talk, full) and the clap's (clap, snare, rim) are on the held
