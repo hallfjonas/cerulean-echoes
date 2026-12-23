@@ -60,11 +60,13 @@
 };
 ~ce.instSetTarget = { |self, v|
 	var t = self.track;
-	// a pattern shown but not applied is gone when another pad becomes the target
-	if(t.inst[\target] !== v) { self.instGridCancel };
-	t.inst[\target] = v;
-	if(self.instSeqMode and: { v[\seqProfile].notNil }) { self.instSeqFocus(t, v) };
-	self.lpRepaint
+	// while Seq is on, the grid and the LC's pattern knobs stay on one sequenced pad: any other pad only plays
+	if(self.instSeqMode.not or: { v[\seqProfile].notNil }) {
+		// a pattern shown but not applied is gone when another pad becomes the target
+		if(t.inst[\target] !== v) { self.instGridCancel };
+		t.inst[\target] = v;
+		if(self.instSeqMode) { self.instSeqFocus(t, v) };
+		self.lpRepaint }
 };
 ~ce.instGridStep = { |self, step|
 	var v = self.instTarget;
