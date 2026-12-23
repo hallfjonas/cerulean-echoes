@@ -62,8 +62,7 @@ var frame;
 frame = (thisProcess.nowExecutingPath.dirname +/+ "../030-texture-machine/030-texture-machine-frame.scd").load;
 ~ce.fogOnKnob = nil;
 frame[\homeMood] = 1;
-frame[\sideBuild] = true;
-frame[\lpLabels] = (pads: ["mood", "home", "3", "4", "5", "6", "", ""], side: ["echo", "fog", "", "", "", "", "", "build"]);
-frame[\textureSideLabels] = frame[\textureSideLabels] !? { |names| { |f, track| names.value(f, track).copy.put(7, "build") } };
+frame[\topBuild] = true;
+frame[\lpLabels] = (pads: ["mood", "home", "3", "4", "5", "6", "", ""], side: ["echo", "fog", "", "", "", "", "", ""]);
 frame
 )

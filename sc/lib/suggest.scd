@@ -2,8 +2,8 @@
 // file asks for them with "suggest": { "energy": 5, "sounds": ["1:6", …] }: the energy to steer towards (0..10) and the
 // slots that take part. Top button 7 (Suggest) makes four patterns for the targeted sound, best first. They sit behind
 // the bank's 16 places (places 16-23, two sets of four), so stepping through the stored patterns never meets them and nothing is written
-// to the file until Capture stores one. As every
-// pattern on show, a suggestion plays only after Capture applied it.
+// to the file until the store button (Record Arm) stores one.
+// As every pattern on show, a suggestion plays only once it is sent (Send A / Send B).
 // A pattern here is its bar as heard: 16 entries, each a hit row of performseq.scd or nil.
 (
 ~ce.suggestCount = 4;
@@ -95,15 +95,15 @@
 ~ce.instSuggestBar = { |self, v, recipe| self.suggestBar(self.performSeqRender(self.instStem(v), v[\seqProfile], 0, recipe, true)) };
 ~ce.instSuggestOthers = { |self, v| self.track[\suggest][\sounds].collect { |slot| self.track.inst.bySlot[slot] }
 	.select { |x| x.notNil and: { x !== v } and: { self.instOn(x) } }.collect { |x| self.instSuggestNow(x) } };
-// Suggest pressed: shows the best of four new patterns; Capture applies it, as any pattern on show. Pressed again: shows
-// the stored pattern the sound came from (it plays on if no suggestion was applied).
+// Suggest pressed: shows the best of four new patterns; sent as any pattern on show. Pressed again: shows
+// the stored pattern the sound came from (it plays on if no suggestion was sent).
 ~ce.instSuggest = { |self|
 	var v = self.instTarget, stem, state, bars;
 	if(self.instSuggests(v).not) { self.status(v !? { |x| x[\name] } ? "", "no suggestions") } {
 		stem = self.instStem(v); state = self.performSeqState(stem);
 		if(self.seqBankSuggested(stem)) {
 			self.seqBankBrowse(stem, state[\suggestHome] ? 0);
-			self.status(v[\name], self.seqBankLabel(self.seqBankPlace(stem)) ++ if(state[\browsing].notNil) { ": Note applies" } { "" })
+			self.status(v[\name], self.seqBankLabel(self.seqBankPlace(stem)) ++ if(state[\browsing].notNil) { ": not sent" } { "" })
 		} {
 			var queued = self.seqBankQueued(stem), size = self.seqBankPlaces + (2 * self.suggestCount);
 			bars = self.suggestMake(self.instSuggestNow(v),
@@ -118,12 +118,12 @@
 				state[\suggestFirst] = first;
 				[\stored, \variants].do { |key| if(state[key].size < size) { state[key] = state[key] ++ (nil ! (size - state[key].size)) } };
 				self.suggestCount.do { |i|
-					// `written`: the bank neither saves nor overwrites them; Capture stores a copy (seqBankStore)
+					// `written`: the bank neither saves nor overwrites them; storing makes a copy (seqBankStore)
 					var made = bars[i] !? { |bar| (preset: 0, controls: (), steps: (), rows: self.suggestRows(bar), written: true, fixed: true) };
 					state[\stored][first + i] = made;
 					state[\variants][first + i] = made !? { self.performSeqRecipeCopy(made) } };
 				self.seqBankBrowse(stem, first);
-				self.status(v[\name], self.seqBankLabel(first) ++ ": Note applies") }
+				self.status(v[\name], self.seqBankLabel(first) ++ ": not sent") }
 		};
 		if(self.instSeqMode) { self.instEditRefresh((1..8)) } { self.lpRepaint };
 		self.uiPush }
