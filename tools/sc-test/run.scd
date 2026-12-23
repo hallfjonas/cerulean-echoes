@@ -1048,7 +1048,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				var run = rig.(false), ce = run[0], track = run[1], variants = track.inst.columns.collect { |c| c[\variants] }.flatten;
 				var playing = variants.select { |v| ce.instOn(v) }.collect { |v| v[\slot] }.asSet;
 				playing == (['1:1', '1:4', '1:6'] ++ if(wheels) { ['s:1', 's:2'] } { [] }).asSet and: { (5..11).every { |cc| ce.val(cc) == 0 } }
-					and: { variants.every { |v| v[\level] == 1 } }
+					// 021: ghost and sub start at their volume knobs' 80 %
+					and: { variants.every { |v| v[\level] == if(wheels and: { ['1:2', '1:3'].includes(v[\slot]) }) { ce.instVolumeLevel(0.8) } { 1 } } }
 					and: { wheels.not or: { track.mix.muted.includes('1:7').not } } });
 			// Muting is applied at the mixer strip. The event log still records events scheduled on muted strips.
 			check.("% score schedules a steady kick, generated hats, and two-pitch bass".format(name), {
@@ -1059,6 +1060,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			check.("% the Drums LC cues stem pads and picks up stem Volume without moving the Main mix".format(name), {
 				var run = rig.(false), ce = run[0], track = run[1], main = 3101, drums = 3102;
 				var cc = ce.slotCCs('1:1'), volume = 'slot.1:1.volume', results = List[], trim, on, labels, other;
+				var gain = track.inst.bySlot['1:1'][\gain] ? 1;   // the kick's own trim (db in the instrument file)
 				var port = { |n| (name: "LCXL3 % / MIDI Out".format(n), kind: \lc, driver: 'lcxl3-custom') };
 				var drum = { |n, value| ce.midiCC(value, n, drums, 0) };
 				var near = { |a, b| (a - b).abs < 1e-6 };
@@ -1068,12 +1070,12 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				ce.setDrumController(drums);
 				labels = ce.uiDevices.detect { |d| d.role == "drums" };
 				results.add(labels.id == drums.asString and: { labels.drumBank.keep(3) == if(wheels) { ["kick", "closed hat", "open hat"] } { ["kick", "909 kick", "seq hats"] } });
-				results.add(ce.val(5) == 0.6 and: { ce.val(cc[\fader]) == 0.6 });
+				results.add(ce.val(5) == 0.6 and: { near.(ce.val(cc[\fader]), 0.6 * gain) });
 				drum.(5, 0);
 				results.add(ce.patchValues[volume] == 0.5);
 				drum.(5, 64); drum.(5, 32);
 				trim = ce.patchValues[volume];
-				results.add(near.(trim, 32 / 127) and: { near.(ce.val(cc[\fader]), 0.6 * trim * 2) });
+				results.add(near.(trim, 32 / 127) and: { near.(ce.val(cc[\fader]), 0.6 * trim * 2 * gain) });
 				results.add(ce.val(5) == 0.6 and: { ce.patchValues[if(wheels) { 'slot.1:6.volume' } { 'slot.1:7.volume' }] == 0.5 });
 				drum.(13, 64); drum.(13, 120);
 				results.add(ce.patchValues['slot.1:1.activity'] > 0.8);
