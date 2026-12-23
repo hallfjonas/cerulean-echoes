@@ -154,6 +154,13 @@
 	if(self.instSeqMode) { self.instEditRefresh((1..8)) } { self.lpRepaint };
 	self.uiPush
 };
+// the track starts on every column's first set
+~ce.instSetsStart = { |self| self.track.inst.columns.do { |c| c[\sets] !? { |sets|
+	c[\setAt] = 0;
+	sets[0].keysValuesDo { |slot, name| self.track.inst.bySlot[slot] !? { |v| var stem = self.instStem(v), latch = stem[\patLatch];
+		if(v[\seqProfile].notNil) { self.seqBankNames[v[\seqProfile]].indexOf(name.asSymbol) !? { |place|
+			self.performSeqState(stem)[\variant] = place } } {
+			stem[\stem][\patterns].detectIndex { |p| p[\label] == name.asString } !? { |i| latch.now = i; latch.pending = i } } } } } } };
 ~ce.instShowNamed = { |self, v, name, set|
 	var stem = self.instStem(v), place, queued;
 	if(v[\seqProfile].notNil) {

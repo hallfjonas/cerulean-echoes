@@ -26,7 +26,7 @@
 	// the shaker of 019-lsd-opus's Groove
 	\shakeGroove, [[3, 0.49], [6, 0.9], [10, 0.5], [11, 0.49], [14, 0.9]].collect { |x|
 		[x[0], 0, 0, x[1], 1, if(x[0].odd) { 0.12 } { 0 }] },
-	\shakeSparse, ~ce.seqRows([2, 6, 10, 14], 0.6), \shakeOffbeat, ~ce.seqRows([2, 3, 6, 7, 10, 11, 14, 15], 0.55),
+	\shakeSparse, ~ce.seqRows([2, 6, 10, 14], 0.7), \shakeOffbeat, ~ce.seqRows([2, 3, 6, 7, 10, 11, 14, 15], 0.55),
 	\lowStraight, ~ce.seqFigure("0.....2.4...0.2."), \lowGroove, ~ce.seqFigure("...0..2..04...0.", 0.6, 0.16),
 	\lowSparse, ~ce.seqFigure("0...........0.2."), \lowOffbeat, ~ce.seqFigure("..0...2...0...4."),
 	\midStraight, ~ce.seqFigure(".4..4..4.4..4..4", 0.6, 0.1), \midGroove, ~ce.seqFigure("...4.......2..0.", 0.6, 0.16),
@@ -35,21 +35,16 @@
 	// the fifth sub, pushed: the fifth comes early, short on beat 2 and long before the bar line
 	\subGroove, [[1, 0, 0, 1, 3, 0], [5, 0, 0, 0.9, 2, 0], [7, 0, 4, 0.8, 1, 0.1], [9, 0, 0, 1, 3, 0], [14, 0, 4, 0.95, 2, 0]],
 	\hatEighths, (0, 2 .. 14).collect { |s| [s, 0, 0, if(s % 4 == 0) { 0.6 } { 0.5 }, 1, 0] },
-	\hatSixteenths, (0..15).collect { |s| [s, 0, 0, [0.6, 0.3, 0.5, 0.34][s % 4], 1, 0] },
-	// open hat and shaker on the off-beats, each with its own soft hits between: a few, then more and later ones
+	// open hat and shaker on the off-beats, each with its own soft hits between
 	\openSlight, ~ce.seqRows([2, 6, 10, 14], 0.7) ++ [[11, 0, 0, 0.35, 1, 0.1, 0, 0.1]],
-	\openSwing, [[2, 0.72], [6, 0.66], [10, 0.74], [14, 0.66]].collect { |x| [x[0], 0, 0, x[1], 2, 0, 0, 0.17] }
-		++ [[3, 0, 0, 0.38, 1, 0.16, 0, 0.1], [11, 0, 0, 0.5, 1, 0.16, 0, 0.12]],
 	\shakeSlight, ~ce.seqRows([2, 6, 10, 14], 0.62) ++ ~ce.seqRows([7, 15], 0.34, 1, 0.1),
-	\shakeSwing, [[2, 0.6], [6, 0.85], [10, 0.6], [14, 0.85]].collect { |x| [x[0], 0, 0, x[1], 1, 0] }
-		++ [[5, 0.34], [7, 0.44], [13, 0.34], [15, 0.44]].collect { |x| [x[0], 0, 0, x[1], 1, 0.16] },
-	// the two percussion pads together fill the bar, never on the same step
-	\lowBusy, ~ce.seqFigure("0..2..0.4..2.02.", 0.6, 0.1), \midBusy, ~ce.seqFigure(".44.44.4.44.4..4", 0.55, 0.1)
+	// the two percussion pads answer each other, never on the same step
+	\lowBusy, ~ce.seqFigure("0..2..0...4..2..", 0.6, 0.1), \midBusy, ~ce.seqFigure(".4...4.4....4..4", 0.55, 0.1)
 ].pairsDo { |name, rows| ~ce.performSeqProfiles[name] = (seed: 19, variation: 1, hits: rows) };
 // the written patterns of each target; the first one plays when its pad is switched on, so it is never the empty one
 ~ce.seqBankNames = (kick: [\kick], ghost: [\ghost4, \ghost34, \ghost3, \ghostOff],
 	sub: [\subStraight, \subFifth, \subThird, \subSyncopated],
-	hat: [\hat, \hatGroove, \hatSparse, \hatOffbeat], openHat: [\openStraight, \openGroove, \openSparse, \openOffbeat],
+	hat: [\hat, \hatGroove, \hatSparse, \hatOffbeat, \hatEighths], openHat: [\openStraight, \openGroove, \openSparse, \openOffbeat],
 	shaker: [\shakeStraight, \shakeGroove, \shakeSparse, \shakeOffbeat],
 	percLow: [\lowStraight, \lowGroove, \lowSparse, \lowOffbeat], percMid: [\midStraight, \midGroove, \midSparse, \midOffbeat],
 	bass: [\bass]);
@@ -70,7 +65,10 @@
 		stored[i] = (preset: 0, controls: (), steps: (), rows: self.performSeqProfiles[name][\hits], written: true,
 			fixed: fixed) };
 	(own ? ()).keysValuesDo { |key, saved| var place = key.asString.asInteger;
-		if(place < self.seqBankPlaces and: { place >= 0 } and: { stored[place].isNil }) {
+		// a place the track has taken since: the next empty one
+		if(place >= 0 and: { stored[place].notNil }) {
+			place = (place..(self.seqBankPlaces - 1)).detect { |i| stored[i].isNil and: { own[i.asString.asSymbol].isNil } } ? self.seqBankPlaces };
+		if(place < self.seqBankPlaces and: { place >= 0 }) {
 			stored[place] = self.seqBankRead(saved).putAll((fixed: fixed, written: false)) } };
 	state[\bank] = true;
 	state[\stored] = stored;

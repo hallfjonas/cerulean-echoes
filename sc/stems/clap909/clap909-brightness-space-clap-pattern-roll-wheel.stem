@@ -60,7 +60,7 @@
         0,
         1
       ],
-      "default": 0.5
+      "default": 0.75
     },
     "k2": {
       "label": "Reverb",
@@ -70,7 +70,7 @@
         0,
         1
       ],
-      "default": 0.2
+      "default": 0.45
     },
     "k3": {
       "label": "Clap",

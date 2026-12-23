@@ -45,6 +45,7 @@
 				twin[\stemCode] = { |col, k| hits.(k).collect { |hit|
 					(at: hit[\at], dur: if(self.instSubOn) { 1 } { if(t.inst[\double] == true) { 2 } { 4 } }, t: k / 16, note: 0, vel: hit[\vel]) } } } }
 	};
+	self.instSetsStart;
 	t.inst[\target] = kick ?? { self.instSeqVariants.first };
 	t.inst.fillSlot !? { |slot| var cc = self.slotCCs(slot);
 		self.onCC(cc[\fader], { |x, send| t.backing[slot].refreshStates(send) });

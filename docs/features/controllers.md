@@ -115,13 +115,14 @@ you move something. Every control sends a number from 0 to 127.
   again shows the stored pattern the sound came from; once more, four new ones.
 - **Button 1 of LC columns 1 and 2** (low, tops; a tap) shows the column's next **set**: one pattern for each of its pads,
   also those that are off. The pads that change pulse; Send B plays them all from the next bar, Send A or Stop Clip decide
-  one pad. Another tap shows the next set; after the last comes the first. A pad stays off until you tap it. ▲ / ▼ go
+  one pad. Another tap shows the next set; after the last comes the first. The track starts on
+  set 1. A pad stays off until you tap it. ▲ / ▼ go
   from a set's pattern to the pad's own ones. The sets are in the instrument file (a column's `"sets"`: slot → pattern
   name, from `sc/lib/seqbank.scd`, or a stem's own pattern label):
 
   | Low | Kick | Ghost | Sub |
   |---|---|---|---|
-  | 1 | 4/4 | 3 | fifth |
+  | 1 (the start) | 4/4 | 3 | fifth |
   | 2 | 4/4 | 3 | straight |
   | 3 | 4/4 | 3+4 | straight |
   | 4 | 4/4 | 3+4 | groove: a short early fifth on beat 2, a long one before the bar line |
@@ -130,12 +131,10 @@ you move something. Every control sends a number from 0 to 127.
 
   | Tops | Closed hat | Open hat | Shaker | Clap | Low and mid perc |
   |---|---|---|---|---|---|
-  | 1 | 8ths | off-beat | off-beat | 2 and 4 | sparse |
+  | 1 (the start) | 8ths | off-beat | off-beat | 2 and 4 | sparse |
   | 2 | 8ths | off-beat, slight groove | off-beat, its own slight groove | 2 and 4 | groove |
-  | 3 | 8ths | off-beat, slight groove | off-beat, its own slight groove | 2 and 4 | busy |
-  | 4 (as the track starts) | soft 16ths, accents off the beat | off-beat | 16ths | 2 and 4 | straight |
-  | 5 | 16ths | off-beat, groove | off-beat, its own groove | 2 and 4, groove | busy |
-  | 6 | 16ths | off-beat, groove | off-beat, its own groove | 2 and 4, groove | groove |
+  | 3 | soft 16ths, accents off the beat | off-beat | 16ths | groove | straight |
+  | 4 | 8ths | off-beat, slight groove | off-beat, its own slight groove | groove | busy |
 - **Button 1 of LC columns 3 to 7** (a tap; no sets yet) suggests for every pad of the column: a new pattern for the seq
   bass, another written pattern of its stem at random for the others. Pads with a single pattern (pump pads) and one-shot
   voices (drone, shimmer, hiss …) get none. Sending works as above; another tap makes new ones.
@@ -149,11 +148,11 @@ you move something. Every control sends a number from 0 to 127.
 - 021's low column: one kick pad for both kicks (LC knob 1 mixes kick ↔ 909 kick, never silent), ghost, sub, pump sub.
   It starts at 40 %. Knobs 2 and 3 are the volumes of ghost and sub, 80 % at the start; both pads start off. While a sub
   plays, the kicks are short: their long tail and the sub are different notes and would flutter against each other. Button 1 held: a kick on
-  every 8th (a tap: the next set). Button 2 held: mute. Ghost patterns: 4 (the start), 3+4, 3, off. Sub patterns: straight, fifth on beat 4,
+  every 8th (a tap: the next set). Button 2 held: mute. Ghost patterns: 4, 3+4, 3 (the start), off. Sub patterns: straight, fifth on beat 4 (the start),
   third on beat 4, syncopated.
 - 021's levels: every pad's `db` in the instrument file sets it against the kick, measured alone at its default knobs
   with the column fader up (loudest 0.4 s, in LU below the kick): subs 3, bass 4 to 5, melody, clap and percussion 5 to
-  7, hats 8 to 9, harmony 6 to 9, events 9 to 10, atmosphere 9 to 12 (the riser 5).
+  7, hats 7 to 10 (by pattern), harmony 6 to 9, events 9 to 10, atmosphere 9 to 12 (the riser 5).
 - 021's tops column: closed hat, open hat, shaker, clap, low perc, mid perc (clap and percussion off at the start).
   Knobs 1 to 3: Brightness and Space for every sound, Complexity for the clap. Button 1 held: swung 16ths on top (a tap: the next set).
   Button 2 held: mute. The percussion's blend (tumbao, talk, full) and the clap's (clap, snare, rim) are on the held
