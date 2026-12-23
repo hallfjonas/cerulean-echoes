@@ -173,8 +173,13 @@ you move something. Every control sends a number from 0 to 127.
   every 8th (a tap: the patterns). Button 2 held: mute. Ghost patterns: 4, 3+4, 3 (the start), off. Sub patterns: straight, fifth on beat 4 (the start),
   third on beat 4, syncopated.
 - 021's levels: every pad's `db` in the instrument file sets it against the kick, measured alone at its default knobs
-  with the column fader up (loudest 0.4 s, in LU below the kick): subs 3, bass 4 to 5, melody, clap and percussion 5 to
-  7, hats 7 to 10 (by pattern), harmony 6 to 9, events 9 to 10, atmosphere 9 to 12 (the riser 5).
+  with the column fader up (loudest 0.4 s, in LU below the kick): subs 3, bass 5 to 8, clap and percussion 6 to 9, melody
+  6 to 8, hats 7 to 10 (by pattern), harmony 8 (drone and shimmer 10), events 9 to 10, atmosphere 9 to 12 (the riser 5).
+  A pattern of the file's `"patterns"` can have its own `db` on top, so prog 2 sits where prog 1 does (its bass a little
+  lower, because its sounds play the same steps and add up). Three bass sounds together are about as loud as kick, ghost
+  and sub, melody and harmony stay behind them; with every pad of columns 1 to 5 on, the peak stays below the limiter.
+- 021's percussion is in tune: the congas and echo bongos are recordings, moved to F, A♭ or C (the notes of the chord)
+  from their measured pitch.
 - 021's tops column: closed hat, open hat, shaker, clap, low perc, mid perc (clap and percussion off at the start).
   Knobs 1 to 3: Brightness and Space for every sound, Complexity for the clap. Button 1 held: swung 16ths on top (a tap: the patterns).
   Button 2 held: mute. The percussion's blend (tumbao, talk, full) and the clap's (clap, snare, rim) are on the held

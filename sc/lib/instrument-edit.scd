@@ -49,6 +49,11 @@
 		self.patchValues[fill] = 0
 	}
 };
+// the notes of a sound at 16th k with the level of the pattern it plays there (the pattern's "db", 0 without one)
+~ce.instPatternLevel = { |self, v, k, notes| var stem = self.instStem(v);
+	var db = stem !? { stem[\pats] } !? { |pats| pats[stem[\patLatch].atBar((k / 16).floor)] } !? { |p| p[\db] } ? 0;
+	if(db == 0) { notes } { notes.collect { |n|
+		if(n.isKindOf(Dictionary) and: { n[\instrument].notNil }) { n.copy.put(\amp, (n[\amp] ? 1) * db.dbamp) } { n } } } };
 // A sound without a Complexity of its own ("fill": true in the instrument file) gets one here: the higher it is, the more
 // 16ths join in, in the order below. An empty 16th repeats the sound's last hit, softer and short, in the same bar or as
 // long as that hit is held (a held chord becomes a rhythm); a 16th that has a short hit adds an octave a 32nd later.

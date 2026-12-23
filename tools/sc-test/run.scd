@@ -1594,6 +1594,14 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					tap.(3); results.add(names.value == mood);
 					File.delete(bankFile);
 					results.every(_.value) or: { "  column patterns: % %".format(results, seen).postln; false } });
+				check.("% a pattern's own level (db) sets how loud the pad plays it".format(name), {
+					var run = banked.value, ce = run[0], track = run[1], v = track.inst.bySlot['2:6'];
+					var c = track.inst.columns.detect { |x| x[\variants].includes(v) };
+					var amp = { |p| var bar = 8 * (p + 1), note = (instrument: \x, amp: 0.5); ce.instShowNamed(v, c[\sets][p]['2:6']);
+						applyAll.(ce); ce.tickLatches(bar); ce.instPatternLevel(v, bar * 16, [note])[0][\amp] };
+					var first = amp.(0), second = amp.(1);
+					File.delete(bankFile);
+					first.equalWithPrecision(0.5) and: { second > first } });
 				check.("% Complexity adds hits to every bass and melody pad, in both progressions".format(name), {
 					var run = banked.value, ce = run[0], track = run[1], bar = 0, flat = List[];
 					// onsets in four bars of every pad of LC column n at Complexity x

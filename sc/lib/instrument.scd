@@ -15,6 +15,7 @@
 //              (all: brightness | complexity | …)    that job of every sound in the column that has it, by the same turn
 //              (echo: true, label)                   the echo send of every sound in the column
 //              (none: true)                          no job
+//   an entry of the file's "patterns" (slot → patterns added to the stem's own): db: its level in dB against the others
 //   a variant's fill: true: a Complexity for a sound without its own (instrument-edit.scd, instFill); "more": the same on
 //   top of its own Complexity, reach: so many 16ths after its last hit, also into the next bar (0: to the bar line)
 //   a column's buttons (optional): (b1: [slots], b2: [slots]): the stems a button presses together, instead of the
@@ -126,6 +127,10 @@
 	track.inst = (columns: cols, bySlot: (), byPad: (), top: false ! 8, fillSlot: json[\fillSlot] !? (_.asSymbol));
 	cols.do { |c| c[\variants].do { |v| v[\slot] !? { |s| track.inst.bySlot[s] = v }; v[\pad] !? { |p| track.inst.byPad[p] = v } } };
 	track.tagLines = self.instTags(track);
+	// a pattern's own level ("db" of an entry in the file's "patterns"): one that is softer or louder than the sound's others
+	if((json[\patterns] ? ()).any { |own| own.any { |p| p[\db].notNil } }) { var step = track[\slotStep];
+		track[\slotStep] = { |t, slot, k| var notes = step.(t, slot, k), v = t.inst.bySlot[slot];
+			if(v.notNil) { ce.instPatternLevel(v, k, notes) } { notes } } };
 	// the sounds whose Complexity the instrument plays (instrument-edit.scd, instFill)
 	if(track[\performanceLayout] and: { track.inst.bySlot.values.any { |v| v[\fill] or: { v[\fillReach].notNil } } }) { var step = track[\slotStep];
 		track[\slotStep] = { |t, slot, k| var notes = step.(t, slot, k), v = t.inst.bySlot[slot];
