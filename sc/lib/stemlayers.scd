@@ -29,6 +29,8 @@
 		p[\label] !? { |x| out[\label] = x };
 		// its level against the stem's other patterns (an instrument file's own patterns, ~ce.instPatternLevel)
 		p[\db] !? { |x| out[\db] = self.numOf(x) };
+		// from which Complexity each 16th plays, and how hard (~ce.instPatternShape)
+		[\joins, \accents].do { |key| p[key] !? { |xs| out[key] = xs.collect { |x| self.numOf(x) } } };
 		[\rhythm, \notes, \length].do { |key| p[key] !? { |s| out[key] = self.mini(s.asString) } };
 		p[\velocity] !? { |v| out[\vel] = self.stemValue(v) };
 		p[\params] !? { |ps| out[\params] = (); ps.keysValuesDo { |k, v| out[\params][k] = self.stemValue(v) } };

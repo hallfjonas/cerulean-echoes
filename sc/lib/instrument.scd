@@ -13,9 +13,11 @@
 //              (slot, key: volume, label, start)     that variant's Volume
 //              (wheel: [slots], label, start)        an endless knob that crossfades the variants' levels, off at 0
 //              (all: brightness | complexity | …)    that job of every sound in the column that has it, by the same turn
+//                                                    (start: where they all begin, and then each follows the knob itself)
 //              (echo: true, label)                   the echo send of every sound in the column
 //              (none: true)                          no job
-//   an entry of the file's "patterns" (slot → patterns added to the stem's own): db: its level in dB against the others
+//   an entry of the file's "patterns" (slot → patterns added to the stem's own): db: its level in dB against the
+//            others; joins: per 16th the Complexity (0 to 1) from which it plays; accents: per 16th how hard (1 = as is)
 //   a variant's fill: true: a Complexity for a sound without its own (instrument-edit.scd, instFill); "more": the same on
 //   top of its own Complexity, reach: so many 16ths after its last hit, also into the next bar (0: to the bar line)
 //   a column's buttons (optional): (b1: [slots], b2: [slots]): the stems a button presses together, instead of the
@@ -127,14 +129,14 @@
 	track.inst = (columns: cols, bySlot: (), byPad: (), top: false ! 8, fillSlot: json[\fillSlot] !? (_.asSymbol));
 	cols.do { |c| c[\variants].do { |v| v[\slot] !? { |s| track.inst.bySlot[s] = v }; v[\pad] !? { |p| track.inst.byPad[p] = v } } };
 	track.tagLines = self.instTags(track);
-	// a pattern's own level ("db" of an entry in the file's "patterns"): one that is softer or louder than the sound's others
-	if((json[\patterns] ? ()).any { |own| own.any { |p| p[\db].notNil } }) { var step = track[\slotStep];
+	// a pattern of the file's "patterns" with its own level, Complexity steps or accents (instrument-edit.scd, instPatternShape)
+	if((json[\patterns] ? ()).any { |own| own.any { |p| [\db, \joins, \accents].any { |key| p[key].notNil } } }) { var step = track[\slotStep];
 		track[\slotStep] = { |t, slot, k| var notes = step.(t, slot, k), v = t.inst.bySlot[slot];
-			if(v.notNil) { ce.instPatternLevel(v, k, notes) } { notes } } };
+			if(v.notNil) { ce.instPatternShape(v, k, notes) } { notes } } };
 	// the sounds whose Complexity the instrument plays (instrument-edit.scd, instFill)
 	if(track[\performanceLayout] and: { track.inst.bySlot.values.any { |v| v[\fill] or: { v[\fillReach].notNil } } }) { var step = track[\slotStep];
 		track[\slotStep] = { |t, slot, k| var notes = step.(t, slot, k), v = t.inst.bySlot[slot];
-			if(v.notNil and: { v[\fill] or: { v[\fillReach].notNil } }) { ce.instFill(v, k, notes) } { notes } } };
+			if(v.notNil and: { v[\fill] or: { v[\fillReach].notNil } } and: { (ce.instPatternAt(v, k) ? ())[\joins].isNil }) { ce.instFill(v, k, notes) } { notes } } };
 	// the steps each sound last played (the grid shows them for a sound without a sequencer)
 	if(track[\seqGrid]) { var step = track[\slotStep];
 		track[\slotStep] = { |t, slot, k| var notes = step.(t, slot, k), v = t.inst.bySlot[slot];
@@ -272,6 +274,7 @@
 			};
 			st = st.copy.put(\cc, cc)
 		};
+		if(track[\performanceLayout]) { s.instSharedStarts(send) };
 		applyStart.value(s, st, send);
 		if(s.instGlobalCCs.notNil) { s.instEditRefresh([8]) };
 		if(track[\performanceLayout]) { s.instRestorePerformance(st[\instrument], send) };

@@ -23,8 +23,8 @@
 // @ctl 16:2.b1 Patterns | list on Launchpad column 8; held: 16th fill.
 // @ctl 16:2.b2 Mute | held: the column is silent.
 // @ctl 16:3.k1 Brightness | every sound of the column: dull ↔ bright.
-// @ctl 16:3.k2 Complexity | every sound: as written ↔ more hits.
-// @ctl 16:3.k3 Variation | seq bass: same bar ↔ accents, timing move.
+// @ctl 16:3.k2 Complexity | every sound: sparse ↔ groovy ↔ rolling.
+// @ctl 16:3.k3 Echo | every sound of the column: dry ↔ echo.
 // @ctl 16:3.fader Level | the active sound's level; all start at 0.
 // @ctl 16:3.b1 Patterns | list on Launchpad column 8; held: next pattern.
 // @ctl 16:3.b2 Button 2 | the active sound's own button 2; Mute held: mute.

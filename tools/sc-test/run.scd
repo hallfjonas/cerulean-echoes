@@ -1262,8 +1262,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				var run = rig.value, ce = run[0], track = run[1], slot = '1:4', bass = track.columns[slot];
 				var pad = ce.lpNote(7, 3), live = ce.instLeds[pad], tap = { ce.lpIn(\note, pad, 127); ce.lpIn(\note, pad, 0) };
 				var results = List[], base, frozen, changed, reset;
-				// 021: Brightness, Complexity (the seq bass's Density), Variation
-				var density = if(wheels) { 23 } { 15 }, variation = if(wheels) { 31 } { 23 }, tone = if(wheels) { 15 } { 31 };
+				// 021: Brightness, Complexity (the seq bass's Density); its Variation is on the held pad only
+				var density = if(wheels) { 23 } { 15 }, variation = if(wheels) { ce.slotCCs(slot)[\k2] } { 23 }, tone = if(wheels) { 15 } { 31 };
 				ce.lpHoldSeconds = 10;
 				ce.lpIn(\note, pad, 127); ce.lpIn(\cancel, pad, 0); ce.lpIn(\note, pad, 0);
 				results.add(ce.performSeqStatus(bass) == \live); results.add(ce.instLeds[pad] == live);
@@ -1598,10 +1598,24 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					var run = banked.value, ce = run[0], track = run[1], v = track.inst.bySlot['2:6'];
 					var c = track.inst.columns.detect { |x| x[\variants].includes(v) };
 					var amp = { |p| var bar = 8 * (p + 1), note = (instrument: \x, amp: 0.5); ce.instShowNamed(v, c[\sets][p]['2:6']);
-						applyAll.(ce); ce.tickLatches(bar); ce.instPatternLevel(v, bar * 16, [note])[0][\amp] };
+						applyAll.(ce); ce.tickLatches(bar); ce.instPatternShape(v, bar * 16, [note])[0][\amp] };
 					var first = amp.(0), second = amp.(1);
 					File.delete(bankFile);
 					first.equalWithPrecision(0.5) and: { second > first } });
+				check.("% prog 2's basses go from sparse to rolling 16ths off the kick by one knob".format(name), {
+					var run = banked.value, ce = run[0], track = run[1], c = track.inst.columns[2], bar = 0, wrong = List[];
+					// the steps every bass plays in a bar, the knob turned to x as a device turns it
+					var steps = { |x| var seen = c[\variants].collect { Set[] }; ce.setCC(23, x, {}, true); bar = bar + 8;
+						16.do { |i| var k = (bar * 16) + i; if(i == 0) { ce.tickLatches(bar) }; ce.instGridTick(track, k);
+							c[\variants].do { |v, n| if(track.slotStep(v[\slot], k).any { |note| note[\instrument].notNil }) { seen[n].add(i) } } };
+						seen };
+					c[\variants].do { |v| if(ce.instOn(v).not) { ce.instToggle(v) } };
+					c[\picked] = c[\sets][1]; ce.instSetSounds(c[\sets][1], { |v, pattern| ce.instShowNamed(v, pattern) }); applyAll.(ce);
+					if(ce.instColumnValue(c, 2) != 0.5) { wrong.add([\start, ce.instColumnValue(c, 2)]) };
+					steps.(1).do { |s, i| if(s != Set[1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15]) { wrong.add([\rolling, c[\variants][i][\name], s]) } };
+					steps.(0).do { |s, i| if((s.size >= 1 and: { s.size <= 3 }).not) { wrong.add([\sparse, c[\variants][i][\name], s]) } };
+					File.delete(bankFile);
+					wrong.isEmpty or: { "  basses: %".format(wrong).postln; false } });
 				check.("% Complexity adds hits to every bass and melody pad, in both progressions".format(name), {
 					var run = banked.value, ce = run[0], track = run[1], bar = 0, flat = List[];
 					// onsets in four bars of every pad of LC column n at Complexity x
@@ -1840,9 +1854,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					ce.setCC(46, 1, {}); results.add(ce.val(ce.slotCCs('1:6')[\fader]) == 0 and: { ce.val(ce.slotCCs('s:1')[\fader]) == 0 });
 					ce.setCC(46, 0, {}); results.add(ce.val(ce.slotCCs('1:6')[\fader]) > 0);
 					results.every(_.value) or: { "  tops: %".format(results).postln; false } });
-				check.("% melody and harmony: knob 3 sends every sound into the echo, a saved state keeps it".format(name), {
+				check.("% bass, melody and harmony: knob 3 sends every sound into the echo, a saved state keeps it".format(name), {
 					var run = rig.value, ce = run[0], track = run[1], sent = List[], results = List[], fresh;
-					[[32, 3], [33, 4]].do { |knob| track.inst.columns[knob[1]][\variants].do { |v| var stem = ce.instStem(v), state, strips;
+					[[31, 2], [32, 3], [33, 4]].do { |knob| track.inst.columns[knob[1]][\variants].do { |v| var stem = ce.instStem(v), state, strips;
 						sent.clear; ce.setCC(knob[0], 0, { |m| sent.add(m) }); ce.setCC(knob[0], 0.5, { |m| sent.add(m) });
 						state = stem !? { ce.stateBus[stem.stateName(\sEcho)] };
 						if(state.notNil) { results.add(ce.stateVal[stem.stateName(\sEcho)] == 0.5) } {
@@ -1860,7 +1874,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					var bright = [['1:4', 'b:5', 'b:6', 'b:7', 'b:8', 'f:4'], ['2:5', 'f:5', 'f:7', 'f:8'], ['2:1', '2:3']], few, many;
 					var fills = ['f:4', 'f:7', 'f:8'], harmony = ['2:1', '2:2', '2:3', '2:4'], still;
 					results.add([15, 16, 17, 23, 24, 25, 31, 32, 33].collect { |cc| ce.instUi[\names][cc] }
-						== ["Brightness", "Brightness", "Brightness", "Complexity", "Complexity", "-", "Variation", "Echo", "Echo"]);
+						== ["Brightness", "Brightness", "Brightness", "Complexity", "Complexity", "-", "Echo", "Echo", "Echo"]);
 					ce.setCC(20, 0.8, {});   // the strings enter with Tension
 					// the fx stems are off at the start and make no notes then
 					fills.do { |slot| var v = track.inst.bySlot[slot]; if(ce.instOn(v).not) { ce.instToggle(v) } };

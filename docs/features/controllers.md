@@ -144,7 +144,7 @@ you move something. Every control sends a number from 0 to 127.
   | | prog 1 (the start) | prog 2 (darker) |
   |---|---|---|
   | Mood, chords | Tight, F all the time | Tight, 8 bars: Fm for six, E♭m for two; no major chord |
-  | Bass | each sound's own first line | one shared line: the root in groups of three 16ths, a semitone up at the end |
+  | Bass | each sound's own first line | sparse to rolling by Complexity (below): the root, a semitone up or a tone down at the end of the bar |
   | Melody | short loops against the bar, answers at its end | an octave lower: a slow line around the semitone above the root, the mallets fall A♭ G♭ F, few blips |
   | Harmony | the off-beat stab, strings F minor to D♭ | one or two stabs a bar in the bass's gaps, low strings that end on a semitone rub |
 
@@ -160,6 +160,10 @@ you move something. Every control sends a number from 0 to 127.
   16ths join bit by bit, up to a full roll. A new hit repeats the note before it, softer; the basses also get octave ghosts,
   the blips carry on into the empty bars on the chord there. In the instrument file: `"fill": true` for a sound without a
   Complexity of its own, `"fill": "more"` on top of its own, `"reach"`: how many 16ths the repeats go on.
+  The basses of prog 2 have no repeats but a line of their own at every setting: low = one to three notes a bar, a
+  different figure per sound; middle (the start) = a syncopated groove; full = every 16th but the kick's, rolling. In the
+  file: `"joins"`, per 16th the Complexity from which it plays, and `"accents"`, how hard. On bass the knob starts at 50 %
+  and every sound follows it directly (`"start"` in the column's `"knobs"`), so full is full on all six.
 - **Held** (0.4 s), button 1 does its older job: double time (low), the fill (tops), the active sound's next pattern (the
   others).
 - How a suggestion is made (`sc/lib/suggest.scd`): small random changes to the pad's own patterns, ranked. For the tops the
@@ -187,8 +191,8 @@ you move something. Every control sends a number from 0 to 127.
 - In column 8, Fog is on knob 3 and Thin on the fader (030 has them the other way round); Home returns to the start
   mood and chord 1; build is top button 6 (Note). All of these still switch at the next bar.
 - The LC knobs of 021's bass, melody and harmony columns: Brightness on knob 1 and, on bass and melody,
-  Complexity on knob 2, for every sound of the column by the same turn (harmony's knob 2 has no job, its lines stay as written); knob 3 is Echo on melody and harmony, and on bass the seq
-  bass's Variation (the notes stay, their loudness and timing move a little from bar to bar). A sound without a Complexity of
+  Complexity on knob 2, for every sound of the column by the same turn (harmony's knob 2 has no job, its lines stay as written); knob 3 is Echo on all three (the
+  seq bass's Variation is on the held pad). A sound without a Complexity of
   its own (FM bass, lead blips, acid 303, italo arp) gets one from the instrument (`"fill": true`): its
   last hit comes back, softer and short, on more and more 16ths, and full 16ths add an octave. The drone and shimmer pads
   have Brightness only.

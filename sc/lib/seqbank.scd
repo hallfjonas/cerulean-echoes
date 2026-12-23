@@ -34,12 +34,10 @@
 	// Only in the sets of an LC column's button 1 (the instrument file's "sets"; suggest.scd), not among a pad's own places.
 	// the fifth sub, pushed: the fifth comes early, short on beat 2 and long before the bar line
 	\subGroove, [[1, 0, 0, 1, 3, 0], [5, 0, 0, 0.9, 2, 0], [7, 0, 4, 0.8, 1, 0.1], [9, 0, 0, 1, 3, 0], [14, 0, 4, 0.95, 2, 0]],
-	// the seq bass of 021's second progression: the root in groups of three 16ths, a semitone up before the bar line
-	\bassSecond, [[2, 0, 0, 0.62, 0.8, 0], [3, 0, 0, 0.39, 0.6, 0], [6, 0, 0, 0.62, 0.8, 0], [9, 0, 0, 0.55, 0.8, 0],
-		[15, 0, 1, 0.58, 0.8, 0],
-		// Complexity (Density) brings these in
-		[14, 0.12, 0, 0.35, 0.6, 0], [10, 0.25, 0, 0.43, 0.6, 0], [7, 0.4, 0, 0.35, 0.6, 0], [11, 0.55, 1, 0.39, 0.6, 0],
-		[5, 0.68, 0, 0.35, 0.6, 0], [13, 0.8, -1, 0.47, 0.6, 0], [1, 0.9, 0, 0.35, 0.6, 0]],
+	// the seq bass of 021's second progression, by Complexity (Density): two off-beats, a syncopated line in the middle,
+	// rolling 16ths off the kick at the top, a semitone up at the end
+	\bassSecond, [[2, 0, 0, 0.62, 0.8, 0], [10, 0, 0, 0.62, 0.8, 0], [7, 0.15, 0, 0.5, 0.7, 0], [3, 0.3, 0, 0.5, 0.7, 0], [14, 0.45, 1, 0.62, 0.8, 0], [13, 0.45, 1, 0.43, 0.7, 0],
+		[6, 0.6, 0, 0.62, 0.8, 0], [11, 0.6, 0, 0.5, 0.7, 0], [5, 0.75, 0, 0.43, 0.7, 0], [15, 0.75, 0, 0.5, 0.7, 0], [1, 0.9, 0, 0.43, 0.7, 0], [9, 0.9, 0, 0.43, 0.7, 0]],
 	\hatEighths, (0, 2 .. 14).collect { |s| [s, 0, 0, if(s % 4 == 0) { 0.6 } { 0.5 }, 1, 0] },
 	// open hat and shaker on the off-beats, each with its own soft hits between
 	\openSlight, ~ce.seqRows([2, 6, 10, 14], 0.7) ++ [[11, 0, 0, 0.35, 1, 0.1, 0, 0.1]],
