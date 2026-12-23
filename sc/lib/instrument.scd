@@ -407,7 +407,8 @@
 	if(which == \b1 and: { self.track[\suggest].notNil }) { self.instSuggestButton(c, x, send) } { self.instButtonPress(c, which, x, send) } } };
 ~ce.instSuggestButton = { |self, c, x, send| var press, hold, track = self.track;
 	if(x > 0.5) {
-		press = c[\b1Press] = (held: false);
+		press = (held: false);
+		c[\b1Press] = press;
 		hold = { if(self.track === track and: { c[\b1Press] === press }) { press[\held] = true; self.instButtonPress(c, \b1, 1, self.instSend) }; nil };
 		if(self.lpHoldSeconds <= 0) { hold.value } { SystemClock.sched(self.lpHoldSeconds, hold) }
 	} { press = c.removeAt(\b1Press); press !? {
