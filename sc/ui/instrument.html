@@ -475,7 +475,7 @@ const build = () => {
   // the LC: column names, three knob rows, the faders (the whole mix), mute, page; column 8 = Chapter and Break
   const lc = el('div', 'box lc lcrows')
   const row = make => { for (let n = 1; n <= 8; n++) { const x = make(n); if (n === 8) x.classList.add('c8'); lc.append(x) } lc.append(el('div')) }
-  row(n => { const name = n === 8 ? 'global' : lp.columns[n - 1]?.name ?? ''; const d = el('div', name && n < 8 ? 'colname' : 'colname free', name)
+  row(n => { const name = n === 8 ? lp.columns[7]?.title || 'global' : lp.columns[n - 1]?.name ?? ''; const d = el('div', name && n < 8 ? 'colname' : 'colname free', name)
     d.dataset.col = n; return d })
   for (const k of [1, 2, 3]) row(n => knob(KCC[k - 1] + n))
   row(n => fader(4 + n))

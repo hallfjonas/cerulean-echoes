@@ -1,7 +1,7 @@
 // Pattern suggestions for the sequenced sounds of an instrument with a pattern bank (021; seqbank.scd). The instrument
 // file asks for them with "suggest": { "energy": 5, "sounds": ["1:6", …] }: the energy to steer towards (0..10) and the
 // slots it counts (the tops); every other sequenced sound stays about as busy as it is. Top button 7 (Suggest) makes four
-// patterns for the targeted sound, best first; an LC column's button 1 one for every sound of the column. They sit behind
+// patterns for the targeted sound, best first. They sit behind
 // the bank's 16 places (places 16-23, two sets of four), so stepping through the stored patterns never meets them and nothing is written
 // to the file until the store button (Record Arm) stores one.
 // As every pattern on show, a suggestion plays only once it is sent (Send A / Send B).
@@ -87,10 +87,10 @@
 ~ce.instSuggests = { |self, v| self.track[\suggest].notNil and: { v.notNil } and: { v[\seqProfile].notNil } };
 // the place on show (or, with nothing browsed, the one that plays) is a suggestion
 ~ce.seqBankSuggested = { |self, col| self.seqBankPlace(col) >= self.seqBankPlaces };
-// the number of the set the shown pattern belongs to, if it sits behind the bank's places as one
-~ce.seqBankSet = { |self, col| self.performSeqState(col)[\stored][self.seqBankPlace(col)] !? { |p| p[\set] } };
-~ce.seqBankLabel = { |self, place, col| var set = col !? { self.performSeqState(col)[\stored][place] !? { |p| p[\set] } };
-	case { place < self.seqBankPlaces } { "pattern %".format(place + 1) } { set.notNil } { "set %".format(set) } {
+// the name of the shown pattern if it came from a column's set and sits behind the bank's places
+~ce.seqBankSet = { |self, col| self.performSeqState(col)[\stored][self.seqBankPlace(col)] !? { |p| p[\setName] } };
+~ce.seqBankLabel = { |self, place, col| var set = col !? { self.performSeqState(col)[\stored][place] !? { |p| p[\setName] } };
+	case { place < self.seqBankPlaces } { "pattern %".format(place + 1) } { set.notNil } { "column pattern" } {
 	"suggestion %".format((place - self.seqBankPlaces) % self.suggestCount + 1) } };
 // the latest suggestions' places: 16-19 or 20-23
 ~ce.suggestPlaces = { |self, col| var state = self.performSeqState(col), first = state[\suggestFirst] ? self.seqBankPlaces;
@@ -101,15 +101,14 @@
 ~ce.instSuggestBar = { |self, v, recipe| self.suggestBar(self.performSeqRender(self.instStem(v), v[\seqProfile], 0, recipe, true)) };
 // the bar a sound's grid shows, sent or not
 ~ce.instSuggestShown = { |self, v| self.instSuggestBar(v, self.performSeqDraft(self.instStem(v))) };
-// The sounds that play beside v and are steered with it: the counted ones (tops), or every other sequenced one. Those in
-// `fresh` just got a suggestion themselves and count with it.
+// The sounds that play beside v and are steered with it: the counted ones (tops), or every other sequenced one.
 ~ce.instSuggestCounted = { |self, v| self.track[\suggest][\sounds].includes(v[\slot]) };
-~ce.instSuggestOthers = { |self, v, fresh| var counted = self.instSuggestCounted(v);
+~ce.instSuggestOthers = { |self, v| var counted = self.instSuggestCounted(v);
 	self.instSeqVariants.select { |x| x !== v and: { self.instOn(x) } and: { self.instSuggestCounted(x) == counted } }
-		.collect { |x| if((fresh ? []).includes(x)) { self.instSuggestShown(x) } { self.instSuggestNow(x) } } };
+		.collect { |x| self.instSuggestNow(x) } };
 // Four new patterns for a sequenced sound, the best one on show; its place, nil without any. The kick keeps its beats,
 // ghost and sub stay off the kick's steps.
-~ce.instSuggestFor = { |self, v, fresh|
+~ce.instSuggestFor = { |self, v|
 	var stem = self.instStem(v), state = self.performSeqState(stem), now = self.instSuggestNow(v), profile = v[\seqProfile];
 	var queued = self.seqBankQueued(stem), pitch, kick;
 	var beats = { |bar| (0..15).select { |i| bar[i].notNil } };
@@ -118,7 +117,7 @@
 		kick = self.instSeqVariants.detect { |x| x[\seqProfile] == \kick };
 		kick !? { beats.(self.instSuggestShown(kick)) } };
 	var bars = self.suggestMake(now, self.seqBankUsed(stem).collect { |i| self.instSuggestBar(v, state[\stored][i]) },
-		self.instSuggestOthers(v, fresh), if(self.instSuggestCounted(v)) { self.track[\suggest][\energy] }, self.suggestCount, keep, avoid);
+		self.instSuggestOthers(v), if(self.instSuggestCounted(v)) { self.track[\suggest][\energy] }, self.suggestCount, keep, avoid);
 	if(bars.notEmpty) {
 		pitch = state[\variants][queued][\controls][\pitch];
 		self.seqBankShow(stem, bars.collect { |bar| var made = (preset: 0, controls: (), steps: (), rows: self.suggestRows(bar), fixed: profile != \bass);
@@ -142,26 +141,53 @@
 	self.seqBankBrowse(stem, first);
 	first
 };
-// --- an LC column's button 1: a change for every sound of the column, each an active one (Send B sends all). A column with
-// "sets" in the instrument file goes on to its next set, any other gets a suggestion for every sound. ---
-// A set names a pattern per slot: a sequenced sound's a profile (seqbank.scd), any other sound's one of its stem's patterns.
+// --- An LC column's button 1 opens the column's patterns on the Launchpad's column 8: its "sets" in the instrument file,
+// calm to busy from the top. A tap on one shows it on every pad it names (an active change each, Send B sends all). ---
+// A set: a name and a pattern per slot, a sequenced sound's profile (seqbank.scd) or any other sound's own stem pattern.
 // Sounds it does not name stay as they are.
-~ce.instColumnSet = { |self, c|
-	var sets = c[\sets], i = if(c[\setAt].isNil) { 0 } { (c[\setAt] + 1) % sets.size };
-	c[\setAt] = i;
-	sets[i].keysValuesDo { |slot, name| self.track.inst.bySlot[slot] !? { |v| self.instShowNamed(v, name.asString, i + 1) } };
-	self.status(c[\name], "set % of %: not sent".format(i + 1, sets.size));
-	if(self.instSeqMode) { self.instEditRefresh((1..8)) } { self.lpRepaint };
-	self.uiPush
+~ce.instSetSounds = { |self, set, func| set.keysValuesDo { |slot, name| self.track.inst.bySlot[slot] !? { |v| func.(v, name.asString) } } };
+// the open column (nil: column 8 plays mood, home and chords); the same column again closes it
+~ce.instOpenSets = { |self, c|
+	var inst = self.track.inst;
+	inst[\setsOf] = if(inst[\setsOf] !== c and: { c[\sets].notNil }) { c };
+	self.status(c[\name], case { inst[\setsOf].notNil } { "patterns on column 8" } { c[\sets].isNil } { "no patterns" } { "patterns closed" });
+	self.lcDaw.do { |st| if(st.state == \on) { (5..11).do { |k| self.dawTopLed(st, k) } } };
+	self.lpRepaint; self.uiPush
 };
-// the track starts on every column's first set
-~ce.instSetsStart = { |self| self.track.inst.columns.do { |c| c[\sets] !? { |sets|
-	c[\setAt] = 0;
-	sets[0].keysValuesDo { |slot, name| self.track.inst.bySlot[slot] !? { |v| var stem = self.instStem(v), latch = stem[\patLatch];
+~ce.instSetPick = { |self, i|
+	var c = self.track.inst[\setsOf], set = c[\sets][i];
+	set !? {
+		self.instSetSounds(set, { |v, name| self.instShowNamed(v, name) });
+		self.status(c[\name], set[\name] ++ if(self.instSetIs(set, true)) { "" } { ": not sent" });
+		if(self.instSeqMode) { self.instEditRefresh((1..8)) } { self.lpRepaint };
+		self.uiPush }
+};
+// every sound of the set plays its pattern (playing: true; one that waits for the bar line counts) or shows it (false)
+~ce.instSetIs = { |self, set, playing|
+	var all = true;
+	self.instSetSounds(set, { |v, name| var stem = self.instStem(v), place;
+		all = all and: { if(v[\seqProfile].notNil) {
+			place = if(playing) { self.seqBankQueued(stem) } { self.seqBankPlace(stem) };
+			(playing or: { self.performSeqState(stem)[\draft].isNil }) and: { (self.seqBankNames[v[\seqProfile]][place] ? "").asString == name
+				or: { (self.performSeqState(stem)[\stored][place][\setName] ? "") == name } }
+		} {
+			stem[\stem][\patterns][if(playing) { stem[\patLatch].pending } { v[\browsing] ? stem[\patLatch].pending }][\label] == name } } });
+	all
+};
+// [the set that plays, the set on show], nil without one
+~ce.instSetsNow = { |self, c| [true, false].collect { |playing| c[\sets].detectIndex { |set| self.instSetIs(set, playing) } } };
+// column 8 while a column is open: in that column's colour, bright = plays, pulsing = on show and not sent
+~ce.instSetLeds = { |self, leds| self.track.inst[\setsOf] !? { |c|
+	var colour = self.instColours[c[\n] - 1], now = self.instSetsNow(c);
+	6.do { |i| leds[self.lpNote(i + 1, 8)] = case { c[\sets][i].isNil } { [0, 0] }
+		{ i == now[0] } { [colour[1], 0] } { i == now[1] } { [colour[1], 2] } { [colour[0], 0] } } } };
+// a column with "startSet": true starts on its first set
+~ce.instSetsStart = { |self| self.track.inst.columns.do { |c| if(c[\startSet]) {
+	self.instSetSounds(c[\sets][0], { |v, name| var stem = self.instStem(v), latch = stem[\patLatch];
 		if(v[\seqProfile].notNil) { self.seqBankNames[v[\seqProfile]].indexOf(name.asSymbol) !? { |place|
 			self.performSeqState(stem)[\variant] = place } } {
-			stem[\stem][\patterns].detectIndex { |p| p[\label] == name.asString } !? { |i| latch.now = i; latch.pending = i } } } } } } };
-~ce.instShowNamed = { |self, v, name, set|
+			stem[\stem][\patterns].detectIndex { |p| p[\label] == name } !? { |i| latch.now = i; latch.pending = i } } }) } } };
+~ce.instShowNamed = { |self, v, name|
 	var stem = self.instStem(v), place, queued;
 	if(v[\seqProfile].notNil) {
 		// one of the pad's own places if it is there, else behind them
@@ -171,28 +197,12 @@
 		{ place.notNil } { self.seqBankCancel(stem); self.seqBankBrowse(stem, place) }
 		// it plays already
 		{ self.performSeqState(stem)[\stored][queued][\setName] == name } { self.seqBankCancel(stem) }
-		{ self.seqBankShow(stem, [(preset: 0, controls: (), steps: (), rows: self.performSeqProfiles[name.asSymbol][\hits], fixed: true,
-			set: set, setName: name)]) }
+		{ self.seqBankShow(stem, [(preset: 0, controls: (), steps: (), rows: self.performSeqProfiles[name.asSymbol][\hits], fixed: v[\seqProfile] != \bass,
+			setName: name)]) }
 	} {
 		place = stem[\stem][\patterns].detectIndex { |p| p[\label] == name };
 		v[\browsing] = if(place != stem[\patLatch].pending) { place } }
 };
-~ce.instColumnSuggest = { |self, c|
-	var on = { |v| self.instOn(v) }, fresh = List[];
-	// the sounding ones first: each later one fits those before it
-	(c[\variants].select(on) ++ c[\variants].reject(on)).do { |v| if(self.instSuggestPad(v, fresh)) { fresh.add(v) } };
-	self.status(c[\name], if(fresh.isEmpty) { "no suggestions" } { "% suggestions: not sent".format(fresh.size) });
-	if(self.instSeqMode) { self.instEditRefresh((1..8)) } { self.lpRepaint };
-	self.uiPush
-};
-// shows a suggestion for one sound: a new pattern, or for a sound without a sequencer another one of its stem's own
-// patterns; false if it has none (a pad voice, a stem with one pattern)
-~ce.instSuggestPad = { |self, v, fresh| var stem = self.instStem(v), latch = stem !? { stem[\patLatch] };
-	case
-	{ v[\seqProfile].notNil } { self.instSuggestFor(v, fresh).notNil }
-	{ latch.notNil and: { stem[\stem][\patterns].size > 1 } } {
-		v[\browsing] = (0..(stem[\stem][\patterns].size - 1)).reject { |i| i == latch.pending }.choose; true }
-	{ false } };
 // Suggest pressed: shows the best of four new patterns; sent as any pattern on show. Pressed again: shows
 // the stored pattern the sound came from (it plays on if no suggestion was sent).
 ~ce.instSuggest = { |self|

@@ -1544,57 +1544,59 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					results.add(kept == first);
 					File.delete(bankFile);
 					results.every(_.value) or: { "  suggest: % % % %".format(results, places, first, kept).postln; false } });
-				check.("% button 1 of low and tops steps through the column's sets, Send B plays one".format(name), {
-					var run, ce, track, results = List[], tap, waiting, bar, seen, hits, base, clap;
+				check.("% button 1 opens a column's patterns on column 8, Send B plays the picked one".format(name), {
+					var run, ce, track, results = List[], tap, pickSet, waiting, names, light, hits, base, clap, seen, mood;
 					File.delete(bankFile);
 					run = banked.value; ce = run[0]; track = run[1]; clap = track.backing['b:3'];
 					tap = { |n| ce.setCC(36 + n, 1, {}); ce.setCC(36 + n, 0, {}) };
+					pickSet = { |row| tapPad.(ce, row, 8) };
 					waiting = { |n| track.inst.columns[n - 1][\variants].select { |v| ce.instPending(v) }.collect { |v| v[\name] } };
-					// what the grid would show of a sequenced sound: its steps
+					names = { track.lpView(track)[\columns][7][\variants].keep(6) };
+					light = { |row| ce.instLeds[ce.lpNote(row, 8)] };
 					hits = { |slot| var v = track.inst.bySlot[slot]; ce.suggestBar(ce.performSeqPreview(ce.instStem(v), v[\seqProfile])).collect { |x, i|
 						if(x.notNil) { i } }.reject(_.isNil) };
-					// every name in a set is a pattern of its sound
-					results.add(track.inst.columns.every { |c| (c[\sets] ? []).every { |set| set.keys.every { |slot| var v = track.inst.bySlot[slot], name = set[slot].asString;
-						if(v[\seqProfile].notNil) { ce.performSeqProfiles[name.asSymbol].notNil } {
-							ce.instStem(v)[\stem][\patterns].any { |p| p[\label] == name } } } } });
-					base = steps.(ce, track, '1:2', 0);
-					// the track starts on set 1
-					results.add(ce.instUi[\rows]['foundation:1'] == ["set 1", "set 1"] and: { base == [2, 6, 10, 14] } and: { waiting.(1).isEmpty });
-					tap.(1); results.add(waiting.(1) == ["sub"]);
-					tap.(1); results.add(waiting.(1) == ["ghost", "sub"] and: { hits.('1:2').size == 8 } and: { steps.(ce, track, '1:2', 1) == base });
-					applyAll.(ce); results.add(steps.(ce, track, '1:2', 2).size == 8 and: { waiting.(1).isEmpty });
-					// on from there: the fourth has the sub that is in no place of the pad; the kick never changes
-					1.do { tap.(1) }; results.add(hits.('1:3') == [1, 5, 7, 9, 14] and: { hits.('1:2').size == 8 } and: { hits.('1:1') == [0, 4, 8, 12] });
-					aim.(ce, 3, 1); store.(ce);
-					results.add(ce.instGridView[\browsing] == 4);
+					// every name in a set is a pattern of its sound, and every column but the global one has sets
+					results.add(track.inst.columns.keep(7).every { |c| c[\sets].size.inclusivelyBetween(1, 6) and: { c[\sets].every { |set|
+						set.keys.reject { |slot| slot == \name }.every { |slot| var v = track.inst.bySlot[slot], pattern = set[slot].asString;
+							v.notNil and: { if(v[\seqProfile].notNil) { ce.performSeqProfiles[pattern.asSymbol].notNil } {
+								ce.instStem(v)[\stem][\patterns].any { |p| p[\label] == pattern } } } } } } });
+					// the track starts on the first; button 1 only opens the list
+					mood = names.value; base = steps.(ce, track, '1:2', 0);
+					results.add(ce.instUi[\rows]['foundation:1'] == ["3 fifth", "3 fifth"] and: { base == [2, 6, 10, 14] });
+					tap.(1); results.add(names.value[0] == "3 fifth" and: { names.value[5] == "3+4 groove" } and: { ce.instPendingAll.isEmpty });
+					results.add(light.(1)[1] == 0 and: { light.(1) != light.(2) });
+					// a pick is shown, pulses and plays only when it is sent; the kick never changes
+					pickSet.(6); results.add(waiting.(1) == ["ghost", "sub"] and: { light.(6)[1] == 2 } and: { hits.('1:2').size == 8 }
+						and: { hits.('1:3') == [1, 5, 7, 9, 14] } and: { hits.('1:1') == [0, 4, 8, 12] } and: { steps.(ce, track, '1:2', 1) == base });
+					// the one that plays takes the pick back
+					pickSet.(1); results.add(waiting.(1).isEmpty);
+					pickSet.(6); applyAll.(ce);
+					results.add(steps.(ce, track, '1:2', 2).size == 8 and: { waiting.(1).isEmpty } and: { light.(6)[1] == 0 }
+						and: { ce.instUi[\rows]['foundation:1'] == ["3+4 groove", "3+4 groove"] });
 					// ▲ leaves the set for the pad's own patterns
-					6.do { tap.(1) }; results.add(hits.('1:3') == [1, 5, 7, 9, 14]);
-					press.(ce, 1); results.add((ce.instGridView[\browsing] ? 0) < 16);
-					// the tops: from the second set to the fourth, then the first and the second again
-					seen = 5.collect { tap.(2); bar = ['1:6', 's:1', 's:2', '1:5', 's:3'].collect(hits);
-						bar ++ [track.inst.bySlot['b:3'][\browsing] ? clap[\patLatch].pending] };
-					results.add(seen[0] == seen[4] and: { seen.keep(4).asSet.size == 4 });
-					results.add(seen[0][0] == (0, 2 .. 14) and: { seen[1][2] == (0..15) } and: { seen.collect(_.last) == [4, 1, 1, 4, 4] });
-					results.add(seen.every { |x| [2, 6, 10, 14].every { |step| x[1].includes(step) and: { x[2].includes(step) } } });
+					aim.(ce, 3, 1); press.(ce, 1); results.add((ce.instGridView[\browsing] ? 0) < 16); cancel.(ce);
+					// the tops, calm to busy; an empty place does nothing
+					tap.(2); seen = 4.collect { |i| pickSet.(i + 1); ['1:6', 's:1', 's:2', '1:5', 's:3'].collect(hits)
+						++ [track.inst.bySlot['b:3'][\browsing] ? clap[\patLatch].pending] };
+					pickSet.(5); results.add(seen.asSet.size == 4 and: { seen.collect(_.last) == [4, 4, 1, 1] });
+					results.add(seen[0][0] == (0, 2 .. 14) and: { seen[3][2] == (0..15) });
+					// the seq bass gets busier from place to place; its neighbours change with it
+					tap.(3); seen = 6.collect { |i| pickSet.(i + 1); hits.('1:4').size };
+					results.add(seen[0] == 2 and: { seen[5] == 12 } and: { waiting.(3).size == 6 });
+					applyAll.(ce); results.add(ce.instPendingAll.isEmpty);
+					// button 1 again gives column 8 back
+					tap.(3); results.add(names.value == mood);
 					File.delete(bankFile);
-					results.every(_.value) or: { "  sets: % %".format(results, seen).postln; false } });
-				check.("% button 1 of the other LC columns suggests a pattern for every pad".format(name), {
-					var run = banked.value, ce = run[0], track = run[1], results = List[], tap, waiting, kick, ghost;
-					tap = { |n| ce.setCC(36 + n, 1, {}); ce.setCC(36 + n, 0, {}) };
-					waiting = { |n| track.inst.columns[n - 1][\variants].select { |v| ce.instPending(v) }.collect { |v| v[\name] } };
-					tap.(3); results.add(waiting.(3).size == 6);
-					tap.(5); results.add(waiting.(5) == ["strings", "saw stab", "acid stab"]);
-					// cancel takes one pad back, Send B plays the rest
-					aim.(ce, 1, 3); cancel.(ce); results.add(waiting.(3).size == 5);
-					applyAll.(ce); results.add(ce.instPendingAll.isEmpty and: { track.columns['2:2'][\patLatch].pending != 0 });
-					// Suggest on one pad: the kick keeps its four, the ghost stays off the kick
+					results.every(_.value) or: { "  column patterns: % %".format(results, seen).postln; false } });
+				check.("% Suggest keeps the kick's four and the ghost off the kick".format(name), {
+					var run = banked.value, ce = run[0], track = run[1], results = List[], kick, ghost;
 					aim.(ce, 1, 1); press.(ce, 7); kick = ce.instGridSteps;
 					aim.(ce, 2, 1); press.(ce, 7); ghost = ce.instGridSteps;
 					results.add([0, 4, 8, 12].every { |i| kick[i] } and: { kick.every { |on, i| (on and: { ghost[i] }).not } });
 					// a suggestion can be stored before it is sent
 					store.(ce); results.add(ce.instGridView[\browsing] == 4 and: { ce.seqBankQueued(track.columns['1:2']) == 2 });
 					File.delete(bankFile);
-					results.every(_.value) or: { "  column suggestions: % % %".format(results, kick, ghost).postln; false } });
+					results.every(_.value) or: { "  suggest: % % %".format(results, kick, ghost).postln; false } });
 				check.("% suggestions move the tops' energy towards the target, a small step at a time".format(name), {
 					var run = banked.value, ce = run[0], track = run[1], v, now, others, parents, from;
 					var walk = { |row, target|

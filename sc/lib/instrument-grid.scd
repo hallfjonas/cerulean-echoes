@@ -182,6 +182,7 @@
 	side.(8, if(seq and: { self.seqBankStorable(self.instStem(v)) }) { [5, 1] } { [7, 0] });
 	if(self.instSuggests(v)) {
 		leds[self.lpCC(\top, 7)] = [self.instColours[7][self.seqBankSuggested(self.instStem(v)).binaryValue], 0] };
+	self.instSetLeds(leds);
 	leds
 };
 )

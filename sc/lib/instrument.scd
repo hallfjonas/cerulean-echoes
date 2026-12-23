@@ -65,7 +65,7 @@
 ~ce.loadInstrument = { |self, path, slots|
 	var ce = self, json = self.readJSON(path), shift = self.instShift, slotCCs = self[\slotCCs], track, cols;
 	var start, mute, build, held = (), lkLeds = self[\lkLeds], mixChanged = self[\mixChanged], applyStart = self[\applyStart];
-	var dawButton = self[\dawButton], columnButton = self[\surfColumnButton], ctlRowName = self[\ctlRowName];
+	var dawButton = self[\dawButton], columnButton = self[\surfColumnButton], ctlRowName = self[\ctlRowName], surfTopRgb = self[\surfTopRgb];
 	var colName = self[\colName], mods = (), swallow = Set[], freezeHeld = (), globalHeld = Set[];
 	// An explicit start list enables these slots without changing an older instrument's variant defaults.
 	var unmute = (json[\start] ? ())[\unmute] ? [];
@@ -80,7 +80,7 @@
 				seqProfile: v[\seqProfile] !? (_.asSymbol), twin: v[\twin] !? (_.asSymbol),
 				complexity: v[\complexity].asString == "true",
 				kickActivity: v[\kickActivity].asString == "true", fill: v[\fill].asString == "true") };
-		(name: c[\name] ? "", n: ci + 1, variants: vs, down: (), knobBind: c[\knobs], buttonBind: c[\buttons], sets: c[\sets]) };
+		(name: c[\name] ? "", n: ci + 1, variants: vs, down: (), knobBind: c[\knobs], buttonBind: c[\buttons], sets: c[\sets], startSet: c[\startSet].asString == "true") };
 	// the stems' CCs move up (a fresh core per load, sc/engine.scd: the next track gets the plain numbers back)
 	self.cc = 0 ! (256 + shift);
 	self.slotCCs = { |s, slot| var c = slotCCs.value(s, slot);
@@ -140,6 +140,7 @@
 		{ t[\seqGrid] and: { ce.instBankMode.not } and: { row >= 7 } } { ce.instGridStep((row - 7) * 8 + col - 1) }
 		{ ce.instSeqMode and: { row >= 7 } } { ce.instSeqStep((row - 7) * 8 + col - 1) }
 		{ ce.instBankMode and: { col <= 7 and: { row >= 7 } } } { ce.instBankPad(row, col) }
+		{ col == 8 and: { row <= 6 } and: { t.inst[\setsOf].notNil } } { ce.instSetPick(row - 1) }
 		{ col == 8 } { globalHeld.add(row); ce.instPad8(t, row, true) }
 		{ row == 7 } { ce.instFreezeStem(cols[col - 1]) !? { |stem|
 			freezeHeld[col] = (at: Main.elapsedTime, stem: stem) } }
@@ -239,7 +240,8 @@
 			{ i == 6 } { if(ce.instGrid and: { ce.instSuggests(ce.instTarget) }) { name } { "" } }
 			{ name } };
 		if(t[\seqGrid]) { side = side.collect { |label, i| if(ce.instGridSideOwn(i + 1)) { ce.instGridSides[i + 1] } { label } } };
-		(name: t.name, columns: cols.collect { |c, ci| (name: c[\name], variants: if(ci == 7 and: { lb[\pads].notNil }) { lb[\pads] } {
+		(name: t.name, columns: cols.collect { |c, ci| (name: c[\name], title: if(ci == 7) { t.inst[\setsOf] !? { |open| open[\name] } }, variants: case { ci == 7 and: { t.inst[\setsOf].notNil } } { t.inst[\setsOf][\sets].collect { |set| set[\name] }.extend(8, "") }
+			{ ci == 7 and: { lb[\pads].notNil } } { lb[\pads] } {
 			c[\variants].collect { |v| v[\name] } }, editable: c[\variants].collect { |v| ce.instEditable(t, v) }) },
 			rows: "" ! 8, top: top, side: side, bank: ce.bankView, mod: if(t.livePatches.notEmpty) { t.inst.top[2] },
 			seq: case { t[\seqGrid] and: { ce.instBankMode.not } and: { ce.instTarget.notNil } } { ce.instGridView } { ce.instSeqMode } { ce.instSeqView },
@@ -285,6 +287,9 @@
 			if(num <= 44) { if(m == \solo) { s.instSolo(cols[n - 1]) } } { if(m == \mute) { s.instMute(cols[n - 1]) } };
 			true } };
 	// the LC's displays of columns 1-7: the active sound's name (line 1) and its own control names, not the @ctl tags
+	// the open column's top button is yellow
+	self.surfTopRgb = { |s, st, k| if(s.track === track and: { track.inst[\setsOf] !? { |c| c[\n] == (k - 4) } ? false }) {
+		s.surfColours[\soloed][1] } { surfTopRgb.value(s, st, k) } };
 	self.ctlRowName = { |s, tags, m, col, row| case
 		{ s.track === track and: { col == 8 and: { row.asString.beginsWith("k") and: { s.instEditColumn(col) } } } } {
 			s.instEditName(col, row.asString[1].digit) }
@@ -401,7 +406,7 @@
 };
 // a button (b1 / b2): its press and its release go to the slot CCs of the sounds it pressed (a stem
 // track's hooks: Pattern at the next bar, the add-on's hold / toggle / step); a pad voice has neither
-// In an instrument with suggestions (suggest.scd) a tap of button 1 shows the column's next set, or suggestions;
+// In an instrument with suggestions (suggest.scd) a tap of button 1 opens the column's patterns on Launchpad column 8;
 // held (lpHoldSeconds) it is the button described here.
 ~ce.instButton = { |self, c, which, x, send| if(self.instQuiet != true) {
 	if(which == \b1 and: { self.track[\suggest].notNil }) { self.instSuggestButton(c, x, send) } { self.instButtonPress(c, which, x, send) } } };
@@ -412,7 +417,7 @@
 		hold = { if(self.track === track and: { c[\b1Press] === press }) { press[\held] = true; self.instButtonPress(c, \b1, 1, self.instSend) }; nil };
 		if(self.lpHoldSeconds <= 0) { hold.value } { SystemClock.sched(self.lpHoldSeconds, hold) }
 	} { press = c.removeAt(\b1Press); press !? {
-		if(press[\held]) { self.instButtonPress(c, \b1, 0, send) } { if(c[\sets].notNil) { self.instColumnSet(c) } { self.instColumnSuggest(c) } } } } };
+		if(press[\held]) { self.instButtonPress(c, \b1, 0, send) } { self.instOpenSets(c) } } } };
 ~ce.instButtonPress = { |self, c, which, x, send| if(self.instQuiet != true) { var vs, job = self.instButtonJob(c, which);
 	if(job.notNil) { self.instJobButton(c, job, x > 0.5, send) } {
 	if(x > 0.5) { vs = self.instButtonTargets(c, which); c[\down][which] = vs } { vs = c[\down].removeAt(which) ? [] };
@@ -447,7 +452,7 @@
 		var k = row[1].digit, name = if(self.instShapeActiveStem(v).notNil) { ["Steps", "Pulses", "Rotate"][k - 1] } {
 			self.instOwnName(v, k) };
 		if(name.isEmpty) { "-" } { name } }
-	{ row == "b1" and: { self.track[\suggest].notNil } } { if(c[\sets].notNil) { "Next set" } { "Suggest" } }
+	{ row == "b1" and: { self.track[\suggest].notNil } } { "Patterns" }
 	{ [\b1, \b2].includes(row.asSymbol) and: { self.instButtonJob(c, row.asSymbol).notNil } } {
 		(double: "Double", fill: "Fill", mute: "Mute")[self.instButtonJob(c, row.asSymbol)] }
 	{ [\b1, \b2].includes(row.asSymbol) } { self.instButtonTargets(c, row.asSymbol)[0] !? { |t| self.instStem(t[0]) !? { |s|
@@ -687,8 +692,8 @@
 ~ce.instUi = { |self| var rows = (), names = (), labels = (), on = (), unavailable = List[], t = self.track;
 	t.inst.columns.do { |c| var n = c[\n], b2, stem;
 		if(n <= 7) {
-			rows[("foundation:" ++ n).asSymbol] = self.instButtonJob(c, \b1) !? { |job| if(t[\suggest].notNil) { c[\setAt] !? { |i| "set %".format(i + 1) } ? "sets" } { job.asString } ! 2 }
-				?? { self.instPatterns(self.instStem((self.instButtonTargets(c, \b1)[0] ? [])[0])) };
+			rows[("foundation:" ++ n).asSymbol] = if(c[\sets].notNil) { self.instSetsNow(c).collect { |i| if(i.isNil) { "patterns" } { c[\sets][i][\name] } } } {
+				self.instButtonJob(c, \b1) !? { |job| job.asString ! 2 } } ?? { self.instPatterns(self.instStem((self.instButtonTargets(c, \b1)[0] ? [])[0])) };
 			(1..3).do { |k| names[self.instKnobCC(n, k)] = self.instRowName(c, "k" ++ k) ? "" };
 			names[4 + n] = self.instRowName(c, "fader") ? "";
 			// a button 2 that steps patterns shows the one chosen, as button 1 does
