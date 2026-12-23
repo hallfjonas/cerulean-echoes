@@ -144,7 +144,7 @@ you move something. Every control sends a number from 0 to 127.
   | | prog 1 (the start) | prog 2 (darker) |
   |---|---|---|
   | Mood, chords | Tight, F all the time | Tight, 8 bars: Fm for six, E♭m for two; no major chord |
-  | Bass | each sound's own first line | sparse to rolling by Complexity (below): the root, a semitone up or a tone down at the end of the bar |
+  | Bass | each sound's own first line | sparse to rolling by Complexity (below): only the chord's root, silent where the acid line leaves it |
   | Melody | short loops against the bar, answers at its end | an octave lower: a slow line around the semitone above the root, the mallets fall A♭ G♭ F, few blips |
   | Harmony | the off-beat stab, strings F minor to D♭ | one or two stabs a bar in the bass's gaps, low strings that end on a semitone rub |
 
@@ -161,7 +161,8 @@ you move something. Every control sends a number from 0 to 127.
   the blips carry on into the empty bars on the chord there. In the instrument file: `"fill": true` for a sound without a
   Complexity of its own, `"fill": "more"` on top of its own, `"reach"`: how many 16ths the repeats go on.
   The basses of prog 2 have no repeats but a line of their own at every setting: low = one to three notes a bar, a
-  different figure per sound; middle (the start) = a syncopated groove; full = every 16th but the kick's, rolling. In the
+  different figure per sound; middle (the start) = a syncopated groove; full = rolling 16ths off the kick (ten or eleven a bar). They stay on the chord's root: the semitones are the melody's
+  and harmony's job, two of them side by side in the bass, or in its echo, sound wrong. In the
   file: `"joins"`, per 16th the Complexity from which it plays, and `"accents"`, how hard. On bass the knob starts at 50 %
   and every sound follows it directly (`"start"` in the column's `"knobs"`), so full is full on all six.
 - **Held** (0.4 s), button 1 does its older job: double time (low), the fill (tops), the active sound's next pattern (the
@@ -178,10 +179,10 @@ you move something. Every control sends a number from 0 to 127.
   third on beat 4, syncopated.
 - 021's levels: every pad's `db` in the instrument file sets it against the kick, measured alone at its default knobs
   with the column fader up (loudest 0.4 s, in LU below the kick): subs 3, bass 5 to 8, clap and percussion 6 to 9, melody
-  6 to 8, hats 7 to 10 (by pattern), harmony 8 (drone and shimmer 10), events 9 to 10, atmosphere 9 to 12 (the riser 5).
-  A pattern of the file's `"patterns"` can have its own `db` on top, so prog 2 sits where prog 1 does (its bass a little
-  lower, because its sounds play the same steps and add up). Three bass sounds together are about as loud as kick, ghost
-  and sub, melody and harmony stay behind them; with every pad of columns 1 to 5 on, the peak stays below the limiter.
+  6 to 10, hats 7 to 10 (by pattern), harmony 6 to 9, events 9 to 10, atmosphere 9 to 12 (the riser 5).
+  Melody and harmony of prog 2 keep the levels and notes approved by ear (commit f4b274e): ask before changing them.
+  A pattern of the file's `"patterns"` can have its own `db` on top (prog 2's basses, measured at Complexity 50 %).
+  With every pad of columns 1 to 5 on, the peak stays below the limiter.
 - 021's percussion is in tune: the congas and echo bongos are recordings, moved to F, A♭ or C (the notes of the chord)
   from their measured pitch.
 - 021's tops column: closed hat, open hat, shaker, clap, low perc, mid perc (clap and percussion off at the start).

@@ -1595,13 +1595,13 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					File.delete(bankFile);
 					results.every(_.value) or: { "  column patterns: % %".format(results, seen).postln; false } });
 				check.("% a pattern's own level (db) sets how loud the pad plays it".format(name), {
-					var run = banked.value, ce = run[0], track = run[1], v = track.inst.bySlot['2:6'];
+					var run = banked.value, ce = run[0], track = run[1], v = track.inst.bySlot['b:5'];
 					var c = track.inst.columns.detect { |x| x[\variants].includes(v) };
-					var amp = { |p| var bar = 8 * (p + 1), note = (instrument: \x, amp: 0.5); ce.instShowNamed(v, c[\sets][p]['2:6']);
-						applyAll.(ce); ce.tickLatches(bar); ce.instPatternShape(v, bar * 16, [note])[0][\amp] };
+					var amp = { |p| var bar = 8 * (p + 1), note = (instrument: \x, amp: 0.5); ce.instShowNamed(v, c[\sets][p]['b:5']);
+						applyAll.(ce); ce.tickLatches(bar); ce.instPatternShape(v, (bar * 16) + 2, [note])[0][\amp] };
 					var first = amp.(0), second = amp.(1);
 					File.delete(bankFile);
-					first.equalWithPrecision(0.5) and: { second > first } });
+					first.equalWithPrecision(0.5) and: { second < first } });
 				check.("% prog 2's basses go from sparse to rolling 16ths off the kick by one knob".format(name), {
 					var run = banked.value, ce = run[0], track = run[1], c = track.inst.columns[2], bar = 0, wrong = List[];
 					// the steps every bass plays in a bar, the knob turned to x as a device turns it
@@ -1612,10 +1612,23 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					c[\variants].do { |v| if(ce.instOn(v).not) { ce.instToggle(v) } };
 					c[\picked] = c[\sets][1]; ce.instSetSounds(c[\sets][1], { |v, pattern| ce.instShowNamed(v, pattern) }); applyAll.(ce);
 					if(ce.instColumnValue(c, 2) != 0.5) { wrong.add([\start, ce.instColumnValue(c, 2)]) };
-					steps.(1).do { |s, i| if(s != Set[1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15]) { wrong.add([\rolling, c[\variants][i][\name], s]) } };
+					steps.(1).do { |s, i| if((s.size >= 10 and: { s.every { |x| x % 4 > 0 } }).not) { wrong.add([\rolling, c[\variants][i][\name], s]) } };
 					steps.(0).do { |s, i| if((s.size >= 1 and: { s.size <= 3 }).not) { wrong.add([\sparse, c[\variants][i][\name], s]) } };
 					File.delete(bankFile);
 					wrong.isEmpty or: { "  basses: %".format(wrong).postln; false } });
+				check.("% prog 2: no bass note starts a semitone beside another low note, at any Complexity".format(name), {
+					var run = banked.value, ce = run[0], track = run[1], cols = track.inst.columns[2..4], bar = 0, wrong = Set[];
+					cols.do { |c| c[\variants].do { |v| if(v[\slot].notNil and: { ce.instOn(v).not }) { ce.instToggle(v) } };
+						c[\picked] = c[\sets][1]; ce.instSetSounds(c[\sets][1], { |v, pattern| ce.instShowNamed(v, pattern) }) };
+					applyAll.(ce);
+					[0, 0.5, 1].do { |x| ce.setCC(23, x, {}, true); bar = bar + 8;
+						128.do { |i| var k = (bar * 16) + i, low = List[]; if(k % 16 == 0) { ce.tickLatches((k / 16).floor) }; ce.instGridTick(track, k);
+							cols.do { |c| c[\variants].do { |v| if(v[\slot].notNil) { track.slotStep(v[\slot], k).do { |n|
+								if(n[\instrument].notNil and: { n[\midi].notNil }) { low.add([c[\n], v[\name], n[\midi]]) } } } } };
+							low.do { |a| if(a[0] == 3) { low.do { |b| if((a[2] - b[2]).abs.inclusivelyBetween(0.7, 1.5)) {
+								wrong.add([x, i, a[1], b[1]]) } } } } } };
+					File.delete(bankFile);
+					wrong.isEmpty or: { "  clashes: %".format(wrong.asArray.keep(12)).postln; false } });
 				check.("% Complexity adds hits to every bass and melody pad, in both progressions".format(name), {
 					var run = banked.value, ce = run[0], track = run[1], bar = 0, flat = List[];
 					// onsets in four bars of every pad of LC column n at Complexity x
