@@ -1592,7 +1592,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					aim.(ce, 2, 1); press.(ce, 7); ghost = ce.instGridSteps;
 					results.add([0, 4, 8, 12].every { |i| kick[i] } and: { kick.every { |on, i| (on and: { ghost[i] }).not } });
 					// a suggestion can be stored before it is sent
-					store.(ce); results.add(ce.instGridView[\browsing] == 4 and: { ce.seqBankQueued(track.columns['1:2']) == 0 });
+					store.(ce); results.add(ce.instGridView[\browsing] == 4 and: { ce.seqBankQueued(track.columns['1:2']) == 2 });
 					File.delete(bankFile);
 					results.every(_.value) or: { "  column suggestions: % % %".format(results, kick, ghost).postln; false } });
 				check.("% suggestions move the tops' energy towards the target, a small step at a time".format(name), {

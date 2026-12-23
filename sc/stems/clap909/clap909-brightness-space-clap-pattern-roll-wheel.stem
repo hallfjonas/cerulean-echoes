@@ -74,7 +74,7 @@
     },
     "k3": {
       "label": "Clap",
-      "about": "clap → snare → rim, always a blend of all.",
+      "about": "clap alone → snare → rim, blended between.",
       "param": "amp",
       "range": [
         0,

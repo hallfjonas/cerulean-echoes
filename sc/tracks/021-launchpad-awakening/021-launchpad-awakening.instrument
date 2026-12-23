@@ -81,7 +81,6 @@
   "start": {
     "unmute": ["1:1", "1:6", "s:1", "s:2", "1:4"],
     "cc": {
-      "183": 0.35,
       "401": 0.5,
       "402": 0.5
     },
@@ -117,7 +116,7 @@
       { "name": "closed hat", "slot": "1:6", "seqProfile": "hat", "edit": { "tone": "k1", "space": "k2" } },
       { "name": "open hat", "slot": "s:1", "db": -4, "seqProfile": "openHat", "edit": { "tone": "k1", "space": "k2" } },
       { "name": "shaker", "slot": "s:2", "db": -7.5, "seqProfile": "shaker", "edit": { "tone": "k1", "space": "k2" } },
-      { "name": "909 clap", "slot": "b:3", "db": -3, "complexity": true,
+      { "name": "909 clap", "slot": "b:3", "db": -4, "complexity": true,
         "edit": { "tone": "k1", "space": "k2", "variation": "k3" } },
       { "name": "low perc", "slot": "1:5", "db": -8, "seqProfile": "percLow",
         "edit": { "tone": "k1", "space": "k2", "variation": "k3" } },
