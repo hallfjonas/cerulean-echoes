@@ -79,7 +79,7 @@ you move something. Every control sends a number from 0 to 127.
   `sc/lib/launchpad-x.scd`); a stem track's frame can bring them (`sc/lib/stemtrack.scd`). The instrument
   (`sc/lib/instrument.scd`) is the main way to play it; what every Launchpad track shares is in `sc/lib/lp-grid.scd`.
 - The round top buttons mean the same in every track that uses them: 1 impulse, 2 freeze, 3 mod (the LFO bank),
-  4 seq (the pattern knobs; 16 steps on rows 7 and 8), 5 shift (hold), 6 capture. An instrument with a permanent step
+  4 seq (the pattern knobs; 16 steps on rows 7 and 8), 5 shift (hold), 6 capture. 7 suggest. An instrument with a permanent step
   grid (021) uses 1 and 2 for the previous / next pattern instead. The view shows only the ones a track uses.
 - `021-launchpad-awakening`: the Launchpad track. It plays like `030-sequencer-rehearsal` (stems as variants, mod, the
   LFO bank) and the Launchkey knobs 1 to 7 follow the sound you tapped or selected last on the Launchpad (its three
@@ -94,6 +94,12 @@ you move something. Every control sends a number from 0 to 127.
   knobs), then Capture stores it in the next empty place; it flashes while there is something to store. Holding Capture
   drops the edit; Shift + Capture overwrites one of your own patterns, never the track's. They are written to
   `021-launchpad-awakening-patterns.json` beside the instrument file (commit it to keep them).
+- **Suggest** (top button 7) offers four new patterns for a tops pad: closed hat, open hat, shaker, low perc or mid perc.
+  The first starts at the next bar, ▲ / ▼ step them, Capture stores the one you hear, and Suggest again returns to the
+  stored pattern you started from. Nothing is stored unless you press Capture. The patterns are made by small random
+  changes to the pad's own patterns, ranked by how close they bring the tops to the energy in the instrument file
+  (`"suggest": { "energy": 5, "sounds": [...] }`, 0 to 10; `sc/lib/suggest.scd`). Energy counts hits, how hard they are
+  and how many steps they use; faders and knobs do not count. Being random, a replayed take suggests other patterns.
 - 021's low column: one kick pad for both kicks (LC knob 1 mixes kick ↔ 909 kick, never silent), ghost, sub, pump sub.
   Knobs 2 and 3: ghost and sub volume. Button 1 held: a kick on every 8th. Button 2 held: mute. Ghost patterns: off
   (the start), 4, 3+4, 3.

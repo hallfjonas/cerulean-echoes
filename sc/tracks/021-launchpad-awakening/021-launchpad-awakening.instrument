@@ -27,6 +27,7 @@
   "columnMix": true,
   "performanceLayout": true,
   "seqGrid": true,
+  "suggest": { "energy": 5, "sounds": ["1:6", "s:1", "s:2", "1:5", "s:3"] },
   "fillSlot": "b:4",
   "drumBank": ["1:1", "1:6", "s:1", "s:2", "b:3", "1:5", "s:3", "f:1"],
   "frame": "021-launchpad-awakening-frame.scd",

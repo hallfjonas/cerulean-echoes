@@ -74,11 +74,15 @@
 ~ce.seqBankDirty = { |self, col, place|
 	var state = self.performSeqState(col), i = place ?? { self.seqBankPlace(col) };
 	var working = state[\variants][i], stored = state[\stored][i];
-	working.notNil and: { (working[\controls] != stored[\controls]) or: { working[\steps] != stored[\steps] } }
+	// a suggestion (suggest.scd) is always something to store
+	working.notNil and: { i >= self.seqBankPlaces or: { working[\controls] != stored[\controls] }
+		or: { working[\steps] != stored[\steps] } }
 };
-// the next (dir 1) or previous (-1) pattern, from the next bar
+// the next (dir 1) or previous (-1) pattern, from the next bar; while a suggestion plays, the next suggestion
 ~ce.seqBankStep = { |self, col, dir|
-	var used = self.seqBankUsed(col), now = used.indexOf(self.seqBankPlace(col)) ? 0;
+	var used = if(self.seqBankSuggested(col)) { (self.seqBankPlaces..(self.performSeqState(col)[\variants].size - 1)) } {
+		self.seqBankUsed(col) };
+	var now = used.indexOf(self.seqBankPlace(col)) ? 0;
 	self.performSeqSelectVariation(col, used.wrapAt(now + dir))
 };
 // Store the edited pattern in the next empty place and play it; the one it started from returns to its stored form.

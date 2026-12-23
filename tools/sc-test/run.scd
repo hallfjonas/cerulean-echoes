@@ -1490,6 +1490,44 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					results.add(again == [0, 1, 3, 4, 8, 12]);
 					File.delete(bankFile);
 					results.every(_.value) or: { "  bank: % % %".format(results, edited, again).postln; false } });
+				check.("% Suggest offers four patterns, up / down steps them, Capture keeps one".format(name), {
+					var run, ce, track, results = List[], state, base, first, seen, kept, places;
+					File.delete(bankFile);
+					run = banked.value; ce = run[0]; track = run[1];
+					aim.(ce, 1, 1); press.(ce, 7);   // the kick takes no suggestions
+					results.add(ce.instGridView[\pending].isNil and: { track[\lpView].(track)[\top][6] == "" });
+					aim.(ce, 3, 2); state = ce.performSeqState(track.backing['s:2']);
+					results.add(track[\lpView].(track)[\top][6] == "suggest" and: { ce.instLeds[ce.lpCC(\top, 7)].notNil });
+					base = steps.(ce, track, 's:2', 0);
+					press.(ce, 7);
+					// from the next bar, and nothing is stored by listening
+					results.add(steps.(ce, track, 's:2', 0) == base and: { ce.seqBankUsed(track.backing['s:2']).size == 4 });
+					seen = (1..4).collect { |bar| var bars = ce.instSuggestNow(ce.instTarget); steps.(ce, track, 's:2', bar); press.(ce, 1); bars };
+					results.add(seen.every { |x, i| seen.every { |y, j| i == j or: { ce.suggestDistance(x, y) > 0 } } });
+					results.add(seen.every { |x| x.count(_.notNil) >= 2 } and: { ce.instGridView[\pending] == 16 });
+					results.add(File.exists(bankFile).not);
+					// Suggest again: back to the pattern it started from
+					press.(ce, 7); results.add(steps.(ce, track, 's:2', 5) == base);
+					press.(ce, 7); first = steps.(ce, track, 's:2', 6);
+					results.add(ce.instGridView[\variation] == 16 and: { ce.instGridView[\dirty] });
+					press.(ce, 6); places = ce.seqBankUsed(track.backing['s:2']);
+					results.add(places == [0, 1, 2, 3, 4] and: { ce.instGridView[\variation] == 4 } and: { ce.instGridView[\dirty].not });
+					results.add(steps.(ce, track, 's:2', 7) == first);
+					run = banked.value; ce = run[0]; track = run[1];
+					aim.(ce, 3, 2); press.(ce, 2); kept = steps.(ce, track, 's:2', 1);
+					results.add(kept == first);
+					File.delete(bankFile);
+					results.every(_.value) or: { "  suggest: % % % %".format(results, places, first, kept).postln; false } });
+				check.("% suggestions move the tops' energy towards the target, a small step at a time".format(name), {
+					var run = banked.value, ce = run[0], track = run[1], v, now, others, parents, from;
+					var walk = { |row, target|
+						aim.(ce, row, 2); v = ce.instTarget; now = ce.instSuggestNow(v); parents = [now];
+						others = ce.instSuggestOthers(v); from = ce.suggestEnergy([now] ++ others);
+						6.do { now = ce.suggestMake(now, parents, others, target, 4)[0] };
+						ce.suggestEnergy([now] ++ others) - from };
+					// the open hat has room to grow, the full shaker room to thin out
+					(walk.(2, 10) > 0) and: { others.size == 2 } and: { walk.(3, 0) < 0 }
+						and: { now.count(_.notNil) >= 3 } });
 				check.("% Seq puts the target's pattern knobs on the LC".format(name), {
 					var run = banked.value, ce = run[0], track = run[1], results = List[], before, after;
 					aim.(ce, 1, 3); press.(ce, 4);

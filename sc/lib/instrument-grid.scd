@@ -69,7 +69,7 @@
 	case
 	{ v[\seqProfile].notNil } {
 		self.seqBankStep(stem, dir);
-		self.status(v[\name], "pattern %".format(self.seqBankPlace(stem) + 1)) }
+		self.status(v[\name], self.seqBankLabel(self.seqBankPlace(stem))) }
 	{ stem.notNil and: { stem[\patLatch].notNil } } {
 		count = stem[\stem][\patterns].size;
 		if(count > 1) {
@@ -108,7 +108,7 @@
 	(grid: true, name: v[\name], col: v[\ci] + 1, row: self.track.inst.columns[v[\ci]][\variants].indexOf(v) + 1,
 		editable: seq, dirty: seq and: { self.seqBankDirty(stem) },
 		variation: place, pending: if(seq) { self.performSeqState(stem)[\wantedVariant] },
-		variations: (0..(self.seqBankPlaces - 1)).collect { |i| "pattern %".format(i + 1) },
+		variations: (0..(self.seqBankPlaces + self.suggestCount - 1)).collect { |i| self.seqBankLabel(i) },
 		steps: self.instGridSteps)
 };
 // rows 7 and 8, the target's pad (pulsing), the pattern buttons and Capture (flashing: something to store)
@@ -128,6 +128,8 @@
 	if(seq) {
 		var dirty = self.seqBankDirty(self.instStem(v));
 		leds[self.lpCC(\top, 6)] = [23, dirty.binaryValue] };
+	if(self.instSuggests(v)) {
+		leds[self.lpCC(\top, 7)] = [self.instColours[7][self.seqBankSuggested(self.instStem(v)).binaryValue], 0] };
 	leds
 };
 )

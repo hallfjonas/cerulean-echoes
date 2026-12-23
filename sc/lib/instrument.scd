@@ -94,6 +94,9 @@
 	track[\performanceLayout] = track[\columnMix] and: { json[\performanceLayout].asString == "true" };
 	track[\seqGrid] = track[\performanceLayout] and: { json[\seqGrid].asString == "true" };
 	if(track[\seqGrid]) { track[\seqBankFile] = path.splitext[0] ++ "-patterns.json" };
+	// pattern suggestions (suggest.scd)
+	if(track[\seqGrid]) { json[\suggest] !? { |s| track[\suggest] = (energy: (s[\energy] ? 5).asString.asFloat,
+		sounds: (s[\sounds] ? []).collect(_.asSymbol)) } };
 	if(track[\performanceLayout]) { track[\drumSlots] = (json[\drumBank] ? []).keep(8).collect(_.asSymbol) };
 	cols = (json[\columns] ? []).keep(8).collect(column);
 	if(cols.size < 8) { cols = cols ++ (cols.size..7).collect { |ci| column.((), ci) } };
@@ -189,6 +192,7 @@
 			t.inst[\editing] !? { |p| ce.instEditRefresh(p[\columns]) }
 		}
 		{ t[\seqGrid] and: { n == 6 } } { ce.instGridCapture(down) }
+		{ t[\seqGrid] and: { n == 7 } } { if(down) { ce.instSuggest } }
 		{ t[\seqGrid] and: { n <= 2 } } { if(down) { ce.instGridPattern([1, -1][n - 1]) } }
 		{ n == 6 and: { down and: { ce.instSeqMode } } } {
 			ce.instSeqCapture
@@ -221,6 +225,7 @@
 			{ i <= 2 } { if(t.livePatches.notEmpty) { name } { ["dice", ""][i - 1] } }
 			{ i <= 4 } { if(t[\performanceLayout]) { name } { "" } }
 			{ i == 5 } { if(ce.instSeqMode or: { t[\seqGrid] and: { ce.instTarget.notNil } and: { ce.instTarget[\seqProfile].notNil } }) { name } { "" } }
+			{ i == 6 } { if(ce.instGrid and: { ce.instSuggests(ce.instTarget) }) { name } { "" } }
 			{ name } };
 		(name: t.name, columns: cols.collect { |c, ci| (name: c[\name], variants: if(ci == 7 and: { lb[\pads].notNil }) { lb[\pads] } {
 			c[\variants].collect { |v| v[\name] } }, editable: c[\variants].collect { |v| ce.instEditable(t, v) }) },
