@@ -1,6 +1,7 @@
-// The sequenced hats of 021, one sound per stem: the closed 909 hat, the open 909 hat or the 727 shaker (the stem's
-// tags name which). The rhythm is the sequencer's (performseq.scd, seqbank.scd); in a frame without a pattern bank,
-// button 1 picks one of the written patterns. Knob 1: dull ↔ bright. Knob 2: room. Knob 3: tune.
+// The sequenced hats of 021, one sound per stem: the closed 909 hat, the open 909 hat or a hand shaker (the stem's tags
+// name which; the shaker is recorded strokes, down on the 8ths and up between them). The rhythm is the sequencer's
+// (performseq.scd, seqbank.scd); in a frame without a pattern bank, button 1 picks one of the written patterns.
+// Knob 1: dull ↔ bright. Knob 2: room. Knob 3: tune.
 (
 (
 gate: false,
@@ -19,8 +20,11 @@ notes: { |col, k|
 			\open, { out.add(kit[\smp].(files[\open], "RolandTR909_oh:0", 0.55 * g,
 				shape.(2200, 0.56, hit[\at]).putAll((hold: if(hit[\decay].notNil) { hit[\hold] } { 1 }))
 					++ kit[\adsr].(nil, hit[\decay] ? 0.2, 0, 0.06), \clap909)) },
-			\shaker, { out.add(kit[\smp].(files[if(k % 4 == 2) { \shakeUp } { \shake }], "RolandTR727_sh", 0.75 * g,
-				shape.(500, [0.62, 0.42][k % 2], hit[\at]).putAll((bright: (0.8 * tone).min(1), hi: 18000, rate: tune)), \clap909)) }) };
+			// the recordings are quiet (peaks 0.02 to 0.05) and start with a handling noise: lifted, their start skipped
+			\shaker, { var stroke = [[\down1, 24, 0.06], [\up1, 15, 0.12], [\down2, 20, 0.08], [\up2, 15, 0.18]][k % 4];
+				out.add(kit[\smp].(files[stroke[0]], "shaker_small", stroke[1] * g,
+					shape.(1500, [0.62, 0.42][k % 2], hit[\at]).putAll((bright: (0.8 * tone).min(1), hi: 18000, rate: tune,
+						begin: stroke[2])) ++ kit[\adsr].(0.004, nil, 1, 0.01), \clap909)) }) };
 	out
 }
 )

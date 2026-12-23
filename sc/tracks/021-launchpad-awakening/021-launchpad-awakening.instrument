@@ -91,13 +91,14 @@
   },
   "columns": [
     { "name": "low", "knobs": [
-      { "blend": "1:1", "label": "Kicks", "start": 0 },
-      { "none": true }, { "none": true } ],
+      { "blend": "1:1", "label": "Kicks", "start": 0.4 },
+      { "slot": "1:2", "key": "volume", "label": "Ghost", "start": 0.8 },
+      { "slot": "1:3", "key": "volume", "label": "Sub", "start": 0.8 } ],
       "buttons": { "b1": "double", "b2": "mute" }, "variants": [
-      { "name": "kick", "slot": "1:1", "twin": "1:7", "twinDb": -3.5, "seqProfile": "kick", "kickActivity": true,
+      { "name": "kick", "slot": "1:1", "db": -3, "twin": "1:7", "twinDb": -6.5, "seqProfile": "kick", "kickActivity": true,
         "edit": { "tone": "k1", "space": "k2" } },
-      { "name": "ghost", "slot": "1:2", "db": 6, "seqProfile": "ghost" },
-      { "name": "sub", "slot": "1:3", "seqProfile": "sub" },
+      { "name": "ghost", "slot": "1:2", "db": 4, "seqProfile": "ghost" },
+      { "name": "sub", "slot": "1:3", "db": -2, "seqProfile": "sub" },
       { "name": "pump sub", "slot": "2:7" } ] },
     { "name": "tops", "knobs": [ { "all": "brightness" }, { "all": "space" }, { "all": "complexity", "seq": false } ],
       "buttons": { "b1": "fill", "b2": "mute" }, "variants": [

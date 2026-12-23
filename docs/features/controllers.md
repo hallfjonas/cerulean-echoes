@@ -124,7 +124,8 @@ you move something. Every control sends a number from 0 to 127.
   kick's steps. Energy counts hits, how hard they are and how many steps they use; faders and knobs do not count. Being
   random, a replayed take suggests other patterns.
 - 021's low column: one kick pad for both kicks (LC knob 1 mixes kick ↔ 909 kick, never silent), ghost, sub, pump sub.
-  Knobs 2 and 3 have no job; ghost and sub start off, their level is the held pad's Volume. Button 1 held: a kick on
+  It starts at 40 %. Knobs 2 and 3 are the volumes of ghost and sub, 80 % at the start; both pads start off. While a sub
+  plays, the kicks are short: their long tail and the sub are different notes and would flutter against each other. Button 1 held: a kick on
   every 8th (a tap suggests). Button 2 held: mute. Ghost patterns: 4 (the start), 3+4, 3, off. Sub patterns: straight, fifth on beat 4,
   third on beat 4, syncopated.
 - 021's levels: every pad's `db` in the instrument file sets it against the kick, measured alone at its default knobs
