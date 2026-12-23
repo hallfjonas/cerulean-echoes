@@ -1,6 +1,6 @@
 // Frame of 021 (021-launchpad-awakening.instrument): the 030 texture machine's frame with Fog and Thin swapped on
-// column 8 (Fog on knob 3, Thin on the fader); Home goes to the start mood (Tight) and chord 1; build sits on the bottom
-// round button, because the step grid takes rows 7 and 8. Everything else is 030's; the control texts are 021's own.
+// column 8 (Fog on knob 3, Thin on the fader); Home goes to the start mood (Tight) and chord 1; build sits on top button
+// 6 (Note), because the step grid takes rows 7 and 8. Everything else is 030's; the control texts are 021's own.
 // @mode 16 Mode 1 — Layers
 // @col 16:1 1 low
 // @col 16:2 2 tops
@@ -11,6 +11,8 @@
 // @col 16:7 7 atmosphere
 // @col 16:8 8 Global
 // @ctl 16:1.k1 Kicks | kick ↔ 909 kick, never silent.
+// @ctl 16:1.k2 Ghost | the ghost kicks' volume.
+// @ctl 16:1.k3 Sub | the sub's volume.
 // @ctl 16:1.fader Level | the active sound's level; all start at 0.
 // @ctl 16:1.b1 Double | held: a kick on every 8th.
 // @ctl 16:1.b2 Mute | held: the column is silent.

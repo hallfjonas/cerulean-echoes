@@ -25,8 +25,10 @@ notes: { |col, k|
 		hits.collect { |hit| var g = gw * hit[\vel];
 			var m = fr.degMidi(hit[\degree] + fr.rootAt(tr, b), 1, tr.chapterAt(b)) + (hit[\transpose] ? 0)
 				+ if(col.held(\b2)) { 12 } { 0 };
-			var len = (hit[\hold] * (2 ** ((j[\decay] - 0.5) * 2))).min(3.8).min(hit[\gap] ? 3.8);
-			var env = kit[\adsr].(0.015 - (0.012 * j[\punch]), nil, 1, 0.04) ++ (hold: len, len16: len, at: hit[\at] ? 0);
+			var len = (hit[\hold] * (2 ** ((j[\decay] - 0.5) * 2))).min(3.8).min(hit[\gap] ? 3.8), env;
+			// 021: the note fades before the next kick or note, not into it
+			if(seq.notNil) { len = (len - 0.4).max(0.3) };
+			env = kit[\adsr].(0.015 - (0.012 * j[\punch]), nil, 1, 0.04) ++ (hold: len, len16: len, at: hit[\at] ? 0);
 			[kit[\syn].(\sine, m, 0.9 * g, env ++ lp),
 				kit[\syn].(\triangle, m, (0.18 + (0.15 * j[\punch]) + (0.15 * w)) * g, env ++ lp)]
 		}.flatten(1)

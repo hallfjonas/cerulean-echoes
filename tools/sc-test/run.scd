@@ -1645,14 +1645,15 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					var run = banked.value, ce = run[0], track = run[1], results = List[], fresh;
 					var levels = { ['1:1', '1:7', '1:2', '1:3'].collect { |slot| ce.val(ce.slotCCs(slot)[\fader]) } };
 					// each sound's level × its gain (db, twinDb in the instrument file)
-					var kick = track.inst.bySlot['1:1'], gains = [kick[\gain], kick[\twinGain], track.inst.bySlot['1:2'][\gain], 1];
+					var kick = track.inst.bySlot['1:1'], gains = [kick[\gain], kick[\twinGain], track.inst.bySlot['1:2'][\gain], track.inst.bySlot['1:3'][\gain]];
+					var start = ce.instVolumeLevel(0.8);
 					var is = { |want| levels.value.every { |x, i| near.(x, want[i] * gains[i]) } };
 					var on = { |slot, bar| steps.(ce, track, slot, bar) };
-					results.add([13, 21, 29].collect { |cc| ce.instUi[\names][cc] } == ["Kicks", "-", "-"]);
-					results.add(is.([1, 0, 1, 1]));
-					ce.setCC(13, 0.25, {}); results.add(is.([1, 0.5, 1, 1]));
-					ce.setCC(13, 1, {}); results.add(is.([0, 1, 1, 1]));
-					// knobs 2 and 3 have no job; the sub's level is its Volume
+					results.add([13, 21, 29].collect { |cc| ce.instUi[\names][cc] } == ["Kicks", "Ghost", "Sub"]);
+					results.add(is.([1, 0.8, start, start]));
+					ce.setCC(13, 0.25, {}); results.add(is.([1, 0.5, start, start]));
+					ce.setCC(13, 1, {}); results.add(is.([0, 1, start, start]));
+					// knobs 2 and 3 are the volumes of ghost and sub, the same as the held pads'
 					ce.setCC(21, 0.5, {}); ce.setCC(29, 0.5, {}); results.add(is.([0, 1, 1, 1]));
 					ce.setCC(13, 0.5, {}); ce.setPatchParam('slot.1:3.volume', 0.25, {}); results.add(is.([1, 1, 1, 0.5]));
 					results.add(on.('1:1', 0) == [0, 4, 8, 12] and: { on.('1:7', 0) == [0, 4, 8, 12] });
@@ -1673,6 +1674,14 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					fresh[0].applyStart(ce.jsonEvent(ce.toJSON(ce.snapshot[\start]).parseJSON), {});
 					ce = fresh[0]; results.add(is.([1, 1, 1, 0.5]));
 					results.every(_.value) or: { "  low: %".format(results).postln; false } });
+				check.("% the kicks are short while a sub plays, and long again without it".format(name), {
+					var run = banked.value, ce = run[0], track = run[1], sub = ce.instVariant(3, 1), results = List[];
+					var tail = { |k| ce.tickLatches(k / 16);
+						track.slotStep('1:1', k).select { |n| n[\instrument].notNil }.collect { |n| n[\d] }.maxItem };
+					results.add(ce.instOn(sub).not and: { tail.(0) > 0.3 });
+					ce.instToggle(sub); results.add(tail.(16) < 0.2);
+					ce.setCC(29, 0, {}); results.add(tail.(32) > 0.3);
+					results.every(_.value) or: { "  tail: %".format(results).postln; false } });
 				check.("% tops: each pad plays its own patterns, button 1 held adds the fill, button 2 held mutes".format(name), {
 					var run = banked.value, ce = run[0], track = run[1], results = List[], bar = 0, clap, sub;
 					var fill = { ce.val(ce.slotCCs('b:4')[\fader]) };

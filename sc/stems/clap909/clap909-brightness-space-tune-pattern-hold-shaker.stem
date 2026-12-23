@@ -2,7 +2,7 @@
   "format": 2,
   "name": "clap909-brightness-space-tune-pattern-hold-shaker",
   "parent": "clap909/clap909-density-variation-tone-pattern-freeze.stem",
-  "about": "Sequenced 727 shaker.",
+  "about": "Sequenced hand shaker.",
   "meta": {
     "displayName": "Shaker",
     "displayVersion": "seq",
@@ -13,7 +13,6 @@
     ],
     "energy": 3,
     "tags": [
-      "909",
       "hats",
       "sequencer",
       "shaker"
@@ -23,10 +22,10 @@
   "sample": {
     "name": "clap909",
     "kit": {
-      "hat": "tr909/hh-00.wav",
-      "open": "tr909/oh-00.wav",
-      "shake": "tr727/sh-01.wav",
-      "shakeUp": "tr727/sh-00.wav"
+      "down1": "vcsl/shaker_small/Mid_ShakerDouble_Down_rr1.flac",
+      "down2": "vcsl/shaker_small/Mid_ShakerDouble_Down_rr2.flac",
+      "up1": "vcsl/shaker_small/Mid_ShakerLowFaster_Up_rr1.flac",
+      "up2": "vcsl/shaker_small/Mid_ShakerLowFaster_Up_rr2.flac"
     }
   },
   "pitch": "none",

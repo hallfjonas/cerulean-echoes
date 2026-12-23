@@ -37,11 +37,13 @@
 			var hits = { |k| var h = self.performSeqHits(stem, k, \kick);
 				if(h.isEmpty and: { t.inst[\double] == true } and: { k % 2 == 0 }) {
 					[self.performSeqProfiles[\kick][\anchor]] } { h } };
+				// a sub plays: the kicks leave the low end to it
+				stem[\shortTail] = { self.instSubOn };
 			stem[\seqHits] = hits;
 			// the twin (the 909 kick) plays the same hits
 			v[\twin] !? { |slot| var twin = t.columns[slot];
 				twin[\stemCode] = { |col, k| hits.(k).collect { |hit|
-					(at: hit[\at], dur: if(t.inst[\double] == true) { 2 } { 4 }, t: k / 16, note: 0, vel: hit[\vel]) } } } }
+					(at: hit[\at], dur: if(self.instSubOn) { 1 } { if(t.inst[\double] == true) { 2 } { 4 } }, t: k / 16, note: 0, vel: hit[\vel]) } } } }
 	};
 	t.inst[\target] = kick ?? { self.instSeqVariants.first };
 	t.inst.fillSlot !? { |slot| var cc = self.slotCCs(slot);
@@ -49,6 +51,11 @@
 		self.setCC(cc[\fader], 0, { |m| }) };
 	step !? { frame[\instStep] = { |f, track, k| self.instGridTick(track, k); step.value(f, track, k) } }
 };
+// a sub is on and heard. The kick's tail (C2) and the sub (F1) at one level flutter some 20 times a second, so the kicks
+// are short then (bass-kick.scd, the 909 kick's length above)
+~ce.instSubOn = { |self| var t = self.track;
+	['1:3', '2:7'].any { |slot| var v = t.inst.bySlot[slot];
+		v.notNil and: { v[\seqProfile] == \sub or: { v[\name] == "pump sub" } } and: { self.instOn(v) } and: { self.val(self.slotCCs(slot)[\fader]) > 0.01 } } };
 // every 16th: queued patterns take over also on silent sounds, and the running light moves
 ~ce.instGridTick = { |self, t, k|
 	if(self.track === t) {
