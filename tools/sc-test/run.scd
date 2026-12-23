@@ -1594,6 +1594,23 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					tap.(3); results.add(names.value == mood);
 					File.delete(bankFile);
 					results.every(_.value) or: { "  column patterns: % %".format(results, seen).postln; false } });
+				check.("% Complexity adds hits to every bass and melody pad, in both progressions".format(name), {
+					var run = banked.value, ce = run[0], track = run[1], bar = 0, flat = List[];
+					// onsets in four bars of every pad of LC column n at Complexity x
+					var count = { |n, x| var pads = track.inst.columns[n - 1][\variants], seen = pads.collect { Set[] };
+						ce.setCC(20 + n, x, {}); bar = bar + 8;
+						64.do { |i| var k = (bar * 16) + i; if(k % 16 == 0) { ce.tickLatches(bar + (i div: 16)) }; ce.instGridTick(track, k);
+							pads.do { |v, vi| track.slotStep(v[\slot], k).do { |note| if(note[\instrument].notNil and: { (note[\amp] ? 0) > 0.001 }) {
+								seen[vi].add((i + (note[\at] ? 0)).round(0.25)) } } } };
+						seen.collect(_.size) };
+					[3, 4].do { |n| track.inst.columns[n - 1][\variants].do { |v| if(ce.instOn(v).not) { ce.instToggle(v) } } };
+					[0, 1].do { |p| [3, 4].do { |n| var c = track.inst.columns[n - 1], low, mid, high;
+						c[\picked] = c[\sets][p]; ce.instSetSounds(c[\sets][p], { |v, pattern| ce.instShowNamed(v, pattern) }); applyAll.(ce);
+						#low, mid, high = [0, 0.5, 1].collect { |x| count.(n, x) };
+						c[\variants].do { |v, i| if((low[i] < mid[i] and: { mid[i] < high[i] }).not) {
+							flat.add([p + 1, v[\name], low[i], mid[i], high[i]]) } } } };
+					File.delete(bankFile);
+					flat.isEmpty or: { "  Complexity: %".format(flat).postln; false } });
 				check.("% Suggest keeps the kick's four and the ghost off the kick".format(name), {
 					var run = banked.value, ce = run[0], track = run[1], results = List[], kick, ghost;
 					aim.(ce, 1, 1); press.(ce, 7); kick = ce.instGridSteps;

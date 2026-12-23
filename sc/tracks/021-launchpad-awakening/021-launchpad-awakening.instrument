@@ -145,10 +145,10 @@
       "variants": [
       { "name": "seq bass", "slot": "1:4", "db": 10, "seqProfile": "bass",
         "edit": { "tone": "k3", "density": "k1", "variation": "k2" } },
-      { "name": "rolling bass", "slot": "b:5", "db": 1.5 },
-      { "name": "sparse bass", "slot": "b:6", "db": 4.5 },
-      { "name": "groove bass", "slot": "b:7", "db": 4.5 },
-      { "name": "funk bass", "slot": "b:8" },
+      { "name": "rolling bass", "slot": "b:5", "db": 1.5, "fill": "more" },
+      { "name": "sparse bass", "slot": "b:6", "db": 4.5, "fill": "more", "reach": 16 },
+      { "name": "groove bass", "slot": "b:7", "db": 4.5, "fill": "more", "reach": 16 },
+      { "name": "funk bass", "slot": "b:8", "fill": "more" },
       { "name": "fm bass", "slot": "f:4", "db": -3, "fill": true } ] },
     { "name": "melody", "knobs": [ { "all": "brightness" }, { "all": "complexity" }, { "echo": true, "label": "Echo" } ],
       "sets": [
@@ -156,9 +156,9 @@
         { "name": "prog 2", "chords": "1–7", "mood": "Tight", "2:5": "prog 2", "2:6": "prog 2", "f:5": "prog 2", "f:6": "prog 2", "f:7": "prog 2", "f:8": "prog 2" } ],
       "variants": [
       { "name": "fm loop", "slot": "2:5", "db": -3.5 },
-      { "name": "blips", "slot": "2:6", "db": 1.5 },
+      { "name": "blips", "slot": "2:6", "db": 1.5, "fill": "more", "reach": 16 },
       { "name": "fm mallets", "slot": "f:5", "db": -3.5 },
-      { "name": "lead blips", "slot": "f:6", "db": -1 },
+      { "name": "lead blips", "slot": "f:6", "db": -1, "fill": true, "reach": 16 },
       { "name": "acid 303", "slot": "f:7", "db": -5.5, "fill": true },
       { "name": "italo arp", "slot": "f:8", "db": -2.5, "fill": true } ] },
     { "name": "harmony", "knobs": [ { "all": "brightness" }, { "all": "complexity" }, { "echo": true, "label": "Echo" } ],

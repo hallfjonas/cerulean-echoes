@@ -156,6 +156,10 @@ you move something. Every control sends a number from 0 to 127.
   Events and atmosphere have six each, 1 calm to 6 busy: their own patterns sorted by hits per bar and how hard they
   are. Metal hits, accents and swirl have hardly any difference in energy, so their order says little. One-shot voices
   (drone, shimmer, hiss …) have one pattern and are in no list.
+- **Complexity** (knob 2 of bass and melody) works on every pad, in both progressions: at 0 the line as written, then more
+  16ths join bit by bit, up to a full roll. A new hit repeats the note before it, softer; the basses also get octave ghosts,
+  the blips carry on into the empty bars on the chord there. In the instrument file: `"fill": true` for a sound without a
+  Complexity of its own, `"fill": "more"` on top of its own, `"reach"`: how many 16ths the repeats go on.
 - **Held** (0.4 s), button 1 does its older job: double time (low), the fill (tops), the active sound's next pattern (the
   others).
 - How a suggestion is made (`sc/lib/suggest.scd`): small random changes to the pad's own patterns, ranked. For the tops the

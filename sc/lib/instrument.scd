@@ -15,7 +15,8 @@
 //              (all: brightness | complexity | …)    that job of every sound in the column that has it, by the same turn
 //              (echo: true, label)                   the echo send of every sound in the column
 //              (none: true)                          no job
-//   a variant's fill: true: a Complexity for a sound without its own (instrument-edit.scd, instFill)
+//   a variant's fill: true: a Complexity for a sound without its own (instrument-edit.scd, instFill); "more": the same on
+//   top of its own Complexity, reach: so many 16ths after its last hit, also into the next bar (0: to the bar line)
 //   a column's buttons (optional): (b1: [slots], b2: [slots]): the stems a button presses together, instead of the
 //            active sound's; the view shows the first one's pattern and name. An entry (slot, key: b1) presses that
 //            stem's button 1 instead: button 2 of 021's low column steps the subs' patterns
@@ -79,7 +80,8 @@
 				freeze: v[\freeze].asString == "true", shape: v[\shape].asString == "true", edit: v[\edit],
 				seqProfile: v[\seqProfile] !? (_.asSymbol), twin: v[\twin] !? (_.asSymbol),
 				complexity: v[\complexity].asString == "true",
-				kickActivity: v[\kickActivity].asString == "true", fill: v[\fill].asString == "true") };
+				kickActivity: v[\kickActivity].asString == "true", fill: v[\fill].asString == "true",
+				fillReach: if(v[\fill].asString == "more" or: { v[\reach].notNil }) { (v[\reach] ? 0).asString.asInteger }) };
 		(name: c[\name] ? "", n: ci + 1, variants: vs, down: (), knobBind: c[\knobs], buttonBind: c[\buttons], sets: c[\sets], startSet: c[\startSet].asString == "true") };
 	// the stems' CCs move up (a fresh core per load, sc/engine.scd: the next track gets the plain numbers back)
 	self.cc = 0 ! (256 + shift);
@@ -125,9 +127,9 @@
 	cols.do { |c| c[\variants].do { |v| v[\slot] !? { |s| track.inst.bySlot[s] = v }; v[\pad] !? { |p| track.inst.byPad[p] = v } } };
 	track.tagLines = self.instTags(track);
 	// the sounds whose Complexity the instrument plays (instrument-edit.scd, instFill)
-	if(track[\performanceLayout] and: { track.inst.bySlot.values.any { |v| v[\fill] } }) { var step = track[\slotStep];
+	if(track[\performanceLayout] and: { track.inst.bySlot.values.any { |v| v[\fill] or: { v[\fillReach].notNil } } }) { var step = track[\slotStep];
 		track[\slotStep] = { |t, slot, k| var notes = step.(t, slot, k), v = t.inst.bySlot[slot];
-			if(v.notNil and: { v[\fill] }) { ce.instFill(v, k, notes) } { notes } } };
+			if(v.notNil and: { v[\fill] or: { v[\fillReach].notNil } }) { ce.instFill(v, k, notes) } { notes } } };
 	// the steps each sound last played (the grid shows them for a sound without a sequencer)
 	if(track[\seqGrid]) { var step = track[\slotStep];
 		track[\slotStep] = { |t, slot, k| var notes = step.(t, slot, k), v = t.inst.bySlot[slot];
