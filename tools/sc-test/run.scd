@@ -1557,7 +1557,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 						if(x.notNil) { i } }.reject(_.isNil) };
 					// every name in a set is a pattern of its sound, and every column but the global one has sets
 					results.add(track.inst.columns.keep(7).every { |c| c[\sets].size.inclusivelyBetween(1, 6) and: { c[\sets].every { |set|
-						set.keys.reject { |slot| slot == \name }.every { |slot| var v = track.inst.bySlot[slot], pattern = set[slot].asString;
+						set.keys.reject { |slot| [\name, \chords, \mood].includes(slot) }.every { |slot| var v = track.inst.bySlot[slot], pattern = set[slot].asString;
 							v.notNil and: { if(v[\seqProfile].notNil) { ce.performSeqProfiles[pattern.asSymbol].notNil } {
 								ce.instStem(v)[\stem][\patterns].any { |p| p[\label] == pattern } } } } } } });
 					// the track starts on the first; button 1 only opens the list
@@ -1580,10 +1580,16 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 						++ [track.inst.bySlot['b:3'][\browsing] ? clap[\patLatch].pending] };
 					pickSet.(5); results.add(seen.asSet.size == 4 and: { seen.collect(_.last) == [4, 4, 1, 1] });
 					results.add(seen[0][0] == (0, 2 .. 14) and: { seen[3][2] == (0..15) });
-					// the seq bass gets busier from place to place; its neighbours change with it
-					tap.(3); seen = 6.collect { |i| pickSet.(i + 1); hits.('1:4').size };
-					results.add(seen[0] == 2 and: { seen[5] == 12 } and: { waiting.(3).size == 6 });
-					applyAll.(ce); results.add(ce.instPendingAll.isEmpty);
+					// bass, melody and harmony: two progressions. Sent, every pad and the chords go there, the low column stays
+					base = steps.(ce, track, '1:2', 4);
+					[3, 4, 5].do { |n| tap.(n); pickSet.(2) };
+					results.add([3, 4, 5].collect { |n| waiting.(n).size } == [6, 6, 3] and: { track.prog.pending == 0 });
+					applyAll.(ce); results.add(ce.instPendingAll.isEmpty and: { track[\frame].chordRow(track)[1] == "1–6–7" });
+					ce.tickLatches(8); seen = [0, 2, 4, 6].collect { |bar| track[\frame].rootAt(track, 8 + bar) };
+					results.add(seen == [0, 0, -2, -1] and: { steps.(ce, track, '1:2', 8) == base });
+					results.add([3, 4, 5].every { |n| ce.instUi[\rows][("foundation:" ++ n).asSymbol] == ["prog 2", "prog 2"] });
+					// one column alone moves the chords for all of them
+					tap.(3); pickSet.(1); applyAll.(ce); results.add(track.prog.pending == 0);
 					// button 1 again gives column 8 back
 					tap.(3); results.add(names.value == mood);
 					File.delete(bankFile);

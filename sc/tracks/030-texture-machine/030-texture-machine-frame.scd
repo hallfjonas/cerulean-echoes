@@ -107,8 +107,8 @@ var moods = [(name: "Dark", steps: [0, 2, 3, 5, 7, 8, 10]), (name: "Tight", step
 	(name: "Edge", steps: [0, 1, 3, 5, 6, 8, 10])];
 var beatNames = ["Beat on", "Beat off"];
 // 019's progressions (the pump pads' Chords button): the root's degree offset per 2 bars
-var progs = [[0, 0, 0, 0], [0, 0, -2, -2], [0, 3, 0, 3], [0, -2, -3, -2], [0, 2, 3, 2], [0, 0, 4, 3], [3, 3, 0, 0], [0, 5, 3, 4]];
-var progNames = ["1", "1–6", "1–4", "1–6–5–6", "1–3–4–3", "1–5–4", "4–1", "1–6–4–5"];
+var progs = [[0, 0, 0, 0], [0, 0, -2, -2], [0, 3, 0, 3], [0, -2, -3, -2], [0, 2, 3, 2], [0, 0, 4, 3], [3, 3, 0, 0], [0, 5, 3, 4]] ++ (ce[\moreProgs] ? []).collect(_[1]);
+var progNames = ["1", "1–6", "1–4", "1–6–5–6", "1–3–4–3", "1–5–4", "4–1", "1–6–4–5"] ++ (ce[\moreProgs] ? []).collect(_[0]);   // moreProgs: a frame built on this one adds its own (021)
 // the chord pads (column 8, rows 3-6): by chord (1, 3-6) the root's degree offset (the old progressions' offsets: 3 =
 // +2, 4 = +3, 5 = -3, 6 = -2; 5 and 6 below the root, so the bass stays low); chord 1 = 0
 var chordRoots = [nil, 0, nil, 2, 3, -3, -2];
@@ -350,6 +350,11 @@ textureReplies: { |frame, track, k, notes|
 // the mood i (wraps) from the next bar
 instMood: { |frame, track, i| var l = track.chapter;
 	l.pending = i % moods.size; ce.status("Chapter (next)", moods[l.pending].name); ce.uiPush; ce.lpRepaint },
+// a progression by its name in progNames, in its mood, from the next bar
+instProgression: { |frame, track, name, mood| var i = progNames.indexOfEqual(name.asString);
+	if(i.notNil and: { i != track.prog.pending }) {
+		track.prog.pending = i;
+		moods.detectIndex { |m| m.name == mood.asString } !? { |m| frame.instMood(track, m) } } },
 // a chord pad (3-6): that chord from the next bar; the chord playing now again: back to chord 1
 instChord: { |frame, track, d| var l = track.chordL;
 	l.pending = if(l.now == d) { 1 } { d }; ce.status("Chord (next)", l.pending); ce.uiPush; ce.lpRepaint },

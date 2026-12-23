@@ -138,10 +138,24 @@ you move something. Every control sends a number from 0 to 127.
   | busy | 8ths | off-beat, slight groove | off-beat, its own slight groove | groove | busy |
   | 16ths | soft 16ths, accents off the beat | off-beat | 16ths | groove | straight |
 
-  Columns 3 to 7 have six each, 1 calm to 6 busy: every sound's own patterns sorted by hits per bar and how hard they
-  are. The seq bass goes from two notes a bar to twelve. A sound with fewer patterns keeps one for two places. Strings,
-  metal hits, accents and swirl have hardly any difference in energy, so their order says little. Pump pads and one-shot
-  voices (drone, shimmer, hiss …) have one pattern and are in no list.
+  Bass, melody and harmony have two **progressions** each, `prog 1` and `prog 2`: not a rise in energy but two tracks to
+  play with the same low and tops. Within one, every sound fits every other, so bring them in and out in any grouping.
+
+  | | prog 1 (the start) | prog 2 |
+  |---|---|---|
+  | Mood, chords | Tight, F all the time | Dark, 8 bars: Fm, Fm, D♭, E♭ (two bars each) |
+  | Bass | each sound's own first line | one shared line: two bouncing notes on the root, up to the third and the fifth |
+  | Melody | short loops against the bar, answers at its end | a two-bar melody (fm loop), the mallets between its notes, the blips answer |
+  | Harmony | the off-beat stab, strings F minor to D♭ | short stabs between the bass notes, strings and pads follow the chords |
+
+  The chords and the mood belong to the whole track: they go to the progression that was sent last, in whichever of the
+  three columns, so nothing clashes while you change column by column. The sub moves with the chords; its pattern stays.
+  In the instrument file a set's `"chords"` (a name in the frame's list of progressions) and `"mood"` say where; the
+  lines of prog 2 are in its `"patterns"`: slot → patterns this track adds behind the stem's own.
+
+  Events and atmosphere have six each, 1 calm to 6 busy: their own patterns sorted by hits per bar and how hard they
+  are. Metal hits, accents and swirl have hardly any difference in energy, so their order says little. One-shot voices
+  (drone, shimmer, hiss …) have one pattern and are in no list.
 - **Held** (0.4 s), button 1 does its older job: double time (low), the fill (tops), the active sound's next pattern (the
   others).
 - How a suggestion is made (`sc/lib/suggest.scd`): small random changes to the pad's own patterns, ranked. For the tops the

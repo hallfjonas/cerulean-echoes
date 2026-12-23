@@ -61,8 +61,11 @@
 (
 var frame;
 ~ce.fogOnKnob = true;
+// the second progression's chords: two bars each, 1 1 6 7 (F minor: Fm Fm D♭ E♭)
+~ce.moreProgs = [["1–6–7", [0, 0, -2, -1]]];
 frame = (thisProcess.nowExecutingPath.dirname +/+ "../030-texture-machine/030-texture-machine-frame.scd").load;
 ~ce.fogOnKnob = nil;
+~ce.moreProgs = nil;
 frame[\homeMood] = 1;
 frame[\topBuild] = true;
 frame[\lpLabels] = (pads: ["mood", "home", "3", "4", "5", "6", "", ""], side: ["echo", "fog", "", "", "", "", "", ""]);

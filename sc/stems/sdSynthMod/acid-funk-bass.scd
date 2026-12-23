@@ -16,7 +16,7 @@ notes: { |col, k|
 	var ce = col[\ce], st = col[\st], kit = ce.kitOf(col), tr = col[\track], fr = tr[\frame];
 	var b = (k / 16).floor, s16 = k % 16, out = List[], adsr = kit[\adsr];
 	var l, row, deg, ghost, prev, slide, acc, w, gw, f, lp, oct, mood, root, midiOf;
-	st[\lines] = st[\lines] ?? { lines.collect { |x| x.collect(kit[\line]) } };
+	st[\lines] = st[\lines] ?? { (lines ++ col.ownLines).collect { |x| x.collect(kit[\line]) } };
 	if(tr.breakAt(b)) { [] } {
 		l = st[\lines][col[\patLatch].atBar(b)]; row = l[b % 2]; deg = row[s16];
 		ghost = if(deg.isNil and: { col.knob(\k3) > 0 }) { l[2][s16] };

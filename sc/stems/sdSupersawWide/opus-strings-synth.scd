@@ -23,7 +23,9 @@ notes: { |col, k|
 			[hold.(65), [[72, 1], [73, 1], [74, 1], [73, 1]], hold.(77), hold.(80)],
 			[hold.(65), hold.(72), [[77, 1], [76, 1], [75, 1], [74, 1]], hold.(80)],
 			[hold.(65), [[72, 1], [73, 2], [72, 1]], hold.(77), [[80, 2], [82, 1], [80, 1]]],
-		].collect { |mv| mv.collect { |vo| vo.collect { |x| x[0] ! x[1] }.flatten } } };
+		].collect { |mv| mv.collect { |vo| vo.collect { |x| x[0] ! x[1] }.flatten } }
+		// a track's own moves: per voice its four notes, two bars each
+		++ col.ownLines.collect { |mv| mv.collect { |vo| vo.collect(_.asFloat) } } };
 	if(k % if(pumped) { 4 } { 32 } != 0) { [] } {
 		lp = (lpOn: 1, bright: j[\brightness], lo: 500, hi: 7000, tone: kit[\tone], hold: if(pumped) { 3 } { 32 });
 		env = if(pumped) { adsr.(0.02 + (0.1 * j[\swell]), 0.1, 1, 0.15 * rel) } { adsr.(0.35 + (2.2 * j[\swell]), 0.1, 1, 0.8 * rel) };

@@ -13,7 +13,7 @@ notes: { |col, k|
 	var ce = col[\ce], st = col[\st], kit = ce.kitOf(col), tr = col[\track], fr = tr[\frame], b = (k / 16).floor, s16 = k % 16;
 	var j = ce.synthKnobs(tr, "stab-synth"), len = 0.17 * (2 ** ((j[\decay] - 0.5) * 2)), reso = 8 * (2 ** ((j[\resonance] - 0.5) * 2));
 	var l, d, w, lp, out = List[];
-	st[\stabs] = st[\stabs] ?? { [
+	st[\stabs] = st[\stabs] ?? { ([
 		["~ ~ 0 ~ ~ 0 ~ ~ 0 ~ ~ 0 ~ ~ 0 ~"],
 		["~ ~ 0 ~ ~ ~ 0 ~ ~ ~ 0 ~ ~ 0 ~ ~"],
 		["~ ~ 0 ~ ~ ~ ~ ~ ~ ~ 0 ~ ~ ~ ~ ~", "~ ~ 0 ~ ~ ~ ~ ~ ~ ~ 0 ~ ~ 7 ~ ~"],
@@ -22,7 +22,7 @@ notes: { |col, k|
 		["~ ~ ~ 0 ~ ~ 0 ~ ~ ~ ~ 0 ~ ~ 0 ~"],
 		["~ ~ 0 ~ ~ 0 ~ ~ ~ ~ 0 ~ ~ ~ ~ ~", "~ ~ 0 ~ ~ 0 ~ ~ ~ ~ 0 ~ ~ ~ -1 ~"],
 		["~ ~ 0 0 ~ ~ 0 ~ ~ ~ 0 ~ ~ 0 ~ ~"],
-	].collect { |p| p.collect(kit[\line]) } };
+	] ++ col.ownLines).collect { |p| p.collect(kit[\line]) } };
 	l = st[\stabs][col[\patLatch].atBar(b)]; d = l[b % l.size][s16];
 	if(d.isNil or: { fr.stabHere(tr, b).not }) { [] } {
 		w = 0.75 + (0.6 * ce.sine(b / 12));

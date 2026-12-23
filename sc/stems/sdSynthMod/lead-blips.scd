@@ -12,11 +12,11 @@ update: { |col, send| var s = 0.3 + (0.7 * col[\ce].synthKnobs(col[\track], "lea
 notes: { |col, k|
 	var ce = col[\ce], st = col[\st], kit = ce.kitOf(col), tr = col[\track], fr = tr[\frame], b = (k / 16).floor, t = k / 16, s16 = k % 16;
 	var j = ce.synthKnobs(tr, "lead-synth"), rg = j[\complexity], r = ce.rand(t), mood = tr.chapterAt(b), root = fr.rootAt(tr, b);
-	var v = [0, 3, 1, 5][col[\patLatch].atBar(b)], wild = kit[\ramp].(rg, 0.75, 1), tones = [0, 2, 4, 6, 7], n = 0, tn;
+	var v = ([0, 3, 1, 5] ++ (8..15))[col[\patLatch].atBar(b)], wild = kit[\ramp].(rg, 0.75, 1), tones = [0, 2, 4, 6, 7], n = 0, tn;
 	var oct = if(col.held(\b2)) { 12 } { 0 }, out = List[];
-	st[\rhythms] = st[\rhythms] ?? { ["~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x ~ x ~", "~ ~ ~ ~ ~ ~ ~ ~ x ~ ~ x ~ ~ x ~", "~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x x ~",
+	st[\rhythms] = st[\rhythms] ?? { (["~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x ~ x ~", "~ ~ ~ ~ ~ ~ ~ ~ x ~ ~ x ~ ~ x ~", "~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x x ~",
 		"~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x ~ x ~ x", "~ ~ ~ ~ ~ ~ x ~ ~ x ~ ~ x ~ ~ ~", "~ ~ ~ ~ ~ ~ ~ ~ x ~ x ~ ~ ~ ~ ~",
-		"~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x x ~ ~ x ~", "~ ~ ~ ~ x ~ ~ ~ ~ ~ x ~ ~ ~ x x"].collect { |x| x.split($ ).collect(_ == "x") } };
+		"~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x x ~ ~ x ~", "~ ~ ~ ~ x ~ ~ ~ ~ ~ x ~ ~ ~ x x"] ++ col.ownLines).collect { |x| x.split($ ).collect(_ == "x") } };
 	if((b % 2) == 1) { if(st[\rhythms][v][s16]) { n = 1 } } {
 		if(wild > 0 and: { st[\rhythms][v][s16] } and: { r >= (1 - (0.6 * wild)) }) { n = n + 1 };
 		if(st[\rhythms][v][s16] and: { fr[\stabGap].notNil } and: { fr.stabGap(tr, b) }) { n = n + 1 } };

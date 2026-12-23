@@ -90,6 +90,7 @@
 ~ce.instCancel = { |self, v|
 	if(v[\seqProfile].notNil) { self.seqBankCancel(self.instStem(v)) } { v.removeAt(\browsing) } };
 ~ce.instSend1 = { |self, v| var stem = self.instStem(v);
+	self.instSetChords(v);
 	if(v[\seqProfile].notNil) { self.seqBankConfirm(stem); self.seqBankLabel(self.seqBankPlace(stem), stem) ++ " (next)" } {
 		var i = v.removeAt(\browsing); stem[\patLatch].pending = i; stem[\stem][\patterns][i][\label] ++ " (next)" } };
 ~ce.instGridPending = { |self| self.instPending(self.instTarget) };

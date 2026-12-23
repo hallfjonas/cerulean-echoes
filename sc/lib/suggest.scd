@@ -157,22 +157,29 @@
 ~ce.instSetPick = { |self, i|
 	var c = self.track.inst[\setsOf], set = c[\sets][i];
 	set !? {
+		c[\picked] = set;
 		self.instSetSounds(set, { |v, name| self.instShowNamed(v, name) });
 		self.status(c[\name], set[\name] ++ if(self.instSetIs(set, true)) { "" } { ": not sent" });
 		if(self.instSeqMode) { self.instEditRefresh((1..8)) } { self.lpRepaint };
 		self.uiPush }
 };
-// every sound of the set plays its pattern (playing: true; one that waits for the bar line counts) or shows it (false)
-~ce.instSetIs = { |self, set, playing|
-	var all = true;
-	self.instSetSounds(set, { |v, name| var stem = self.instStem(v), place;
-		all = all and: { if(v[\seqProfile].notNil) {
-			place = if(playing) { self.seqBankQueued(stem) } { self.seqBankPlace(stem) };
-			(playing or: { self.performSeqState(stem)[\draft].isNil }) and: { (self.seqBankNames[v[\seqProfile]][place] ? "").asString == name
-				or: { (self.performSeqState(stem)[\stored][place][\setName] ? "") == name } }
-		} {
-			stem[\stem][\patterns][if(playing) { stem[\patLatch].pending } { v[\browsing] ? stem[\patLatch].pending }][\label] == name } } });
-	all
+// a sound plays the pattern of that name (playing: true; one that waits for the bar line counts) or shows it (false)
+~ce.instShows = { |self, v, name, playing| var stem = self.instStem(v), place;
+	if(v[\seqProfile].notNil) {
+		place = if(playing) { self.seqBankQueued(stem) } { self.seqBankPlace(stem) };
+		(playing or: { self.performSeqState(stem)[\draft].isNil }) and: { (self.seqBankNames[v[\seqProfile]][place] ? "").asString == name
+			or: { (self.performSeqState(stem)[\stored][place][\setName] ? "") == name } }
+	} { stem[\stem][\patterns][if(playing) { stem[\patLatch].pending } { v[\browsing] ? stem[\patLatch].pending }][\label] == name }
+};
+// every sound of the set does
+~ce.instSetIs = { |self, set, playing| var all = true;
+	self.instSetSounds(set, { |v, name| all = all and: { self.instShows(v, name, playing) } }); all };
+// A set with "chords" (and their "mood") is a progression: the first pad of it that is sent moves the chords of the whole
+// track there, so the bass, melody and harmony columns stay on the same chords whatever set each of them plays.
+~ce.instSetChords = { |self, v|
+	var t = self.track, set = t.inst.columns[v[\ci]][\picked];
+	if(set !? { set[\chords].notNil and: { set[v[\slot]].notNil } and: { self.instShows(v, set[v[\slot]].asString, false) } } ? false) {
+		t[\frame].instProgression(t, set[\chords], set[\mood]) }
 };
 // [the set that plays, the set on show], nil without one
 ~ce.instSetsNow = { |self, c| [true, false].collect { |playing| c[\sets].detectIndex { |set| self.instSetIs(set, playing) } } };

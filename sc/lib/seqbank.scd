@@ -9,7 +9,6 @@
 // a figure as in the drum stems: 16 characters, a digit = scale degree, "." = rest
 ~ce.seqFigure = { |self, figure, vel = 0.6, late = 0| figure.as(Array).collect { |c, s|
 	if(c != $.) { [s, 0, c.digit, if(s % 4 == 0) { vel * 1.2 } { vel }, 1, if(s.odd) { late } { 0 }] } }.reject(_.isNil) };
-~ce.seqBassUpTo = { |self, most| ~ce.performSeqProfiles[\bass][\hits].select { |r| r[1] <= most }.collect { |r| r.copy.put(1, 0) } };
 [
 	\kick, ~ce.seqRows([0, 4, 8, 12]),
 	\ghostOff, [], \ghost4, ~ce.seqRows([3, 7, 11, 15]), \ghost34, ~ce.seqRows([2, 3, 6, 7, 10, 11, 14, 15]),
@@ -35,9 +34,9 @@
 	// Only in the sets of an LC column's button 1 (the instrument file's "sets"; suggest.scd), not among a pad's own places.
 	// the fifth sub, pushed: the fifth comes early, short on beat 2 and long before the bar line
 	\subGroove, [[1, 0, 0, 1, 3, 0], [5, 0, 0, 0.9, 2, 0], [7, 0, 4, 0.8, 1, 0.1], [9, 0, 0, 1, 3, 0], [14, 0, 4, 0.95, 2, 0]],
-	// the seq bass from two notes to a roll: its own hits (performseq.scd), more of them each time
-	\bassTwo, ~ce.seqBassUpTo(0), \bassThree, ~ce.seqBassUpTo(0.3), \bassSeven, ~ce.seqBassUpTo(0.72),
-	\bassTen, ~ce.seqBassUpTo(0.86), \bassRoll, ~ce.seqBassUpTo(1),
+	// the seq bass of 021's second progression: two bouncing notes, then up to the third and the fifth
+	\bassSecond, [[2, 0, 0, 0.8, 0.8, 0], [3, 0, 0, 0.5, 0.6, 0], [6, 0, 0, 0.8, 0.8, 0], [7, 0, 0, 0.5, 0.6, 0],
+		[10, 0, 2, 0.8, 0.9, 0], [13, 0, 4, 0.85, 1, 0]],
 	\hatEighths, (0, 2 .. 14).collect { |s| [s, 0, 0, if(s % 4 == 0) { 0.6 } { 0.5 }, 1, 0] },
 	// open hat and shaker on the off-beats, each with its own soft hits between
 	\openSlight, ~ce.seqRows([2, 6, 10, 14], 0.7) ++ [[11, 0, 0, 0.35, 1, 0.1, 0, 0.1]],
