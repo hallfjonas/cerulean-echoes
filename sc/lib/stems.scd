@@ -75,7 +75,9 @@
 	var ccs = self.slotCCs(slot), maps = (), gain = self.numOf(stem[\gain] ? 1), layers, busParams;
 	// a column's map named trim is its strip trim: the stem's gain multiplies it
 	(colCode !? { |c| c[\maps] } ? ()).keysValuesDo { |name, m|
-		maps[(stemName ++ "_" ++ name).asSymbol] = (ccs: m[\ccs].collect { |c| ccs[c] ? c },
+		maps[(stemName ++ "_" ++ name).asSymbol] = (ccs: m[\ccs].collect { |c|
+			// \tension: the track's Tension, whatever control it sits on
+			if(c == \tension) { (track[\global] ? ())[\tension] ? self.stemGlobal.tension } { ccs[c] ? c } },
 			fn: if(name == \trim) { { |...in| m[\fn].valueArray(in) * gain } } { m[\fn] }) };
 	(extra ++ (addon[\sounds] ? [])).do { |name| if(self.sounds[name].isNil) { self.loadSound(name) } };
 	(stem[\sample][\preset] ? ()).keysValuesDo { |k, v| preset[k] = self.numOf(v) };
