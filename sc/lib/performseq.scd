@@ -135,7 +135,7 @@
 	state[\variants]
 };
 ~ce.performSeqDraft = { |self, col| var state = self.performSeqState(col);
-	self.performSeqVariants(col)[state[\wantedVariant] ? state[\variant] ? 0]
+	self.performSeqVariants(col)[state[\browsing] ? state[\wantedVariant] ? state[\variant] ? 0]
 };
 ~ce.performSeqActivity = { |self, col, recipe|
 	recipe[\controls][\activity] ?? { if(recipe[\fixed] == true) { 0.5 } {

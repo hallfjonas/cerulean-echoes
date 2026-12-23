@@ -686,9 +686,9 @@ const showWhat = () => {
   const mood = (S.state?.head ?? []).find(h => h[0] === 'Chapter')?.[1]
   const edit = S.state?.inst?.edit
   const groups = edit?.groups?.map((group, i) => `${edit.columns[i]} ${group}`).join(' / ')
-  const seq = S.lp?.seq, selected = seq?.variations[seq.pending ?? seq.variation]
+  const seq = S.lp?.seq, selected = seq?.variations[seq.browsing ?? seq.pending ?? seq.variation]
   const focused = edit && (edit.page
-    ? [edit.page, edit.name, selected && selected + (seq.pending != null ? ' queued' : '')].filter(Boolean).join(' · ')
+    ? [edit.page, edit.name, selected && selected + (seq.browsing != null ? ' · Capture applies' : seq.pending != null ? ' queued' : '')].filter(Boolean).join(' · ')
     : `editing ${edit.name} · ${groups}`)
   setText(node, [focused, bpm && bpm + ' bpm', mood, S.beat?.chord].filter(Boolean).join(' · '))
 }

@@ -88,11 +88,14 @@ you move something. Every control sends a number from 0 to 127.
 - 021's **step grid** (`"seqGrid": true`): rows 7 and 8 always show the 16 steps of the pad tapped last, with a running
   light. Shift + tap picks a pad without switching it. Kick, ghost, closed hat, open hat, shaker, low perc, mid perc,
   sub and the seq bass are sequenced: tap a step to add or remove it (heard from the next 16th). Any other pad shows what
-  it last played. Top buttons 1 / 2 (▲ / ▼) step the pad's patterns at the next bar; for the pump sub and the clap they step
-  the patterns of their stem.
+  it last played. Top buttons 1 / 2 (▲ / ▼), and Cycle on the LC with Seq on, only show the pad's other patterns: the steps
+  pulse and the old pattern plays on. Capture (it flashes) applies the shown one at the next bar; holding Capture, stepping
+  back or tapping another pad leaves everything as it was. For the pump sub and the clap they step the patterns of their
+  stem, shown by name in the status line.
 - **Your own patterns:** every sequenced pad has 16 places. Edit a pattern (steps, or with Seq on the LC's pattern
-  knobs), then Capture stores it in the next empty place; it flashes while there is something to store. Only
-  Capture keeps an edit: going to another pattern drops it at the bar line. Holding Capture drops it at once; Shift + Capture overwrites one of your own patterns, never the track's. They are written to
+  knobs), then Capture stores it in the next empty place; it flashes while there is something to store. On a
+  pattern that is only shown, the first Capture applies it and the next one stores your edit. Only Capture keeps an edit:
+  applying another pattern drops it at the bar line. Holding Capture drops it at once; Shift + Capture overwrites one of your own patterns, never the track's. They are written to
   `021-launchpad-awakening-patterns.json` beside the instrument file (commit it to keep them).
 - 021's low column: one kick pad for both kicks (LC knob 1 mixes kick ↔ 909 kick, never silent), ghost, sub, pump sub.
   Knobs 2 and 3 have no job; ghost and sub start off, their level is the held pad's Volume. Button 1 held: a kick on
