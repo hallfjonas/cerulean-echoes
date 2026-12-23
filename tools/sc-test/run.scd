@@ -1566,11 +1566,11 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					// ▲ leaves the set for the pad's own patterns
 					6.do { tap.(1) }; results.add(hits.('1:3') == [1, 5, 7, 9, 14]);
 					press.(ce, 1); results.add((ce.instGridView[\browsing] ? 0) < 16);
-					// the tops: five different sets, then the first again
-					seen = 6.collect { tap.(2); bar = ['1:6', 's:1', 's:2', '1:5', 's:3'].collect(hits);
+					// the tops: six different sets, then the first again
+					seen = 7.collect { tap.(2); bar = ['1:6', 's:1', 's:2', '1:5', 's:3'].collect(hits);
 						bar ++ [track.inst.bySlot['b:3'][\browsing] ? clap[\patLatch].pending] };
-					results.add(seen[0] == seen[5] and: { seen.keep(5).asSet.size == 5 });
-					results.add(seen[0][0] == (0, 2 .. 14) and: { seen[3][0] == (0..15) } and: { seen.collect(_.last) == [0, 0, 0, 1, 1, 0] });
+					results.add(seen[0] == seen[6] and: { seen.keep(6).asSet.size == 6 });
+					results.add(seen[0][0] == (0, 2 .. 14) and: { seen[4][0] == (0..15) } and: { seen.collect(_.last) == [4, 4, 4, 4, 1, 1, 4] });
 					results.add(seen.every { |x| [2, 6, 10, 14].every { |step| x[1].includes(step) and: { x[2].includes(step) } } });
 					File.delete(bankFile);
 					results.every(_.value) or: { "  sets: % %".format(results, seen).postln; false } });

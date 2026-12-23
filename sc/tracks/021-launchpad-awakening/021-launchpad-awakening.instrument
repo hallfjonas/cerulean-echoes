@@ -109,9 +109,10 @@
       { "name": "pump sub", "slot": "2:7" } ] },
     { "name": "tops", "knobs": [ { "all": "brightness" }, { "all": "space" }, { "all": "complexity", "seq": false } ],
       "buttons": { "b1": "fill", "b2": "mute" }, "sets": [
-        { "1:6": "hatEighths", "s:1": "openStraight", "s:2": "shakeSparse", "b:3": "Straight", "1:5": "lowSparse", "s:3": "midSparse" },
-        { "1:6": "hatEighths", "s:1": "openSlight", "s:2": "shakeSlight", "b:3": "Straight", "1:5": "lowGroove", "s:3": "midGroove" },
-        { "1:6": "hatEighths", "s:1": "openSlight", "s:2": "shakeSlight", "b:3": "Straight", "1:5": "lowBusy", "s:3": "midBusy" },
+        { "1:6": "hatEighths", "s:1": "openStraight", "s:2": "shakeSparse", "b:3": "Plain", "1:5": "lowSparse", "s:3": "midSparse" },
+        { "1:6": "hatEighths", "s:1": "openSlight", "s:2": "shakeSlight", "b:3": "Plain", "1:5": "lowGroove", "s:3": "midGroove" },
+        { "1:6": "hatEighths", "s:1": "openSlight", "s:2": "shakeSlight", "b:3": "Plain", "1:5": "lowBusy", "s:3": "midBusy" },
+        { "1:6": "hat", "s:1": "openStraight", "s:2": "shakeStraight", "b:3": "Plain", "1:5": "lowStraight", "s:3": "midStraight" },
         { "1:6": "hatSixteenths", "s:1": "openSwing", "s:2": "shakeSwing", "b:3": "Groove", "1:5": "lowBusy", "s:3": "midBusy" },
         { "1:6": "hatSixteenths", "s:1": "openSwing", "s:2": "shakeSwing", "b:3": "Groove", "1:5": "lowGroove", "s:3": "midGroove" } ],
       "variants": [

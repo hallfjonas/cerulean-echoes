@@ -2,7 +2,8 @@
 // corners, a third of a turn apart and never silent (the pad, its Volume and the column fader set the level). Each has its
 // own sound in front with its own rhythm, the other two softer (mix, below), straight lines between: the 909 clap on 2
 // and 4; the 909 snare, a backbeat with ghost notes; the rim shot, syncopated. Button 1, for all three: Straight; Groove
-// (late ghosts, the snare's second hit early); Sparse; Off-beat (the rim between the beats). Complexity (021's column knob) in
+// (late ghosts, the snare's second hit early); Sparse; Off-beat (the rim between the beats); Plain (all three on 2 and 4 only, ghosts
+// with Complexity from the middle up). Complexity (021's column knob) in
 // four steps: the main hits; with ghosts; more of them; and, every fourth bar, a snare roll rising over the last beat.
 // Button 2 held: a snare roll. Knob 1: dull ↔ bright. Tension from the middle up: a snare roll that thickens.
 // A figure is 16 steps, a digit the loudness (9 = full), "." a rest.
@@ -14,15 +15,18 @@ var figs = [
 	[["....9.......9...", "....9.......9...", "....9.......9..3"],
 		["....9.......9...", "....9..3...29..4", "....9..3.2.29..4"],
 		["............9...", "............9...", "............9..2"],
-		["....9.......9...", "....9.....3.9...", "....9.3...3.9..."]],
+		["....9.......9...", "....9.....3.9...", "....9.3...3.9..."],
+		["....9.......9...", "....9.......9...", "....9.......9..3"]],
 	[["....8.......8...", "....8..2.2..8...", "....8..2.2..8.23"],
 		["....8.....6.....", "..2.8..3..6..3..", "..2.8..3.26..3.2"],
 		["............8...", "..........2.8...", "..........2.8..2"],
-		["....8.......8.2.", "..2.8.2...2.8.2.", "..2.8.2...2.8.23"]],
+		["....8.......8.2.", "..2.8.2...2.8.2.", "..2.8.2...2.8.23"],
+		["....8.......8...", "....8.......8...", "....8..2.2..8..."]],
 	[["...7..7...7.....", "...7..7...7..3..", "3..7..7.3.7..3.7"],
 		["...7..6..7....7.", "..37..6..7.3..7.", "..37.26..7.3.27."],
 		["......7.........", "......7......5..", "...3..7......5.."],
-		["..7...7...7...7.", "..7...7...7..37.", "3.7..37...7..37."]]];
+		["..7...7...7...7.", "..7...7...7..37.", "3.7..37...7..37."],
+		["....7.......7...", "....7.......7...", "....7..3....7..."]]];
 var sounds = [["tr909/cp-00.wav", "RolandTR909_cp:0", 0.85, 0.48], ["tr909/sd-00.wav", "RolandTR909_sd:0", 0.7, 0.5],
 	["tr909/rim-00.wav", "RolandTR909_rim:0", 0.6, 0.56]];   // file, tag, level, pan
 (

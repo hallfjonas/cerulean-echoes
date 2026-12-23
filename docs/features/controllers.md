@@ -133,8 +133,9 @@ you move something. Every control sends a number from 0 to 127.
   | 1 | 8ths | off-beat | off-beat | 2 and 4 | sparse |
   | 2 | 8ths | off-beat, slight groove | off-beat, its own slight groove | 2 and 4 | groove |
   | 3 | 8ths | off-beat, slight groove | off-beat, its own slight groove | 2 and 4 | busy |
-  | 4 | 16ths | off-beat, groove | off-beat, its own groove | 2 and 4, groove | busy |
-  | 5 | 16ths | off-beat, groove | off-beat, its own groove | 2 and 4, groove | groove |
+  | 4 (as the track starts) | soft 16ths, accents off the beat | off-beat | 16ths | 2 and 4 | straight |
+  | 5 | 16ths | off-beat, groove | off-beat, its own groove | 2 and 4, groove | busy |
+  | 6 | 16ths | off-beat, groove | off-beat, its own groove | 2 and 4, groove | groove |
 - **Button 1 of LC columns 3 to 7** (a tap; no sets yet) suggests for every pad of the column: a new pattern for the seq
   bass, another written pattern of its stem at random for the others. Pads with a single pattern (pump pads) and one-shot
   voices (drone, shimmer, hiss …) get none. Sending works as above; another tap makes new ones.

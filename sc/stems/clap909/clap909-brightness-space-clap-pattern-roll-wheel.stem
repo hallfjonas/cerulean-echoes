@@ -46,6 +46,9 @@
     },
     {
       "label": "Off-beat"
+    },
+    {
+      "label": "Plain"
     }
   ],
   "controls": {
@@ -86,7 +89,7 @@
     },
     "b1": {
       "label": "Pattern",
-      "about": "straight → groove → sparse → off-beat."
+      "about": "straight → groove → sparse → off-beat → plain."
     },
     "b2": {
       "label": "Roll",
