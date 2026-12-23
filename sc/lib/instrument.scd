@@ -229,7 +229,9 @@
 			{ i <= 2 and: { t[\seqGrid] } } { if(i == 1) { "next" } { "prev" } }
 			{ i <= 2 } { if(t.livePatches.notEmpty) { name } { ["dice", ""][i - 1] } }
 			{ i <= 4 } { if(t[\performanceLayout]) { name } { "" } }
-			{ i == 5 } { if(ce.instSeqMode or: { t[\seqGrid] and: { ce.instTarget.notNil } and: { ce.instTarget[\seqProfile].notNil } }) { name } { "" } }
+			{ i == 5 and: { t[\seqGrid] and: { ce.instTarget.notNil } } } { case { ce.instGridBrowsing } { "apply" }
+				{ ce.instTarget[\seqProfile].notNil } { name } { "" } }
+			{ i == 5 } { if(ce.instSeqMode) { name } { "" } }
 			{ i == 6 } { if(ce.instGrid and: { ce.instSuggests(ce.instTarget) }) { name } { "" } }
 			{ name } };
 		(name: t.name, columns: cols.collect { |c, ci| (name: c[\name], variants: if(ci == 7 and: { lb[\pads].notNil }) { lb[\pads] } {

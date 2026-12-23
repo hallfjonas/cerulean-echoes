@@ -131,7 +131,7 @@
 ~ce.instControlValue = { |self, ctl| case
 	{ ctl[\param].notNil } { self.patchValues[ctl[\param]] }
 	{ ctl[\cycle].notNil } { var state = self.performSeqState(ctl[\cycle]);
-		var place = state[\wantedVariant] ? state[\variant] ? 0;
+		var place = state[\browsing] ? state[\wantedVariant] ? state[\variant] ? 0;
 		// a bank: the knob goes through the places that hold a pattern
 		if(state[\bank] == true) { var used = self.seqBankUsed(ctl[\cycle]);
 			(used.indexOf(place) ? 0) / (used.size - 1).max(1) } { place / 3 } }
@@ -147,8 +147,12 @@
 		};
 		self.setPatchParam(ctl[\param], value, send)
 	}
-	{ ctl[\cycle].notNil } { var used = if(self.performSeqState(ctl[\cycle])[\bank] == true) { self.seqBankUsed(ctl[\cycle]) } ?? { (0..3) };
-		self.performSeqSelectVariation(ctl[\cycle], used[(value * (used.size - 1)).round.asInteger]); self.lpRepaint }
+	{ ctl[\cycle].notNil } {
+		// a bank only shows the pattern: Capture applies it (instrument-grid.scd)
+		if(self.performSeqState(ctl[\cycle])[\bank] == true) { var used = self.seqBankUsed(ctl[\cycle]);
+			self.seqBankBrowse(ctl[\cycle], used[(value * (used.size - 1)).round.asInteger])
+		} { self.performSeqSelectVariation(ctl[\cycle], (value * 3).round.asInteger) };
+		self.lpRepaint }
 	{ ctl[\seq].notNil } { self.performSeqEdit(ctl[\seq], ctl[\key], value); self.lpRepaint; self.drumFeedback }
 	{ ctl[\trim].notNil } { var v = ctl[\trim]; v[\level] = value; self.instLevels(self.track.inst.columns[v[\ci]], send) }
 	{ ctl[\pad].notNil } { self.setLkPadValue(ctl[\pad], ctl[\knob], value, send) }

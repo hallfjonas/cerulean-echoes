@@ -63,6 +63,7 @@
 	state[\variants] = stored.collect { |p| p !? { self.performSeqRecipeCopy(p) } };
 	state[\variant] = 0;
 	state.removeAt(\wantedVariant);
+	state.removeAt(\browsing);
 	state[\redo] = true
 };
 // a pattern as JSON gives it back (numbers may come as strings)
@@ -76,7 +77,10 @@
 };
 ~ce.seqBankUsed = { |self, col| var state = self.performSeqState(col);
 	(0..(self.seqBankPlaces - 1)).select { |i| state[\variants][i].notNil } };
-~ce.seqBankPlace = { |self, col| var state = self.performSeqState(col); state[\wantedVariant] ? state[\variant] ? 0 };
+// the place that plays, or takes over at the bar line
+~ce.seqBankQueued = { |self, col| var state = self.performSeqState(col); state[\wantedVariant] ? state[\variant] ? 0 };
+// the place the grid shows: a browsed one (not playing until it is confirmed), else the one that plays
+~ce.seqBankPlace = { |self, col| self.performSeqState(col)[\browsing] ?? { self.seqBankQueued(col) } };
 ~ce.seqBankDirty = { |self, col, place|
 	var state = self.performSeqState(col), i = place ?? { self.seqBankPlace(col) };
 	var working = state[\variants][i], stored = state[\stored][i];
@@ -84,14 +88,31 @@
 	working.notNil and: { i >= self.seqBankPlaces or: { working[\controls] != stored[\controls] }
 		or: { working[\steps] != stored[\steps] } }
 };
-// the next (dir 1) or previous (-1) pattern, from the next bar; while a suggestion plays, the next suggestion
-~ce.seqBankStep = { |self, col, dir|
-	var used = if(self.seqBankSuggested(col)) { (self.seqBankPlaces..(self.performSeqState(col)[\variants].size - 1)) } {
-		self.seqBankUsed(col) };
-	var now = used.indexOf(self.seqBankPlace(col)) ? 0;
-	self.performSeqSelectVariation(col, used.wrapAt(now + dir))
+// Show another pattern without playing it. Going back to the one that plays ends the browsing; an edit of a pattern that
+// was only shown is dropped.
+~ce.seqBankBrowse = { |self, col, place|
+	var state = self.performSeqState(col), was = state[\browsing];
+	if(was.notNil and: { was != place } and: { was != (state[\variant] ? 0) }) {
+		state[\stored][was] !? { |p| state[\variants][was] = self.performSeqRecipeCopy(p) } };
+	state[\browsing] = if(place != self.seqBankQueued(col)) { place }
 };
-// Store the edited pattern in the next empty place and play it; the one it started from returns to its stored form.
+~ce.seqBankCancel = { |self, col| self.seqBankBrowse(col, self.seqBankQueued(col)) };
+// play the shown pattern from the next bar, with its edits; true if there was one to confirm
+~ce.seqBankConfirm = { |self, col|
+	var state = self.performSeqState(col), place = state.removeAt(\browsing), queued = state[\wantedVariant];
+	place !? {
+		// a pattern that still waited for the bar line gives way, without its edits
+		queued !? { state[\stored][queued] !? { |p| state[\variants][queued] = self.performSeqRecipeCopy(p) } };
+		self.performSeqSelectVariation(col, place) };
+	place.notNil
+};
+// show the next (dir 1) or previous (-1) pattern; from a suggestion, the next suggestion
+~ce.seqBankStep = { |self, col, dir|
+	var used = if(self.seqBankSuggested(col)) { self.suggestPlaces(col) } { self.seqBankUsed(col) };
+	var now = used.indexOf(self.seqBankPlace(col)) ? 0;
+	self.seqBankBrowse(col, used.wrapAt(now + dir))
+};
+// Store the edited pattern in the next empty place and play it (one that waits for the bar line keeps waiting); the one it started from returns to its stored form.
 // Returns the new place, nil when there is nothing to store or every place is full.
 ~ce.seqBankStore = { |self, col|
 	var state = self.performSeqState(col), from = self.seqBankPlace(col);
@@ -101,8 +122,7 @@
 		state[\stored][to] = copy;
 		state[\variants][to] = self.performSeqRecipeCopy(copy);
 		state[\variants][from] = self.performSeqRecipeCopy(state[\stored][from]);
-		state[\variant] = to;
-		state.removeAt(\wantedVariant);
+		if(state[\wantedVariant].notNil) { state[\wantedVariant] = to } { state[\variant] = to };
 		state[\redo] = true;
 		to
 	}
@@ -124,10 +144,10 @@
 		out[i.asString.asSymbol] = (rows: p[\rows], controls: p[\controls], steps: p[\steps]) } };
 	out
 };
-// the selected place and its unsaved edit, for a saved track state (an edit of any other pattern ends at the bar line)
-~ce.seqBankSnapshot = { |self, col| var drafts = (), i = self.seqBankPlace(col);
+// the playing place and its unsaved edit, for a saved track state (an edit of any other pattern ends at the bar line)
+~ce.seqBankSnapshot = { |self, col| var drafts = (), i = self.seqBankQueued(col);
 	// a suggestion is gone after a reload: the stored pattern it started from
-	if(self.seqBankSuggested(col)) { i = self.performSeqState(col)[\suggestHome] ? 0 };
+	if(i >= self.seqBankPlaces) { i = self.performSeqState(col)[\suggestHome] ? 0 };
 	if(self.seqBankDirty(col, i)) { var p = self.performSeqState(col)[\variants][i];
 		drafts[i.asString.asSymbol] = (controls: p[\controls], steps: p[\steps]) };
 	(selected: i, drafts: drafts)
@@ -138,6 +158,7 @@
 		p !? { var read = self.seqBankRead(draft); p[\controls] = read[\controls]; p[\steps] = read[\steps] } };
 	if(state[\variants][selected].notNil) { state[\variant] = selected };
 	state.removeAt(\wantedVariant);
+	state.removeAt(\browsing);
 	state[\redo] = true
 };
 // the 16th k of a banked column: a queued pattern takes over at the bar line, an edit from the next 16th. The pattern

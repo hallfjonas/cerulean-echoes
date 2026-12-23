@@ -1,8 +1,9 @@
 // Pattern suggestions for the sequenced sounds of an instrument with a pattern bank (021; seqbank.scd). The instrument
 // file asks for them with "suggest": { "energy": 5, "sounds": ["1:6", …] }: the energy to steer towards (0..10) and the
 // slots that take part. Top button 7 (Suggest) makes four patterns for the targeted sound, best first. They sit behind
-// the bank's 16 places (places 16-19), so stepping through the stored patterns never meets them and nothing is written
-// to the file until Capture stores one.
+// the bank's 16 places (places 16-23, two sets of four), so stepping through the stored patterns never meets them and nothing is written
+// to the file until Capture stores one. As every
+// pattern on show, a suggestion plays only after Capture applied it.
 // A pattern here is its bar as heard: 16 entries, each a hit row of performseq.scd or nil.
 (
 ~ce.suggestCount = 4;
@@ -81,36 +82,48 @@
 // the targeted sound takes suggestions
 ~ce.instSuggests = { |self, v| var s = self.track[\suggest];
 	s.notNil and: { v.notNil } and: { v[\seqProfile].notNil } and: { s[\sounds].includes(v[\slot]) } };
-// the place that plays (or waits for the bar) is a suggestion
+// the place on show (or, with nothing browsed, the one that plays) is a suggestion
 ~ce.seqBankSuggested = { |self, col| self.seqBankPlace(col) >= self.seqBankPlaces };
 ~ce.seqBankLabel = { |self, place| if(place < self.seqBankPlaces) { "pattern %".format(place + 1) } {
-	"suggestion %".format(place - self.seqBankPlaces + 1) } };
-// the bar a sound plays now (a queued pattern counts already)
-~ce.instSuggestNow = { |self, v| self.suggestBar(self.performSeqPreview(self.instStem(v), v[\seqProfile])) };
+	"suggestion %".format((place - self.seqBankPlaces) % self.suggestCount + 1) } };
+// the latest suggestions' places: 16-19 or 20-23
+~ce.suggestPlaces = { |self, col| var state = self.performSeqState(col), first = state[\suggestFirst] ? self.seqBankPlaces;
+	(first..(first + self.suggestCount - 1)).select { |i| state[\variants][i].notNil } };
+// the bar a sound plays now (a queued pattern counts already, one only shown does not)
+~ce.instSuggestNow = { |self, v| var stem = self.instStem(v);
+	self.instSuggestBar(v, self.performSeqState(stem)[\variants][self.seqBankQueued(stem)]) };
+~ce.instSuggestBar = { |self, v, recipe| self.suggestBar(self.performSeqRender(self.instStem(v), v[\seqProfile], 0, recipe, true)) };
 ~ce.instSuggestOthers = { |self, v| self.track[\suggest][\sounds].collect { |slot| self.track.inst.bySlot[slot] }
 	.select { |x| x.notNil and: { x !== v } and: { self.instOn(x) } }.collect { |x| self.instSuggestNow(x) } };
-// Suggest pressed: four new patterns, the first from the next bar; pressed again: back to the pattern it started from
+// Suggest pressed: shows the best of four new patterns; Capture applies it, as any pattern on show. Pressed again: shows
+// the stored pattern the sound came from (it plays on if no suggestion was applied).
 ~ce.instSuggest = { |self|
 	var v = self.instTarget, stem, state, bars;
 	if(self.instSuggests(v).not) { self.status(v !? { |x| x[\name] } ? "", "no suggestions") } {
 		stem = self.instStem(v); state = self.performSeqState(stem);
 		if(self.seqBankSuggested(stem)) {
-			self.performSeqSelectVariation(stem, state[\suggestHome] ? 0);
-			self.status(v[\name], self.seqBankLabel(self.seqBankPlace(stem)))
+			self.seqBankBrowse(stem, state[\suggestHome] ? 0);
+			self.status(v[\name], self.seqBankLabel(self.seqBankPlace(stem)) ++ if(state[\browsing].notNil) { ": Capture applies" } { "" })
 		} {
-			state[\suggestHome] = self.seqBankPlace(stem);
+			var queued = self.seqBankQueued(stem), size = self.seqBankPlaces + (2 * self.suggestCount);
 			bars = self.suggestMake(self.instSuggestNow(v),
-				self.seqBankUsed(stem).collect { |i|
-					self.suggestBar(self.performSeqRender(stem, v[\seqProfile], 0, state[\variants][i], true)) },
+				self.seqBankUsed(stem).collect { |i| self.instSuggestBar(v, state[\stored][i]) },
 				self.instSuggestOthers(v), self.track[\suggest][\energy], self.suggestCount);
 			if(bars.isEmpty) { self.status(v[\name], "no suggestions") } {
-				// `written`: the bank neither saves nor overwrites them; Capture stores a copy (seqBankStore)
-				var made = bars.collect { |bar| (preset: 0, controls: (), steps: (), rows: self.suggestRows(bar),
-					written: true, fixed: true) };
-				state[\stored] = state[\stored].keep(self.seqBankPlaces) ++ made;
-				state[\variants] = state[\variants].keep(self.seqBankPlaces) ++ made.collect { |p| self.performSeqRecipeCopy(p) };
-				self.performSeqSelectVariation(stem, self.seqBankPlaces);
-				self.status(v[\name], self.seqBankLabel(self.seqBankPlaces)) }
+				// a suggestion that plays keeps its place: the new ones take the other four
+				var first = self.seqBankPlaces + if(queued.inclusivelyBetween(self.seqBankPlaces, self.seqBankPlaces + self.suggestCount - 1)) {
+					self.suggestCount } { 0 };
+				if(queued < self.seqBankPlaces) { state[\suggestHome] = queued };
+				self.seqBankCancel(stem);
+				state[\suggestFirst] = first;
+				[\stored, \variants].do { |key| if(state[key].size < size) { state[key] = state[key] ++ (nil ! (size - state[key].size)) } };
+				self.suggestCount.do { |i|
+					// `written`: the bank neither saves nor overwrites them; Capture stores a copy (seqBankStore)
+					var made = bars[i] !? { |bar| (preset: 0, controls: (), steps: (), rows: self.suggestRows(bar), written: true, fixed: true) };
+					state[\stored][first + i] = made;
+					state[\variants][first + i] = made !? { self.performSeqRecipeCopy(made) } };
+				self.seqBankBrowse(stem, first);
+				self.status(v[\name], self.seqBankLabel(first) ++ ": Capture applies") }
 		};
 		if(self.instSeqMode) { self.instEditRefresh((1..8)) } { self.lpRepaint };
 		self.uiPush }
