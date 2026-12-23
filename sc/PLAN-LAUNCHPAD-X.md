@@ -32,10 +32,17 @@ track, `021-launchpad-awakening`, that is designed for LC XL 3 + Launchpad X + L
 - `lp` steps in auto-perform scripts (`autoperform.mjs`, `sc-auto.mjs` → POST `/sc/lp`), takes (`take.mjs`: a port
   with `LPX` → `lp` steps; its CCs no longer become LC steps), `check-perform` and the Tracks lab.
 
+## Next prototype build (2026-12-23)
+Replaces parts of the above on 021: a permanent step grid with a pattern bank (`sc/lib/seqbank.scd`,
+`sc/lib/instrument-grid.scd`, `"seqGrid": true`), one kick pad, separate hat / shaker / percussion pads, held double
+time, fill and mute. The controls are described in `docs/features/controllers.md`; the wheel stems, Freeze and Shape
+are gone from 021.
+
 ## Still open
 - An auto-performance for 021 that uses `lp` steps (`/auto-perform`, with a listening round).
 - The Launchpad panel in `index.html` from `parts.js` (UI lane #228 / #235), for stem tracks with a Launchpad.
-- Seq profiles beyond hats and bass (`performseq.scd` knows `hat` and `bass` only); a lead and a chord stem.
+- Sequencer targets beyond the drums and the seq bass; a lead and a chord stem.
+- Listening round for the new pads, the kick mix and the percussion split.
 - 021's own character: genre, stems and levels after a first play (it starts as the rehearsal).
 - Pressure (aftertouch) on held pads; device numbers from `sc/devices/launchpad-x.json` (#225).
 

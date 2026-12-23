@@ -1,0 +1,146 @@
+// The pattern bank and permanent step grid of an instrument with "seqGrid": true (021). Every sequencer target has 16
+// places: the written patterns first, then the player's own. A place holds (rows: performseq.scd's hit rows, controls,
+// steps: tapped steps). Edits change the working copy; the stored one stays until Capture stores or overwrites it. The
+// player's own patterns are written to "<instrument>-patterns.json" beside the instrument file.
+(
+~ce.seqBankPlaces = 16;
+// rows: [step, threshold, degree, velocity, hold, offset (, shaker, decay)]
+~ce.seqRows = { |self, steps, vel = 1, hold = 1, at = 0| steps.collect { |s| [s, 0, 0, vel, hold, at] } };
+// a figure as in the drum stems: 16 characters, a digit = scale degree, "." = rest
+~ce.seqFigure = { |self, figure, vel = 0.6, late = 0| figure.as(Array).collect { |c, s|
+	if(c != $.) { [s, 0, c.digit, if(s % 4 == 0) { vel * 1.2 } { vel }, 1, if(s.odd) { late } { 0 }] } }.reject(_.isNil) };
+[
+	\kick, ~ce.seqRows([0, 4, 8, 12]),
+	\ghostOff, [], \ghost4, ~ce.seqRows([3, 7, 11, 15]), \ghost34, ~ce.seqRows([2, 3, 6, 7, 10, 11, 14, 15]),
+	\ghost3, ~ce.seqRows([2, 6, 10, 14]),
+	// the open hats of the four hat patterns
+	\openStraight, ~ce.seqRows([2, 6, 10, 14], 0.68),
+	\openGroove, [2, 6, 10, 11, 14].collect { |s| [s, 0, 0, 0.72, 2, 0, 0, 0.17] },
+	\openSparse, ~ce.seqRows([6, 14], 0.72),
+	\openOffbeat, ~ce.seqRows([2, 6, 10, 14], 0.72) ++ [[15, 0.4, 0, 0.3, 1, 0.12]],
+	\shakeStraight, (0..15).collect { |s| [s, 0, 0, [0.42, 0.28, 0.66, 0.3][s % 4], 1, 0] },
+	// the shaker of 019-lsd-opus's Groove
+	\shakeGroove, [[3, 0.49], [6, 0.9], [10, 0.5], [11, 0.49], [14, 0.9]].collect { |x|
+		[x[0], 0, 0, x[1], 1, if(x[0].odd) { 0.12 } { 0 }] },
+	\shakeSparse, ~ce.seqRows([2, 6, 10, 14], 0.6), \shakeOffbeat, ~ce.seqRows([2, 3, 6, 7, 10, 11, 14, 15], 0.55),
+	\lowStraight, ~ce.seqFigure("0.....2.4...0.2."), \lowGroove, ~ce.seqFigure("...0..2..04...0.", 0.6, 0.16),
+	\lowSparse, ~ce.seqFigure("0...........0.2."), \lowOffbeat, ~ce.seqFigure("..0...2...0...4."),
+	\midStraight, ~ce.seqFigure(".4..4..4.4..4..4", 0.6, 0.1), \midGroove, ~ce.seqFigure("...4.......2..0.", 0.6, 0.16),
+	\midSparse, ~ce.seqFigure("....4.......4..."), \midOffbeat, ~ce.seqFigure("..4...4...4...4.")
+].pairsDo { |name, rows| ~ce.performSeqProfiles[name] = (seed: 19, variation: 1, hits: rows) };
+// the written patterns of each target
+~ce.seqBankNames = (kick: [\kick], ghost: [\ghostOff, \ghost4, \ghost34, \ghost3],
+	hat: [\hat, \hatGroove, \hatSparse, \hatOffbeat], openHat: [\openStraight, \openGroove, \openSparse, \openOffbeat],
+	shaker: [\shakeStraight, \shakeGroove, \shakeSparse, \shakeOffbeat],
+	percLow: [\lowStraight, \lowGroove, \lowSparse, \lowOffbeat], percMid: [\midStraight, \midGroove, \midSparse, \midOffbeat],
+	bass: [\bass]);
+// a target's own name in seqBankNames plays from the plain profile when no bank is set up (other tracks' frames)
+~ce.seqBankNames.keysValuesDo { |target, names|
+	~ce.performSeqProfiles[target] ?? { ~ce.performSeqProfiles[target] = ~ce.performSeqProfiles[names[0]] } };
+// a step added by a tap on an empty step
+~ce.performSeqProfiles[\kick][\anchor] = (degree: 0, vel: 1, hold: 1, at: 0);
+~ce.performSeqProfiles[\ghost4][\anchor] = (degree: 0, vel: 1, hold: 1, at: 0);
+
+// sets up a column's bank; `own` = the stored patterns of its target (place → pattern), from the file
+~ce.seqBankInit = { |self, col, profile, own|
+	var state = self.performSeqState(col), stored = nil ! self.seqBankPlaces;
+	// bass keeps its Density and Variation knobs; every other target plays its rows as written
+	var fixed = profile != \bass;
+	self.seqBankNames[profile].do { |name, i|
+		stored[i] = (preset: 0, controls: (), steps: (), rows: self.performSeqProfiles[name][\hits], written: true,
+			fixed: fixed) };
+	(own ? ()).keysValuesDo { |key, saved| var place = key.asString.asInteger;
+		if(place < self.seqBankPlaces and: { place >= 0 } and: { stored[place].isNil }) {
+			stored[place] = self.seqBankRead(saved).putAll((fixed: fixed, written: false)) } };
+	state[\bank] = true;
+	state[\stored] = stored;
+	state[\variants] = stored.collect { |p| p !? { self.performSeqRecipeCopy(p) } };
+	state[\variant] = 0;
+	state.removeAt(\wantedVariant);
+	state[\redo] = true
+};
+// a pattern as JSON gives it back (numbers may come as strings)
+~ce.seqBankRead = { |self, saved|
+	var controls = (), steps = ();
+	(saved[\controls] ? ()).keysValuesDo { |key, value|
+		if(self.performSeqEditKeys.includes(key)) { controls[key] = value.asString.asFloat.clip(0, 1) } };
+	(saved[\steps] ? ()).keysValuesDo { |key, value| steps[key] = value.asString.asInteger.clip(0, 1) };
+	(preset: 0, controls: controls, steps: steps, rows: (saved[\rows] ? []).collect { |row|
+		var r = row.collect { |x| x !? { x.asString.asFloat } }; r[0] = r[0].asInteger.clip(0, 15); r })
+};
+~ce.seqBankUsed = { |self, col| var state = self.performSeqState(col);
+	(0..(self.seqBankPlaces - 1)).select { |i| state[\variants][i].notNil } };
+~ce.seqBankPlace = { |self, col| var state = self.performSeqState(col); state[\wantedVariant] ? state[\variant] ? 0 };
+~ce.seqBankDirty = { |self, col, place|
+	var state = self.performSeqState(col), i = place ?? { self.seqBankPlace(col) };
+	var working = state[\variants][i], stored = state[\stored][i];
+	working.notNil and: { (working[\controls] != stored[\controls]) or: { working[\steps] != stored[\steps] } }
+};
+// the next (dir 1) or previous (-1) pattern, from the next bar
+~ce.seqBankStep = { |self, col, dir|
+	var used = self.seqBankUsed(col), now = used.indexOf(self.seqBankPlace(col)) ? 0;
+	self.performSeqSelectVariation(col, used.wrapAt(now + dir))
+};
+// Store the edited pattern in the next empty place and play it; the one it started from returns to its stored form.
+// Returns the new place, nil when there is nothing to store or every place is full.
+~ce.seqBankStore = { |self, col|
+	var state = self.performSeqState(col), from = self.seqBankPlace(col);
+	var to = (0..(self.seqBankPlaces - 1)).detect { |i| state[\stored][i].isNil };
+	if(to.notNil and: { self.seqBankDirty(col, from) }) {
+		var copy = self.performSeqRecipeCopy(state[\variants][from]).put(\written, false);
+		state[\stored][to] = copy;
+		state[\variants][to] = self.performSeqRecipeCopy(copy);
+		state[\variants][from] = self.performSeqRecipeCopy(state[\stored][from]);
+		state[\variant] = to;
+		state.removeAt(\wantedVariant);
+		state[\redo] = true;
+		to
+	}
+};
+// true if one of the player's own patterns took the edit
+~ce.seqBankOverwrite = { |self, col|
+	var state = self.performSeqState(col), i = self.seqBankPlace(col);
+	if(self.seqBankDirty(col, i) and: { state[\stored][i][\written] != true }) {
+		state[\stored][i] = self.performSeqRecipeCopy(state[\variants][i]); true } { false }
+};
+~ce.seqBankRevert = { |self, col|
+	var state = self.performSeqState(col), i = self.seqBankPlace(col);
+	state[\variants][i] = self.performSeqRecipeCopy(state[\stored][i]);
+	state[\redo] = true
+};
+// the player's own patterns of a column, place → pattern
+~ce.seqBankOwn = { |self, col| var state = self.performSeqState(col), out = ();
+	state[\stored].do { |p, i| if(p.notNil and: { p[\written] != true }) {
+		out[i.asString.asSymbol] = (rows: p[\rows], controls: p[\controls], steps: p[\steps]) } };
+	out
+};
+// unsaved edits and the selected place, for a saved track state
+~ce.seqBankSnapshot = { |self, col| var drafts = ();
+	self.seqBankUsed(col).do { |i| if(self.seqBankDirty(col, i)) { var p = self.performSeqState(col)[\variants][i];
+		drafts[i.asString.asSymbol] = (controls: p[\controls], steps: p[\steps]) } };
+	(selected: self.seqBankPlace(col), drafts: drafts)
+};
+~ce.seqBankRestore = { |self, col, saved|
+	var state = self.performSeqState(col), selected = (saved[\selected] ? 0).asString.asInteger;
+	(saved[\drafts] ? ()).keysValuesDo { |key, draft| var p = state[\variants][key.asString.asInteger];
+		p !? { var read = self.seqBankRead(draft); p[\controls] = read[\controls]; p[\steps] = read[\steps] } };
+	if(state[\variants][selected].notNil) { state[\variant] = selected };
+	state.removeAt(\wantedVariant);
+	state[\redo] = true
+};
+// the 16th k of a banked column: a queued pattern takes over at the bar line, an edit from the next 16th
+~ce.seqBankHits = { |self, col, k, profile|
+	var state = self.performSeqState(col), bar = (k / 16).floor.asInteger, newBar = state[\bar] != bar, wanted;
+	if(newBar) { wanted = state.removeAt(\wantedVariant); wanted !? { state[\variant] = wanted } };
+	if(newBar or: { state[\redo] == true }) {
+		var recipe = state[\variants][state[\variant]];
+		var controls = self.performSeqEditDefaults.copy.putAll(recipe[\controls]);
+		state[\redo] = false;
+		state[\bar] = bar;
+		state[\phrase] = self.performSeqRender(col, profile, bar, recipe);
+		state[\clockPhrase] = self.performSeqClockPhrase(state[\phrase], bar, controls)
+	};
+	wanted !? { self[\performSeqChanged] !? { |changed| changed.(self, col, \variation) } };
+	state[\clockPhrase][k % 16]
+};
+)

@@ -1,11 +1,11 @@
 {
   "format": 2,
-  "name": "congas727-bongos-space-complexity-pattern-fill",
+  "name": "congas727-brightness-space-blend-pattern-hold-low",
   "parent": "congas727/congas727-congas-space-bongos-agogo-pattern-fill.stem",
-  "about": "A wheel of three conga and bongo blends.",
+  "about": "Sequenced low congas and bongos.",
   "meta": {
-    "displayName": "Bongos",
-    "displayVersion": "wheel",
+    "displayName": "Low perc",
+    "displayVersion": "seq",
     "role": "perc",
     "genres": [
       "groove-techno",
@@ -15,8 +15,8 @@
     "tags": [
       "727",
       "congas",
-      "bongos",
-      "wheel"
+      "sequencer",
+      "low"
     ],
     "harmony": "scale"
   },
@@ -31,7 +31,7 @@
   "gain": 1.5,
   "pitch": "none",
   "orbit": 1,
-  "code": "bongos-wheel.scd",
+  "code": "perc-seq.scd",
   "frame": {
     "break": "stay",
     "swing": false
@@ -52,19 +52,18 @@
   ],
   "controls": {
     "k1": {
-      "label": "Bongos",
-      "about": "tumbao → talk → full → tumbao, always a blend.",
-      "param": "amp",
+      "label": "Brightness",
+      "about": "dull ↔ bright.",
+      "param": "bright",
       "range": [
         0,
         1
       ],
-      "default": 0,
-      "endless": true
+      "default": 0.5
     },
     "k2": {
       "label": "Reverb",
-      "about": "every layer's room.",
+      "about": "dry ↔ reverb.",
       "param": "space",
       "range": [
         0,
@@ -73,21 +72,27 @@
       "default": 0.4
     },
     "k3": {
-      "label": "Complexity",
-      "about": "sparse → groove → busy → runs.",
-      "default": 0.35
+      "label": "Blend",
+      "about": "tumbao → talk → full, never silent.",
+      "param": "amp",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0,
+      "endless": true
     },
     "fader": {
       "label": "Level",
-      "about": "the wheel's layers together."
+      "about": "Low perc."
     },
     "b1": {
       "label": "Pattern",
       "about": "straight → groove → sparse → off-beat."
     },
     "b2": {
-      "label": "Fill",
-      "about": "a run on every 16th while held.",
+      "label": "Hold",
+      "about": "no job: the sequencer keeps the rhythm.",
       "mode": "hold"
     }
   }

@@ -1,5 +1,6 @@
 // Frame of 021 (021-launchpad-awakening.instrument): the 030 texture machine's frame with Fog and Thin swapped on
-// column 8 (Fog on knob 3, Thin on the fader). Everything else is 030's, only the control texts are 021's own.
+// column 8 (Fog on knob 3, Thin on the fader); Home goes to the start mood (Tight) and chord 1; build sits on the bottom
+// round button, because the step grid takes rows 7 and 8. Everything else is 030's; the control texts are 021's own.
 // @mode 16 Mode 1 — Layers
 // @col 16:1 1 low
 // @col 16:2 2 tops
@@ -9,18 +10,18 @@
 // @col 16:6 6 events
 // @col 16:7 7 atmosphere
 // @col 16:8 8 Global
-// @ctl 16:1.k1 Kicks | a wheel: quiet, kick, 909 kick.
+// @ctl 16:1.k1 Kicks | kick ↔ 909 kick, never silent.
 // @ctl 16:1.k2 Ghost | the ghost kicks' volume.
 // @ctl 16:1.k3 Sub | the sub's volume.
 // @ctl 16:1.fader Level | the active sound's level; all start at 0.
-// @ctl 16:1.b1 Pattern | where the ghosts land: off, 4, 3+4, 3.
-// @ctl 16:1.b2 Sub pattern | pump, fifth, syncopated; Mute held: mute.
-// @ctl 16:2.k1 Hats | three blends: closed, open, shaker in front.
-// @ctl 16:2.k2 Bongos | three conga blends: tumbao, talk, full.
-// @ctl 16:2.k3 Clap | three blends: clap, snare, rim, a rhythm each.
+// @ctl 16:1.b1 Double | held: a kick on every 8th.
+// @ctl 16:1.b2 Mute | held: the column is silent.
+// @ctl 16:2.k1 Brightness | every sound: dull ↔ bright.
+// @ctl 16:2.k2 Space | every sound: dry ↔ reverb.
+// @ctl 16:2.k3 Complexity | the clap: main hits ↔ rolls.
 // @ctl 16:2.fader Level | the active sound's level; all start at 0.
-// @ctl 16:2.b1 Pattern | straight, groove, sparse, off-beat.
-// @ctl 16:2.b2 Button 2 | the active sound's own button 2; Mute held: mute.
+// @ctl 16:2.b1 Fill | held: swung 16ths on top.
+// @ctl 16:2.b2 Mute | held: the column is silent.
 // @ctl 16:3.k1 Brightness | every sound of the column: dull ↔ bright.
 // @ctl 16:3.k2 Complexity | every sound: as written ↔ more hits.
 // @ctl 16:3.k3 Variation | seq bass: same bar ↔ accents, timing move.
@@ -62,5 +63,9 @@ var frame;
 ~ce.fogOnKnob = true;
 frame = (thisProcess.nowExecutingPath.dirname +/+ "../030-texture-machine/030-texture-machine-frame.scd").load;
 ~ce.fogOnKnob = nil;
+frame[\homeMood] = 1;
+frame[\sideBuild] = true;
+frame[\lpLabels] = (pads: ["mood", "home", "3", "4", "5", "6", "", ""], side: ["echo", "fog", "", "", "", "", "", "build"]);
+frame[\textureSideLabels] = frame[\textureSideLabels] !? { |names| { |f, track| names.value(f, track).copy.put(7, "build") } };
 frame
 )

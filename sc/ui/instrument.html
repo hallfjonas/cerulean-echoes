@@ -561,16 +561,16 @@ const paint = () => {
     const step = sequence && row >= 7 ? (row - 7) * 8 + col : null
     if (step != null) {
       setText(p, String(step).padStart(2, '0'))
-      p.title = 'Step ' + step + ' · tap to toggle'
+      p.title = sequence.grid && !sequence.editable ? 'Step ' + step + ' · last played' : 'Step ' + step + ' · tap to toggle'
       p.setAttribute('aria-pressed', String(Boolean(sequence.steps[step - 1])))
     } else {
       setText(p, p.dataset.soundLabel)
       p.removeAttribute('aria-pressed')
       p.title = p.dataset.editable === 'true'
-        ? (sequence ? 'Tap to play · hold to select sequence' : 'Tap to play · hold or right-click to edit') : ''
+        ? (sequence && !sequence.grid ? 'Tap to play · hold to select sequence' : 'Tap to play · hold or right-click to edit') : ''
     }
   })
-  if (sequence) return
+  if (sequence && !sequence.grid) return
   const bankOn = S.lp?.mod && S.lp?.bank
   const bank = S.layout?.lfoBank
   const routeRedraw = (pad, col) => {
@@ -581,6 +581,7 @@ const paint = () => {
   }
   const freeze = S.lp?.freeze ?? []
   const labels = { live: 'freeze', freezePending: 'freezing', frozen: 'frozen', releasePending: 'releasing', resetPending: 'resetting' }
+  if (sequence) return
   document.querySelectorAll('.pad[data-row="7"]').forEach(p => {
     const col = Number(p.dataset.col)
     if (col === 8) return
@@ -669,7 +670,10 @@ const update = () => {
   const last = st.inst?.last ?? []
   document.querySelectorAll('.pad[data-col]').forEach(p => {
     const col = +p.dataset.col
-    p.classList.toggle('cur', !S.lp?.seq && col <= 7 && (last[col - 1] || 1) === +p.dataset.row && !!S.lp?.columns?.[col - 1]?.variants?.[+p.dataset.row - 1])
+    // with a permanent step grid (021) the marked pad is the grid's target
+    const seq = S.lp?.seq
+    if (seq?.grid) { p.classList.toggle('cur', seq.col === col && seq.row === +p.dataset.row); return }
+    p.classList.toggle('cur', !seq && col <= 7 && (last[col - 1] || 1) === +p.dataset.row && !!S.lp?.columns?.[col - 1]?.variants?.[+p.dataset.row - 1])
   })
   showWhat()
 }

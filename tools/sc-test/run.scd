@@ -15,7 +15,9 @@ check = { |name, fn|
 	{ ok = fn.value } .try { |err| msg = " (" ++ err.errorString ++ ")" };
 	if(ok == true) { passes = passes + 1; "PASS %".format(name).postln } { fails = fails + 1; "FAIL %%".format(name, msg).postln };
 };
-loadCe = { var ce = (root +/+ "sc/lib/ce.scd").load; ce.quiet = true; ce.uiOn = false; ce };
+// stored patterns (021's bank) never go into the repo from a test
+loadCe = { var ce = (root +/+ "sc/lib/ce.scd").load; ce.quiet = true; ce.uiOn = false;
+	ce[\seqBankFile] = PathName.tmp +/+ "ce-test-bank.json"; File.delete(ce[\seqBankFile]); ce };
 // faders up as a controller moves them (through the column hooks: column code keeps its own level state); after
 // ce.patterns, which builds the columns
 faders = { |ce, ccs, send| (ccs ? ((5..12) ++ (53..59))).do { |c| ce.setCC(c, 1, send, true) } };
@@ -939,8 +941,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			var dark = (1..7).every { |col|
 				var rehearsal = isRehearsal;
 				var freeze = rehearsal and: { [2, 3].includes(col) }, shape = rehearsal and: { col == 2 };
-				(leds[ce.lpNote(7, col)].notNil == freeze) and: { leds[ce.lpNote(8, col)].notNil == shape } }
-				and: { leds[ce.lpNote(7, 8)].isNil };
+				if(t[\seqGrid]) { leds[ce.lpNote(7, col)].notNil and: { leds[ce.lpNote(8, col)].notNil } }
+					{ (leds[ce.lpNote(7, col)].notNil == freeze) and: { leds[ce.lpNote(8, col)].notNil == shape } } }
+				and: { t[\seqGrid] or: { leds[ce.lpNote(7, 8)].isNil } };
 			var slotOk = slotPos.isNil or: { flipped.(slotPos, { tap.(slotPos) })
 				and: { t.mix.pend.includes("mute " ++ ce.instVariant(*slotPos)[\slot]).not } };
 			var padOk = padPos.isNil or: { flipped.(padPos, { tap.(padPos) })
@@ -960,7 +963,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				var column = cols[padPos[1] - 1];
 				expectedFocus = if(t[\columnMix]) { ce.instLast(column) } { ce.instVariant(*padPos) };
 				flipped.(padPos, { tap.(padPos) }).not and: { ce.instLast(column) === expectedFocus } };
-			slotOk and: { padOk } and: { oneTap } and: { held } and: { lit } and: { dark } and: { slotPos.notNil or: { padPos.notNil } } });
+			[slotOk, padOk, oneTap, held, lit, dark, slotPos.notNil or: { padPos.notNil }].every { |x| x } or: {
+				"  pads: % % % % % %".format(slotOk, padOk, oneTap, held, lit, dark).postln; false } });
 		// the Launch Control plays the instrument: its stems sit off the LC's numbers; a column's knobs, fader and buttons
 		// reach its active sound (the variant pressed last, else the first) and nothing else; every sound starts at level
 		// 0; another active sound: the column's CCs show its values, the first keeps its own; the fader has pickup against
@@ -1012,9 +1016,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ce.lpIn(\cc, ce.lpCC(\top, 1), 127); ce.lpIn(\cc, ce.lpCC(\top, 1), 0); steps.add(ce.instLeds[ce.lpCC(\top, 1)].isNil);
 			steps.every(_.value) or: { "  steps: %".format(steps).postln; false } }) };
 		if(isRehearsal) {
-			// 021: the tops column's knobs are three wheels (its instrument file's "knobs"), the rehearsal's its Density,
-			// Variation and Tone; the hats' own Density and Variation are then reached at the stem
-			var wheels = name == "021-launchpad-awakening", topNames = if(wheels) { ["Hats", "Bongos", "Clap"] } { ["Density", "Variation", "Tone"] };
+			// 021 has its own tops knobs (the instrument file's "knobs") and a permanent step grid (seqGrid, seqbank.scd);
+			// `wheels` marks it
+			var wheels = name == "021-launchpad-awakening", topNames = if(wheels) { ["Brightness", "Space", "Complexity"] } { ["Density", "Variation", "Tone"] };
 			var rig = { |raise = true| var ce = loadCe.value, track = ce.loadTrack(file), setup;
 				setup = ce.prepare(ScoreStreamPlayer.new, track); ce.patterns; ce.applyStart(track[\start], {});
 				if(raise) { faders.(ce, nil, {}) }; [ce, track, setup] };
@@ -1038,8 +1042,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			check.("% normal start selects its voices and leaves all faders down".format(name), {
 				var run = rig.(false), ce = run[0], track = run[1], variants = track.inst.columns.collect { |c| c[\variants] }.flatten;
 				var playing = variants.select { |v| ce.instOn(v) }.collect { |v| v[\slot] }.asSet;
-				playing == (['1:1', '1:4', '1:6'] ++ if(wheels) { ['1:7', '1:2', '1:3'] } { [] }).asSet and: { (5..11).every { |cc| ce.val(cc) == 0 } }
-					and: { variants.every { |v| v[\level] == if(wheels and: { ['1:2', '1:3'].includes(v[\slot]) }) { 0 } { 1 } } } });
+				playing == (['1:1', '1:4', '1:6'] ++ if(wheels) { ['s:1', 's:2', '1:2', '1:3'] } { [] }).asSet and: { (5..11).every { |cc| ce.val(cc) == 0 } }
+					and: { variants.every { |v| v[\level] == if(wheels and: { ['1:2', '1:3'].includes(v[\slot]) }) { 0 } { 1 } } }
+					and: { wheels.not or: { track.mix.muted.includes('1:7').not } } });
 			// Muting is applied at the mixer strip. The event log still records events scheduled on muted strips.
 			check.("% score schedules a steady kick, generated hats, and two-pitch bass".format(name), {
 				var kick = log.select { |line| line[1] == \s1_1 }.collect(_[0]);
@@ -1048,7 +1053,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					and: { bass.every(_.isNumber) and: { bass.asSet.size == 2 } } });
 			check.("% the Drums LC cues stem pads and picks up stem Volume without moving the Main mix".format(name), {
 				var run = rig.(false), ce = run[0], track = run[1], main = 3101, drums = 3102;
-				var cc = ce.slotCCs('1:1'), volume = 'slot.1:1.volume', results = List[], trim, on, labels;
+				var cc = ce.slotCCs('1:1'), volume = 'slot.1:1.volume', results = List[], trim, on, labels, other;
 				var port = { |n| (name: "LCXL3 % / MIDI Out".format(n), kind: \lc, driver: 'lcxl3-custom') };
 				var drum = { |n, value| ce.midiCC(value, n, drums, 0) };
 				var near = { |a, b| (a - b).abs < 1e-6 };
@@ -1057,19 +1062,21 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				ce.setCC(5, 0.6, {});
 				ce.setDrumController(drums);
 				labels = ce.uiDevices.detect { |d| d.role == "drums" };
-				results.add(labels.id == drums.asString and: { labels.drumBank.keep(3) == ["kick", "909 kick", "seq hats"] });
+				results.add(labels.id == drums.asString and: { labels.drumBank.keep(3) == if(wheels) { ["kick", "closed hat", "open hat"] } { ["kick", "909 kick", "seq hats"] } });
 				results.add(ce.val(5) == 0.6 and: { ce.val(cc[\fader]) == 0.6 });
 				drum.(5, 0);
 				results.add(ce.patchValues[volume] == 0.5);
 				drum.(5, 64); drum.(5, 32);
 				trim = ce.patchValues[volume];
 				results.add(near.(trim, 32 / 127) and: { near.(ce.val(cc[\fader]), 0.6 * trim * 2) });
-				results.add(ce.val(5) == 0.6 and: { ce.patchValues['slot.1:7.volume'] == 0.5 });
+				results.add(ce.val(5) == 0.6 and: { ce.patchValues[if(wheels) { 'slot.1:6.volume' } { 'slot.1:7.volume' }] == 0.5 });
 				drum.(13, 64); drum.(13, 120);
 				results.add(ce.patchValues['slot.1:1.activity'] > 0.8);
-				on = ce.instOn(ce.instVariant(2, 1));
+				// the second drum column's button toggles its sound (021: the closed hat, else the 909 kick)
+				other = if(wheels) { ce.instVariant(1, 2) } { ce.instVariant(2, 1) };
+				on = ce.instOn(other);
 				drum.(38, 127); drum.(38, 127); drum.(38, 0);
-				results.add(ce.instOn(ce.instVariant(2, 1)) != on and: { ce.instLast(track.inst.columns[0]) === ce.instVariant(1, 1) });
+				results.add(ce.instOn(other) != on and: { ce.instLast(track.inst.columns[0]) === ce.instVariant(1, 1) });
 				ce.midiGone(drums);
 				results.add(ce.drumPorts.isEmpty and: { ce.patchValues[volume] == trim and: { ce.val(5) == 0.6 } });
 				ce.midiPorts[drums] = port.(2); ce.uiPorts;
@@ -1097,7 +1104,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					and: { ce.midiCC(127, 13, uid, 15); ce.patchValues['slot.1:1.activity'] == 1 }
 			});
 			check.("% density adds events and preserves anchors in both lanes".format(name), {
-				[[2, '1:6'], [3, '1:4']].every { |lane|
+				if(wheels) { [[3, '1:4']] } { [[2, '1:6'], [3, '1:4']] }.every { |lane|
 					var sparse = pattern.(lane[0], lane[1], 0, 0)[0];
 					var motif = pattern.(lane[0], lane[1], 0.5, 0)[0];
 					var dense = pattern.(lane[0], lane[1], 1, 0)[0];
@@ -1107,36 +1114,40 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			check.("% kick Activity adds pickups around its anchors".format(name), {
 				var run = rig.value, ce = run[0], track = run[1], kick = ce.lpNote(1, 1);
 				var base = readBar.(ce, track, '1:1', 0), more, after;
+				// 021: the kick's Pulses are the sequencer's, its Activity stays on the Drums LC (the parameter)
 				ce.lpIn(\focus, kick, 127);
-				ce.setCC(14, 1, {});
+				if(wheels) { ce.setPatchParam('slot.1:1.activity', 1, {}) } { ce.setCC(14, 1, {}) };
 				more = readBar.(ce, track, '1:1', 1);
-				ce.setCC(14, 0, {});
+				if(wheels) { ce.setPatchParam('slot.1:1.activity', 0, {}) } { ce.setCC(14, 0, {}) };
 				after = readBar.(ce, track, '1:1', 2);
 				(base == after) and: { more.select { |hit| [0, 4, 8, 12].includes(hit[0]) } == base }
 					and: { more.collect(_[0]).asSet.asArray.sort == [0, 4, 7, 8, 12, 15] }
 			});
 			check.("% variation develops a phrase and repeats across identical runs".format(name), {
-				var steady = pattern.(2, '1:6', 0.5, 0, 4), first = pattern.(2, '1:6', 0.5, 1, 4);
+				var column = if(wheels) { 3 } { 2 }, slot = if(wheels) { '1:4' } { '1:6' };
+				var steady = pattern.(column, slot, 0.5, 0, 4), first = pattern.(column, slot, 0.5, 1, 4);
 				steady.every { |bar| bar == steady[0] } and: { first != steady }
-					and: { first.any { |bar| bar != first[0] } } and: { first == pattern.(2, '1:6', 0.5, 1, 4) } });
+					and: { first.any { |bar| bar != first[0] } } and: { first == pattern.(column, slot, 0.5, 1, 4) } });
 			check.("% held stem uses fixed positions and separates stem Volume from the absolute faders".format(name), {
 				var run = rig.(false), ce = run[0], track = run[1], send = {}, hats = ce.instVariant(1, 2);
 				var hatCC = ce.slotCCs('1:6'), bassCC = ce.slotCCs('1:4'), pad = ce.lpNote(1, 2), shimmer = ce.lpNote(6, 5);
 				var columnTone = ce.val(32), notes = List[], view = { ce.instUi }, originallyOn = ce.instOn(hats);
+				var tone = if(wheels) { \k1 } { \k3 };
 				ce.setCC(6, 0.6, send); ce.lpHoldSeconds = 0;
 				notes.add([14, 22, 30].collect { |cc| view.()[\names][cc] } == topNames);
 				ce.lpIn(\note, pad, 127);
 				notes.add(view.()[\inst][\edit][\note] == pad and: { ce.instLeds[pad][1] == 2 });
 				notes.add(view.()[\inst][\edit][\columns] == (1..8) and: { view.()[\inst][\edit][\page] == "Stem" });
-				notes.add([13, 14, 29, 32].collect { |cc| view.()[\names][cc] } == ["Steps", "Pulses", "Volume", if(wheels) { "Hats" } { "Tone" }]);
+				notes.add([13, 14, 29, 32].collect { |cc| view.()[\names][cc] } == ["Steps", "Pulses", "Volume", "Tone"]);
 				notes.add(ce.val(29) == 0.5 and: { ce.val(hatCC[\fader]) == 0.6 });
 				ce.setCC(32, 0.21, send); ce.setCC(14, 0.86, send); ce.setCC(29, 0.25, send);
-				notes.add(ce.val(hatCC[\k3]) == 0.21 and: { ce.performSeqEditValue(track.columns['1:6'], \pulses) == 0.86 });
+				notes.add(ce.val(hatCC[tone]) == 0.21 and: { ce.performSeqEditValue(track.columns['1:6'], \pulses) == 0.86 });
 				notes.add(ce.val(6) == 0.6 and: { ce.val(hatCC[\fader]) == 0.3 });
 				ce.setCC(7, 0.43, send); notes.add(ce.val(bassCC[\fader]) == 0.43);
 				ce.lpIn(\note, pad, 0);
-				notes.add(view.()[\inst][\edit].isNil and: { ce.val(32) == columnTone and: { ce.val(hatCC[\k3]) == 0.21 } });
-				notes.add(ce.instOn(hats) == originallyOn and: { ce.instLeds[pad][1] == 0 });
+				notes.add(view.()[\inst][\edit].isNil and: { ce.val(32) == columnTone and: { ce.val(hatCC[tone]) == 0.21 } });
+				// 021: the grid's target keeps pulsing
+				notes.add(ce.instOn(hats) == originallyOn and: { ce.instLeds[pad][1] == if(wheels) { 2 } { 0 } });
 				ce.lpIn(\note, shimmer, 127);
 				notes.add([31, 34, 35, 29, 30].collect { |cc| view.()[\names][cc] } == ["Pan", "Pan Rate", "Pan Amt", "Volume", "Reverb"]);
 				ce.setCC(31, 0.3, send); ce.setCC(34, 0.7, send); ce.setCC(35, 0.4, send);
@@ -1167,7 +1178,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				results.add(ce.snapshot[\start][\lkPads][40.asSymbol][2.asSymbol] == 0.8);
 				results.add(ce.instOn(ce.instVariant(4, 6)) and: { ce.instOn(ce.instVariant(5, 6)) });
 				results.every(_.value) or: { results.postln; false } });
-			check.("% Seq edits steps and recalls or captures a bar while leaving the stem pads playable and the knobs fixed".format(name), {
+			if(wheels.not) { check.("% Seq edits steps and recalls or captures a bar while leaving the stem pads playable and the knobs fixed".format(name), {
 				var run = rig.value, ce = run[0], track = run[1], bass = track.columns['1:4'], slot = '1:4';
 				var tap = { |kind, number| ce.lpIn(kind, number, 127); ce.lpIn(kind, number, 0) };
 				var note = ce.lpNote(7, 1), stemNote = ce.lpNote(1, 3), hat = ce.lpNote(1, 2), kick = ce.lpNote(1, 1);
@@ -1210,7 +1221,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					and: { ce.instLeds[stemNote][1] == 0 });
 				tap.(\cc, 94);
 				results.add(ce.instSeqMode.not and: { ce.instUi[\inst][\edit][\page] == "Stem" });
-				results.every(_.value) or: { results.postln; false } });
+				results.every(_.value) or: { results.postln; false } }) };
 			check.("% borrowed column 8 keeps global controls and saves their real values".format(name), {
 				var run = rig.(false), ce = run[0], saved, fresh;
 				ce.setCC(20, 0.31, {});
@@ -1236,7 +1247,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				quarter == [0, 4, 8, 12] and: { eighth == [0, 2, 4, 6, 8, 10, 12, 14] }
 					and: { firstHalf == [0, 12] and: { secondHalf == [6] } }
 			});
-			check.("% row 7 queues freeze, release, and hold-to-reset at bar lines".format(name), {
+			if(wheels.not) { check.("% row 7 queues freeze, release, and hold-to-reset at bar lines".format(name), {
 				var run = rig.value, ce = run[0], track = run[1], slot = '1:4', bass = track.columns[slot];
 				var pad = ce.lpNote(7, 3), live = ce.instLeds[pad], tap = { ce.lpIn(\note, pad, 127); ce.lpIn(\note, pad, 0) };
 				var results = List[], base, frozen, changed, reset;
@@ -1259,8 +1270,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				reset = readBar.(ce, track, slot, 4); results.add(ce.performSeqStatus(bass) == \live);
 				results.add(reset == base); results.add((ce.val(tone) - 0.7).abs < 1e-6);
 				results.add(ce.val(7) == 1); results.add(ce.instLeds[pad] == live);
-				results.every(_.value) or: { "  row 7: %".format(results).postln; false } });
-			check.("% hats Shape page queues Euclidean steps, pulses, and rotation and preserves Freeze".format(name), {
+				results.every(_.value) or: { "  row 7: %".format(results).postln; false } }) };
+			if(wheels.not) { check.("% hats Shape page queues Euclidean steps, pulses, and rotation and preserves Freeze".format(name), {
 				var run = rig.value, ce = run[0], track = run[1], slot = '1:6', hats = track.columns[slot];
 				var tap = { |row| var pad = ce.lpNote(row, 2); ce.lpIn(\note, pad, 127); ce.lpIn(\note, pad, 0) };
 				var results = List[], authored, five, steps, gaps, edited, released, kick;
@@ -1289,7 +1300,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				tap.(8); results.add(ce.performSeqShapeStatus(hats) == \authoredPending);
 				results.add(readBar.(ce, track, slot, 6) == authored);
 				results.add([14, 22, 30].collect { |cc| ce.instUi[\names][cc] } == topNames);
-				results.every(_.value) or: { "  Shape: %".format(results).postln; false } });
+				results.every(_.value) or: { "  Shape: %".format(results).postln; false } }) };
 			check.("% Ticks schedule bounded Metal replies on the next 16th".format(name), {
 				var events = { |depth, enabled, muteAt, level = 0.3, pattern = 1|
 					var run = rig.(false), ce = run[0], track = run[1], lk = track.stems.detect { |s| s[\name] == \lk };
@@ -1382,8 +1393,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				checks.add((ce.bankHz(0) - (track.bpm / 240)).abs < 0.001);
 				top.(3);
 				ce.lpIn(\focus, ce.lpNote(1, 2), 127);
-				top.(2); checks.add(ce.performSeqStatus(track.columns['1:6']) == \freezePending);
-				top.(2); checks.add(ce.performSeqStatus(track.columns['1:6']) == \live);
+				if(wheels.not) {
+					top.(2); checks.add(ce.performSeqStatus(track.columns['1:6']) == \freezePending);
+					top.(2); checks.add(ce.performSeqStatus(track.columns['1:6']) == \live) };
 				checks.every(_.value) or: { checks.postln; false } });
 
 			check.("% an event-rate LFO changes texture onsets while the kick clock holds".format(name), {
@@ -1409,89 +1421,136 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				ce.setCC(418, 1/3, {}); results.add(ce.instLeds[led] != off);
 				side.(ce, 6); results.add(ce.val(418) == 0 and: { ce.instLeds[led] == off });
 				results.every(_.value) and: { strips.every { |m, i| m[m.indexOf(\sPan) + 1] == ("c" ++ maps[i]).asSymbol } } });
-			// 021's wheels (instrument file "knobs", stem "endless"): each LC knob of the tops turns one stem's wheel, three
-			// blends a third of a turn apart; an LC knob goes round past 0, is put back in the middle near its end,
-			// and a late message from before that changes nothing
+			// 021: the permanent step grid, its pattern bank, and the two drum columns' buttons
 			if(wheels) {
-				check.("% tops knobs are wheels of three blends that are never silent: hats, bongos, clap".format(name), {
-					var run = rig.value, ce = run[0], track = run[1], results = List[], bar = 0;
-					// what a stem plays over a bar with its wheel at x (key: \tag or \lane)
-					var heard = { |cc, slot, key, x| var found = Set[];
-						ce.setCC(cc, x, {}); ce.tickLatches(bar);
-						16.do { |s| track.slotStep(slot, (bar * 16) + s).do { |n| if(n[\instrument].notNil) { found.add(n[key].asSymbol) } } };
-						bar = bar + 1; found };
-					results.add([14, 22, 30].collect { |cc| ce.instUi[\names][cc] } == topNames);
-					results.add([14, 22, 30].every { |cc, i| (ce.val(cc) - 0).abs < 1e-6 });
-					results.add([14, 22, 30].every { |cc| ce.instUi[\endless].includes(cc) } and: { ce.instUi[\endless].includes(15).not });
-					// the blends: every hat sound at every place, no bongos place silent, 100 % = 0
-					12.do { |i| results.add(heard.(14, '1:6', \tag, i / 12) == Set['RolandTR909_hh:0', 'RolandTR909_oh:0', 'RolandTR727_sh']);
-						results.add(heard.(22, '1:5', \lane, i / 12).includes(\congas)) };
-					[[\congas], [\congas, \echo], [\congas, \echo, \space], [\congas]].do { |sounds, i|
-						results.add(heard.(22, '1:5', \lane, i / 3) == sounds.asSet) };
-					results.add([0, 1 / 3, 2 / 3, 1].collect { |x| ce.wheelMix(x, [[1, 0], [0.5, 0.5], [0, 1]]).round(0.001) }
-						== [[1, 0], [0.5, 0.5], [0, 1], [1, 0]].collect { |l| l.collect(_.asFloat) });
-					ce.instTap(track.inst.bySlot['b:3']);   // its pad is off at the start: a backing stem plays no notes then
-					// the clap: all three sounds at every place, a different one in front at each corner
-					12.do { |i| results.add(heard.(30, 'b:3', \tag, i / 12) == Set['RolandTR909_cp:0', 'RolandTR909_sd:0', 'RolandTR909_rim:0']) };
-					['RolandTR909_cp:0', 'RolandTR909_sd:0', 'RolandTR909_rim:0', 'RolandTR909_cp:0'].do { |tag, i| var notes;
-						ce.setCC(30, i / 3, {}); ce.tickLatches(bar);
-						notes = 16.collect { |s| track.slotStep('b:3', (bar * 16) + s) }.flatten(1).select { |n| n[\instrument].notNil };
-						bar = bar + 1; results.add(notes.maxItem { |n| n[\amp] }[\tag].asSymbol == tag) };
-					results.every(_.value) or: { "  wheels: %".format(results).postln; false } });
-				check.("% low knobs: a wheel of the two kicks with a quiet point, ghost and sub volume".format(name), {
-					var run = rig.value, ce = run[0], results = List[], near = { |a, b| (a - b).abs < 1e-4 };
+				var tapPad = { |ce, row, col| var n = ce.lpNote(row, col); ce.lpIn(\note, n, 127); ce.lpIn(\note, n, 0) };
+				var top = { |ce, n, v| ce.lpIn(\cc, ce.lpCC(\top, n), v) };
+				var press = { |ce, n| top.(ce, n, 127); top.(ce, n, 0) };
+				// Shift + tap: the grid's target without switching the sound
+				var aim = { |ce, row, col| top.(ce, 5, 127); tapPad.(ce, row, col); top.(ce, 5, 0) };
+				var steps = { |ce, track, slot, bar| readBar.(ce, track, slot, bar).collect { |h| h[0].floor.asInteger }.asSet.asArray.sort };
+				var near = { |a, b| (a - b).abs < 1e-4 };
+				var bankFile = PathName.tmp +/+ "ce-test-patterns-%.json".format(Date.getDate.rawSeconds.asInteger);
+				var banked = { var ce = loadCe.value, track;
+					ce[\seqBankFile] = bankFile; track = ce.loadTrack(file);
+					ce.prepare(ScoreStreamPlayer.new, track); ce.patterns; ce.applyStart(track[\start], {});
+					faders.(ce, nil, {}); ce.lpHoldSeconds = 10; [ce, track] };
+				check.("% the grid follows the pad tapped last and shows its steps on rows 7 and 8".format(name), {
+					var run = banked.value, ce = run[0], track = run[1], results = List[], leds, on;
+					var lit = { |want| var l = ce.instLeds; (0..15).select { |i|
+						l[ce.lpNote((i div: 8) + 7, (i % 8) + 1)][0] == ce.instColours[want][1] } };
+					results.add(ce.instTarget[\name] == "kick" and: { lit.(0) == [0, 4, 8, 12] });
+					on = ce.instOn(ce.instVariant(1, 2));
+					aim.(ce, 1, 2);
+					results.add(ce.instTarget[\name] == "closed hat" and: { ce.instOn(ce.instVariant(1, 2)) == on });
+					tapPad.(ce, 2, 2);
+					results.add(ce.instTarget[\name] == "open hat" and: { lit.(1) == [2, 6, 10, 14] });
+					results.add(ce.instLeds[ce.lpNote(2, 2)][1] == 2);
+					// a sound without a sequencer shows what it last played; a tap on a step changes nothing
+					aim.(ce, 3, 1); ce.setCC(29, 0.5, {}); steps.(ce, track, '1:3', 0); tapPad.(ce, 7, 1);
+					results.add(ce.instGridView[\editable] == false and: { ce.instGridView[\steps][1] == true });
+					// the running light: on a connected Launchpad, one step further every 16th
+					aim.(ce, 1, 1); ce.lpOuts = (1: (noteOn: { }, control: { }, sysex: { }));
+					ce.instGridTick(track, 5); ce.lpPaint;
+					on = ce.lpLit[ce.lpNote(7, 6)]; ce.instGridTick(track, 6); ce.lpPaint;
+					results.add(on[0] == 2 and: { ce.lpLit[ce.lpNote(7, 7)][0] == 2 } and: { ce.lpLit[ce.lpNote(7, 6)] != on });
+					ce.lpOuts = ();
+					results.every(_.value) or: { "  grid: %".format(results).postln; false } });
+				check.("% an edited pattern is stored as a new one, survives a reload and leaves the original".format(name), {
+					var run, ce, track, results = List[], base, edited, again, capture, pattern;
+					File.delete(bankFile);
+					run = banked.value; ce = run[0]; track = run[1];
+					capture = { press.(ce, 6) };
+					base = steps.(ce, track, '1:1', 0);
+					tapPad.(ce, 7, 2);
+					edited = steps.(ce, track, '1:1', 1);
+					results.add(base == [0, 4, 8, 12] and: { edited == [0, 1, 4, 8, 12] });
+					results.add(ce.instGridView[\dirty] and: { ce.instLeds[ce.lpCC(\top, 6)][1] == 1 });
+					// the track's own pattern is never overwritten
+					top.(ce, 5, 127); capture.value; top.(ce, 5, 0);
+					results.add(ce.instGridView[\dirty] and: { File.exists(bankFile).not });
+					capture.value;
+					results.add(ce.instGridView[\variation] == 1 and: { ce.instGridView[\dirty].not } and: { File.exists(bankFile) });
+					press.(ce, 2);
+					results.add(steps.(ce, track, '1:1', 2) == base);
+					press.(ce, 1);
+					results.add(steps.(ce, track, '1:1', 3) == edited);
+					// a held Capture drops an edit
+					tapPad.(ce, 7, 4); ce.lpHoldSeconds = -1; capture.value; ce.lpHoldSeconds = 10;
+					results.add(ce.instGridView[\dirty].not and: { steps.(ce, track, '1:1', 4) == edited });
+					// your own pattern: Shift + Capture overwrites it
+					tapPad.(ce, 7, 4); top.(ce, 5, 127); capture.value; top.(ce, 5, 0);
+					results.add(ce.instGridView[\variation] == 1 and: { ce.instGridView[\dirty].not });
+					run = banked.value; ce = run[0]; track = run[1];
+					results.add(steps.(ce, track, '1:1', 0) == base);
+					press.(ce, 1);
+					again = steps.(ce, track, '1:1', 1);
+					results.add(again == [0, 1, 3, 4, 8, 12]);
+					File.delete(bankFile);
+					results.every(_.value) or: { "  bank: % % %".format(results, edited, again).postln; false } });
+				check.("% Seq puts the target's pattern knobs on the LC".format(name), {
+					var run = banked.value, ce = run[0], track = run[1], results = List[], before, after;
+					aim.(ce, 1, 3); press.(ce, 4);
+					results.add(ce.instSeqMode and: { ce.instUi[\names][13] == "Steps" } and: { ce.instUi[\names][14] == "Pulses" });
+					aim.(ce, 1, 2);
+					results.add(track.inst[\editing][\variant][\name] == "closed hat");
+					before = steps.(ce, track, '1:6', 0);
+					ce.setCC(14, 0.25, {});
+					after = steps.(ce, track, '1:6', 1);
+					results.add(before != after and: { after == [0, 4, 8, 12] } and: { ce.instGridView[\dirty] });
+					press.(ce, 4);
+					results.add(ce.instSeqMode.not);
+					results.every(_.value) or: { "  seq: % % %".format(results, before, after).postln; false } });
+				check.("% low: knob 1 mixes the two kicks, button 1 held is double time, button 2 held mutes".format(name), {
+					var run = banked.value, ce = run[0], track = run[1], results = List[], fresh;
 					var levels = { ['1:1', '1:7', '1:2', '1:3'].collect { |slot| ce.val(ce.slotCCs(slot)[\fader]) } };
-					var is = { |want| levels.value.every { |x, i| near.(x, want[i]) } }, fresh;
+					var is = { |want| levels.value.every { |x, i| near.(x, want[i]) } };
+					var on = { |slot, bar| steps.(ce, track, slot, bar) };
 					results.add([13, 21, 29].collect { |cc| ce.instUi[\names][cc] } == ["Kicks", "Ghost", "Sub"]);
-					results.add(ce.isEndless(13) and: { ce.isEndless(21).not });
 					results.add(is.([1, 0, 0, 0]));
-					ce.setCC(13, 0.5, {}); results.add(is.([0.5, 0.5, 0, 0]));
-					ce.setCC(13, 2 / 3, {}); results.add(is.([0, 1, 0, 0]));
-					ce.setCC(13, 0, {}); results.add(is.([0, 0, 0, 0]));
-					ce.setCC(21, 0.5, {}); results.add(is.([0, 0, 1, 0]));
-					ce.setCC(29, 0.25, {}); results.add(is.([0, 0, 1, 0.5]));
-					// a saved state brings them back
-					fresh = rig.value;
+					ce.setCC(13, 0.25, {}); results.add(is.([1, 0.5, 0, 0]));
+					ce.setCC(13, 1, {}); results.add(is.([0, 1, 0, 0]));
+					ce.setCC(13, 0.5, {}); ce.setCC(21, 0.5, {}); ce.setCC(29, 0.25, {}); results.add(is.([1, 1, 1, 0.5]));
+					results.add(on.('1:1', 0) == [0, 4, 8, 12] and: { on.('1:7', 0) == [0, 4, 8, 12] });
+					results.add(on.('1:2', 0).isEmpty);   // the ghost starts on Off
+					// the ghost's patterns: Off, 4, 3+4, 3
+					aim.(ce, 2, 1);
+					[[3, 7, 11, 15], [2, 3, 6, 7, 10, 11, 14, 15], [2, 6, 10, 14]].do { |want, i|
+						press.(ce, 1); results.add(on.('1:2', i + 1) == want) };
+					ce.setCC(37, 1, {});
+					results.add(on.('1:1', 4) == [0, 2, 4, 6, 8, 10, 12, 14] and: { on.('1:7', 4) == on.('1:1', 4) });
+					results.add(on.('1:2', 4).isEmpty);   // no ghost lands on an added kick
+					ce.setCC(37, 0, {});
+					results.add(on.('1:1', 5) == [0, 4, 8, 12]);
+					ce.setCC(45, 1, {}); results.add(is.([0, 0, 0, 0]));
+					ce.setCC(45, 0, {}); results.add(is.([1, 1, 1, 0.5]));
+					// a saved state brings the knobs back
+					fresh = banked.value;
 					fresh[0].applyStart(ce.jsonEvent(ce.toJSON(ce.snapshot[\start]).parseJSON), {});
-					ce = fresh[0]; results.add(is.([0, 0, 1, 0.5]));
+					ce = fresh[0]; results.add(is.([1, 1, 1, 0.5]));
 					results.every(_.value) or: { "  low: %".format(results).postln; false } });
-				check.("% button 1 picks where the ghosts land, the kicks stay straight, button 2 steps the subs' patterns".format(name), {
-					var run = rig.value, ce = run[0], track = run[1], results = List[], bar = 0;
-					var press = { ce.setCC(37, 1, {}); ce.setCC(37, 0, {}) };
-					var beats = { |list| (0, 4 .. 12).collect { |b| list + b }.flatten.sort };
-					var steps = { |slot| readBar.(ce, track, slot, bar).collect { |h| h[0].round.asInteger }.asSet.asArray.sort };
-					var both = { |kicks, ghosts| var ok = ['1:1', '1:7'].every { |slot| steps.(slot) == beats.(kicks) }
-						and: { steps.('1:2') == beats.(ghosts) }; bar = bar + 1; ok };
-					// the Ghost knob at 0: no ghosts in any pattern
-					ce.setCC(13, 0.5, {}); ce.setCC(21, 0, {});
-					4.do { results.add(both.([0], [])); press.value };
-					ce.setCC(21, 0.5, {});
-					[["Off", []], ["4", [3]], ["3+4", [2, 3]], ["3", [2]]].do { |p|
-						results.add(both.([0], p[1]) and: { ce.instUi[\rows]['foundation:1'][0].asString == p[0] }); press.value };
-					ce.setCC(29, 0.5, {});   // the Sub knob at 0 plays no notes
-					[["pump", [1, 5, 9, 13]], ["fifth", [1, 5, 9, 13]], ["syncopated", [1, 5, 9, 13, 15]], ["pump", [1, 5, 9, 13]]].do { |p|
-						var subs = ['1:3', '2:7'].collect { |slot| track.columns[slot] };
-						results.add(ce.instUi[\labels][45] == p[0]);
-						results.add(steps.('1:3') == p[1] and: { subs.every { |x| x[\patLatch].now == subs[0][\patLatch].now } });
-						results.add(both.([0], []));
-						ce.setCC(45, 1, {}); ce.setCC(45, 0, {}) };
-					results.every(_.value) or: { "  kicks: %".format(results).postln; false } });
-				check.("% tops button 1 cycles hats, bongos and clap through straight, groove, sparse, off-beat".format(name), {
-					var run = rig.value, ce = run[0], track = run[1], slots = ['1:6', '1:5', 'b:3'], bar = 0, results = List[], bars;
-					ce.setCC(22, 0.2, {}); ce.setCC(30, 0.2, {});
-					ce.instTap(track.inst.bySlot['b:3']);   // off at the start
-					bars = ["Straight", "Groove", "Sparse", "Off-beat"].collect { |label|
-						var hits = slots.collect { |slot| readBar.(ce, track, slot, bar).collect(_[0]) };
-						results.add(ce.instUi[\rows]['foundation:2'][0] == label);
-						ce.setCC(38, 1, {}); ce.setCC(38, 0, {}); bar = bar + 1; hits };
-					results.add(bars.flatten(1).every(_.notEmpty));
-					results.add(slots.every { |slot, i| bars[0][i] != bars[1][i] and: { bars[2][i].size < bars[0][i].size } });
-					// Groove: 019-lsd-opus's 16th hats, the off-beat loudest; Off-beat: the hats between the beats only
-					results.add(bars[1][0].collect { |x| x.floor.asInteger } == (0..15)
-						and: { bars[1][1].collect { |x| x.floor.asInteger }.asSet.includesAll([3, 6, 9, 10, 14]) });
-					results.add(ce.performSeqPhrase(\hatGroove, 0, 0.5, 0).collect { |h| h[0][\shaker] > 0 }.indicesOfEqual(true) == [3, 6, 10, 11, 14]);
-					results.add(bars[3][0].collect { |x| x.floor.asInteger }.asSet == Set[2, 6, 10, 14]);
-					results.every(_.value) or: { "  tops: % %".format(results, bars.collect { |b| b.collect(_.size) }).postln; false } });
+				check.("% tops: each pad plays its own patterns, button 1 held adds the fill, button 2 held mutes".format(name), {
+					var run = banked.value, ce = run[0], track = run[1], results = List[], bar = 0, clap, sub;
+					var fill = { ce.val(ce.slotCCs('b:4')[\fader]) };
+					results.add([14, 22, 30].collect { |cc| ce.instUi[\names][cc] } == topNames);
+					[[1, '1:6'], [2, 's:1'], [3, 's:2'], [5, '1:5'], [6, 's:3']].do { |pad|
+						var seen = List[];
+						aim.(ce, pad[0], 2);
+						if(ce.instOn(ce.instVariant(pad[0], 2)).not) { ce.instToggle(ce.instVariant(pad[0], 2)) };
+						4.do { seen.add(steps.(ce, track, pad[1], bar)); press.(ce, 1); bar = bar + 1 };
+						results.add(seen.every(_.notEmpty) and: { seen.asSet.size >= 3 }) };
+					// the clap has no sequencer: ▲ steps its stem's patterns
+					aim.(ce, 4, 2); clap = track.backing['b:3'];
+					press.(ce, 1); results.add(clap[\patLatch].pending == 1);
+					press.(ce, 2); results.add(clap[\patLatch].pending == 0);
+					aim.(ce, 3, 1); sub = track.columns['1:3'];
+					press.(ce, 2); results.add(sub[\patLatch].pending == 2);
+					results.add(fill.value == 0);
+					ce.setCC(38, 1, {}); results.add(fill.value > 0);
+					ce.setCC(38, 0, {}); results.add(fill.value == 0);
+					ce.setCC(46, 1, {}); results.add(ce.val(ce.slotCCs('1:6')[\fader]) == 0 and: { ce.val(ce.slotCCs('s:1')[\fader]) == 0 });
+					ce.setCC(46, 0, {}); results.add(ce.val(ce.slotCCs('1:6')[\fader]) > 0);
+					results.every(_.value) or: { "  tops: %".format(results).postln; false } });
 				check.("% melody and harmony: knob 3 sends every sound into the echo, a saved state keeps it".format(name), {
 					var run = rig.value, ce = run[0], track = run[1], sent = List[], results = List[], fresh;
 					[[32, 3], [33, 4]].do { |knob| track.inst.columns[knob[1]][\variants].do { |v| var stem = ce.instStem(v), state, strips;
@@ -1526,29 +1585,22 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					results.add(many.every { |n, i| n > few[i] });
 					results.add(fills.every { |slot| (track.columns[slot] ?? { track.backing[slot] })[\failed].isNil });
 					results.every(_.value) or: { "  shared knobs: % few % many %".format(results, few, many).postln; false } });
-				check.("% a captured hats phrase keeps its pattern when button 1 moves on".format(name), {
-					var run = rig.value, ce = run[0], track = run[1], col = track.columns['1:6'], first, second;
-					first = readBar.(ce, track, '1:6', 0); ce.performSeqCapture(col, 1);
-					ce.setCC(38, 1, {}); ce.setCC(38, 0, {});
-					second = readBar.(ce, track, '1:6', 1);
-					first.notEmpty and: { first == second } });
 				check.("% an LC knob turns a wheel round past 0 and is put back in the middle".format(name), {
-					var run = rig.value, ce = run[0], uid = 3201, sent = List[], results = List[];
-					var turn = { |v| ce.midiCC(v, 14, uid, 0) }, at = { |step| (ce.val(14) - (step / 127)).abs < 1e-6 };
+					var run = banked.value, ce = run[0], uid = 3201, sent = List[], results = List[], cc;
+					var turn = { |v| ce.midiCC(v, cc, uid, 0) }, at = { |step| (ce.val(cc) - (step / 127)).abs < 1e-6 };
 					ce.midiPorts[uid] = (name: "LCXL3 1 / MIDI Out", kind: \lc, driver: 'lcxl3-custom');
 					ce.lcOuts[uid] = (control: { |o, chan, num, v| sent.add([num, v]) });
-					ce.lcRaw[uid] = (); ce.setCC(14, 25 / 127, {}); ce.lcRaw[uid][14] = 64; sent.clear;
+					// the low perc's Blend, on the held pad's page
+					ce.lpIn(\focus, ce.lpNote(5, 2), 127);
+					cc = ce.instUi[\endless].detect { |x| x.inclusivelyBetween(29, 36) };
+					results.add(cc.notNil);
+					ce.lcRaw[uid] = (); ce.setCC(cc, 25 / 127, {}); ce.lcRaw[uid][cc] = 64; sent.clear;
 					turn.(44); results.add(at.(5));
 					turn.(34); results.add(at.(122)); results.add(sent.isEmpty);
-					turn.(5); results.add(at.(93)); results.add(sent.asArray == [[14, 64]]);
+					turn.(5); results.add(at.(93)); results.add(sent.asArray == [[cc, 64]]);
 					turn.(66); results.add(at.(95));
 					turn.(4); results.add(at.(95));
-					// an LC in Mode 2 sends the same knob as CC 62: it goes round too
-					ce.midiCC(64, 62, uid, 0); ce.midiCC(100, 62, uid, 0); results.add(at.(4));
-					// Shape borrows the three knobs: they stop at their ends again
-					ce.performSeqShapeToggle(run[1].columns['1:6']); 16.do { |s| run[1].slotStep('1:6', s) };
-					results.add(ce.isEndless(14).not and: { ce.isEndless(22).not });
-					results.every(_.value) or: { "  round: %".format(results).postln; false } }) };
+					results.every(_.value) or: { "  round: % %".format(results, cc).postln; false } }) };
 			// "lkFollow" (021, lp-grid.scd): the Launchkey knobs 1-7 follow the focused variant: their names are its jobs
 			// (column mix: its three knobs first), knob 1 moves its first knob, a new focus shows the new stem's values
 			if(File.readAllString(file).contains("\"lkFollow\": true")) {
@@ -1579,7 +1631,10 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				steps.add(ce.instLeds[ce.lpNote(1, 8)][1] == 1);
 				ce.tickLatches(1); steps.add(t.chapter.now == 1); steps.add(ce.instLeds[ce.lpNote(1, 8)][1] == 0);
 				tap.(1); tap.(1); ce.tickLatches(2); steps.add(t.chapter.now == 3);
-				tap.(2); steps.add(t.chapter.now == 3); ce.tickLatches(3); steps.add(t.chapter.now == 0);
+				// home: the first mood; 021's goes to the start mood (the second)
+				tap.(2); steps.add(t.chapter.now == 3); ce.tickLatches(3); steps.add(t.chapter.now == (t[\frame][\homeMood] ? 0));
+				if(t[\frame][\homeMood].notNil) { t.chapter.pending = 0; ce.tickLatches(3.5) };
+				ce.tickLatches(3.9);
 				ce.setCC(44, 1, send); ce.setCC(44, 0, send); ce.tickLatches(4); steps.add(t.chapter.now == 1);
 				(n - 1).do { tap.(1) }; ce.tickLatches(5); steps.add(t.chapter.now == 0);
 				steps.every(_.value) or: { "  steps: %".format(steps).postln; false } });
@@ -1607,14 +1662,18 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			check.("% build raises Tension to full and the release brings it back; echo throw and fog sweep".format(name), {
 				var ce = loadCe.value, t = ce.loadTrack(file), send = { |m| }, steps = List[], k = 0, fr, g = t[\global], mid;
 				var near = { |a, b| (a - b).abs < 1e-6 }, run = { |n| n.do { fr.instStep(t, k); k = k + 1 } };
+				var buildPad, build;
 				var fog = if(name == "021-launchpad-awakening") { 36 } { 12 };   // 021: Fog on knob 3, Thin on the fader
 				ce.prepare(ScoreStreamPlayer.new, t); ce.patterns; fr = t[\frame];
 				steps.add(g[\tension] != 20);
 				ce.setCC(20, 0.3, send); steps.add(near.(ce.val(g[\tension]), 0.3));
-				ce.lpIn(\note, ce.lpNote(8, 8), 100); steps.add(ce.instLeds[ce.lpNote(8, 8)][0] == ce.instColours[7][1]);
+				// 021: build sits on the bottom round button, the pad is a step
+				buildPad = if(fr[\sideBuild] == true) { ce.lpCC(\side, 8) } { ce.lpNote(8, 8) };
+				build = { |v| ce.lpIn(if(fr[\sideBuild] == true) { \cc } { \note }, buildPad, v) };
+				build.(100); steps.add(ce.instLeds[buildPad][0] == ce.instColours[7][1]);
 				run.(64); mid = ce.val(g[\tension]); steps.add(mid > 0.4 and: { mid < 0.9 });
 				run.(70); steps.add(near.(ce.val(g[\tension]), 1)); steps.add(near.(ce.val(20), 0.3));
-				ce.lpIn(\note, ce.lpNote(8, 8), 0); run.(20); steps.add(near.(ce.val(g[\tension]), 0.3));
+				build.(0); run.(20); steps.add(near.(ce.val(g[\tension]), 0.3));
 				ce.setCC(20, 0.6, send); steps.add(near.(ce.val(g[\tension]), 0.6));
 				ce.setCC(28, 0.2, send); ce.lpIn(\cc, ce.lpCC(\side, 1), 127); steps.add(near.(ce.val(g[\delay]), 1));
 				ce.lpIn(\cc, ce.lpCC(\side, 1), 0); steps.add(near.(ce.val(g[\delay]), 0.2));

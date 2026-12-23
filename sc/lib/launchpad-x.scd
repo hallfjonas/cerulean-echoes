@@ -51,15 +51,16 @@
 ~ce.lpNote = { |self, row, col| ((9 - row) * 10) + col };
 ~ce.lpCC = { |self, where, n| if(where == \top) { 90 + n } { ((9 - n) * 10) + 9 } };
 // Every Launchpad and the Live page lit as the track says: only what changed goes to the devices
-~ce.lpRepaint = { |self|
+// lpPaint: the devices only (021's running light, every 16th); lpRepaint also sends the Live page its view
+~ce.lpRepaint = { |self| self.lpPaint; self.lpUi };
+~ce.lpPaint = { |self|
 	var t = self.track, want = t !? { t[\lpLeds] !? { |f| f.(t) } } ? ();
 	var numbers = (want.keys.asArray ++ self.lpLit.keys.asArray).asSet;
 	numbers.do { |n| var w = want[n] ? [0, 0];
 		// the round buttons (19 … 89 on the right, 91-98 on top) take CCs, the pads notes
 		if(self.lpLit[n] != w) { self.lpOuts.do { |o| { if((n % 10 == 9) or: { n >= 91 }) {
 			o.control(w[1], n, w[0]) } { o.noteOn(w[1], n, w[0]) } }.try };
-			if(w[0] == 0) { self.lpLit.removeAt(n) } { self.lpLit[n] = w } } };
-	self.lpUi
+			if(w[0] == 0) { self.lpLit.removeAt(n) } { self.lpLit[n] = w } } }
 };
 // Every Launchpad drawn anew, at every song start and on connect: Programmer mode again (a mode button may have left
 // it), then every pad and button, the dark ones too (the last track's lights go)

@@ -55,7 +55,7 @@
 // A slot 'b:n' (a Stem Designer's backing stem) has CCs above 127 that no controller sends: it plays as it is; so has
 // a slot 'f:n' (a stem track's fx column, which only the Launchkey pads play).
 ~ce.slotCCs = { |self, slot|
-	var s = slot.asString, n = s[2].digit, plus = case { s[0] == $2 } { 48 } { s[0] == $b } { 152 } { s[0] == $f } { 200 } { 0 };
+	var s = slot.asString, n = s[2].digit, plus = case { s[0] == $2 } { 48 } { s[0] == $b } { 152 } { s[0] == $f } { 200 } { s[0] == $s } { 424 } { 0 };
 	(k1: 12 + n + plus, k2: 20 + n + plus, k3: 28 + n + plus, fader: 4 + n + plus, b1: 36 + n + plus, b2: 44 + n + plus)
 };
 

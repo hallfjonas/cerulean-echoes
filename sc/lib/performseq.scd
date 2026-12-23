@@ -39,7 +39,8 @@
 ~ce.performSeqPatternProfile = { |self, col, profile, bar, pattern| self.performSeqProfiles[profile][\patterns] !? { |ps|
 	ps.clipAt(pattern ?? { self.performSeqPattern(col, bar) }) } ? profile };
 ~ce.performSeqPhrase = { |self, profile, bar, density, variation|
-	var phrase = Array.fill(16, { [] }), p = self.performSeqProfiles[profile];
+	var phrase = Array.fill(16, { [] });
+	var p = if(profile.isKindOf(Symbol)) { self.performSeqProfiles[profile] } { profile };
 	var amount = variation * p[\variation];
 	p[\hits].do { |row|
 		var step = row[0];
@@ -115,7 +116,7 @@
 // The stem's own button 2 also queues Freeze. `update` runs for knobs and faders too, so count only the button edge.
 ~ce.performSeqButton = { |self, col|
 	var state = self.performSeqState(col), down = col.held(\b2);
-	if(down and: { state[\buttonDown] != true }) {
+	if(down and: { state[\buttonDown] != true } and: { state[\bank] != true }) {
 		self.performSeqAction(col, \toggle);
 		self.lpRepaint;
 		self.uiPush
@@ -137,7 +138,8 @@
 	self.performSeqVariants(col)[state[\wantedVariant] ? state[\variant] ? 0]
 };
 ~ce.performSeqActivity = { |self, col, recipe|
-	recipe[\controls][\activity] ?? { (col.knob(\k1) + [0, -0.3, 0.25, 0.4][recipe[\preset]]).clip(0, 1) }
+	recipe[\controls][\activity] ?? { if(recipe[\fixed] == true) { 0.5 } {
+		(col.knob(\k1) + [0, -0.3, 0.25, 0.4][recipe[\preset]]).clip(0, 1) } }
 };
 ~ce.performSeqEditValue = { |self, col, key|
 	var recipe = self.performSeqDraft(col), controls = recipe[\controls];
@@ -151,12 +153,18 @@
 	}
 	{ controls[key] ? self.performSeqEditDefaults[key] }
 };
-~ce.performSeqEdit = { |self, col, key, value| self.performSeqDraft(col)[\controls][key] = value };
+~ce.performSeqEdit = { |self, col, key, value|
+	self.performSeqDraft(col)[\controls][key] = value;
+	self.performSeqState(col)[\redo] = true
+};
 ~ce.performSeqRecipeCopy = { |self, recipe|
 	recipe.copy.put(\controls, recipe[\controls].copy).put(\steps, recipe[\steps].copy)
 };
 ~ce.performSeqSelectVariation = { |self, col, index|
 	var state = self.performSeqState(col);
+	// a banked column: only places that hold a pattern
+	if(state[\bank] == true and: { state[\variants][index].isNil }) {
+		index = self.seqBankUsed(col).minItem { |i| (i - index).abs } };
 	state[\wantedVariant] = if((state[\variant] ? 0) != index) { index }
 };
 ~ce.performSeqCapture = { |self, col, index|
@@ -171,20 +179,21 @@
 	var density = self.performSeqActivity(col, recipe), seedBar = recipe[\seedBar] ? bar;
 	var shape = recipe[\shape] ? if(recipe[\captured] != true and: { state[\shapeFrom].notNil }) {
 		self.performSeqShapeValues(col) };
-	var base, count, rotation, pulses, variation = recipe[\variation] ? col.knob(\k2);
+	var base, count, rotation, pulses, variation = recipe[\variation] ?? { if(recipe[\fixed] == true) { 0 } { col.knob(\k2) } };
 	var repeats = (controls[\repeats] * 3).round.asInteger, accent = controls[\accent] - 0.5;
 	var gap = controls[\repeatSpacing].linlin(0, 1, 0.08, 0.28);
 	var pace = 2 ** ((controls[\repeatPace] - 0.5) * 2);
 	var ramp = recipe[\controls][\repeatRamp] !? { |v| (v - 0.5) * 2 };
 	var velocity = 2 ** ((controls[\velocity] - 0.5) * 2);
 	var transpose = ((controls[\pitch] - 0.5) * 24).round.asInteger;
-	var anchor = (degree: 0, vel: 0.64, hold: 0.8, at: 0);
+	var anchor = self.performSeqProfiles[profile][\anchor] ? (degree: 0, vel: 0.64, hold: 0.8, at: 0);
 	if(shape.notNil) {
 		shape = shape.copy;
 		recipe[\controls][\activity] !? { shape[1] = (density * shape[0]).round.asInteger };
 		base = self.performSeqShapePhrase(seedBar, recipe[\shapeFrom] ? state[\shapeFrom] ? 0, shape)
 	} {
-		base = self.performSeqPhrase(self.performSeqPatternProfile(col, profile, bar, recipe[\pattern]), seedBar - state[\origin], density, variation)
+		base = self.performSeqPhrase(recipe[\rows] !? { self.performSeqProfiles[profile].copy.put(\hits, recipe[\rows]) }
+			?? { self.performSeqPatternProfile(col, profile, bar, recipe[\pattern]) }, seedBar - (state[\origin] ? 0), density, variation)
 	};
 	count = 1 + (controls[\steps] * 15).round.asInteger;
 	rotation = (controls[\rotate] * (count - 1)).round.asInteger;
@@ -220,7 +229,8 @@
 };
 ~ce.performSeqStep = { |self, col, profile, step|
 	var steps = self.performSeqDraft(col)[\steps], next = self.performSeqPreview(col, profile)[step].isEmpty.binaryValue;
-	steps[step.asSymbol] = next
+	steps[step.asSymbol] = next;
+	self.performSeqState(col)[\redo] = true
 };
 ~ce.performSeqRestore = { |self, col, saved|
 	var variants = self.performSeqVariants(col), state = self.performSeqState(col);
@@ -272,6 +282,10 @@
 };
 ~ce.performSeqHits = { |self, col, k, profile|
 	var state = self.performSeqState(col), bar = (k / 16).floor.asInteger;
+	if(state[\bank] == true) { self.seqBankHits(col, k, profile) } {
+	// without a bank, a target with written patterns only (seqBankNames) plays the one button 1 chose, as written
+	var plain = self.seqBankNames[profile] !? { |names| if(profile != \bass and: { profile != \hat }) {
+		names.clipAt(self.performSeqPattern(col, bar)) } };
 	if(state[\bar] != bar) {
 		var action = state.removeAt(\pending), shapeWanted = state.removeAt(\shapeWanted), shapeEdit = state.removeAt(\shapeEdit);
 		var edited = self.track[\performanceLayout] == true, variation = state.removeAt(\wantedVariant);
@@ -306,7 +320,8 @@
 				self.performSeqRender(col, profile, bar, recipe)
 			} {
 				if(state[\shapeFrom].notNil) { self.performSeqShapePhrase(bar, state[\shapeFrom], self.performSeqShapeValues(col)) } {
-					self.performSeqPhrase(self.performSeqPatternProfile(col, profile, bar), bar - state[\origin], col.knob(\k1), col.knob(\k2)) }
+					if(plain.notNil) { self.performSeqPhrase(plain, bar - state[\origin], 0.5, 0) } {
+						self.performSeqPhrase(self.performSeqPatternProfile(col, profile, bar), bar - state[\origin], col.knob(\k1), col.knob(\k2)) } }
 			}
 		};
 		// Freeze holds the logical phrase. Its clock still advances across bar boundaries.
@@ -319,5 +334,6 @@
 		action !? { self[\performSeqChanged] !? { |changed| changed.(self, col, action) } }
 	};
 	state[\clockPhrase][k % 16]
+	}
 };
 )
