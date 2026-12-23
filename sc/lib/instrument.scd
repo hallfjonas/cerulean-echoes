@@ -80,7 +80,7 @@
 				seqProfile: v[\seqProfile] !? (_.asSymbol), twin: v[\twin] !? (_.asSymbol),
 				complexity: v[\complexity].asString == "true",
 				kickActivity: v[\kickActivity].asString == "true", fill: v[\fill].asString == "true") };
-		(name: c[\name] ? "", n: ci + 1, variants: vs, down: (), knobBind: c[\knobs], buttonBind: c[\buttons]) };
+		(name: c[\name] ? "", n: ci + 1, variants: vs, down: (), knobBind: c[\knobs], buttonBind: c[\buttons], sets: c[\sets]) };
 	// the stems' CCs move up (a fresh core per load, sc/engine.scd: the next track gets the plain numbers back)
 	self.cc = 0 ! (256 + shift);
 	self.slotCCs = { |s, slot| var c = slotCCs.value(s, slot);
@@ -401,7 +401,7 @@
 };
 // a button (b1 / b2): its press and its release go to the slot CCs of the sounds it pressed (a stem
 // track's hooks: Pattern at the next bar, the add-on's hold / toggle / step); a pad voice has neither
-// In an instrument with suggestions (suggest.scd) a tap of button 1 suggests a pattern for every sound of the column;
+// In an instrument with suggestions (suggest.scd) a tap of button 1 shows the column's next set, or suggestions;
 // held (lpHoldSeconds) it is the button described here.
 ~ce.instButton = { |self, c, which, x, send| if(self.instQuiet != true) {
 	if(which == \b1 and: { self.track[\suggest].notNil }) { self.instSuggestButton(c, x, send) } { self.instButtonPress(c, which, x, send) } } };
@@ -412,7 +412,7 @@
 		hold = { if(self.track === track and: { c[\b1Press] === press }) { press[\held] = true; self.instButtonPress(c, \b1, 1, self.instSend) }; nil };
 		if(self.lpHoldSeconds <= 0) { hold.value } { SystemClock.sched(self.lpHoldSeconds, hold) }
 	} { press = c.removeAt(\b1Press); press !? {
-		if(press[\held]) { self.instButtonPress(c, \b1, 0, send) } { self.instColumnSuggest(c) } } } };
+		if(press[\held]) { self.instButtonPress(c, \b1, 0, send) } { if(c[\sets].notNil) { self.instColumnSet(c) } { self.instColumnSuggest(c) } } } } };
 ~ce.instButtonPress = { |self, c, which, x, send| if(self.instQuiet != true) { var vs, job = self.instButtonJob(c, which);
 	if(job.notNil) { self.instJobButton(c, job, x > 0.5, send) } {
 	if(x > 0.5) { vs = self.instButtonTargets(c, which); c[\down][which] = vs } { vs = c[\down].removeAt(which) ? [] };
@@ -447,7 +447,7 @@
 		var k = row[1].digit, name = if(self.instShapeActiveStem(v).notNil) { ["Steps", "Pulses", "Rotate"][k - 1] } {
 			self.instOwnName(v, k) };
 		if(name.isEmpty) { "-" } { name } }
-	{ row == "b1" and: { self.track[\suggest].notNil } } { "Suggest" }
+	{ row == "b1" and: { self.track[\suggest].notNil } } { if(c[\sets].notNil) { "Next set" } { "Suggest" } }
 	{ [\b1, \b2].includes(row.asSymbol) and: { self.instButtonJob(c, row.asSymbol).notNil } } {
 		(double: "Double", fill: "Fill", mute: "Mute")[self.instButtonJob(c, row.asSymbol)] }
 	{ [\b1, \b2].includes(row.asSymbol) } { self.instButtonTargets(c, row.asSymbol)[0] !? { |t| self.instStem(t[0]) !? { |s|
@@ -687,7 +687,7 @@
 ~ce.instUi = { |self| var rows = (), names = (), labels = (), on = (), unavailable = List[], t = self.track;
 	t.inst.columns.do { |c| var n = c[\n], b2, stem;
 		if(n <= 7) {
-			rows[("foundation:" ++ n).asSymbol] = self.instButtonJob(c, \b1) !? { |job| if(t[\suggest].notNil) { "suggest" } { job.asString } ! 2 }
+			rows[("foundation:" ++ n).asSymbol] = self.instButtonJob(c, \b1) !? { |job| if(t[\suggest].notNil) { c[\setAt] !? { |i| "set %".format(i + 1) } ? "sets" } { job.asString } ! 2 }
 				?? { self.instPatterns(self.instStem((self.instButtonTargets(c, \b1)[0] ? [])[0])) };
 			(1..3).do { |k| names[self.instKnobCC(n, k)] = self.instRowName(c, "k" ++ k) ? "" };
 			names[4 + n] = self.instRowName(c, "fader") ? "";

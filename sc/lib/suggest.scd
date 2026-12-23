@@ -87,7 +87,10 @@
 ~ce.instSuggests = { |self, v| self.track[\suggest].notNil and: { v.notNil } and: { v[\seqProfile].notNil } };
 // the place on show (or, with nothing browsed, the one that plays) is a suggestion
 ~ce.seqBankSuggested = { |self, col| self.seqBankPlace(col) >= self.seqBankPlaces };
-~ce.seqBankLabel = { |self, place| if(place < self.seqBankPlaces) { "pattern %".format(place + 1) } {
+// the number of the set the shown pattern belongs to, if it sits behind the bank's places as one
+~ce.seqBankSet = { |self, col| self.performSeqState(col)[\stored][self.seqBankPlace(col)] !? { |p| p[\set] } };
+~ce.seqBankLabel = { |self, place, col| var set = col !? { self.performSeqState(col)[\stored][place] !? { |p| p[\set] } };
+	case { place < self.seqBankPlaces } { "pattern %".format(place + 1) } { set.notNil } { "set %".format(set) } {
 	"suggestion %".format((place - self.seqBankPlaces) % self.suggestCount + 1) } };
 // the latest suggestions' places: 16-19 or 20-23
 ~ce.suggestPlaces = { |self, col| var state = self.performSeqState(col), first = state[\suggestFirst] ? self.seqBankPlaces;
@@ -108,7 +111,7 @@
 // ghost and sub stay off the kick's steps.
 ~ce.instSuggestFor = { |self, v, fresh|
 	var stem = self.instStem(v), state = self.performSeqState(stem), now = self.instSuggestNow(v), profile = v[\seqProfile];
-	var queued = self.seqBankQueued(stem), size = self.seqBankPlaces + (2 * self.suggestCount), first, pitch, kick;
+	var queued = self.seqBankQueued(stem), pitch, kick;
 	var beats = { |bar| (0..15).select { |i| bar[i].notNil } };
 	var keep = if(profile == \kick) { beats.(now).select { |i| i % 4 == 0 } };
 	var avoid = if([\ghost, \sub].includes(profile)) {
@@ -117,24 +120,56 @@
 	var bars = self.suggestMake(now, self.seqBankUsed(stem).collect { |i| self.instSuggestBar(v, state[\stored][i]) },
 		self.instSuggestOthers(v, fresh), if(self.instSuggestCounted(v)) { self.track[\suggest][\energy] }, self.suggestCount, keep, avoid);
 	if(bars.notEmpty) {
-		// a suggestion that plays keeps its place: the new ones take the other four
-		first = self.seqBankPlaces + if(queued.inclusivelyBetween(self.seqBankPlaces, self.seqBankPlaces + self.suggestCount - 1)) {
-			self.suggestCount } { 0 };
-		if(queued < self.seqBankPlaces) { state[\suggestHome] = queued };
 		pitch = state[\variants][queued][\controls][\pitch];
-		self.seqBankCancel(stem);
-		state[\suggestFirst] = first;
-		[\stored, \variants].do { |key| if(state[key].size < size) { state[key] = state[key] ++ (nil ! (size - state[key].size)) } };
-		self.suggestCount.do { |i|
-			// `written`: the bank neither saves nor overwrites them; storing makes a copy (seqBankStore)
-			var made = bars[i] !? { |bar| (preset: 0, controls: (), steps: (), rows: self.suggestRows(bar), written: true, fixed: profile != \bass) };
-			made !? { pitch !? { made[\controls][\pitch] = pitch } };
-			state[\stored][first + i] = made;
-			state[\variants][first + i] = made !? { self.performSeqRecipeCopy(made) } };
-		self.seqBankBrowse(stem, first) };
+		self.seqBankShow(stem, bars.collect { |bar| var made = (preset: 0, controls: (), steps: (), rows: self.suggestRows(bar), fixed: profile != \bass);
+			pitch !? { made[\controls][\pitch] = pitch }; made }) }
+};
+// Puts up to four patterns behind the bank's places and shows the first; its place
+~ce.seqBankShow = { |self, stem, patterns|
+	var state = self.performSeqState(stem), queued = self.seqBankQueued(stem), size = self.seqBankPlaces + (2 * self.suggestCount);
+	// one that plays keeps its place: the new ones take the other four
+	var first = self.seqBankPlaces + if(queued.inclusivelyBetween(self.seqBankPlaces, self.seqBankPlaces + self.suggestCount - 1)) {
+		self.suggestCount } { 0 };
+	if(queued < self.seqBankPlaces) { state[\suggestHome] = queued };
+	self.seqBankCancel(stem);
+	state[\suggestFirst] = first;
+	[\stored, \variants].do { |key| if(state[key].size < size) { state[key] = state[key] ++ (nil ! (size - state[key].size)) } };
+	self.suggestCount.do { |i|
+		// `written`: the bank neither saves nor overwrites them; storing makes a copy (seqBankStore)
+		var made = patterns[i] !? { |p| p.copy.put(\written, true) };
+		state[\stored][first + i] = made;
+		state[\variants][first + i] = made !? { self.performSeqRecipeCopy(made) } };
+	self.seqBankBrowse(stem, first);
 	first
 };
-// --- an LC column's button 1: a suggestion for every sound of the column, each an active change (Send B sends all) ---
+// --- an LC column's button 1: a change for every sound of the column, each an active one (Send B sends all). A column with
+// "sets" in the instrument file goes on to its next set, any other gets a suggestion for every sound. ---
+// A set names a pattern per slot: a sequenced sound's a profile (seqbank.scd), any other sound's one of its stem's patterns.
+// Sounds it does not name stay as they are.
+~ce.instColumnSet = { |self, c|
+	var sets = c[\sets], i = if(c[\setAt].isNil) { 0 } { (c[\setAt] + 1) % sets.size };
+	c[\setAt] = i;
+	sets[i].keysValuesDo { |slot, name| self.track.inst.bySlot[slot] !? { |v| self.instShowNamed(v, name.asString, i + 1) } };
+	self.status(c[\name], "set % of %: not sent".format(i + 1, sets.size));
+	if(self.instSeqMode) { self.instEditRefresh((1..8)) } { self.lpRepaint };
+	self.uiPush
+};
+~ce.instShowNamed = { |self, v, name, set|
+	var stem = self.instStem(v), place, queued;
+	if(v[\seqProfile].notNil) {
+		// one of the pad's own places if it is there, else behind them
+		place = self.seqBankNames[v[\seqProfile]].indexOf(name.asSymbol);
+		queued = self.seqBankQueued(stem);
+		case
+		{ place.notNil } { self.seqBankCancel(stem); self.seqBankBrowse(stem, place) }
+		// it plays already
+		{ self.performSeqState(stem)[\stored][queued][\setName] == name } { self.seqBankCancel(stem) }
+		{ self.seqBankShow(stem, [(preset: 0, controls: (), steps: (), rows: self.performSeqProfiles[name.asSymbol][\hits], fixed: true,
+			set: set, setName: name)]) }
+	} {
+		place = stem[\stem][\patterns].detectIndex { |p| p[\label] == name };
+		v[\browsing] = if(place != stem[\patLatch].pending) { place } }
+};
 ~ce.instColumnSuggest = { |self, c|
 	var on = { |v| self.instOn(v) }, fresh = List[];
 	// the sounding ones first: each later one fits those before it
@@ -157,9 +192,9 @@
 	var v = self.instTarget, stem, state, first;
 	if(self.instSuggests(v).not) { self.status(v !? { |x| x[\name] } ? "", "no suggestions") } {
 		stem = self.instStem(v); state = self.performSeqState(stem);
-		if(self.seqBankSuggested(stem)) {
+		if(self.seqBankSuggested(stem) and: { self.seqBankSet(stem).isNil }) {
 			self.seqBankBrowse(stem, state[\suggestHome] ? 0);
-			self.status(v[\name], self.seqBankLabel(self.seqBankPlace(stem)) ++ if(state[\browsing].notNil) { ": not sent" } { "" })
+			self.status(v[\name], self.seqBankLabel(self.seqBankPlace(stem), stem) ++ if(state[\browsing].notNil) { ": not sent" } { "" })
 		} {
 			first = self.instSuggestFor(v);
 			self.status(v[\name], if(first.isNil) { "no suggestions" } { self.seqBankLabel(first) ++ ": not sent" })

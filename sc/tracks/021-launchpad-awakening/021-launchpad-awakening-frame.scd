@@ -14,13 +14,13 @@
 // @ctl 16:1.k2 Ghost | the ghost kicks' volume.
 // @ctl 16:1.k3 Sub | the sub's volume.
 // @ctl 16:1.fader Level | the active sound's level; all start at 0.
-// @ctl 16:1.b1 Suggest | new patterns, Send B plays; held: double kicks.
+// @ctl 16:1.b1 Next set | all pads, Send B plays; held: double kicks.
 // @ctl 16:1.b2 Mute | held: the column is silent.
 // @ctl 16:2.k1 Brightness | every sound: dull ↔ bright.
 // @ctl 16:2.k2 Space | every sound: dry ↔ reverb.
 // @ctl 16:2.k3 Complexity | the clap: main hits ↔ rolls.
 // @ctl 16:2.fader Level | the active sound's level; all start at 0.
-// @ctl 16:2.b1 Suggest | new patterns, Send B plays; held: 16th fill.
+// @ctl 16:2.b1 Next set | all pads, Send B plays; held: 16th fill.
 // @ctl 16:2.b2 Mute | held: the column is silent.
 // @ctl 16:3.k1 Brightness | every sound of the column: dull ↔ bright.
 // @ctl 16:3.k2 Complexity | every sound: as written ↔ more hits.

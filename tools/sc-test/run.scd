@@ -1542,35 +1542,55 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					results.add(kept == first);
 					File.delete(bankFile);
 					results.every(_.value) or: { "  suggest: % % % %".format(results, places, first, kept).postln; false } });
-				check.("% button 1 of an LC column suggests a pattern for every pad, Send B plays them".format(name), {
-					var run, ce, track, results = List[], tap, waiting, playing, before, shown, kick;
+				check.("% button 1 of low and tops steps through the column's sets, Send B plays one".format(name), {
+					var run, ce, track, results = List[], tap, waiting, bar, seen, hits, base, clap;
 					File.delete(bankFile);
-					run = banked.value; ce = run[0]; track = run[1];
+					run = banked.value; ce = run[0]; track = run[1]; clap = track.backing['b:3'];
 					tap = { |n| ce.setCC(36 + n, 1, {}); ce.setCC(36 + n, 0, {}) };
 					waiting = { |n| track.inst.columns[n - 1][\variants].select { |v| ce.instPending(v) }.collect { |v| v[\name] } };
-					playing = { |v| if(v[\seqProfile].notNil) { ce.seqBankQueued(ce.instStem(v)) } { ce.instStem(v)[\patLatch].pending } };
-					kick = track.columns['1:1'];
-					// every pad of the tops, the clap (another pattern of its stem) too; nothing plays yet
-					before = track.inst.columns[1][\variants].collect(playing);
-					tap.(2);
-					results.add(waiting.(2).size == 6 and: { track.inst.columns[1][\variants].collect(playing) == before });
-					results.add(ce.val(ce.slotCCs('b:4')[\fader]) == 0);
-					// the other columns add theirs; the kick keeps its four, ghost and sub stay off the kick
-					tap.(1); results.add(waiting.(1) == ["kick", "ghost", "sub", "pump sub"] and: { waiting.(2).size == 6 });
-					shown = ['1:1', '1:2', '1:3'].collect { |slot| ce.suggestBar(ce.performSeqPreview(track.columns[slot], track.inst.bySlot[slot][\seqProfile])) };
-					results.add([0, 4, 8, 12].every { |i| shown[0][i].notNil });
-					results.add((0..15).every { |i| shown[0][i].isNil or: { shown[1][i].isNil and: { shown[2][i].isNil } } });
+					// what the grid would show of a sequenced sound: its steps
+					hits = { |slot| var v = track.inst.bySlot[slot]; ce.suggestBar(ce.performSeqPreview(ce.instStem(v), v[\seqProfile])).collect { |x, i|
+						if(x.notNil) { i } }.reject(_.isNil) };
+					// every name in a set is a pattern of its sound
+					results.add(track.inst.columns.every { |c| (c[\sets] ? []).every { |set| set.keys.every { |slot| var v = track.inst.bySlot[slot], name = set[slot].asString;
+						if(v[\seqProfile].notNil) { ce.performSeqProfiles[name.asSymbol].notNil } {
+							ce.instStem(v)[\stem][\patterns].any { |p| p[\label] == name } } } } });
+					base = steps.(ce, track, '1:2', 0);
+					tap.(1);
+					results.add(waiting.(1) == ["ghost", "sub"] and: { hits.('1:2') == [2, 6, 10, 14] } and: { steps.(ce, track, '1:2', 1) == base });
+					applyAll.(ce); results.add(steps.(ce, track, '1:2', 2) == [2, 6, 10, 14] and: { waiting.(1).isEmpty });
+					// on from there: the fourth has the sub that is in no place of the pad; the kick never changes
+					3.do { tap.(1) }; results.add(hits.('1:3') == [1, 5, 7, 9, 14] and: { hits.('1:2').size == 8 } and: { hits.('1:1') == [0, 4, 8, 12] });
+					aim.(ce, 3, 1); store.(ce);
+					results.add(ce.instGridView[\browsing] == 4);
+					// ▲ leaves the set for the pad's own patterns
+					6.do { tap.(1) }; results.add(hits.('1:3') == [1, 5, 7, 9, 14]);
+					press.(ce, 1); results.add((ce.instGridView[\browsing] ? 0) < 16);
+					// the tops: five different sets, then the first again
+					seen = 6.collect { tap.(2); bar = ['1:6', 's:1', 's:2', '1:5', 's:3'].collect(hits);
+						bar ++ [track.inst.bySlot['b:3'][\browsing] ? clap[\patLatch].pending] };
+					results.add(seen[0] == seen[5] and: { seen.keep(5).asSet.size == 5 });
+					results.add(seen[0][0] == (0, 2 .. 14) and: { seen[3][0] == (0..15) } and: { seen.collect(_.last) == [0, 0, 0, 1, 1, 0] });
+					results.add(seen.every { |x| [2, 6, 10, 14].every { |step| x[1].includes(step) and: { x[2].includes(step) } } });
+					File.delete(bankFile);
+					results.every(_.value) or: { "  sets: % %".format(results, seen).postln; false } });
+				check.("% button 1 of the other LC columns suggests a pattern for every pad".format(name), {
+					var run = banked.value, ce = run[0], track = run[1], results = List[], tap, waiting, kick, ghost;
+					tap = { |n| ce.setCC(36 + n, 1, {}); ce.setCC(36 + n, 0, {}) };
+					waiting = { |n| track.inst.columns[n - 1][\variants].select { |v| ce.instPending(v) }.collect { |v| v[\name] } };
 					tap.(3); results.add(waiting.(3).size == 6);
 					tap.(5); results.add(waiting.(5) == ["strings", "saw stab", "acid stab"]);
 					// cancel takes one pad back, Send B plays the rest
-					aim.(ce, 1, 1); cancel.(ce); results.add(waiting.(1).size == 3);
-					applyAll.(ce); results.add(ce.instPendingAll.isEmpty);
-					results.add(ce.seqBankQueued(kick) == 0 and: { track.inst.columns[1][\variants].collect(playing).every { |x, i| x != before[i] } });
+					aim.(ce, 1, 3); cancel.(ce); results.add(waiting.(3).size == 5);
+					applyAll.(ce); results.add(ce.instPendingAll.isEmpty and: { track.columns['2:2'][\patLatch].pending != 0 });
+					// Suggest on one pad: the kick keeps its four, the ghost stays off the kick
+					aim.(ce, 1, 1); press.(ce, 7); kick = ce.instGridSteps;
+					aim.(ce, 2, 1); press.(ce, 7); ghost = ce.instGridSteps;
+					results.add([0, 4, 8, 12].every { |i| kick[i] } and: { kick.every { |on, i| (on and: { ghost[i] }).not } });
 					// a suggestion can be stored before it is sent
-					aim.(ce, 3, 2); press.(ce, 7); press.(ce, 7); store.(ce);
-					results.add(ce.instGridView[\browsing] == 4 and: { ce.seqBankQueued(track.backing['s:2']) >= 16 });
+					store.(ce); results.add(ce.instGridView[\browsing] == 4 and: { ce.seqBankQueued(track.columns['1:2']) == 0 });
 					File.delete(bankFile);
-					results.every(_.value) or: { "  column suggestions: % %".format(results, before).postln; false } });
+					results.every(_.value) or: { "  column suggestions: % % %".format(results, kick, ghost).postln; false } });
 				check.("% suggestions move the tops' energy towards the target, a small step at a time".format(name), {
 					var run = banked.value, ce = run[0], track = run[1], v, now, others, parents, from;
 					var walk = { |row, target|

@@ -89,7 +89,7 @@
 ~ce.instCancel = { |self, v|
 	if(v[\seqProfile].notNil) { self.seqBankCancel(self.instStem(v)) } { v.removeAt(\browsing) } };
 ~ce.instSend1 = { |self, v| var stem = self.instStem(v);
-	if(v[\seqProfile].notNil) { self.seqBankConfirm(stem); self.seqBankLabel(self.seqBankPlace(stem)) ++ " (next)" } {
+	if(v[\seqProfile].notNil) { self.seqBankConfirm(stem); self.seqBankLabel(self.seqBankPlace(stem), stem) ++ " (next)" } {
 		var i = v.removeAt(\browsing); stem[\patLatch].pending = i; stem[\stem][\patterns][i][\label] ++ " (next)" } };
 ~ce.instGridPending = { |self| self.instPending(self.instTarget) };
 // the pattern buttons on the right, by position: send, send all, cancel, store. With Shift, 3-5 keep the frame's jobs.
@@ -102,7 +102,7 @@
 	case
 	{ v[\seqProfile].notNil } {
 		self.seqBankStep(stem, dir);
-		shown.(self.seqBankLabel(self.seqBankPlace(stem))) }
+		shown.(self.seqBankLabel(self.seqBankPlace(stem), stem)) }
 	{ stem.notNil and: { stem[\patLatch].notNil } } {
 		count = stem[\stem][\patterns].size;
 		if(count > 1) {
@@ -154,7 +154,7 @@
 		editable: seq, dirty: seq and: { self.seqBankStorable(stem) },
 		variation: place, pending: if(seq) { self.performSeqState(stem)[\wantedVariant] },
 		apply: self.instGridPending, browsing: if(seq) { self.performSeqState(stem)[\browsing] },
-		variations: (0..(self.seqBankPlaces + (2 * self.suggestCount) - 1)).collect { |i| self.seqBankLabel(i) },
+		variations: (0..(self.seqBankPlaces + (2 * self.suggestCount) - 1)).collect { |i| self.seqBankLabel(i, if(seq) { stem }) },
 		steps: self.instGridSteps)
 };
 // rows 7 and 8 (pulsing: not what plays), the pads with an active change (pulsing), the target's pad (white), the pattern

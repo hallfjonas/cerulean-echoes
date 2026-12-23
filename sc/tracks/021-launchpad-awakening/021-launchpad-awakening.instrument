@@ -94,14 +94,27 @@
       { "blend": "1:1", "label": "Kicks", "start": 0.4 },
       { "slot": "1:2", "key": "volume", "label": "Ghost", "start": 0.8 },
       { "slot": "1:3", "key": "volume", "label": "Sub", "start": 0.8 } ],
-      "buttons": { "b1": "double", "b2": "mute" }, "variants": [
+      "buttons": { "b1": "double", "b2": "mute" }, "sets": [
+        { "1:1": "kick", "1:2": "ghost3", "1:3": "subFifth" },
+        { "1:1": "kick", "1:2": "ghost3", "1:3": "subStraight" },
+        { "1:1": "kick", "1:2": "ghost34", "1:3": "subStraight" },
+        { "1:1": "kick", "1:2": "ghost34", "1:3": "subGroove" },
+        { "1:1": "kick", "1:2": "ghost4", "1:3": "subStraight" },
+        { "1:1": "kick", "1:2": "ghost4", "1:3": "subFifth" } ],
+      "variants": [
       { "name": "kick", "slot": "1:1", "db": -3, "twin": "1:7", "twinDb": -6.5, "seqProfile": "kick", "kickActivity": true,
         "edit": { "tone": "k1", "space": "k2" } },
       { "name": "ghost", "slot": "1:2", "db": 4, "seqProfile": "ghost" },
       { "name": "sub", "slot": "1:3", "db": -2, "seqProfile": "sub" },
       { "name": "pump sub", "slot": "2:7" } ] },
     { "name": "tops", "knobs": [ { "all": "brightness" }, { "all": "space" }, { "all": "complexity", "seq": false } ],
-      "buttons": { "b1": "fill", "b2": "mute" }, "variants": [
+      "buttons": { "b1": "fill", "b2": "mute" }, "sets": [
+        { "1:6": "hatEighths", "s:1": "openStraight", "s:2": "shakeSparse", "b:3": "Straight", "1:5": "lowSparse", "s:3": "midSparse" },
+        { "1:6": "hatEighths", "s:1": "openSlight", "s:2": "shakeSlight", "b:3": "Straight", "1:5": "lowGroove", "s:3": "midGroove" },
+        { "1:6": "hatEighths", "s:1": "openSlight", "s:2": "shakeSlight", "b:3": "Straight", "1:5": "lowBusy", "s:3": "midBusy" },
+        { "1:6": "hatSixteenths", "s:1": "openSwing", "s:2": "shakeSwing", "b:3": "Groove", "1:5": "lowBusy", "s:3": "midBusy" },
+        { "1:6": "hatSixteenths", "s:1": "openSwing", "s:2": "shakeSwing", "b:3": "Groove", "1:5": "lowGroove", "s:3": "midGroove" } ],
+      "variants": [
       { "name": "closed hat", "slot": "1:6", "seqProfile": "hat", "edit": { "tone": "k1", "space": "k2" } },
       { "name": "open hat", "slot": "s:1", "db": -3, "seqProfile": "openHat", "edit": { "tone": "k1", "space": "k2" } },
       { "name": "shaker", "slot": "s:2", "db": -9, "seqProfile": "shaker", "edit": { "tone": "k1", "space": "k2" } },
