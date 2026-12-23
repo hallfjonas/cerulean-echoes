@@ -80,9 +80,9 @@ you move something. Every control sends a number from 0 to 127.
   (`sc/lib/instrument.scd`) is the main way to play it; what every Launchpad track shares is in `sc/lib/lp-grid.scd`.
 - The round top buttons mean the same in every track that uses them: 1 impulse, 2 freeze, 3 mod (the LFO bank),
   4 seq (the pattern knobs; 16 steps on rows 7 and 8), 5 shift (hold), 6 capture. What is printed
-  on a Launchpad X, left to right: ▲ impulse, ▼ freeze, ◀ mod, ▶ seq, **Session** shift, **Note** capture (on a
-  mini MK3: Drums); Custom and Capture MIDI have no job. So **Capture in this text is the button printed Note**, not the one printed Capture MIDI. An instrument with a permanent step
-  grid (021) uses 1 and 2 for the previous / next pattern instead. The view shows only the ones a track uses.
+  on a Launchpad X, left to right: ▲ ▼ ◀ ▶ Session Note Custom Capture MIDI, so shift is **Session** and capture is
+  **Note**; Custom and Capture MIDI have no job. An instrument with a permanent step
+  grid (021) uses 1 and 2 for the previous / next pattern instead, and 6 (Note) for build. The view shows only the ones a track uses.
 - `021-launchpad-awakening`: the Launchpad track. It plays like `030-sequencer-rehearsal` (stems as variants, mod, the
   LFO bank) and the Launchkey knobs 1 to 7 follow the sound you tapped or selected last on the Launchpad (its three
   knobs, then its page knobs), as `019-lsd-opus-lp` did for its stems. A drum pad that has the knobs keeps them. An
@@ -94,19 +94,21 @@ you move something. Every control sends a number from 0 to 127.
   and the grid stays. Top buttons 1 / 2 (▲ / ▼), and Cycle on the LC
   with Seq on, show the pad's other patterns. For the pump sub and the clap they step the patterns of their stem, shown
   by name in the status line.
-- **Nothing on the grid plays before you confirm it.** Another pattern, a tapped step and a turned pattern knob only
-  change the grid; the old pattern plays on. Capture (the button printed Note) tells where you are:
+- **Nothing on the grid plays before you send it.** Another pattern, a tapped step and a turned pattern knob only change
+  the grid; the old pattern plays on. This is an *active change*: its pad pulses, and it stays active while you work on
+  other pads, until you send or cancel it. The pad on the grid is white. The buttons on the right:
 
-  | Note button | Meaning | Press | Hold |
-  |---|---|---|---|
-  | pulses, the steps too | the grid differs from what plays | plays it from the next bar | back to what plays |
-  | flashes | an applied edit is not stored | stores it as a new pattern | drops the edit |
-  | steady | nothing to do | | |
+  | Button (printed) | Job | Light |
+  |---|---|---|
+  | Send A | sends the change of the pad on the grid: it plays from the next bar | pulses: something to send |
+  | Send B | sends every active change, all from the same bar | pulses: any pad has one |
+  | Stop Clip | cancels the change of the pad on the grid (Shift + tap picks a pad without switching it); held with nothing to cancel, it drops an edit that plays but is not stored | bright: something to cancel |
+  | Record Arm | stores what the grid shows as a new pattern of that pad, sent or not | flashes: something to store |
 
-  Tapping another pad drops a pattern you only looked at; an edit waits until you come back to its pad.
-- **Your own patterns:** every sequenced pad has 16 places. Edit a pattern (steps, or with Seq on the LC's pattern
-  knobs), press Note to hear it and Note again to store it in the next empty place. Only storing keeps an edit: applying
-  another pattern drops it at the bar line. Shift + Note overwrites one of your own patterns, never the track's. They are written to
+- The same buttons with Shift (Session) held keep their older jobs: Send A couple, Send B dove LFO, Stop Clip pan.
+- **Your own patterns:** every sequenced pad has 16 places; Record Arm fills the next empty one. Storing never changes what
+  you hear. Only storing keeps an edit: sending another pattern drops it at the bar line. Shift + Record Arm overwrites
+  one of your own patterns, never the track's. They are written to
   `021-launchpad-awakening-patterns.json` beside the instrument file (commit it to keep them).
 - 021's low column: one kick pad for both kicks (LC knob 1 mixes kick ↔ 909 kick, never silent), ghost, sub, pump sub.
   Knobs 2 and 3 have no job; ghost and sub start off, their level is the held pad's Volume. Button 1 held: a kick on
@@ -120,7 +122,7 @@ you move something. Every control sends a number from 0 to 127.
   Button 2 held: mute. The percussion's blend (tumbao, talk, full) and the clap's (clap, snare, rim) are on the held
   pad and on Launchkey knob 3.
 - In column 8, Fog is on knob 3 and Thin on the fader (030 has them the other way round); Home returns to the start
-  mood and chord 1; build is the bottom round button. All of these still switch at the next bar.
+  mood and chord 1; build is top button 6 (Note). All of these still switch at the next bar.
 - The LC knobs of 021's bass, melody and harmony columns: Brightness on knob 1, Complexity on knob 2, for every sound of
   the column by the same turn; knob 3 is Echo on melody and harmony, and on bass the seq
   bass's Variation (the notes stay, their loudness and timing move a little from bar to bar). A sound without a Complexity of

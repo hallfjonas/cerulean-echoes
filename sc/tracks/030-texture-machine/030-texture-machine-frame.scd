@@ -260,7 +260,6 @@ lpPad8: { |frame, track, row, down|
 // a round side button (n 1-8 from the top)
 lpSide: { |frame, track, n, down|
 	case
-	{ n == 8 and: { frame[\sideBuild] == true } } { frame.instHold(track, \tension, down) }
 	{ n == 1 } { frame.instHold(track, \echo, down) }
 	{ n == 2 } { frame.instHold(track, \fog, down) }
 	{ (track[\texturePatch] == true) and: { down and: { n == 4 and: { ce.lfoBank.notNil } } } } {
@@ -289,7 +288,8 @@ lpLeds8: { |frame, track| var leds = (), c = ce.instColours[7], ch = track[\chap
 		leds[ce.lpNote(1, 8)] = lit.(false, ch.pending != ch.now);
 		leds[ce.lpNote(2, 8)] = lit.(ch.now == (frame[\homeMood] ? 0),
 			(ch.pending == (frame[\homeMood] ? 0)) and: { ch.pending != ch.now });
-		if(frame[\sideBuild] == true) { leds[ce.lpCC(\side, 8)] = lit.(track.holds[\tension][\on], false) };
+		// 021: build is top button 6 (instrument.scd)
+		if(frame[\topBuild] == true) { leds[ce.lpCC(\top, 6)] = lit.(track.holds[\tension][\on], false) };
 		(3..6).do { |d| leds[ce.lpNote(d, 8)] = lit.(cl.now == d, (cl.pending == d) != (cl.now == d)) };
 		leds[ce.lpNote(8, 8)] = lit.(track.holds[\tension][\on], false);
 		leds[ce.lpCC(\side, 1)] = lit.(track.holds[\echo][\on], false);

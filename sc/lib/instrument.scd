@@ -190,12 +190,15 @@
 	} };
 	// The instrument's performance edge. The focused phrase owns Freeze; Mod toggles the patch panel.
 	track[\lpButton] = { |t, where, n, down| case
+		{ where == \side and: { t[\seqGrid] and: { ce.instGridSide(n, down) } } } { }
 		{ where == \side } { t[\frame][\lpSide] !? { |f| f.(t[\frame], t, n, down) } }
 		{ n == 5 and: { t[\performanceLayout] } } {
 			t.inst[\shift] = down;
-			t.inst[\editing] !? { |p| ce.instEditRefresh(p[\columns]) }
+			t.inst[\editing] !? { |p| ce.instEditRefresh(p[\columns]) };
+			// the side buttons' other jobs
+			if(t[\seqGrid]) { ce.lpRepaint }
 		}
-		{ t[\seqGrid] and: { n == 6 } } { ce.instGridCapture(down) }
+		{ t[\seqGrid] and: { n == 6 } } { if(t[\frame][\topBuild] == true) { t[\frame].instHold(t, \tension, down) } }
 		{ t[\seqGrid] and: { n <= 2 } } { if(down) { ce.instGridPattern([1, -1][n - 1]) } }
 		{ n == 6 and: { down and: { ce.instSeqMode } } } {
 			ce.instSeqCapture
@@ -227,10 +230,10 @@
 			{ i <= 2 and: { t[\seqGrid] } } { if(i == 1) { "next" } { "prev" } }
 			{ i <= 2 } { if(t.livePatches.notEmpty) { name } { ["dice", ""][i - 1] } }
 			{ i <= 4 } { if(t[\performanceLayout]) { name } { "" } }
-			{ i == 5 and: { t[\seqGrid] and: { ce.instTarget.notNil } } } { case { ce.instGridPending } { "apply" }
-				{ ce.instTarget[\seqProfile].notNil } { name } { "" } }
+			{ i == 5 and: { t[\seqGrid] } } { if(t[\frame][\topBuild] == true) { "build" } { "" } }
 			{ i == 5 } { if(ce.instSeqMode) { name } { "" } }
 			{ name } };
+		if(t[\seqGrid]) { side = side.collect { |label, i| if(ce.instGridSideOwn(i + 1)) { ce.instGridSides[i + 1] } { label } } };
 		(name: t.name, columns: cols.collect { |c, ci| (name: c[\name], variants: if(ci == 7 and: { lb[\pads].notNil }) { lb[\pads] } {
 			c[\variants].collect { |v| v[\name] } }, editable: c[\variants].collect { |v| ce.instEditable(t, v) }) },
 			rows: "" ! 8, top: top, side: side, bank: ce.bankView, mod: if(t.livePatches.notEmpty) { t.inst.top[2] },

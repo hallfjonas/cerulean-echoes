@@ -1,7 +1,7 @@
 // The pattern bank and permanent step grid of an instrument with "seqGrid": true (021). Every sequencer target has 16
 // places: the written patterns first, then the player's own. A place holds (rows: performseq.scd's hit rows, controls,
-// steps: tapped steps). An edit waits in a draft until Capture applies it to the working copy, which plays; the stored
-// one stays until Capture stores or overwrites it. The player's own patterns are written to "<instrument>-patterns.json" beside the instrument file.
+// steps: tapped steps). An edit waits in a draft until Send applies it to the working copy, which plays; the stored
+// one stays until Store adds or overwrites one. The player's own patterns are written to "<instrument>-patterns.json" beside the instrument file.
 (
 ~ce.seqBankPlaces = 16;
 // rows: [step, threshold, degree, velocity, hold, offset (, shaker, decay)]
@@ -87,7 +87,7 @@
 	working.notNil and: { (working[\controls] != stored[\controls]) or: { working[\steps] != stored[\steps] } }
 };
 // What the grid shows can differ from what plays: another place (state[\browsing]), or an edit (state[\draft], a copy of
-// the shown place's pattern). Both wait for seqBankConfirm.
+// the shown place's pattern). Both wait for seqBankConfirm (the Send buttons).
 ~ce.seqBankPending = { |self, col| var state = self.performSeqState(col); state[\browsing].notNil or: { state[\draft].notNil } };
 // Show another pattern without playing it; an edit that was not applied is dropped
 ~ce.seqBankBrowse = { |self, col, place|
@@ -120,25 +120,34 @@
 	var used = self.seqBankUsed(col), now = used.indexOf(self.seqBankPlace(col)) ? 0;
 	self.seqBankBrowse(col, used.wrapAt(now + dir))
 };
-// Store the edited pattern in the next empty place and play it (one that waits for the bar line keeps waiting); the one it started from returns to its stored form.
+// something to store: an edit on the grid, or one that plays already
+~ce.seqBankStorable = { |self, col| var state = self.performSeqState(col), stored = state[\stored][self.seqBankPlace(col)];
+	var shown = self.performSeqDraft(col);
+	(shown[\controls] != stored[\controls]) or: { shown[\steps] != stored[\steps] } };
+// Store the edited pattern in the next empty place. An edit that plays already plays on from there, and the pattern it
+// started from returns to its stored form; an edit not sent yet still waits to be sent.
 // Returns the new place, nil when there is nothing to store or every place is full.
 ~ce.seqBankStore = { |self, col|
-	var state = self.performSeqState(col), from = self.seqBankPlace(col);
+	var state = self.performSeqState(col), from = self.seqBankPlace(col), draft = state[\draft];
 	var to = (0..(self.seqBankPlaces - 1)).detect { |i| state[\stored][i].isNil };
-	if(to.notNil and: { self.seqBankDirty(col, from) }) {
-		var copy = self.performSeqRecipeCopy(state[\variants][from]).put(\written, false);
+	if(to.notNil and: { self.seqBankStorable(col) }) {
+		var copy = self.performSeqRecipeCopy(draft ? state[\variants][from]).put(\written, false);
 		state[\stored][to] = copy;
 		state[\variants][to] = self.performSeqRecipeCopy(copy);
-		state[\variants][from] = self.performSeqRecipeCopy(state[\stored][from]);
-		if(state[\wantedVariant].notNil) { state[\wantedVariant] = to } { state[\variant] = to };
+		if(draft.notNil) { self.seqBankCancel(col); state[\browsing] = to } {
+			state[\variants][from] = self.performSeqRecipeCopy(state[\stored][from]);
+			if(state[\wantedVariant].notNil) { state[\wantedVariant] = to } { state[\variant] = to } };
 		to
 	}
 };
 // true if one of the player's own patterns took the edit
 ~ce.seqBankOverwrite = { |self, col|
-	var state = self.performSeqState(col), i = self.seqBankPlace(col);
-	if(self.seqBankDirty(col, i) and: { state[\stored][i][\written] != true }) {
-		state[\stored][i] = self.performSeqRecipeCopy(state[\variants][i]); true } { false }
+	var state = self.performSeqState(col), i = self.seqBankPlace(col), draft = state[\draft];
+	if(self.seqBankStorable(col) and: { state[\stored][i][\written] != true }) {
+		state[\stored][i] = self.performSeqRecipeCopy(draft ? state[\variants][i]);
+		// a pattern that does not play takes it at once; the one that plays, when it is sent
+		if(draft.notNil and: { state[\browsing].notNil }) { state[\variants][i] = state.removeAt(\draft) };
+		true } { false }
 };
 ~ce.seqBankRevert = { |self, col|
 	var state = self.performSeqState(col), i = self.seqBankPlace(col);
@@ -167,7 +176,7 @@
 	state[\redo] = true
 };
 // the 16th k of a banked column: a queued pattern or an applied edit takes over at the bar line. The pattern
-// that was left goes back to its stored form: only Capture keeps an edit
+// that was left goes back to its stored form: only Store keeps an edit
 ~ce.seqBankHits = { |self, col, k, profile|
 	var state = self.performSeqState(col), bar = (k / 16).floor.asInteger, newBar = state[\bar] != bar, wanted;
 	if(newBar) { wanted = state.removeAt(\wantedVariant); wanted !? { var left = state[\variant] ? 0;

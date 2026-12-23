@@ -148,7 +148,7 @@
 		self.setPatchParam(ctl[\param], value, send)
 	}
 	{ ctl[\cycle].notNil } {
-		// a bank only shows the pattern: Capture applies it (instrument-grid.scd)
+		// a bank only shows the pattern: Send applies it (instrument-grid.scd)
 		if(self.performSeqState(ctl[\cycle])[\bank] == true) { var used = self.seqBankUsed(ctl[\cycle]);
 			self.seqBankBrowse(ctl[\cycle], used[(value * (used.size - 1)).round.asInteger])
 		} { self.performSeqSelectVariation(ctl[\cycle], (value * 3).round.asInteger) };
