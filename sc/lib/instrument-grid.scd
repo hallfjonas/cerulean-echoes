@@ -1,7 +1,7 @@
 // The Launchpad side of an instrument with "seqGrid": true (021; sc/lib/seqbank.scd is its pattern bank). Rows 7 and 8
 // always show the 16 steps of the targeted sound (inst[\target]: the pad tapped last): a sequencer target's pattern,
 // else the steps it last played, dimmed. Top buttons 1 / 2 show the target's next / previous pattern
-// without playing it; 6 (Capture) applies the shown pattern from the next bar, else it stores an edit.
+// without playing it; 6 (Capture, printed "Note") applies what the grid shows from the next bar, else it stores an edit.
 (
 ~ce.instGrid = { |self| self.track !? { |t| t[\seqGrid] } ? false };
 ~ce.instTarget = { |self| self.track.inst[\target] };
@@ -62,8 +62,9 @@
 	var t = self.track;
 	// while Seq is on, the grid and the LC's pattern knobs stay on one sequenced pad: any other pad only plays
 	if(self.instSeqMode.not or: { v[\seqProfile].notNil }) {
-		// a pattern shown but not applied is gone when another pad becomes the target
-		if(t.inst[\target] !== v) { self.instGridCancel };
+		// a pattern only looked at is gone when another pad becomes the target; an edit waits until the pad is back
+		if(t.inst[\target] !== v) { var old = self.instTarget;
+			if(old[\seqProfile].isNil or: { self.performSeqState(self.instStem(old))[\draft].isNil }) { self.instGridCancel } };
 		t.inst[\target] = v;
 		if(self.instSeqMode) { self.instSeqFocus(t, v) };
 		self.lpRepaint }
@@ -75,12 +76,12 @@
 		if(self.instSeqMode) { self.instEditRefresh((1..8)) } { self.lpRepaint };
 		self.drumFeedback }
 };
-// the target's pattern on show is not the one that plays (a sound without a sequencer: v[\browsing], its stem's pattern)
-~ce.instGridBrowsing = { |self| var v = self.instTarget;
-	if(v[\seqProfile].notNil) { self.performSeqState(self.instStem(v))[\browsing].notNil } { v[\browsing].notNil } };
+// the grid shows something else than what plays: another pattern or an edit (a sound without a sequencer: v[\browsing], its stem's pattern)
+~ce.instGridPending = { |self| var v = self.instTarget;
+	if(v[\seqProfile].notNil) { self.seqBankPending(self.instStem(v)) } { v[\browsing].notNil } };
 ~ce.instGridCancel = { |self| self.instTarget !? { |v|
 	if(v[\seqProfile].notNil) { self.seqBankCancel(self.instStem(v)) } { v.removeAt(\browsing) } } };
-// Capture on a shown pattern: it plays from the next bar
+// Capture on another pattern or an edit: it plays from the next bar
 ~ce.instGridApply = { |self| var v = self.instTarget, stem = self.instStem(v);
 	if(v[\seqProfile].notNil) { self.seqBankConfirm(stem); self.status(v[\name], self.seqBankLabel(self.seqBankPlace(stem)) ++ " (next)") } {
 		v.removeAt(\browsing) !? { |i| stem[\patLatch].pending = i;
@@ -88,7 +89,7 @@
 // dir 1: show the next pattern, -1: the previous one. A sound without a sequencer steps its stem's own patterns.
 ~ce.instGridPattern = { |self, dir|
 	var v = self.instTarget, stem = self.instStem(v), count, shown = { |label|
-		self.status(v[\name], label ++ if(self.instGridBrowsing) { ": Capture applies" } { "" }) };
+		self.status(v[\name], label ++ if(self.instGridPending) { ": Note applies" } { "" }) };
 	case
 	{ v[\seqProfile].notNil } {
 		self.seqBankStep(stem, dir);
@@ -102,15 +103,15 @@
 	if(self.instSeqMode) { self.instEditRefresh((1..8)) } { self.lpRepaint };
 	self.uiPush
 };
-// Capture pressed (down) and let go. On a shown pattern: apply it, held = back to the one that plays. Else: held = drop the
+// Capture pressed (down) and let go. The grid differs from what plays: apply it, held = back to what plays. Else: held = drop the
 // edit, with Shift = overwrite your own pattern, else store a new one
 ~ce.instGridCapture = { |self, down|
 	var inst = self.track.inst, v = self.instTarget, stem = self.instStem(v);
-	if(v[\seqProfile].notNil or: { self.instGridBrowsing } or: { inst[\captureAt].notNil }) {
+	if(v[\seqProfile].notNil or: { self.instGridPending } or: { inst[\captureAt].notNil }) {
 		if(down) { inst[\captureAt] = Main.elapsedTime } {
 			inst.removeAt(\captureAt) !? { |at|
 				case
-				{ self.instGridBrowsing } {
+				{ self.instGridPending } {
 					if((Main.elapsedTime - at) >= self.lpHoldSeconds) { self.instGridCancel; self.status(v[\name], "pattern unchanged") }
 						{ self.instGridApply } }
 				{ v[\seqProfile].isNil } { }
@@ -138,15 +139,15 @@
 	(grid: true, name: v[\name], col: v[\ci] + 1, row: self.track.inst.columns[v[\ci]][\variants].indexOf(v) + 1,
 		editable: seq, dirty: seq and: { self.seqBankDirty(stem) },
 		variation: place, pending: if(seq) { self.performSeqState(stem)[\wantedVariant] },
-		browsing: if(seq) { self.performSeqState(stem)[\browsing] },
+		apply: self.instGridPending, browsing: if(seq) { self.performSeqState(stem)[\browsing] },
 		variations: (0..(self.seqBankPlaces + (2 * self.suggestCount) - 1)).collect { |i| self.seqBankLabel(i) },
 		steps: self.instGridSteps)
 };
-// rows 7 and 8 (pulsing: a pattern shown, not applied), the target's pad (pulsing), the pattern buttons and Capture
-// (flashing: something to apply or store)
+// rows 7 and 8 (pulsing: not what plays), the target's pad (pulsing), the pattern buttons and Capture
+// (pulsing: the grid differs from what plays, a press applies it; flashing: an applied edit to store)
 ~ce.instGridLeds = { |self, leds|
 	var t = self.track, v = self.instTarget, colour = self.instColours[v[\ci]], seq = v[\seqProfile].notNil;
-	var browsing = self.instGridBrowsing;
+	var pending = self.instGridPending;
 	var row = t.inst.columns[v[\ci]][\variants].indexOf(v) + 1;
 	if(self.instBankMode.not) {
 		self.instGridSteps.do { |on, i|
@@ -155,11 +156,11 @@
 				{ i == t.inst[\step] and: { self.lpOuts.notEmpty } } { if(on) { 3 } { 2 } }
 				{ on } { colour[seq.binaryValue] }
 				{ seq } { 1 }
-				{ 0 }, if(on and: { seq and: browsing }) { 2 } { 0 }] } };
+				{ 0 }, if(on and: { seq and: pending }) { 2 } { 0 }] } };
 	leds[self.lpNote(row, v[\ci] + 1)] = [colour[self.instOn(v).binaryValue], 2];
 	[1, 2].do { |n| leds[self.lpCC(\top, n)] = [self.instColours[7][0], 0] };
-	if(seq or: browsing) {
-		leds[self.lpCC(\top, 6)] = [23, (browsing or: { self.seqBankDirty(self.instStem(v)) }).binaryValue] };
+	if(seq or: pending) {
+		leds[self.lpCC(\top, 6)] = [23, if(pending) { 2 } { self.seqBankDirty(self.instStem(v)).binaryValue }] };
 	if(self.instSuggests(v)) {
 		leds[self.lpCC(\top, 7)] = [self.instColours[7][self.seqBankSuggested(self.instStem(v)).binaryValue], 0] };
 	leds

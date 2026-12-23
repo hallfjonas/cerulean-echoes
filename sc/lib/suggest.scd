@@ -103,7 +103,7 @@
 		stem = self.instStem(v); state = self.performSeqState(stem);
 		if(self.seqBankSuggested(stem)) {
 			self.seqBankBrowse(stem, state[\suggestHome] ? 0);
-			self.status(v[\name], self.seqBankLabel(self.seqBankPlace(stem)) ++ if(state[\browsing].notNil) { ": Capture applies" } { "" })
+			self.status(v[\name], self.seqBankLabel(self.seqBankPlace(stem)) ++ if(state[\browsing].notNil) { ": Note applies" } { "" })
 		} {
 			var queued = self.seqBankQueued(stem), size = self.seqBankPlaces + (2 * self.suggestCount);
 			bars = self.suggestMake(self.instSuggestNow(v),
@@ -123,7 +123,7 @@
 					state[\stored][first + i] = made;
 					state[\variants][first + i] = made !? { self.performSeqRecipeCopy(made) } };
 				self.seqBankBrowse(stem, first);
-				self.status(v[\name], self.seqBankLabel(first) ++ ": Capture applies") }
+				self.status(v[\name], self.seqBankLabel(first) ++ ": Note applies") }
 		};
 		if(self.instSeqMode) { self.instEditRefresh((1..8)) } { self.lpRepaint };
 		self.uiPush }

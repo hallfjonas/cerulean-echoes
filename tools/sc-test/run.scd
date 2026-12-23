@@ -1239,12 +1239,14 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			});
 			check.("% Pulses and Division shape the sequence while the transport stays put".format(name), {
 				var run = rig.value, ce = run[0], track = run[1], quarter, eighth, firstHalf, secondHalf;
+				// 021: an edit plays once Capture applied it
+				var apply = { if(wheels) { [127, 0].do { |v| ce.lpIn(\cc, ce.lpCC(\top, 6), v) } } };
 				ce.lpIn(\focus, ce.lpNote(1, 2), 127);
-				ce.setCC(14, 0.25, {}); // four pulses across sixteen steps
+				ce.setCC(14, 0.25, {}); apply.value; // four pulses across sixteen steps
 				quarter = readBar.(ce, track, '1:6', 0).collect { |hit| hit[0].floor.asInteger };
-				ce.setCC(16, 0.75, {}); // a thirty-second per logical step
+				ce.setCC(16, 0.75, {}); apply.value; // a thirty-second per logical step
 				eighth = readBar.(ce, track, '1:6', 1).collect { |hit| hit[0].floor.asInteger };
-				ce.setCC(14, 3 / 16, {}); ce.setCC(16, 0.25, {});
+				ce.setCC(14, 3 / 16, {}); ce.setCC(16, 0.25, {}); apply.value;
 				firstHalf = readBar.(ce, track, '1:6', 2).collect { |hit| hit[0].floor.asInteger };
 				ce.performSeqAction(track.columns['1:6'], \toggle);
 				secondHalf = readBar.(ce, track, '1:6', 3).collect { |hit| hit[0].floor.asInteger };
@@ -1430,6 +1432,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				var tapPad = { |ce, row, col| var n = ce.lpNote(row, col); ce.lpIn(\note, n, 127); ce.lpIn(\note, n, 0) };
 				var top = { |ce, n, v| ce.lpIn(\cc, ce.lpCC(\top, n), v) };
 				var press = { |ce, n| top.(ce, n, 127); top.(ce, n, 0) };
+				// Capture (printed Note) plays what the grid shows from the next bar
+				var apply = { |ce| press.(ce, 6) };
 				// ▲ (1) or ▼ (2) shows a pattern, Capture applies it
 				var pick = { |ce, n| press.(ce, n); press.(ce, 6) };
 				// Shift + tap: the grid's target without switching the sound
@@ -1468,7 +1472,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					run = banked.value; ce = run[0]; track = run[1];
 					capture = { press.(ce, 6) };
 					base = steps.(ce, track, '1:1', 0);
-					tapPad.(ce, 7, 2);
+					tapPad.(ce, 7, 2); apply.(ce);
 					edited = steps.(ce, track, '1:1', 1);
 					results.add(base == [0, 4, 8, 12] and: { edited == [0, 1, 4, 8, 12] });
 					results.add(ce.instGridView[\dirty] and: { ce.instLeds[ce.lpCC(\top, 6)][1] == 1 });
@@ -1485,7 +1489,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					tapPad.(ce, 7, 4); ce.lpHoldSeconds = -1; capture.value; ce.lpHoldSeconds = 10;
 					results.add(ce.instGridView[\dirty].not and: { steps.(ce, track, '1:1', 4) == edited });
 					// your own pattern: Shift + Capture overwrites it
-					tapPad.(ce, 7, 4); top.(ce, 5, 127); capture.value; top.(ce, 5, 0);
+					tapPad.(ce, 7, 4); apply.(ce); top.(ce, 5, 127); capture.value; top.(ce, 5, 0);
 					results.add(ce.instGridView[\variation] == 1 and: { ce.instGridView[\dirty].not });
 					run = banked.value; ce = run[0]; track = run[1];
 					results.add(steps.(ce, track, '1:1', 0) == base);
@@ -1546,7 +1550,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					var run = banked.value, ce = run[0], track = run[1], results = List[], base;
 					aim.(ce, 1, 2);
 					base = steps.(ce, track, '1:6', 0);
-					tapPad.(ce, 7, 1);
+					tapPad.(ce, 7, 1); apply.(ce);
 					results.add(ce.instGridView[\dirty]);
 					// there and back within the bar: nothing is lost
 					press.(ce, 1); press.(ce, 2);
@@ -1564,7 +1568,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					// ▲ shows it: the steps pulse, Capture flashes, the old pattern plays on
 					press.(ce, 1);
 					shown = (0..15).select { |i| ce.instGridView[\steps][i] };
-					results.add(shown != base and: { ce.instGridView[\browsing] == 1 } and: { ce.instLeds[ce.lpCC(\top, 6)][1] == 1 });
+					results.add(shown != base and: { ce.instGridView[\browsing] == 1 } and: { ce.instLeds[ce.lpCC(\top, 6)][1] == 2 });
 					results.add(ce.instLeds[ce.lpNote((shown[0] div: 8) + 7, (shown[0] % 8) + 1)][1] == 2);
 					results.add(hat.(1) == base);
 					// a saved state holds the pattern that plays
@@ -1574,11 +1578,11 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					results.add(File.exists(bankFile).not);
 					// held Capture, or another pad: nothing changes, and an edit of the shown pattern is gone
 					press.(ce, 1); tapPad.(ce, 7, 1); ce.lpHoldSeconds = -1; press.(ce, 6); ce.lpHoldSeconds = 10;
-					results.add(ce.instGridBrowsing.not and: { hat.(3) == shown });
+					results.add(ce.instGridPending.not and: { hat.(3) == shown });
 					press.(ce, 1); aim.(ce, 2, 2); aim.(ce, 1, 2);
-					results.add(ce.instGridBrowsing.not and: { hat.(4) == shown });
+					results.add(ce.instGridPending.not and: { hat.(4) == shown });
 					press.(ce, 1); results.add(ce.instGridView[\dirty].not); press.(ce, 2);
-					results.add(ce.instGridBrowsing.not);
+					results.add(ce.instGridPending.not);
 					// an edited shown pattern is applied with its edit; the next Capture stores it
 					press.(ce, 1); open = ce.instGridView[\steps][0]; tapPad.(ce, 7, 1); press.(ce, 6);
 					results.add(ce.instGridView[\dirty] and: { hat.(5).includes(0) != open } and: { File.exists(bankFile).not });
@@ -1587,8 +1591,29 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					File.delete(bankFile);
 					// the LC's Cycle knob shows patterns the same way
 					press.(ce, 4); ce.setCC(15, 0, {});
-					results.add(ce.instGridBrowsing);
+					results.add(ce.instGridPending);
 					results.every(_.value) or: { "  confirm: %".format(results).postln; false } });
+				check.("% an edit is not heard until Capture applies it, and waits while another pad is on the grid".format(name), {
+					var run = banked.value, ce = run[0], track = run[1], results = List[], base, edited;
+					var kick = { |bar| steps.(ce, track, '1:1', bar) }, light = { ce.instLeds[ce.lpCC(\top, 6)][1] };
+					base = kick.(0); edited = [0, 1, 4, 8, 12];
+					results.add(light.value == 0);
+					tapPad.(ce, 7, 2);
+					results.add(light.value == 2 and: { ce.instGridView[\apply] } and: { ce.instGridView[\steps][1] } and: { kick.(1) == base });
+					// tapped back: nothing to apply
+					tapPad.(ce, 7, 2); results.add(light.value == 0);
+					tapPad.(ce, 7, 2); aim.(ce, 1, 2); results.add(light.value == 0);
+					aim.(ce, 1, 1); results.add(light.value == 2 and: { kick.(2) == base });
+					// applied: it plays from the next bar, the light flashes until it is stored
+					apply.(ce); results.add(light.value == 1 and: { kick.(3) == edited });
+					apply.(ce); results.add(light.value == 0 and: { kick.(4) == edited });
+					File.delete(bankFile);
+					// a pattern knob waits the same way; held, everything is as before
+					press.(ce, 4); ce.setCC(14, 0.5, {});
+					results.add(light.value == 2 and: { kick.(5) == edited });
+					ce.lpHoldSeconds = -1; press.(ce, 6); ce.lpHoldSeconds = 10;
+					results.add(light.value == 0 and: { kick.(6) == edited });
+					results.every(_.value) or: { "  edit: %".format(results).postln; false } });
 				check.("% the sub is a target: straight, fifth, third, syncopated, one note at a time".format(name), {
 					var run = banked.value, ce = run[0], track = run[1], results = List[], notes, all;
 					aim.(ce, 3, 1);
@@ -1599,7 +1624,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					results.add(all[1].collect(_[1]).maxItem > all[2].collect(_[1]).maxItem);
 					results.add(all[3].collect(_[0]).asSet.asArray.sort == [1, 5, 9, 13, 15]);
 					// a step added inside a long note ends that note
-					ce.tickLatches(4); steps.(ce, track, '1:3', 4); tapPad.(ce, 7, 3);
+					ce.tickLatches(4); steps.(ce, track, '1:3', 4); tapPad.(ce, 7, 3); apply.(ce);
 					notes = readBar.(ce, track, '1:3', 5);
 					results.add(notes.select { |n| n[0] == 1 }.every { |n| n[3] <= 1 } and: { notes.any { |n| n[0] == 2 } });
 					results.every(_.value) or: { "  sub: % %".format(results, notes).postln; false } });
@@ -1610,7 +1635,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					aim.(ce, 1, 2);
 					results.add(track.inst[\editing][\variant][\name] == "closed hat");
 					before = steps.(ce, track, '1:6', 0);
-					ce.setCC(14, 0.25, {});
+					ce.setCC(14, 0.25, {}); apply.(ce);
 					after = steps.(ce, track, '1:6', 1);
 					results.add(before != after and: { after == [0, 4, 8, 12] } and: { ce.instGridView[\dirty] });
 					press.(ce, 4);
@@ -1679,8 +1704,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 						results.add(seen.every(_.notEmpty) and: { seen.asSet.size >= 3 }) };
 					// the clap and the pump sub have no sequencer: ▲ steps its stem's patterns
 					aim.(ce, 4, 2); clap = track.backing['b:3'];
-					press.(ce, 1); results.add(clap[\patLatch].pending == 0 and: { ce.instGridBrowsing });
-					press.(ce, 6); results.add(clap[\patLatch].pending == 1 and: { ce.instGridBrowsing.not });
+					press.(ce, 1); results.add(clap[\patLatch].pending == 0 and: { ce.instGridPending });
+					press.(ce, 6); results.add(clap[\patLatch].pending == 1 and: { ce.instGridPending.not });
 					pick.(ce, 2); results.add(clap[\patLatch].pending == 0);
 					aim.(ce, 4, 1); sub = track.columns['2:7'];
 					pick.(ce, 2); results.add(sub[\patLatch].pending == 2);

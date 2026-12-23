@@ -79,7 +79,9 @@ you move something. Every control sends a number from 0 to 127.
   `sc/lib/launchpad-x.scd`); a stem track's frame can bring them (`sc/lib/stemtrack.scd`). The instrument
   (`sc/lib/instrument.scd`) is the main way to play it; what every Launchpad track shares is in `sc/lib/lp-grid.scd`.
 - The round top buttons mean the same in every track that uses them: 1 impulse, 2 freeze, 3 mod (the LFO bank),
-  4 seq (the pattern knobs; 16 steps on rows 7 and 8), 5 shift (hold), 6 capture. 7 suggest. An instrument with a permanent step
+  4 seq (the pattern knobs; 16 steps on rows 7 and 8), 5 shift (hold), 6 capture, 7 suggest. What is printed
+  on a Launchpad X, left to right: ▲ impulse, ▼ freeze, ◀ mod, ▶ seq, **Session** shift, **Note** capture (on a
+  mini MK3: Drums); **Custom** is suggest, Capture MIDI has no job. So **Capture in this text is the button printed Note**, not the one printed Capture MIDI. An instrument with a permanent step
   grid (021) uses 1 and 2 for the previous / next pattern instead. The view shows only the ones a track uses.
 - `021-launchpad-awakening`: the Launchpad track. It plays like `030-sequencer-rehearsal` (stems as variants, mod, the
   LFO bank) and the Launchkey knobs 1 to 7 follow the sound you tapped or selected last on the Launchpad (its three
@@ -87,22 +89,29 @@ you move something. Every control sends a number from 0 to 127.
   instrument turns this on with `"lkFollow": true`.
 - 021's **step grid** (`"seqGrid": true`): rows 7 and 8 always show the 16 steps of the pad tapped last, with a running
   light. Shift + tap picks a pad without switching it. Kick, ghost, closed hat, open hat, shaker, low perc, mid perc,
-  sub and the seq bass are sequenced: tap a step to add or remove it (heard from the next 16th). Any other pad shows what
+  sub and the seq bass are sequenced: tap a step to add or remove it. Any other pad shows what
   it last played. Seq opens the pattern knobs of the pad on the grid; while it is on, a pad without a sequencer only plays
-  and the grid stays. Top buttons 1 / 2 (▲ / ▼), and Cycle on the LC with Seq on, only show the pad's other patterns: the steps
-  pulse and the old pattern plays on. Capture (it flashes) applies the shown one at the next bar; holding Capture, stepping
-  back or tapping another pad leaves everything as it was. For the pump sub and the clap they step the patterns of their
-  stem, shown by name in the status line.
+  and the grid stays. Top buttons 1 / 2 (▲ / ▼), and Cycle on the LC
+  with Seq on, show the pad's other patterns. For the pump sub and the clap they step the patterns of their stem, shown
+  by name in the status line.
+- **Nothing on the grid plays before you confirm it.** Another pattern, a tapped step and a turned pattern knob only
+  change the grid; the old pattern plays on. Capture (the button printed Note) tells where you are:
+
+  | Note button | Meaning | Press | Hold |
+  |---|---|---|---|
+  | pulses, the steps too | the grid differs from what plays | plays it from the next bar | back to what plays |
+  | flashes | an applied edit is not stored | stores it as a new pattern | drops the edit |
+  | steady | nothing to do | | |
+
+  Tapping another pad drops a pattern you only looked at; an edit waits until you come back to its pad.
 - **Your own patterns:** every sequenced pad has 16 places. Edit a pattern (steps, or with Seq on the LC's pattern
-  knobs), then Capture stores it in the next empty place; it flashes while there is something to store. On a
-  pattern that is only shown, the first Capture applies it and the next one stores your edit. Only Capture keeps an edit:
-  applying another pattern drops it at the bar line. Holding Capture drops it at once; Shift + Capture overwrites one of your own patterns, never the track's. They are written to
+  knobs), press Note to hear it and Note again to store it in the next empty place. Only storing keeps an edit: applying
+  another pattern drops it at the bar line. Shift + Note overwrites one of your own patterns, never the track's. They are written to
   `021-launchpad-awakening-patterns.json` beside the instrument file (commit it to keep them).
-- **Suggest** (top button 7) shows four new patterns for a tops pad: closed hat, open hat, shaker, low perc or mid perc.
-  ▲ / ▼ step them. As with any pattern on show, the first Capture applies it at the next bar and a second Capture stores
-  it as your own. Suggest again shows the stored pattern the sound came from; once more, four new ones.
-  The patterns are made by small random
-  changes to the pad's own patterns, ranked by how close they bring the tops to the energy in the instrument file
+- **Suggest** (top button 7, printed Custom) shows four new patterns for a tops pad: closed hat, open hat, shaker, low
+  perc or mid perc. ▲ / ▼ step them. As with any pattern on the grid, Note plays it from the next bar and Note again
+  stores it as your own. Suggest again shows the stored pattern the sound came from; once more, four new ones.
+  The patterns are made by small random changes to the pad's own patterns, ranked by how close they bring the tops to the energy in the instrument file
   (`"suggest": { "energy": 5, "sounds": [...] }`, 0 to 10; `sc/lib/suggest.scd`). Energy counts hits, how hard they are
   and how many steps they use; faders and knobs do not count. Being random, a replayed take suggests other patterns.
 - 021's low column: one kick pad for both kicks (LC knob 1 mixes kick ↔ 909 kick, never silent), ghost, sub, pump sub.
