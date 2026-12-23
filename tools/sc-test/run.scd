@@ -1568,6 +1568,25 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					press.(ce, 4);
 					results.add(ce.instSeqMode.not);
 					results.every(_.value) or: { "  seq: % % %".format(results, before, after).postln; false } });
+				check.("% Seq always opens the pad whose steps the grid shows".format(name), {
+					var run = banked.value, ce = run[0], track = run[1], results = List[], kick = ce.instVariant(1, 1);
+					var same = { |want| ce.instSeqMode and: { track.inst[\editing][\variant] === ce.instTarget }
+						and: { ce.instGridView[\name] == want } };
+					// a pad tapped off is on the grid too
+					if(ce.instOn(ce.instVariant(1, 2)).not) { tapPad.(ce, 1, 2) };
+					if(ce.instOn(kick).not) { ce.instToggle(kick) };
+					tapPad.(ce, 1, 1); results.add(ce.instOn(kick).not);
+					press.(ce, 4); results.add(same.("kick")); press.(ce, 4);
+					// right-click in the view
+					ce.lpIn(\focus, ce.lpNote(2, 2), 127); results.add(ce.instGridView[\name] == "open hat");
+					press.(ce, 4); results.add(same.("open hat"));
+					// a pad without a sequencer plays; grid and knobs stay where they are
+					tapPad.(ce, 4, 2); results.add(same.("open hat"));
+					aim.(ce, 1, 2); results.add(same.("closed hat"));
+					press.(ce, 4); results.add(ce.instSeqMode.not and: { ce.instGridView[\name] == "closed hat" });
+					// such a pad on the grid: Seq stays off
+					aim.(ce, 4, 2); press.(ce, 4); results.add(ce.instSeqMode.not);
+					results.every(_.value) or: { "  target: %".format(results).postln; false } });
 				check.("% low: knob 1 mixes the two kicks, button 1 held is double time, button 2 held mutes".format(name), {
 					var run = banked.value, ce = run[0], track = run[1], results = List[], fresh;
 					var levels = { ['1:1', '1:7', '1:2', '1:3'].collect { |slot| ce.val(ce.slotCCs(slot)[\fader]) } };

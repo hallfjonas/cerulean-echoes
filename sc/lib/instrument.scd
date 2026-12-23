@@ -181,7 +181,9 @@
 				s.lpRepaint; s.drumFeedback } } } };
 	// the virtual Launchpad's right-click: active, nothing switched
 	track[\lpFocus] = { |t, row, col| if(row <= 6 and: { col <= 7 }) {
-		ce.instVariant(row, col) !? { |v| case
+		ce.instVariant(row, col) !? { |v|
+			if(t[\seqGrid]) { ce.instSetTarget(v) };
+			case
 			{ ce.instSeqMode } { ce.instSeqFocus(t, v) }
 			{ t[\performanceLayout] and: { ce.instBankMode.not } } { ce.instPerformanceFocus(t, row, col, v) }
 			{ ce.instSelect(v) } }
@@ -522,13 +524,18 @@
 	}
 };
 ~ce.instToggleSeq = { |self, t|
-	var edit = t.inst[\editing], variant = (edit !? { edit[\variant] }) ? t.inst[\focused];
-	if(self.instSeqMode) {
+	// with a step grid, Seq always opens the pad whose steps the grid shows
+	var edit = t.inst[\editing], variant = if(t[\seqGrid]) { self.instTarget } { (edit !? { edit[\variant] }) ? t.inst[\focused] };
+	case
+	{ self.instSeqMode } {
 		t.inst.top[3] = false;
 		t.inst.removeAt(\editing);
-		t.inst.removeAt(\seqOrigin) !? { |p| if(p[\sticky] == true) { t.inst[\editing] = p } };
+		t.inst.removeAt(\seqOrigin) !? { |p| if(p[\sticky] == true and: { t[\seqGrid] != true or: { p[\variant] === variant } }) {
+			t.inst[\editing] = p } };
 		self.instEditRefresh((1..8))
-	} {
+	}
+	{ t[\seqGrid] and: { variant.isNil or: { variant[\seqProfile].isNil } } } { self.status(variant !? { |v| v[\name] } ? "", "no sequencer") }
+	{
 		if(variant.isNil or: { variant[\seqProfile].isNil }) {
 			variant = t.inst[\seqTarget] ? t.inst.columns.collect { |c| c[\variants] }.flatten.detect { |v| v[\seqProfile].notNil }
 		};
