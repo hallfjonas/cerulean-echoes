@@ -473,11 +473,13 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		// --- the LC surface on a stem track (lcxl3-surface.scd, stempages.scd, stemmenu.scd, stemtrack.scd mute / solo) ---
 		// 090 prepared in a score, one or two simulated LCs in DAW mode; sent: what LC 1 got
 		~surf = { |two = false|
-			var ce = loadCe.value, track = ce.loadTrack(demo), r, srv = List[];
-			ce.prepare(ScoreStreamPlayer.new, track); ce.patterns; faders.(ce, [5, 8, 12]);
+			var ce = loadCe.value, track = ce.loadTrack(demo), r, srv = List[], score = ScoreStreamPlayer.new;
+			ce.prepare(score, track); ce.patterns; faders.(ce, [5, 8, 12]);
 			r = ~dawLc.(true, ce);
 			if(two) { ~dawLc.(true, ce, 2) };
-			ce.server = (sendMsg: { |self ...m| srv.add(m) }, latency: 0);
+			// with the score's allocators: a swapped-in stem may bring its own samples
+			ce.server = (sendMsg: { |self ...m| srv.add(m) }, latency: 0, bufferAllocator: score.bufferAllocator,
+				controlBusAllocator: score.controlBusAllocator);
 			ce.swapLoad = { |m, done| done.value };
 			[ce, track, r[1], srv] };
 		~press = { |ce, num, uid = 1| ce.midiCC(127, num, uid, 0); ce.midiCC(0, num, uid, 0) };
