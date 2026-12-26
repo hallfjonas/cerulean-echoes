@@ -1,11 +1,17 @@
-// Pattern feedback, the server's side (docs/features/pattern-feedback.md): asks Claude for six patterns of a sound or draws six from
-// its history, puts them on the sound's Launchpad column (sc/lib/feedback.scd) and keeps every round.
-//   GET  /feedback/state?track=<id>[&slot=<slot>]  → { track, sounds: [{ slot, name, column, steps }], slot, round, rating, patterns, ready, busy }
-//                             round: the sound's latest one; patterns: all of the sound, best first; ready: Compete has enough
-//   POST /feedback/generate   { track, slot, energy, groove, mood, prompt }  → the state, with a new round on the pads
+// Pattern feedback, the server's side (docs/features/pattern-feedback.md): asks Claude for six patterns of a sound or one for each
+// sound of a column, or draws six from the history, puts them on the Launchpad column (sc/lib/feedback.scd) and keeps every round.
+//   GET  /feedback/state?track=<id>[&slot=<slot> | &column=<name>]  → { track, sounds: [{ slot, name, column, steps }], columns, busy,
+//                             slot | column, round, rating, diffs, groups, patterns, ready }
+//                             round: the latest one of the sound or column; diffs: { id: points its ranking brought }; groups: its pads said to go together or to clash;
+//                             patterns: all of the sound, best first; ready: Compete has enough (both only with a slot)
+//   POST /feedback/generate   { track, slot | column, energy, groove, mood, prompt }  → the state, with a new round on the pads
 //   POST /feedback/compete    { track, slot }                                 → the same, drawn from the history
-//   POST /feedback/show       { track, slot }                                 → the latest round on the pads again
-//   POST /feedback/rate       { track, round, order: [ids, best first], notes: { id: text }, group }  → the state
+//   POST /feedback/show       { track, slot | column }                        → the latest round on the pads again
+//   POST /feedback/rate       { track, round, order: [[ids of a rank], … best first], notes: { id: text }, group }  → the state
+//   POST /feedback/group      { track, round, ids, fits: true | false | null }  → the state; null takes it back
+//   POST /feedback/move       { track, slot, id, by: 1 | -1 }                 one place up or down in the sound's scores
+//   POST /feedback/play       { on }                                          every pad of the round on or off
+//   POST /feedback/together   { on }                                          a tap adds a pattern to those that play, or plays it alone
 //   POST /feedback/close                                                      the pads are the column's sounds again
 // Own pages only. The history is one file per track that is only ever added to, outside the repo and so shared by every copy of the
 // player: ~/Documents/cerulean-echoes/pattern-feedback/<track>.jsonl (CE_FEEDBACK_DIR). Scores are never stored: replayed from it.
@@ -15,8 +21,8 @@ import { spawn } from 'child_process'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
-import { COUNT, SCHEMA, SYSTEM, buildPrompt, cleanPrompt, cleanRating, cleanSettings, drawRound, feedbackSounds, newPatterns, replay,
-  signature, toItem } from './pattern-feedback-core.mjs'
+import { COLUMN_SCHEMA, COUNT, SCHEMA, SYSTEM, buildColumnPrompt, buildPrompt, cleanGroup, cleanPrompt, cleanRating, cleanSettings, columnPatterns,
+  drawRound, feedbackColumns, feedbackSounds, graphOf, lastColumn, movePast, newPatterns, ranksOf, replay, signature, toItem } from './pattern-feedback-core.mjs'
 
 const TIMEOUT = 180e3
 const fail = (status, message) => Object.assign(new Error(message), { status })
@@ -47,13 +53,13 @@ export const findClaude = () => {
   return dirs.filter(Boolean).map(dir => path.join(dir, 'claude')).find(file => fs.existsSync(file)) ?? null
 }
 // no tools, no project files, no saved session: only the prompt goes in and patterns come out
-const claudeArgs = () => ['-p', '--output-format', 'json', '--json-schema', JSON.stringify(SCHEMA), '--system-prompt', SYSTEM,
+const claudeArgs = schema => ['-p', '--output-format', 'json', '--json-schema', JSON.stringify(schema), '--system-prompt', SYSTEM,
   '--model', process.env.CE_CLAUDE_MODEL || 'claude-opus-5-6', '--effort', 'low', '--tools', '', '--strict-mcp-config', '--safe-mode',
   '--no-session-persistence']
-export const askClaude = (prompt, { bin = findClaude(), timeout = TIMEOUT } = {}) => new Promise((resolve, reject) => {
+export const askClaude = (prompt, { bin = findClaude(), timeout = TIMEOUT, schema = SCHEMA } = {}) => new Promise((resolve, reject) => {
   if (!bin) return reject(fail(503, 'Claude Code is not installed on this computer: install it, then run "claude" once in the Terminal to sign in'))
   const { CLAUDECODE, ...env } = process.env
-  const child = spawn(bin, claudeArgs(), { cwd: os.tmpdir(), stdio: ['pipe', 'pipe', 'pipe'],
+  const child = spawn(bin, claudeArgs(schema), { cwd: os.tmpdir(), stdio: ['pipe', 'pipe', 'pipe'],
     env: { ...env, PATH: [env.PATH, path.dirname(process.execPath)].filter(Boolean).join(':') } })
   let out = '', err = '', late = false
   const timer = setTimeout(() => { late = true; child.kill() }, timeout)
@@ -82,10 +88,10 @@ const readBody = async request => {
   try { return JSON.parse(body || '{}') } catch { throw fail(400, 'not JSON') }
 }
 
-// find: the catalogue's; getSc: the SuperCollider link; ask(prompt) → { patterns }
+// find: the catalogue's; getSc: the SuperCollider link; ask(prompt, { schema }) → { patterns }
 export const createPatternFeedback = ({ find, getSc, ask = askClaude, dir = feedbackDir, random = Math.random, now = Date.now,
   events: log = { log () {} } }) => {
-  let busy = null   // the slot Claude writes for
+  let busy = null   // the slot or column Claude writes for
 
   const open = id => {
     const entry = find(String(id ?? ''))
@@ -95,18 +101,33 @@ export const createPatternFeedback = ({ find, getSc, ask = askClaude, dir = feed
     return { id: entry.id, instrument, sounds: feedbackSounds(instrument), file, history: readEvents(file) }
   }
   const soundOf = (track, slot) => track.sounds.find(s => s.slot === slot) ?? (() => { throw fail(400, `no pattern feedback for '${slot}'`) })()
-  const stateOf = (track, slot) => {
-    const base = { track: track.id, sounds: track.sounds.map(({ slot, name, column, steps }) => ({ slot, name, column, steps })), busy }
+  const columnOf = (track, column) => {
+    if (!feedbackColumns(track.sounds).includes(column)) throw fail(400, `no whole column '${column}'`)
+    return track.sounds.filter(s => s.column === column)
+  }
+  // what a round holds for the page, and the groups said about it
+  const roundOf = (track, last) => ({
+    round: last ? { round: last.round, mode: last.mode, settings: last.settings, prompt: last.prompt, patterns: last.patterns.map(p => ({ slot: last.slot, ...p })) } : null,
+    rating: last?.rating ? { order: ranksOf(last.rating.order), notes: last.rating.notes, group: last.rating.group } : null,
+    diffs: last?.diffs ?? null,
+    groups: last ? graphOf(track.history).groups.filter(g => g.ids.every(id => last.patterns.some(p => p.id === id))).map(({ ids, fits }) => ({ ids, fits })) : [] })
+  // of: { slot } or { column }
+  const stateOf = (track, { slot, column } = {}) => {
+    const base = { track: track.id, sounds: track.sounds.map(({ slot, name, column, steps, complexity }) => ({ slot, name, column, steps, complexity })), columns: feedbackColumns(track.sounds), busy }
+    if (column) {
+      columnOf(track, column)
+      return { ...base, column, ...roundOf(track, lastColumn(track.history, column)), patterns: [], ready: false }
+    }
     if (!slot) return base
     soundOf(track, slot)
     const { patterns, rounds } = replay(track.history, slot), last = rounds.at(-1)
-    return { ...base, slot, round: last ? { round: last.round, mode: last.mode, settings: last.settings, prompt: last.prompt, patterns: last.patterns } : null,
-      rating: last?.rating ? { order: last.rating.order, notes: last.rating.notes, group: last.rating.group } : null,
-      patterns: patterns.map(({ met, ...p }) => p), ready: patterns.filter(p => p.rounds > 0).length >= COUNT }
+    return { ...base, slot, ...roundOf(track, last), patterns: patterns.map(({ met, ...p }) => p), ready: patterns.filter(p => p.rounds > 0).length >= COUNT }
   }
   const add = (track, event) => { addEvent(track.file, event); track.history.push(event) }
   const needsPlay = track => { if (getSc().loadedTrack() !== track.id) throw fail(409, 'Press Play first: the patterns go onto the pads of the track that plays') }
-  const deal = async (track, sound, round) => getSc().dealFeedback({ round: round.round, slot: sound.slot, items: round.patterns.map(p => toItem(p, sound)) })
+  const deal = async (track, round) => getSc().dealFeedback(round.unit === 'column'
+    ? { round: round.round, items: round.patterns.map(p => ({ slot: p.slot, ...toItem(p, soundOf(track, p.slot)) })) }
+    : { round: round.round, slot: round.slot, items: round.patterns.map(p => toItem(p, soundOf(track, round.slot))) })
 
   // six new ones from Claude; asked once more for what is missing (too close to one already heard, or empty)
   const generate = async (track, sound, round) => {
@@ -123,38 +144,54 @@ export const createPatternFeedback = ({ find, getSc, ask = askClaude, dir = feed
     if (patterns.length < 2) throw fail(502, 'Claude sent no usable patterns: try again, or change the instruction')
     return patterns
   }
+  // one for each sound of the column; asked once more for a sound that got none
+  const generateColumn = async (track, column, round) => {
+    const own = columnOf(track, column), playing = await getSc().feedbackSounds().catch(() => null)
+    const known = [...graphOf(track.history).patterns.values()]
+    let patterns = []
+    for (let tries = 0; tries < 2 && patterns.length < own.length; tries++) {
+      const answer = await ask(buildColumnPrompt({ column, sounds: track.sounds, track: track.instrument, playing, settings: round.settings,
+        prompt: round.prompt, events: track.history, have: patterns }), { schema: COLUMN_SCHEMA })
+      patterns = columnPatterns(answer.patterns, own, { round: round.round, known, have: patterns })
+    }
+    if (patterns.length < 2) throw fail(502, 'Claude sent no usable column: try again, or change the instruction')
+    return patterns
+  }
   const begin = async (mode, body) => {
-    const track = open(body.track), sound = soundOf(track, body.slot)
+    const track = open(body.track), column = body.column ? String(body.column) : null, sound = column ? null : soundOf(track, body.slot)
+    if (column) columnOf(track, column)
+    if (column && mode === 'compete') throw fail(400, 'Whole columns cannot compete yet')
     needsPlay(track)
-    if (busy) throw fail(409, 'Claude is still writing the last six')
-    const round = { type: 'round', round: `r${now().toString(36)}`, at: new Date(now()).toISOString(), mode, slot: sound.slot,
+    if (busy) throw fail(409, 'Claude is still writing the last round')
+    const round = { type: 'round', round: `r${now().toString(36)}`, at: new Date(now()).toISOString(), mode, ...column ? { unit: 'column', column } : { slot: sound.slot },
       ...mode === 'generate' && { settings: cleanSettings(body), prompt: cleanPrompt(body.prompt) } }
-    busy = sound.slot
+    busy = column ?? sound.slot
     const started = now()
     try {
       if (mode === 'compete') {
         try { round.patterns = drawRound(replay(track.history, sound.slot), random) } catch (error) { throw fail(409, error.message) }
-      } else round.patterns = await generate(track, sound, round)
-      log.log('feedback', mode, { track: track.id, slot: sound.slot, patterns: round.patterns.length, ms: now() - started })
+      } else round.patterns = column ? await generateColumn(track, column, round) : await generate(track, sound, round)
+      log.log('feedback', mode, { track: track.id, of: column ?? sound.slot, patterns: round.patterns.length, ms: now() - started })
     } finally { busy = null }
     // kept before it is dealt: the patterns are not lost if the track stopped meanwhile
     add(track, round)
-    return dealt(track, sound, round)
+    return dealt(track, round)
   }
-  const dealt = async (track, sound, round) => {
+  const dealt = async (track, round) => {
     let notDealt = null
-    try { needsPlay(track); await deal(track, sound, round) } catch (error) { notDealt = error.message }
-    return { ...stateOf(track, sound.slot), ...notDealt && { notDealt } }
+    try { needsPlay(track); await deal(track, round) } catch (error) { notDealt = error.message }
+    return { ...stateOf(track, round), ...notDealt && { notDealt } }
   }
 
   const routes = {
     generate: body => begin('generate', body),
     compete: body => begin('compete', body),
     show: async body => {
-      const track = open(body.track), sound = soundOf(track, body.slot), round = replay(track.history, sound.slot).rounds.at(-1)
-      if (!round) throw fail(404, 'no round of this sound yet')
+      const track = open(body.track)
+      const round = body.column ? lastColumn(track.history, body.column) : replay(track.history, soundOf(track, body.slot).slot).rounds.at(-1)
+      if (!round) throw fail(404, 'no round yet')
       needsPlay(track)
-      return dealt(track, sound, round)
+      return dealt(track, round)
     },
     rate: async body => {
       const track = open(body.track), round = track.history.find(e => e.type === 'round' && e.round === body.round)
@@ -162,16 +199,33 @@ export const createPatternFeedback = ({ find, getSc, ask = askClaude, dir = feed
       let rating
       try { rating = cleanRating(body, round.patterns.map(p => p.id)) } catch (error) { throw fail(400, error.message) }
       add(track, { type: 'rating', round: round.round, at: new Date(now()).toISOString(), ...rating })
-      return stateOf(track, round.slot)
+      return stateOf(track, round)
     },
-    close: async () => { getSc().stopFeedback(); return {} }
+    group: async body => {
+      const track = open(body.track), round = track.history.find(e => e.type === 'round' && e.round === body.round)
+      if (!round) throw fail(404, `no round '${body.round}'`)
+      let group
+      try { group = cleanGroup(body, round.patterns.map(p => p.id)) } catch (error) { throw fail(400, error.message) }
+      add(track, { type: 'group', round: round.round, at: new Date(now()).toISOString(), ...group })
+      return stateOf(track, round)
+    },
+    move: async body => {
+      const track = open(body.track), { slot } = soundOf(track, body.slot), by = Number(body.by) > 0 ? 1 : -1
+      let past
+      try { past = movePast(replay(track.history, slot).patterns, body.id, by) } catch (error) { throw fail(409, error.message) }
+      add(track, { type: 'move', at: new Date(now()).toISOString(), slot, id: body.id, past, by })
+      return stateOf(track, { slot })
+    },
+    play: async body => { getSc().sendFeedback('play', body.on ? 1 : 0); return {} },
+    together: async body => { getSc().sendFeedback('together', body.on ? 1 : 0); return {} },
+    close: async () => { getSc().sendFeedback('stop'); return {} }
   }
   const handle = async (request, response, url, fromOwnPage) => {
     const reply = (status, body) => response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(body))
     const name = url.pathname.slice('/feedback/'.length)
     if (!fromOwnPage(request)) return reply(403, { error: 'forbidden' })
     try {
-      if (name === 'state' && request.method === 'GET') return reply(200, stateOf(open(url.searchParams.get('track')), url.searchParams.get('slot')))
+      if (name === 'state' && request.method === 'GET') return reply(200, stateOf(open(url.searchParams.get('track')), Object.fromEntries(url.searchParams)))
       if (!Object.hasOwn(routes, name) || request.method !== 'POST') return reply(404, { error: 'not found' })
       return reply(200, await routes[name](await readBody(request)))
     } catch (error) {

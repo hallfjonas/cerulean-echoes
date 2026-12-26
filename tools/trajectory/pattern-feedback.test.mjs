@@ -7,9 +7,9 @@ import http from 'http'
 import os from 'os'
 import path from 'path'
 import { find } from './catalogue.mjs'
-import { START, buildPrompt, cleanHits, cleanRating, drawRound, feedbackSounds, newPatterns, replay, scoreRound, toItem } from './pattern-feedback-core.mjs'
+import { START, buildColumnPrompt, buildPrompt, cleanHits, cleanRating, drawRound, feedbackColumns, feedbackSounds, graphOf, newPatterns, pairKey, replay, scoreRound, toItem } from './pattern-feedback-core.mjs'
 import { askClaude, createPatternFeedback, readEvents } from './pattern-feedback.mjs'
-import { padNote, toggleRank } from './pattern-feedback-ui.mjs'
+import { diffText, moveRank, padNote, sayGroup, tieRank, toggleRank } from './pattern-feedback-ui.mjs'
 
 const TRACK = '021-launchpad-awakening'
 const instrument = JSON.parse(fs.readFileSync(find(TRACK).path, 'utf8'))
@@ -37,7 +37,10 @@ test('every sound gets its patterns in the form its stem reads', () => {
     const item = toItem({ name: 'x', hits: cleanHits([hit(7), hit(step, 1)], s) }, s)
     if (s.form === 'rows') { assert.ok(item.rows.every(row => row.length === 6)); continue }
     assert.equal(item.accents.length, s.steps)
-    assert.ok(item.joins.every(from => from <= 0.5), 'all of it plays from half Complexity on')
+    // the pattern is whole where the Complexity knob starts, more joins above, and a bass is sparser below
+    const heard = at => item.accents.map((_, i) => i).filter(i => (step === i || i === 7 || item.joins[i] > 0) && item.joins[i] <= at).length
+    if (s.complexity === null) assert.ok(item.joins.every(from => from === 0))
+    else { assert.ok(item.joins[7] <= s.complexity && heard(1) > heard(s.complexity)) }
     const written = JSON.stringify(item.lines ?? item.notes)
     assert.ok(written.includes('0') && written.includes('~'), s.slot)
   }
@@ -72,6 +75,14 @@ test('unranked patterns lose to ranked ones and are not compared with each other
   assert.equal(next.get('a').score, next.get('b').score)
   assert.equal(scoreRound(new Map(), ids, []).size, 0)
 })
+test('a tie is a draw: equal scores from equal scores, and the weaker one gains on the stronger', () => {
+  const next = scoreRound(new Map(), ids, [['a', 'b'], ['c'], ['d', 'e', 'f']])
+  assert.equal(next.get('a').score, next.get('b').score)
+  assert.ok(next.get('b').score > next.get('c').score && next.get('c').score > next.get('d').score)
+  const uneven = scoreRound(new Map([['a', { score: 1200, rounds: 5 }], ['b', { score: 1000, rounds: 5 }]]), ['a', 'b'], [['a', 'b']])
+  assert.ok(uneven.get('a').score < 1200 && uneven.get('b').score > 1000)
+  assert.throws(() => cleanRating({ order: [['a', 'b'], ['a']] }, ids))
+})
 const history = (count, slot = '1:6') => Array.from({ length: count }, (_, n) => {
   const patterns = newPatterns(six(n), sound(slot), { round: `${slot}-${n}` })
   return [{ type: 'round', round: `${slot}-${n}`, slot, mode: 'generate', settings: { energy: 5, groove: 5, mood: 3 }, prompt: 'more space', patterns },
@@ -103,17 +114,29 @@ test('a rating names only patterns of its round', () => {
   assert.throws(() => cleanRating({ order: ['x'] }, ids))
   assert.throws(() => cleanRating({ order: ['a', 'a'] }, ids))
   assert.throws(() => cleanRating({}, ids), /Nothing to save/)
-  assert.deepEqual(cleanRating({ order: ['b'], notes: { a: ' too  busy ', x: 'no' } }, ids), { order: ['b'], notes: { a: 'too busy' }, group: '' })
+  assert.deepEqual(cleanRating({ order: ['b'], notes: { a: ' too  busy ', x: 'no' } }, ids), { order: [['b']], notes: { a: 'too busy' }, group: '' })
 })
 test('rank boxes and pads', () => {
-  assert.deepEqual(toggleRank(toggleRank(toggleRank([], 'a'), 'b'), 'a'), ['b'])
+  assert.deepEqual(toggleRank(toggleRank(toggleRank([], 'a'), 'b'), 'a'), [['b']])
+  // a tie: a new one joins the last rank; taking one out leaves the other
+  assert.deepEqual(tieRank([['a']], 'b'), [['a', 'b']])
+  // + and -: into a tie, out of it again, nothing beyond the ends
+  const up = moveRank([['a'], ['b'], ['c']], 'b', 1)
+  assert.deepEqual(up, [['a', 'b'], ['c']])
+  assert.deepEqual(moveRank(up, 'b', 1), [['b'], ['a'], ['c']])
+  assert.deepEqual(moveRank(up, 'b', -1), [['a'], ['b'], ['c']])
+  assert.deepEqual(moveRank([['a'], ['b']], 'b', -1), [['a'], ['b']])
+  assert.deepEqual(tieRank([], 'a'), [])
+  assert.deepEqual(toggleRank([['a', 'b'], ['c']], 'a'), [['b'], ['c']])
   assert.equal(padNote(2, 0), 82)
   assert.equal(padNote(2, 5), 32)
+  assert.equal(sayGroup(['a', 'c'], [{ ids: ['c', 'a'], fits: true }]), true)
+  assert.equal(sayGroup(['a', 'b'], [{ ids: ['c', 'a'], fits: true }]), null)
 })
 
 const serve = async (options, use) => {
-  const dir = tmp(), dealt = []
-  const sc = { loadedTrack: () => TRACK, feedbackSounds: async () => ({ sounds: [] }), dealFeedback: async round => { dealt.push(round) }, stopFeedback () {}, ...options.sc }
+  const dir = tmp(), dealt = [], moves = []
+  const sc = { loadedTrack: () => TRACK, feedbackSounds: async () => ({ sounds: [] }), dealFeedback: async round => { dealt.push(round) }, sendFeedback (...move) { moves.push(move) }, ...options.sc }
   let clock = 1
   const feedback = createPatternFeedback({ find, getSc: () => sc, dir: () => dir, now: () => clock += 1000, ...options })
   const server = http.createServer((q, r) => feedback.handle(q, r, new URL(q.url, 'http://localhost'), () => options.own ?? true))
@@ -122,7 +145,7 @@ const serve = async (options, use) => {
     const response = await fetch(`http://127.0.0.1:${server.address().port}/feedback/${name}`, body && { method: 'POST', body: JSON.stringify(body) })
     return { status: response.status, ...await response.json() }
   }
-  try { await use({ call, dealt, file: path.join(dir, TRACK + '.jsonl') }) } finally { server.close(); fs.rmSync(dir, { recursive: true }) }
+  try { await use({ call, dealt, moves, file: path.join(dir, TRACK + '.jsonl') }) } finally { server.close(); fs.rmSync(dir, { recursive: true }) }
 }
 test('generate, rank, compete: every round is kept and goes on the pads', async () => {
   let n = 0
@@ -137,17 +160,69 @@ test('generate, rank, compete: every round is kept and goes on the pads', async 
     const rated = await call('rate', { track, round: first.round.round, order, notes: { [order[0]]: 'yes, this one' } })
     assert.equal(rated.patterns[0].id, order[0])
     assert.equal(rated.ready, true)
+    // what the round changed, best first
+    assert.equal(rated.diffs[order[0]], rated.patterns[0].score - START)
+    assert.ok(rated.diffs[order.at(-1)] < 0)
+    assert.deepEqual([38, -12, 0].map(diffText), ['+38', '−12', '±0'])
+    // corrected later: one place down and up again, and the ends stay the ends
+    const top = async by => { const moved = await call('move', { track, slot, id: order[0], by }); return moved.patterns?.findIndex(p => p.id === order[0]) }
+    assert.equal(await top(-1), 1)
+    assert.equal(await top(-1), 2)
+    assert.equal(await top(1), 1)
+    assert.equal(await top(1), 0)
+    assert.equal((await call('move', { track, slot, id: order[0], by: 1 })).status, 409)
     await call('generate', { track, slot })
     assert.ok(prompts.at(-1).includes('yes, this one'), 'the next prompt carries the feedback')
     const drawn = await call('compete', { track, slot })
     assert.equal(drawn.round.mode, 'compete')
     assert.ok(drawn.round.patterns.every(p => order.includes(p.id)))
-    assert.deepEqual(readEvents(file).map(e => e.type), ['round', 'rating', 'round', 'round'])
+    assert.deepEqual(readEvents(file).map(e => e.type), ['round', 'rating', 'move', 'move', 'move', 'move', 'round', 'round'])
     // a line cut off by a crash costs only itself
     fs.appendFileSync(file, '{"type":"rou')
     await call('rate', { track, round: drawn.round.round, order: [order[0]] })
-    assert.equal(readEvents(file).length, 5)
+    assert.equal(readEvents(file).length, 9)
   })
+})
+const columnRound = (slots, name = 'x') => ({ patterns: slots.map((slot, i) => ({ slot, name: `${name}${i}`, why: '', hits: [hit(2 + i, 0.8, 0), hit(7 + i, 0.5, 0)] })) })
+test('a whole column: one pattern per sound, dealt to its own pad, known patterns keep their id, groups build the graph', async () => {
+  const slots = sounds.filter(s => s.column === 'tops').map(s => s.slot), prompts = []
+  assert.deepEqual(feedbackColumns(sounds), ['low', 'tops', 'bass', 'melody', 'harmony'])
+  // the first answer leaves a sound out, which is asked for again
+  const answers = [{ patterns: columnRound(slots).patterns.slice(1) }, columnRound(slots), columnRound(slots)]
+  await serve({ ask: async (prompt, { schema }) => { prompts.push([prompt, schema]); return answers.shift() } }, async ({ call, dealt, moves, file }) => {
+    const track = TRACK, column = 'tops'
+    const first = await call('generate', { track, column, energy: 8 }), of = first.round.patterns.map(p => p.id)
+    assert.equal(prompts.length, 2)
+    assert.ok(prompts[0][1].properties.patterns.items.required.includes('slot'))
+    assert.deepEqual(first.round.patterns.map(p => p.slot), slots)
+    assert.deepEqual(dealt[0].items.map(i => i.slot), slots)
+    assert.equal(dealt[0].slot, undefined)
+    const good = await call('group', { track, round: first.round.round, ids: of.slice(0, 3), fits: true })
+    assert.deepEqual(good.groups, [{ ids: of.slice(0, 3), fits: true }])
+    await call('group', { track, round: first.round.round, ids: of, fits: false })
+    assert.equal((await call('group', { track, round: first.round.round, ids: of.slice(0, 1), fits: true })).status, 400)
+    const { edges } = graphOf(readEvents(file))
+    assert.ok(edges.get(pairKey(of[0], of[1])).fit > 0 && edges.get(pairKey(of[0], of[4])).fit < 0)
+    // taken back
+    assert.equal((await call('group', { track, round: first.round.round, ids: of, fits: null })).groups.length, 1)
+    assert.equal((await call('rate', { track, round: first.round.round, notes: { [of[0]]: 'dry and good' } })).rating.notes[of[0]], 'dry and good')
+    const again = await call('generate', { track, column })
+    assert.ok(prompts.at(-1)[0].includes('go well') && prompts.at(-1)[0].includes('dry and good'))
+    assert.deepEqual(again.round.patterns.map(p => p.id), of)
+    // the sound's own page knows its pattern, unranked; a whole column cannot compete yet
+    const alone = await call(`state?track=${track}&slot=1:6`)
+    assert.equal(alone.round, null)
+    assert.equal(alone.patterns.length, 1)
+    assert.equal((await call('compete', { track, column })).status, 400)
+    await call('play', { on: true }); await call('together', { on: false }); await call('close', {})
+    assert.deepEqual(moves, [['play', 1], ['together', 0], ['stop']])
+  })
+})
+test('the column prompt names every sound with its slot and rules', () => {
+  const text = buildColumnPrompt({ column: 'bass', sounds, track: instrument, settings: { energy: 5, groove: 5, mood: 3 }, events: [],
+    playing: { sounds: [{ slot: '1:1', name: 'kick', steps: 'x...x...x...x...' }, { slot: 'b:7', name: 'groove bass', steps: '..x...x...x...x.' }] } })
+  for (const part of ['slot "1:4"', 'slot "f:4"', 'Complexity knob, starts at 0.5', 'x...x...x...x... kick']) assert.ok(text.includes(part), part)
+  assert.ok(!text.includes('..x...x...x...x. groove bass'), 'the column itself is not beside it')
 })
 test('missing patterns are asked for once more; a stopped track gets none, another site neither', async () => {
   let asked = 0

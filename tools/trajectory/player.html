@@ -905,7 +905,7 @@ showStatus()
 const toggleFullscreen = () => document.fullscreenElement ? document.exitFullscreen() : document.body.requestFullscreen()
 function onKey(event) {
   const { tagName, type } = event.target
-  if (tagName === 'SELECT' || (tagName === 'INPUT' && !['checkbox', 'range'].includes(type))) return
+  if (['SELECT', 'TEXTAREA'].includes(tagName) || (tagName === 'INPUT' && !['checkbox', 'range'].includes(type))) return
   if (event.key === 'f') toggleFullscreen()
   if (event.key === 's') toggleSidebar()
   else if (event.key === 't') theme.cycleStyle()

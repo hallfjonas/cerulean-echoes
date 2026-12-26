@@ -160,7 +160,7 @@
 		editable: seq, dirty: seq and: { self.seqBankStorable(stem) },
 		variation: place, pending: if(seq) { self.performSeqState(stem)[\wantedVariant] },
 		apply: self.instGridPending, browsing: if(seq) { self.performSeqState(stem)[\browsing] },
-		variations: (0..(self.feedbackFirst + (2 * self.feedbackCount) - 1)).collect { |i| self.seqBankLabel(i, if(seq) { stem }) },
+		variations: (0..(self.feedbackFirst + self.feedbackPlaces - 1)).collect { |i| self.seqBankLabel(i, if(seq) { stem }) },
 		steps: self.instGridSteps)
 };
 // rows 7 and 8 (pulsing: not what plays), the pads with an active change (pulsing), the target's pad (white), the pattern

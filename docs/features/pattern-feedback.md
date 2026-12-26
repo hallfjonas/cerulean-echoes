@@ -12,12 +12,21 @@ your own account's quota.
 1. Press Play, then **Pattern feedback** in the Live sidebar. It opens on the sound you tapped last.
 2. Pick a column and a sound. All six patterns are played by that one sound, so you compare patterns, not sounds.
 3. Set Energy, Groove and Mood (0 to 10, 5 is neutral) and write a short instruction if you like.
-4. **Generate 6**. The six pads of the column become the six patterns. Nothing that plays changes.
-5. Tap a pad: its pattern plays from the next bar (at once if the sound was off). Tap the one that plays: sound off. The
-   other columns play on, and so do the column's other sounds.
-6. Click the rank boxes, best first. Write a note on a pattern or on the whole group. **Save round**. Starting the next six
-   saves too.
-7. **Compete** takes six from the better half of your ranked patterns of this sound. Same pads, same ranking.
+4. **Generate 6**. When Claude is done, every pad of the column goes off and the six pads become the six patterns. The
+   other columns play on.
+5. Tap a pad: its pattern plays from the next bar (at once if the sound was off). Tap the one that plays: sound off.
+6. **Together** instead of **One at a time**: a tap adds a pattern to those that play, or takes it out. **Play all** starts all
+   six. One sound plays one note at a time, so where several patterns hit the same step, the loudest one plays.
+7. Two or more play: **Goes together** or **Clashes** keeps that group. It is independent of the ranking.
+8. Click the rank boxes, best first. **=** gives a tie with the last rank. **+** and **−** move a ranked one, first into a
+   tie with its neighbour, then past it. Write a note on a pattern or on the whole group. **Save round**. Starting the next six
+   saves too. After saving, each card shows its new score and what this round changed (+38, −12).
+9. Changed your mind later? **Scores** at the bottom lists every ranked pattern of the sound; + and − move one a place up or down.
+10. **Compete** takes six from the better half of your ranked patterns of this sound. Same pads, same ranking.
+
+**Pad / Column** switches what is generated. In **Column**, Claude writes one new pattern for each sound of the column, meant to
+play together. Every sound keeps its own pad, so all of them can play at once. Mark which pads go together; there is no
+ranking, because the pads are different sounds. Whole columns cannot compete yet (below).
 
 Closing the drawer gives the pads back; the pattern that plays goes on. Record Arm stores a pattern of a sequenced sound as
 one of the pad's own. Patterns of the other bass and melody sounds cannot be stored on a pad yet, but they stay in the history.
@@ -50,6 +59,7 @@ every pair in it at once:
 
 - expected result of A against B: `E = 1 / (1 + 10^((B - A) / 400))`, on the scores before the round
 - A's change: `K / (n - 1) x sum over the others of (result - E)`, result 1 = ranked above, 0 = below
+- a tie is a draw: result 0.5 for both, so two equal patterns stay equal and a weak one gains on a strong one
 - `K = max(48, 200 / (rounds played + 1))`: new patterns move fast, settled ones slowly
 
 So beating strong patterns brings more points than beating weak ones, and losing to a weak one costs more. In a first round
@@ -58,6 +68,7 @@ of six the winner goes to 1100 and the last to 900.
 - A pattern you leave unranked counts as below every ranked one. Two unranked ones are not compared.
 - Notes never change a score; they only go to Claude.
 - Saving a round again replaces its old ranking.
+- + and − in Scores put a pattern one point above or below the one it passes; later rounds go on from there.
 - Generated rounds only compare new patterns with each other, so 1100 from a weak round is not yet as good as 1100 from a
   strong one. Compete is what makes the scores comparable.
 
@@ -65,16 +76,48 @@ Compete draws from the top half (at least 12 patterns, or all). A higher score m
 (`exp((score - best) / 200)`), x 2 if it was compared only once, x 0.3 if it was in the last round, x 0.5 for each pattern
 already drawn that it has met before. It needs six ranked patterns. The sliders have no effect there.
 
+## The data: a graph of patterns
+
+Three kinds of things, all rebuilt from the history file:
+
+- **Pattern** (a node): an id, its sound, its hits, its score and notes. In Column the same hits on the same sound keep their
+  id, so everything said about them adds up.
+- **Group**: any set of patterns heard together, with "goes together" or "clashes". It is kept whole, because three patterns
+  can work although no pair of them says so. The last word on the same set counts.
+- **Neighbours** (an edge between two patterns), worked out from the groups: in a group that goes together every pair gets
+  one good vote; a clash is shared by its pairs, since one of them may be the reason.
+  `fit = (good - clash) / (good + clash + 1)`, from -1 to 1, near 0 while little is known.
+
+A pattern can be great alone and wrong in company, so score and fit stay two numbers. Claude is told the last groups of a
+sound or column in both modes.
+
+What is meant to come next, and why this shape carries it:
+
+1. **Good columns.** A column is a set of patterns, one per sound: `{ sound: pattern id }`. Column rounds and their good groups are
+   the first ones. More can be built from the graph: take the patterns with the best scores and add the ones that fit best.
+2. **Columns compete.** Six columns on six pads, one tap plays a whole column. The ranking, ties and scores above work as they
+   are, only on column ids. A column's place also says a little about every pair in it.
+3. **Embedding.** The graph only knows pairs that were heard. To guess the others, each pattern becomes a short list of numbers
+   (how hard each of the 16 steps is hit, how full, how syncopated, how high): patterns that sound alike get close lists, and
+   an unheard pair is judged by the nearest heard pairs. The hits are in every node, so this can be added later without
+   asking you anything again. It needs some hundred marked pairs to beat a simple rule, so it is not built yet.
+
+## Knobs
+
+Every pattern follows the knobs of its column and the global ones as the track's own patterns do: Brightness, Space, Echo,
+volumes, Thin, Fog, Tension, Chapter and chords act on the sound or on its scale. **Complexity** is part of the pattern: on
+bass (starts at 50 %) and melody (starts at 0) Claude says for each hit from which position it plays. Where it did not, the
+player adds soft echoes above the start, and on bass takes the softer half out below it. Faint bars on a card are hits that
+join above the start. On tops Complexity moves the clap only, and harmony has no Complexity knob, as in the rest of the track.
+
 ## Where it is kept
 
 `~/Documents/cerulean-echoes/pattern-feedback/<track>.jsonl`, outside the repo and shared by every copy of the player. Lines are
-only ever added: a round (settings, instruction, the six patterns) or a rating (order, notes). Scores are computed from it
+only ever added: a round (settings, instruction, the patterns), a rating (ranks, notes), a move (+ or −) or a group (which patterns, does it fit). Scores are computed from it
 each time, so the formula can change later without losing anything. Delete the file to start over.
 
 ## Know this
 
-- Soft hits of a bass pattern leave first when Complexity goes below the middle; at 50 % and above all of it plays. Melody and
-  harmony patterns play as written at any Complexity.
 - Blips and lead blips answer in every second bar only.
 - Settings by environment: `CE_CLAUDE_BIN`, `CE_CLAUDE_MODEL` (default `claude-opus-5-6`), `CE_FEEDBACK_DIR`.
 

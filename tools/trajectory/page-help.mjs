@@ -30,7 +30,9 @@ const LIVE = [
     'Stop or another track ends a recording. Recordings stay out of git.'] },
   { heading: 'Pattern feedback', text: ['Tracks with a step grid (021): press Play, then Pattern feedback in the sidebar.',
     'Pick a column and a sound, set energy, groove and mood, write an instruction if you like, and press Generate 6: Claude writes six '
-    + 'patterns onto the six pads of that column.', 'Tap a pad to hear its pattern from the next bar. Click the rank boxes best first, add notes, Save round.',
+    + 'patterns onto the six pads of that column.', 'Tap a pad to hear its pattern from the next bar. Click the rank boxes best first (= for a tie), add notes, Save round.',
+    'One at a time / Together: a tap plays a pad alone, or adds it to those that play. Goes together / Clashes keeps what you hear as a group.',
+    'Column instead of Pad: one new pattern for each sound of the column, on its own pad.',
     'Compete puts six of the better ranked ones against each other; every ranking moves the scores.',
     'Closing the drawer gives the pads back. Record Arm on the Launchpad keeps a pattern of a sequenced sound.'] },
   { heading: 'Stem swap', text: ['Stem tracks only: click a column\'s name in the Live panel.',

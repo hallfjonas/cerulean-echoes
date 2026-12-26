@@ -1551,45 +1551,72 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					results.add(kept == first);
 					File.delete(bankFile);
 					results.every(_.value) or: { "  suggest: % % % %".format(results, places, first, kept).postln; false } });
-				check.("% pattern feedback: six pads play the dealt patterns, a new six leaves what plays, closing gives the pads back".format(name), {
-					var rounds = "feedback-items.json", wrong = List[], bar = 0, stored;
-					var run, ce, track, pad, view, deal, heard;
-					rounds = File.readAllString(root +/+ "tools/sc-test" +/+ rounds).parseJSON;
+				check.("% pattern feedback: the column goes off, its pads play the dealt patterns alone or together, closing gives them back".format(name), {
+					var rounds = File.readAllString(root +/+ "tools/sc-test/feedback-items.json").parseJSON, wrong = List[], bar = 0, stored;
+					var run, ce, track, pad, view, deal, heard, tops, silent;
 					File.delete(bankFile);
 					run = banked.value; ce = run[0]; track = run[1]; ce.lcFeedback = false;
 					view = { ce.feedbackView }; pad = { |v, i| tapPad.(ce, i + 1, v[\ci] + 1) };
 					deal = { |r, id| ce.feedbackDeal("{\"round\":\"%\",\"slot\":\"%\",\"items\":%}".format(id, r["slot"], ce.toJSON(ce.jsonEvent(r["items"])))) };
+					silent = { |n| track.inst.columns[n - 1][\variants].every { |x| ce.instOn(x).not } };
 					// the steps heard in two bars from the next one on
 					heard = { |v| var out = List[]; bar = bar + 2;
 						32.do { |i| var k = (bar * 16) + i; if(k % 16 == 0) { ce.tickLatches((k / 16).floor) }; ce.instGridTick(track, k);
 							if(track.slotStep(v[\slot], k).any { |n| n[\instrument].notNil and: { (n[\amp] ? 0) > 0.001 } }) { out.add(i) } };
 						out };
-					rounds.do { |r| var v = track.inst.bySlot[r["slot"].asSymbol], names, was = ce.instOn(v), before, form = r["form"], played;
+					rounds.do { |r| var v = track.inst.bySlot[r["slot"].asSymbol], names, form = r["form"], played, both;
+						var fits = { |want, what| var steps = want.asSet.asArray.sort;
+							case
+							{ form == "answer" } { steps = steps + 16; if(played.includesAll(steps).not) { wrong.add([v[\name], what, steps, played]) } }
+							// a stab may leave a bar out (Vanish)
+							{ form == "stab" } { if(played.isEmpty or: { steps.includesAll(played).not }) { wrong.add([v[\name], what, steps, played]) } }
+							{ if(r["steps"].flatten.every { |x| x.asInteger < 16 }) { steps = steps ++ (steps + 16) };
+								if(played.asArray != steps) { wrong.add([v[\name], what, steps, played]) } } };
+						var steps = r["steps"].collect { |x| x.collect(_.asInteger) };
 						// a bass at half Complexity, as the track starts it
 						if(v[\ci] == 2) { ce.setCC(23, 0.5, {}, true) };
 						names = track.lpView(track)[\columns][v[\ci]][\variants];
-						before = heard.(v);
+						if(ce.instOn(v).not) { ce.instToggle(v) };
 						deal.(r, "r1");
 						if(track.lpView(track)[\columns][v[\ci]][\variants] != ["take 0", "take 1"]) { wrong.add([v[\name], \names]) };
-						if(ce.instOn(v) != was) { wrong.add([v[\name], \dealt]) };
-						2.do { |i| var want = r["steps"][i].collect(_.asInteger);
-							pad.(v, i); played = heard.(v);
-							if(view.value[\playing] != i or: { ce.instOn(v).not }) { wrong.add([v[\name], \playing, i, view.value]) };
-							case
-							{ form == "answer" } { want = want + 16; if(played.includesAll(want).not) { wrong.add([v[\name], i, want, played]) } }
-							// a stab may leave a bar out (Vanish)
-							{ form == "stab" } { if(played.isEmpty or: { want.includesAll(played).not }) { wrong.add([v[\name], i, want, played]) } }
-							{ if(want.last < 16 and: { r["steps"].flatten.every { |x| x.asInteger < 16 } }) { want = want ++ (want + 16) };
-								if(played.asArray != want) { wrong.add([v[\name], i, want, played]) } } };
-						// the next six: the one that plays goes on, and is none of them
+						if(silent.(v[\ci] + 1).not) { wrong.add([v[\name], \silent]) };
+						// one at a time
+						ce.feedbackMessage(\together, 0);
+						2.do { |i| pad.(v, i); played = heard.(v); fits.(steps[i], i);
+							if(view.value[\playing] != [i] or: { ce.instOn(v).not }) { wrong.add([v[\name], \playing, i, view.value]) } };
+						// the column's Complexity knob: more hits towards the top, a bass fewer towards 0
+						if([2, 3].includes(v[\ci])) { var cc = 21 + v[\ci], was = played.size, start = ce.val(cc);
+							ce.setCC(cc, 1, {}, true); if(heard.(v).size <= was) { wrong.add([v[\name], \busier]) };
+							if(v[\ci] == 2) { ce.setCC(cc, 0, {}, true); if(heard.(v).size >= was) { wrong.add([v[\name], \sparser]) } };
+							ce.setCC(cc, start, {}, true) };
+						// together: both patterns' steps, the new one from the next bar; taken out again
+						ce.feedbackMessage(\together, 1); pad.(v, 0);
+						if(view.value[\playing] != [1] or: { view.value[\next] != [0, 1] }) { wrong.add([v[\name], \next, view.value]) };
+						played = heard.(v); fits.(steps.flatten, \both);
+						if(view.value[\playing] != [0, 1]) { wrong.add([v[\name], \both, view.value]) };
+						pad.(v, 1); played = heard.(v); fits.(steps[0], \out);
+						// the last one taken out switches the sound off
+						pad.(v, 0); if(ce.instOn(v) or: { view.value[\playing].notEmpty }) { wrong.add([v[\name], \off]) };
+						ce.feedbackMessage(\play, 1); played = heard.(v); fits.(steps.flatten, \all);
+						// the next six start silent
 						deal.(r, "r2");
-						if(form != "stab" and: { heard.(v).asArray != played.asArray }) { wrong.add([v[\name], \next]) };
-						if(view.value[\round] != "r2" or: { view.value[\playing] != -1 }) { wrong.add([v[\name], \round, view.value]) };
-						// the pad that plays switches the sound off
-						pad.(v, 0); heard.(v); pad.(v, 0); if(ce.instOn(v)) { wrong.add([v[\name], \off]) };
+						if(ce.instOn(v) or: { view.value[\round] != "r2" } or: { view.value[\playing].notEmpty }) { wrong.add([v[\name], \round, view.value]) };
+						ce.feedbackMessage(\play, 1); ce.feedbackMessage(\play, 0); if(ce.instOn(v)) { wrong.add([v[\name], \allOff]) };
 						ce.feedbackStop;
 						if(track.lpView(track)[\columns][v[\ci]][\variants] != names or: { view.value.notNil }) { wrong.add([v[\name], \closed]) } };
+					// a whole column: each sound keeps its pad, and they play together
+					tops = rounds.select { |r| ["1:6", "s:1", "s:2"].includesEqual(r["slot"]) };
+					ce.feedbackDeal("{\"round\":\"c1\",\"items\":%}".format(ce.toJSON(tops.collect { |r| ce.jsonEvent(r["items"][0]).put(\slot, r["slot"]) })));
+					if(silent.(2).not or: { view.value[\rows] != tops.collect { |r| var v = track.inst.bySlot[r["slot"].asSymbol]; track.inst.columns[1][\variants].indexOf(v) } }) {
+						wrong.add([\column, view.value]) };
+					tapPad.(ce, 1, 2); if(view.value[\playing].size != 1) { wrong.add([\columnPad, view.value]) };
+					ce.feedbackMessage(\play, 1);
+					if(view.value[\playing] != [0, 1, 2] or: { ce.instOn(track.inst.bySlot['b:3']) }) { wrong.add([\columnAll, view.value]) };
+					tops.do { |r| var v = track.inst.bySlot[r["slot"].asSymbol], want = r["steps"][0].collect(_.asInteger), played = heard.(v).asArray;
+						if(played != (want ++ (want + 16))) { wrong.add([v[\name], \inColumn, want, played]) } };
+					ce.feedbackStop; if(ce.instOn(track.inst.bySlot['1:6']).not) { wrong.add(\goesOn) };
 					// Record Arm keeps a sequenced one as the pad's own pattern
+					ce.feedbackMessage(\together, 0);
 					deal.(rounds.detect { |r| r["slot"] == "s:2" }, "r3"); pad.(track.inst.bySlot['s:2'], 1); heard.(track.inst.bySlot['s:2']);
 					store.(ce); stored = ce.instGridView[\variation]; if(stored != 4 or: { File.exists(bankFile).not }) { wrong.add([\store, stored]) };
 					File.delete(bankFile);

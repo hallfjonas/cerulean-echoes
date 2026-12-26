@@ -393,11 +393,11 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     if (answer.address === '/ce/swapError') throw new Error('SuperCollider: ' + answer.args[1])
     return answer.address === '/ce/swapped' ? { live: true } : { live: false, reason: answer.args[1] }
   }
-  // pattern feedback (pattern-feedback.mjs; sc/lib/feedback.scd): six patterns onto a sound's Launchpad column, what plays now, the
-  // pads back to the column's sounds
-  const dealFeedback = async ({ round, slot, items }) => {
-    const answered = waitFor(m => m.address === '/ce/feedbackdealt' && String(m.args[0]) === round, 5e3, 'answer to the patterns')
-    toSc('/ce/feedback', 'deal', JSON.stringify({ round, slot, items }))
+  // pattern feedback (pattern-feedback.mjs; sc/lib/feedback.scd): new patterns onto a Launchpad column, what plays now, and the
+  // moves without an answer (play, together, stop)
+  const dealFeedback = async round => {
+    const answered = waitFor(m => m.address === '/ce/feedbackdealt' && String(m.args[0]) === round.round, 5e3, 'answer to the patterns')
+    toSc('/ce/feedback', 'deal', JSON.stringify(round))
     const answer = await answered
     if (answer.args[1]) throw new Error('SuperCollider: ' + answer.args[1])
   }
@@ -406,7 +406,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     toSc('/ce/feedback', 'sounds')
     return JSON.parse((await answered).args[0])
   }
-  const stopFeedback = () => { if (host.ready) toSc('/ce/feedback', 'stop') }
+  const sendFeedback = (what, value = 0) => { if (host.ready) toSc('/ce/feedback', what, { i: value }) }
   const loadedTrack = () => host.ready && host.track ? loadedId : null
   const stop = () => { if (host.ready) toSc('/ce/stop') }
   const pause = () => { if (host.ready && host.track && !host.paused) toSc('/ce/pause') }
@@ -624,6 +624,6 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   // keep the event streams open through proxies and sleep
   setInterval(() => { for (const res of clients) res.write(': ping\n\n') }, 15000).unref()
 
-  return { handle, load, swap, stop, pause, resume, exportState, quit, close, record, dealFeedback, feedbackSounds, stopFeedback, loadedTrack, host, state, setHistory, get logFile() { return logFile },
+  return { handle, load, swap, stop, pause, resume, exportState, quit, close, record, dealFeedback, feedbackSounds, sendFeedback, loadedTrack, host, state, setHistory, get logFile() { return logFile },
     get ports() { return { osc: oscPort, server: serverPort } } }
 }

@@ -53,12 +53,12 @@
 ~ce.instPatternAt = { |self, v, k| var stem = self.instStem(v);
 	stem !? { stem[\pats] } !? { |pats| pats[stem[\patLatch].atBar((k / 16).floor)] } };
 // The notes of a sound at 16th k as its pattern in the instrument file shapes them: "db" the pattern's level against the
-// others; "joins": per 16th of the bar the Complexity from which it plays (the line is written in full, a low Complexity
+// others; "joins": per 16th of the bar (32 entries: of two bars) the Complexity from which it plays (the line is written in full, a low Complexity
 // leaves notes out), "accents": per 16th how hard. Such a pattern gets no repeats from instFill: it has its own roll.
-~ce.instPatternShape = { |self, v, k, notes| var pat = self.instPatternAt(v, k), s16 = (k % 16).asInteger, g;
+~ce.instPatternShape = { |self, v, k, notes| var pat = self.instPatternAt(v, k), at = { |xs| xs[(k % xs.size).asInteger] }, g;
 	if(pat.isNil or: { pat[\db].isNil and: { pat[\joins].isNil } and: { pat[\accents].isNil } }) { notes } {
-		g = (pat[\db] ? 0).dbamp * (pat[\accents] !? { |a| a[s16] } ? 1);
-		if(pat[\joins].notNil and: { pat[\joins][s16] > self.instFillAt(v) }) { notes.reject(self.isHit(_)) } {
+		g = (pat[\db] ? 0).dbamp * (pat[\accents] !? { |a| at.(a) } ? 1);
+		if(pat[\joins].notNil and: { at.(pat[\joins]) > self.instFillAt(v) }) { notes.reject(self.isHit(_)) } {
 			notes.collect { |n| if(self.isHit(n)) { n.copy.put(\amp, (n[\amp] ? 1) * g) } { n } } } } };
 ~ce.isHit = { |self, n| n.isKindOf(Dictionary) and: { n[\instrument].notNil } };
 // the Complexity a sound with a "fill" plays at: its own (true) or its stem's ("more")
