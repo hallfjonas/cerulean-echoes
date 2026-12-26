@@ -8,6 +8,7 @@ node_modules/
 !.claude/epics/
 !.claude/prds/
 !.claude/settings.json
+!.claude/trusted-people.json
 !.claude/launch.json
 !.gitattributes
 !.github/

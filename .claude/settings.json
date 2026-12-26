@@ -4,6 +4,10 @@
       {
         "matcher": "Bash",
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/tools/hooks/commit-guard.mjs\"" }]
+      },
+      {
+        "matcher": "Bash|WebFetch|mcp__.*github.*",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/tools/hooks/trust-guard.mjs\"", "timeout": 60 }]
       }
     ]
   }

@@ -8,7 +8,7 @@
     "verify-sc": "node verify/verify-sc.mjs",
     "path-lint": "node path-lint.mjs",
     "track-map": "node track-map.mjs",
-    "test": "npm run test:files -- 'trajectory/*.test.mjs' 'sc-test/*.test.mjs' 'stems/*.test.mjs' 'sound-lab/*.test.mjs' 'launcher/*.test.mjs'",
+    "test": "npm run test:files -- 'trajectory/*.test.mjs' 'sc-test/*.test.mjs' 'stems/*.test.mjs' 'sound-lab/*.test.mjs' 'launcher/*.test.mjs' 'hooks/*.test.mjs'",
     "test:files": "node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./test-durations.mjs --test-reporter-destination=stdout",
     "test:quick": "SCLANG=none npm test",
     "check-stems": "node stems/check-stems.mjs",
