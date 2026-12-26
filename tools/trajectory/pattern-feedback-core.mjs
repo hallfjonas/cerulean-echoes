@@ -4,7 +4,8 @@
 //            bar], max: hits }, plus slot, name, column and db
 //   hit      { step, vel 0..1, note: scale degree, len: 16ths, late: 0..0.3 of a 16th, from: the Complexity (0..1) it joins at }
 //            from only for a sound whose column has a Complexity knob for it (sound.complexity: where that knob starts)
-//   pattern  { id, name, why, hits }
+//            a slot 'new:<column>' is no pad's sound: each of its patterns brings a new one (pattern.sound, pattern-feedback-sounds.mjs)
+//   pattern  { id, name, why, hits, sound? }
 //   event    a line of the history:
 //            { type: 'round', round, at, mode, slot, settings, prompt, patterns }             six patterns of one sound
 //            { type: 'round', …, unit: 'column', column, patterns: [{ …pattern, slot }] }     a pattern for each sound of a column
@@ -13,6 +14,8 @@
 //            { type: 'group', round, at, ids, fits: true | false | null }   played together: goes well, clashes, taken back
 //            { type: 'move', at, slot, id, past, by: 1 | -1 }     corrected later: id belongs just above (1) or below (-1) past
 //   graph    what the history adds up to (graphOf): patterns are the nodes, an edge says how well two go together
+import { cleanSound, describeSound, soundManual, soundParams, soundSchema } from './pattern-feedback-sounds.mjs'
+
 export const COUNT = 6
 export const START = 1000
 export const SETTINGS = ['energy', 'groove', 'mood']
@@ -23,17 +26,27 @@ const round = (v, digits) => Math.round(v * 10 ** digits) / 10 ** digits
 const text = (value, limit) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, limit)
 
 // --- the sounds an instrument file offers ---
+export const isNew = slot => String(slot).startsWith('new:')
 export const feedbackSounds = instrument => Object.entries(instrument.feedback ?? {}).map(([slot, rules]) => {
-  const column = instrument.columns.find(c => (c.variants ?? []).some(v => v.slot === slot))
+  const fresh = isNew(slot), column = instrument.columns.find(c => fresh ? c.name === rules.column : (c.variants ?? []).some(v => v.slot === slot))
   if (!column) throw new Error(`feedback: no pad plays slot ${slot}`)
   if (!FORMS[rules.form]) throw new Error(`feedback ${slot}: unknown form '${rules.form}'`)
-  const variant = column.variants.find(v => v.slot === slot), knob = column.knobs?.find(k => k.all === 'complexity')
-  return { steps: 16, notes: [0], must: [], avoid: [], max: 16, ...rules, slot, column: column.name, name: variant.name,
+  const knob = column.knobs?.find(k => k.all === 'complexity'), defaults = { steps: 16, notes: [0], must: [], avoid: [], max: 16, count: COUNT }
+  // new sounds sit on the column's pads that have a stem's strip
+  if (fresh) {
+    const pads = column.variants.map(v => v.slot).filter(Boolean).slice(0, COUNT)
+    return { ...defaults, ...rules, slot, column: column.name, name: `new ${column.name} sound`, fresh, pads, count: pads.length,
+      complexity: knob ? rules.complexity ?? knob.start ?? 0 : null, db: 0 }
+  }
+  const variant = column.variants.find(v => v.slot === slot)
+  return { ...defaults, ...rules, slot, column: column.name, name: variant.name,
     complexity: knob && !(knob.seq === false && variant.seqProfile) ? knob.start ?? 0 : null, db: instrument.patterns?.[slot]?.[0]?.db ?? 0 }
 })
 
 // the columns a whole column can be written for: at least two of their sounds take patterns
-export const feedbackColumns = sounds => [...new Set(sounds.map(s => s.column))].filter(c => sounds.filter(s => s.column === c).length > 1)
+export const feedbackColumns = sounds => [...new Set(sounds.map(s => s.column))].filter(c => soundsOf(sounds, c).length > 1)
+// the column's own sounds, without the new ones
+export const soundsOf = (sounds, column) => sounds.filter(s => s.column === column && !s.fresh)
 
 // --- patterns ---
 // the hits of a pattern as the sound allows them: one per step, on its steps and notes; null when nothing is left
@@ -58,15 +71,15 @@ export const cleanHits = (hits, sound) => {
   return kept.length ? kept.sort((a, b) => a.step - b.step) : null
 }
 // two patterns with the same signature sound the same
-export const signature = hits => hits.map(h => `${h.step}:${h.note}:${Math.round(h.vel * 5)}`).join(' ')
+export const signature = (hits, own) => hits.map(h => `${h.step}:${h.note}:${Math.round(h.vel * 5)}`).join(' ') + (own ? ` ${describeSound(own)}` : '')
 // the clean, new ones of the model's patterns; known: signatures already heard for this sound
 export const newPatterns = (raw, sound, { round: id, known = new Set(), from = 0 }) => {
   const seen = new Set(known), out = []
   for (const one of Array.isArray(raw) ? raw : []) {
-    const hits = cleanHits(one?.hits, sound)
-    if (!hits || seen.has(signature(hits))) continue
-    seen.add(signature(hits))
-    out.push({ id: `${id}-${from + out.length + 1}`, name: text(one.name, 14) || `take ${from + out.length + 1}`, why: text(one.why, 160), hits })
+    const hits = cleanHits(one?.hits, sound), own = sound.fresh ? cleanSound(one?.sound, sound) : undefined
+    if (!hits || own === null || seen.has(signature(hits, own))) continue
+    seen.add(signature(hits, own))
+    out.push({ id: `${id}-${from + out.length + 1}`, name: text(one.name, 14) || `take ${from + out.length + 1}`, why: text(one.why, 160), hits, ...own && { sound: own } })
   }
   return out
 }
@@ -125,16 +138,23 @@ const FORMS = {
   loop: (hits, sound) => ({ lines: [line(bars(hits, sound, degree).flat()), Array.from({ length: 8 }, (_, i) => [9, 0, i])] }),
   answer: (hits, sound) => ({ lines: line(bars(hits, sound, degree)[0]) }),
   table: (hits, sound) => ({ lines: table(bars(hits, sound, degree)) }),
-  stab: (hits, sound) => ({ lines: bars(hits, sound, degree).map(line) })
+  stab: (hits, sound) => ({ lines: bars(hits, sound, degree).map(line) }),
+  // a new sound with its hits (sc/lib/feedback-sounds.scd)
+  sound: (hits, sound, own) => ({ params: soundParams(own, sound.setup), size: sound.steps, hits: hits.map(h => [h.step, h.from ?? 0, h.note, h.vel, h.len, h.late]) })
 }
 export const toItem = (pattern, sound) => {
-  const hits = withComplexity(pattern.hits, sound), played = FORMS[sound.form](hits, sound)
-  if (sound.form === 'rows') return { name: pattern.name, ...played }
+  const hits = withComplexity(pattern.hits, sound), played = FORMS[sound.form](hits, sound, pattern.sound)
+  if (['rows', 'sound'].includes(sound.form)) return { name: pattern.name, ...played }
   const at = new Map(hits.map(h => [h.step, h]))
   const steps = Array.from({ length: sound.steps }, (_, i) => i)
   return { name: pattern.name, ...played, db: sound.db, accents: steps.map(i => at.get(i)?.vel ?? 1),
     joins: steps.map(i => at.get(i)?.from ?? 0) }
 }
+
+// what a deal of a sound's patterns says beside them
+export const toDeal = (round, sound) => ({ round: round.round, slot: sound.slot,
+  ...sound.fresh && { pads: sound.pads, setup: sound.setup, octave: sound.octave, chord: sound.chord ?? [0], break: sound.break ?? false, level: sound.level },
+  items: round.patterns.map(p => toItem(p, sound)) })
 
 // --- scores ---
 export const ranksOf = order => order.map(rank => Array.isArray(rank) ? rank : [rank])
@@ -245,12 +265,12 @@ export const cleanGroup = ({ ids, fits } = {}, known) => {
 // --- compete ---
 // Six of the better half of the rated patterns (at least twelve of them, or all), the higher the likelier. A pattern compared
 // only once comes up more often, one of the last round or one that already met those drawn less often.
-export const drawRound = ({ patterns, rounds }, random = Math.random) => {
+export const drawRound = ({ patterns, rounds }, { count = COUNT, random = Math.random } = {}) => {
   const rated = patterns.filter(p => p.rounds > 0)
-  if (rated.length < COUNT) throw new Error(`Compete needs ${COUNT} ranked patterns of this sound, it has ${rated.length}. Generate and rank a round first.`)
+  if (rated.length < count) throw new Error(`Compete needs ${count} ranked patterns of this sound, it has ${rated.length}. Generate and rank a round first.`)
   const pool = rated.slice(0, Math.max(12, Math.ceil(rated.length / 2)))
   const last = new Set(rounds.at(-1)?.patterns.map(p => p.id)), drawn = []
-  while (drawn.length < COUNT) {
+  while (drawn.length < count) {
     const left = pool.filter(p => !drawn.includes(p))
     const weights = left.map(p => Math.exp((p.score - pool[0].score) / 200) * (p.rounds <= 1 ? 2 : 1) * (last.has(p.id) ? 0.3 : 1)
       * 0.5 ** drawn.filter(d => p.met.has(d.id)).length)
@@ -258,7 +278,7 @@ export const drawRound = ({ patterns, rounds }, random = Math.random) => {
     const i = weights.findIndex(w => (at -= w) < 0)
     drawn.push(left[i < 0 ? left.length - 1 : i])
   }
-  return drawn.map(({ id, name, why, hits }) => ({ id, name, why, hits }))
+  return drawn.map(({ id, name, why, hits, sound }) => ({ id, name, why, hits, ...sound && { sound } }))
 }
 
 // --- input of the pages ---
@@ -285,6 +305,7 @@ const schema = own => ({ type: 'object', additionalProperties: false, required: 
     hits: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['step', 'vel', 'note', 'len', 'late', 'from'], properties: {
       step: { type: 'integer' }, vel: { type: 'number' }, note: { type: 'integer' }, len: { type: 'number' }, late: { type: 'number' }, from: { type: 'number' } } } } } } } } })
 export const SCHEMA = schema({}), COLUMN_SCHEMA = schema({ slot: { type: 'string' } })
+export const schemaOf = sound => sound.fresh ? schema({ sound: soundSchema(sound.setup) }) : SCHEMA
 
 export const SYSTEM = `You write short patterns for the sounds of a live techno set: several for one sound, or one for each sound of a column, meant to play together. A musician plays your patterns on pads beside the rest of the track, ranks them, marks which ones go well together, and tells you what they think. Your job is to learn their taste from that history and give them ideas they would not have had.
 
@@ -310,6 +331,8 @@ Give each pattern a name of at most 14 characters that says what it does, and on
 // a pattern as the model reads it: "2 v0.7 | 6 v0.9 n-7 l2 late0.1"
 export const describeHits = hits => hits.map(h => [h.step, `v${h.vel}`, h.note && `n${h.note}`, h.len !== 1 && `l${h.len}`, h.late && `late${h.late}`, h.from && `from${h.from}`]
   .filter(Boolean).join(' ')).join(' | ')
+// a pattern of the history: its hits, and the sound it brought
+const describe = p => describeHits(p.hits) + (p.sound ? `\n  its sound: ${describeSound(p.sound)}` : '')
 const settingsText = s => SETTINGS.map(key => `${key} ${s?.[key] ?? 5}`).join(', ')
 const quoted = value => JSON.stringify(value)
 
@@ -334,7 +357,7 @@ const groupsText = (events, sounds, about) => {
 export const historyText = (events, sound, sounds) => {
   const { patterns, rounds } = replay(events, sound.slot), rated = patterns.filter(p => p.rounds > 0)
   const best = rated.slice(0, 8), worst = rated.slice(8).slice(-5)
-  const show = p => `- ${quoted(p.name)}, score ${p.score} after ${p.rounds} round(s), asked for: ${settingsText(p.settings)}\n  ${describeHits(p.hits)}`
+  const show = p => `- ${quoted(p.name)}, score ${p.score} after ${p.rounds} round(s), asked for: ${settingsText(p.settings)}\n  ${describe(p)}`
     + (p.notes.length ? `\n  they said: ${p.notes.slice(-3).map(quoted).join(' ')}` : '')
   const names = r => ranksOf(r.rating.order).map(rank => rank.map(id => quoted(r.patterns.find(p => p.id === id).name)).join(' = ')).join(' > ')
   const recent = rounds.filter(r => r.rating).slice(-12).map(r => [
@@ -364,24 +387,25 @@ const besideText = (playing, slots) => {
   const beside = (playing?.sounds ?? []).filter(s => !slots.includes(s.slot) && s.steps)
   return beside.length ? `Playing beside it now, x = a hit, one character per 16th:\n${beside.map(s => `${s.steps} ${s.name}`).join('\n')}` : 'Nothing else plays now.'
 }
-export const buildPrompt = ({ sound, sounds, track, playing, settings, prompt, events, count = COUNT, avoid = [] }) => {
+export const buildPrompt = ({ sound, sounds, track, playing, settings, prompt, events, count = sound.count, avoid = [] }) => {
   const history = historyText(events, sound, sounds)
   return [
     trackText(track, playing),
-    `Sound: ${sound.name} (${sound.column} column). ${sound.role}\nRules: ${rulesText(sound)}.`,
-    besideText(playing, [sound.slot]),
+    sound.fresh ? `Write whole stems for the ${sound.column} column: each one a new sound and the pattern it plays. ${sound.role}\nRules for the patterns: ${rulesText(sound)}.\n\n${soundManual(sound)}`
+      : `Sound: ${sound.name} (${sound.column} column). ${sound.role}\nRules: ${rulesText(sound)}.`,
+    besideText(playing, sound.pads ?? [sound.slot]),
     history ? `<history>\n${history}\n</history>` : 'No history yet for this sound: spread out, so that the ranking tells you something.',
     `Settings now: ${settingsText(settings)}.`,
     prompt && `<instruction>${prompt}</instruction>`,
-    avoid.length && `Already in this round, do not repeat: ${avoid.map(p => describeHits(p.hits)).join(' ; ')}`,
-    `Write ${count} patterns. They must differ clearly from each other and from every pattern in the history.`
-      + (history && count >= COUNT ? ' Let four follow what the history says they like, and make two of them surprises that still keep the settings.' : '')
+    avoid.length && `Already in this round, do not repeat: ${avoid.map(describe).join(' ; ')}`,
+    `Write ${count} ${sound.fresh ? 'stems. Their sounds must differ clearly: other waves, filters and envelopes, not one patch with small changes. The pattern fits its sound. They' : 'patterns. They'} must differ clearly from each other and from every pattern in the history.`
+      + (history && count === sound.count ? ` Let ${count - Math.floor(count / 3)} follow what the history says they like, and make the rest surprises that still keep the settings.` : '')
   ].filter(Boolean).join('\n\n')
 }
 
 // one pattern for each sound of a column, to play together; have: those written already
 export const buildColumnPrompt = ({ column, sounds, track, playing, settings, prompt, events, have = [] }) => {
-  const own = sounds.filter(s => s.column === column), slots = own.map(s => s.slot), missing = own.filter(s => !have.some(p => p.slot === s.slot))
+  const own = soundsOf(sounds, column), slots = own.map(s => s.slot), missing = own.filter(s => !have.some(p => p.slot === s.slot))
   const best = own.flatMap(s => replay(events, s.slot).patterns.filter(p => p.rounds > 0 && p.score > START).slice(0, 3)
     .map(p => `- ${s.name} ${quoted(p.name)}, score ${p.score}: ${describeHits(p.hits)}${p.notes.length ? ` (they said: ${p.notes.slice(-2).map(quoted).join(' ')})` : ''}`))
   const notes = otherNotes(events, sounds, () => false)

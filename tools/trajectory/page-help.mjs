@@ -29,8 +29,8 @@ const LIVE = [
     'Auto-perform with Record on records from Start to the end of the script plus 4 s.',
     'Stop or another track ends a recording. Recordings stay out of git.'] },
   { heading: 'Pattern feedback', text: ['Tracks with a step grid (021): press Play, then Pattern feedback in the sidebar.',
-    'Pick a column and a sound, set energy, groove and mood, write an instruction if you like, and press Generate 6: Claude writes six '
-    + 'patterns onto the six pads of that column.', 'Tap a pad to hear its pattern from the next bar. Click the rank boxes best first (= for a tie), add notes, Save round.',
+    'Pick a column and a sound, set energy, groove and mood, write an instruction if you like, and press Generate: with New sounds '
+    + 'every pad of the column gets a sound and a pattern of its own, with one of its sounds the pads are six patterns of it.', 'Tap a pad to hear it. Click the rank boxes best first (= for a tie), add notes, Save round.',
     'One at a time / Together: a tap plays a pad alone, or adds it to those that play. Goes together / Clashes keeps what you hear as a group.',
     'Column instead of Pad: one new pattern for each sound of the column, on its own pad.',
     'Compete puts six of the better ranked ones against each other; every ranking moves the scores.',

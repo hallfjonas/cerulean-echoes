@@ -7,7 +7,8 @@ import http from 'http'
 import os from 'os'
 import path from 'path'
 import { find } from './catalogue.mjs'
-import { START, buildColumnPrompt, buildPrompt, cleanHits, cleanRating, drawRound, feedbackColumns, feedbackSounds, graphOf, newPatterns, pairKey, replay, scoreRound, toItem } from './pattern-feedback-core.mjs'
+import { START, buildColumnPrompt, buildPrompt, cleanHits, cleanRating, drawRound, feedbackColumns, feedbackSounds, graphOf, newPatterns, pairKey, replay, scoreRound, toDeal, toItem } from './pattern-feedback-core.mjs'
+import { KINDS, SETUPS, cleanSound, soundLine, soundParams } from './pattern-feedback-sounds.mjs'
 import { askClaude, createPatternFeedback, readEvents } from './pattern-feedback.mjs'
 import { diffText, moveRank, padNote, sayGroup, tieRank, toggleRank } from './pattern-feedback-ui.mjs'
 
@@ -32,7 +33,7 @@ test('patterns heard before and doubles are left out', () => {
   assert.equal(new Set(first.map(p => p.id)).size, 6)
 })
 test('every sound gets its patterns in the form its stem reads', () => {
-  for (const s of sounds) {
+  for (const s of sounds.filter(x => !x.fresh)) {
     const step = s.steps > 16 ? 23 : 7
     const item = toItem({ name: 'x', hits: cleanHits([hit(7), hit(step, 1)], s) }, s)
     if (s.form === 'rows') { assert.ok(item.rows.every(row => row.length === 6)); continue }
@@ -50,7 +51,7 @@ test('every sound gets its patterns in the form its stem reads', () => {
 // steps they play. Written anew with CE_WRITE_FIXTURE=1.
 test('the SuperCollider check deals what this code sends', () => {
   const file = new URL('../sc-test/feedback-items.json', import.meta.url)
-  const rounds = sounds.map(s => {
+  const rounds = sounds.filter(s => !s.fresh).map(s => {
     const patterns = [[1, 6, 11, 14, 22, 27], [3, 9, 10, 15, 18, 25]].map((steps, i) => ({ name: `take ${i}`, hits: cleanHits(steps.map((step, j) => hit(step, 0.9 - j / 10, s.notes.at(-1 - i) ?? 0)), s) }))
     return { round: 'r1', slot: s.slot, form: s.form, items: patterns.map(p => toItem(p, s)), steps: patterns.map(p => p.hits.map(h => h.step)) }
   })
@@ -185,7 +186,7 @@ test('generate, rank, compete: every round is kept and goes on the pads', async 
 })
 const columnRound = (slots, name = 'x') => ({ patterns: slots.map((slot, i) => ({ slot, name: `${name}${i}`, why: '', hits: [hit(2 + i, 0.8, 0), hit(7 + i, 0.5, 0)] })) })
 test('a whole column: one pattern per sound, dealt to its own pad, known patterns keep their id, groups build the graph', async () => {
-  const slots = sounds.filter(s => s.column === 'tops').map(s => s.slot), prompts = []
+  const slots = sounds.filter(s => s.column === 'tops' && !s.fresh).map(s => s.slot), prompts = []
   assert.deepEqual(feedbackColumns(sounds), ['low', 'tops', 'bass', 'melody', 'harmony'])
   // the first answer leaves a sound out, which is asked for again
   const answers = [{ patterns: columnRound(slots).patterns.slice(1) }, columnRound(slots), columnRound(slots)]
@@ -245,4 +246,67 @@ test('Claude Code is asked without tools; its errors are told in plain words', a
     await assert.rejects(askClaude('x', { bin, timeout: 300 }), /no answer/)
     await assert.rejects(askClaude('x', { bin: null }), /not installed/)
   } finally { fs.rmSync(dir, { recursive: true }) }
+})
+
+// --- new sounds: the pads bring a sound each ---
+const patch = (more = {}) => ({ osc1: { type: 'Saw', tune: 0, fold: 0, detune: 0.2, level: 0.8 }, osc2: { type: 'Square', tune: -12, fold: 0, detune: 0, level: 0.5 },
+  filter: { type: 'Low-pass', cutoff: 0.45, resonance: 0.3, envAmount: 0.4, level: 1 }, env: { type: 'Gate', attack: 0, decay: 0.4, sustain: 0.3, level: 1 },
+  lfo: { type: 'Sine', rate: 0, pitch: 0, cutoff: 0, level: 0 }, chorus: { type: 'Chorus', rate: 0, depth: 0, width: 0, level: 0 },
+  drive: { type: 'Soft', amount: 0.3, tone: 0.5, bias: 0, level: 0.3 }, ...more })
+const drumPatch = (more = {}) => ({ tone: { type: 'Sine', pitch: 0.7, bend: 0.1, bendTime: 0.1, level: 0.6 }, noise: { type: 'White', colour: 0.9, decay: 0.4, width: 0.7, level: 0.5 },
+  click: { type: 'Noise', tone: 0.8, length: 0.2, repeat: 0, level: 0 }, env: { type: 'One-shot', attack: 0, decay: 0.4, sustain: 0, level: 1 },
+  filter: { type: 'High-pass', cutoff: 0.5, resonance: 0.1, envAmount: 0, level: 1 }, drive: { type: 'Soft', amount: 0, tone: 0.5, bias: 0, level: 0 }, ...more })
+const patchOf = (s, cutoff) => s.setup === 'drum' ? drumPatch({ noise: { type: 'White', colour: cutoff, decay: 0.4, width: 0.7, level: 0.5 } }) : patch({ filter: { type: 'Low-pass', cutoff, resonance: 0.3, envAmount: 0.4, level: 1 } })
+const fresh = sounds.filter(s => s.fresh)
+
+test('the machine described to Claude is the Sample Designer\'s', () => {
+  const lib = JSON.parse(fs.readFileSync(new URL('../../sc/lab/samples/blocks.json', import.meta.url), 'utf8'))
+  for (const [kind, { knobs, types }] of Object.entries(KINDS)) assert.deepEqual([knobs, types], [lib.kinds[kind].knobs.map(k => k.key), lib.kinds[kind].types], kind)
+  for (const [setup, blocks] of Object.entries(SETUPS)) assert.deepEqual(blocks, Object.fromEntries(lib.setups[setup].blocks.map(b => [b.id, b.kind])))
+})
+test('a new sound is held to what the machine and the column can take', () => {
+  const bass = { setup: 'synth', column: 'bass' }
+  assert.equal(cleanSound(null, bass), null)
+  assert.equal(cleanSound(patch({ osc1: { level: 0 }, osc2: { level: 0 } }), bass), null, 'no source, no sound')
+  const odd = cleanSound(patch({ osc1: { type: 'Organ', tune: -10, level: 9 }, filter: { type: 'High-pass', cutoff: 0, resonance: 1, level: 0 } }), bass)
+  assert.deepEqual([odd.osc1.type, odd.osc1.tune, odd.osc1.level], ['Saw', 0, 1], 'one oscillator plays the note')
+  assert.deepEqual([odd.filter.type, odd.filter.cutoff, odd.filter.resonance, odd.filter.level], ['Low-pass', 0.2, 0.75, 1])
+  for (const [setup, raw] of [['synth', patch()], ['drum', drumPatch()]]) {
+    const params = soundParams(cleanSound(raw, { setup }), setup)
+    assert.ok(Object.values(params).every(Number.isFinite), setup)
+  }
+  assert.equal(soundLine(cleanSound(patch(), bass)), 'Saw + Square −12, low-pass, soft drive')
+})
+test('new sounds sit on the column\'s pads with a strip, and stay out of the whole columns', () => {
+  assert.deepEqual(fresh.map(s => [s.column, s.count]), [['tops', 6], ['bass', 6], ['melody', 6], ['harmony', 4]])
+  assert.ok(!feedbackColumns(sounds).some(c => !sounds.some(s => s.column === c && !s.fresh)))
+  assert.ok(!buildColumnPrompt({ column: 'bass', sounds, track: instrument, settings: {}, prompt: '', events: [] }).includes('new:'))
+})
+// tools/sc-test/feedback-sounds.json: the deals run.scd plays, one per column (CE_WRITE_FIXTURE=1 writes it anew)
+test('the SuperCollider check deals the new sounds this code sends', () => {
+  const file = new URL('../sc-test/feedback-sounds.json', import.meta.url)
+  const deals = fresh.map(s => toDeal({ round: 'n1', patterns: [[1, 6, 11, 22], [3, 9, 18, 27]].map((steps, i) => ({ name: `stem ${i}`,
+    hits: cleanHits(steps.map((step, j) => ({ ...hit(step, 0.9 - j / 10, s.notes.at(i) ?? 0), from: j === 3 ? 0.9 : 0 })), s), sound: cleanSound(patchOf(s, 0.4 + i / 10), s) })) }, s))
+  if (process.env.CE_WRITE_FIXTURE) fs.writeFileSync(file, `[\n${deals.map(d => JSON.stringify(d)).join(',\n')}\n]\n`)
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), JSON.parse(JSON.stringify(deals)))
+})
+test('generate and compete with new sounds: a sound each, kept in the history and told to Claude', async () => {
+  const asked = [], s = sound('new:bass')
+  const ask = async (prompt, { schema }) => { asked.push({ prompt, schema }); return { patterns: six(asked.length).map((p, i) => ({ ...p, sound: patchOf(s, 0.3 + i / 20 + asked.length / 100) })) } }
+  await serve({ ask }, async ({ call, dealt }) => {
+    const first = await call('generate', { track: TRACK, slot: 'new:bass', prompt: 'rubber' })
+    assert.equal(first.status, 200, first.error)
+    assert.equal(first.round.patterns.length, 6)
+    assert.ok(first.round.patterns.every(p => p.uses.startsWith('Saw')))
+    assert.deepEqual(dealt[0].pads, ['1:4', 'b:5', 'b:6', 'b:7', 'b:8', 'f:4'])
+    assert.equal(new Set(dealt[0].items.map(i => i.params.filterCutoff)).size, 6)
+    assert.ok(asked[0].schema.properties.patterns.items.required.includes('sound') && asked[0].prompt.includes('rubber'))
+    const ids = first.round.patterns.map(p => p.id)
+    assert.equal((await call('rate', { track: TRACK, round: first.round.round, order: ids, notes: { [ids[0]]: 'fat' } })).ready, true)
+    await call('generate', { track: TRACK, slot: 'new:bass' })
+    assert.ok(asked[1].prompt.includes('its sound: osc1 Saw') && asked[1].prompt.includes('fat'))
+    const drawn = await call('compete', { track: TRACK, slot: 'new:bass' })
+    assert.ok(drawn.round.patterns.every(p => p.sound && ids.includes(p.id)))
+    assert.equal((await call(`state?track=${TRACK}&slot=b:5`)).patterns.length, 0, 'the column\'s own sounds have their own list')
+  })
 })

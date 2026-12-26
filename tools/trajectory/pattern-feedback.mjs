@@ -1,6 +1,6 @@
-// Pattern feedback, the server's side (docs/features/pattern-feedback.md): asks Claude for six patterns of a sound or one for each
-// sound of a column, or draws six from the history, puts them on the Launchpad column (sc/lib/feedback.scd) and keeps every round.
-//   GET  /feedback/state?track=<id>[&slot=<slot> | &column=<name>]  → { track, sounds: [{ slot, name, column, steps }], columns, busy,
+// Pattern feedback, the server's side (docs/features/pattern-feedback.md): asks Claude for six patterns of a sound, six new sounds with
+// a pattern each (slot new:<column>) or one pattern for each sound of a column, or draws six from the history, puts them on the Launchpad column (sc/lib/feedback.scd) and keeps every round.
+//   GET  /feedback/state?track=<id>[&slot=<slot> | &column=<name>]  → { track, sounds: [{ slot, name, column, steps, fresh, count }], columns, busy,
 //                             slot | column, round, rating, diffs, groups, patterns, ready }
 //                             round: the latest one of the sound or column; diffs: { id: points its ranking brought }; groups: its pads said to go together or to clash;
 //                             patterns: all of the sound, best first; ready: Compete has enough (both only with a slot)
@@ -21,8 +21,9 @@ import { spawn } from 'child_process'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
-import { COLUMN_SCHEMA, COUNT, SCHEMA, SYSTEM, buildColumnPrompt, buildPrompt, cleanGroup, cleanPrompt, cleanRating, cleanSettings, columnPatterns,
-  drawRound, feedbackColumns, feedbackSounds, graphOf, lastColumn, movePast, newPatterns, ranksOf, replay, signature, toItem } from './pattern-feedback-core.mjs'
+import { COLUMN_SCHEMA, SCHEMA, SYSTEM, buildColumnPrompt, buildPrompt, cleanGroup, cleanPrompt, cleanRating, cleanSettings, columnPatterns,
+  drawRound, feedbackColumns, feedbackSounds, graphOf, lastColumn, movePast, newPatterns, ranksOf, replay, schemaOf, signature, soundsOf, toDeal, toItem } from './pattern-feedback-core.mjs'
+import { soundLine } from './pattern-feedback-sounds.mjs'
 
 const TIMEOUT = 180e3
 const fail = (status, message) => Object.assign(new Error(message), { status })
@@ -103,43 +104,42 @@ export const createPatternFeedback = ({ find, getSc, ask = askClaude, dir = feed
   const soundOf = (track, slot) => track.sounds.find(s => s.slot === slot) ?? (() => { throw fail(400, `no pattern feedback for '${slot}'`) })()
   const columnOf = (track, column) => {
     if (!feedbackColumns(track.sounds).includes(column)) throw fail(400, `no whole column '${column}'`)
-    return track.sounds.filter(s => s.column === column)
+    return soundsOf(track.sounds, column)
   }
   // what a round holds for the page, and the groups said about it
   const roundOf = (track, last) => ({
-    round: last ? { round: last.round, mode: last.mode, settings: last.settings, prompt: last.prompt, patterns: last.patterns.map(p => ({ slot: last.slot, ...p })) } : null,
+    round: last ? { round: last.round, mode: last.mode, settings: last.settings, prompt: last.prompt, patterns: last.patterns.map(p => ({ slot: last.slot, ...p, ...p.sound && { uses: soundLine(p.sound) } })) } : null,
     rating: last?.rating ? { order: ranksOf(last.rating.order), notes: last.rating.notes, group: last.rating.group } : null,
     diffs: last?.diffs ?? null,
     groups: last ? graphOf(track.history).groups.filter(g => g.ids.every(id => last.patterns.some(p => p.id === id))).map(({ ids, fits }) => ({ ids, fits })) : [] })
   // of: { slot } or { column }
   const stateOf = (track, { slot, column } = {}) => {
-    const base = { track: track.id, sounds: track.sounds.map(({ slot, name, column, steps, complexity }) => ({ slot, name, column, steps, complexity })), columns: feedbackColumns(track.sounds), busy }
+    const base = { track: track.id, sounds: track.sounds.map(({ slot, name, column, steps, complexity, fresh = false, count }) => ({ slot, name, column, steps, complexity, fresh, count })), columns: feedbackColumns(track.sounds), busy }
     if (column) {
       columnOf(track, column)
       return { ...base, column, ...roundOf(track, lastColumn(track.history, column)), patterns: [], ready: false }
     }
     if (!slot) return base
-    soundOf(track, slot)
-    const { patterns, rounds } = replay(track.history, slot), last = rounds.at(-1)
-    return { ...base, slot, ...roundOf(track, last), patterns: patterns.map(({ met, ...p }) => p), ready: patterns.filter(p => p.rounds > 0).length >= COUNT }
+    const { count } = soundOf(track, slot), { patterns, rounds } = replay(track.history, slot), last = rounds.at(-1)
+    return { ...base, slot, ...roundOf(track, last), patterns: patterns.map(({ met, ...p }) => p), ready: patterns.filter(p => p.rounds > 0).length >= count }
   }
   const add = (track, event) => { addEvent(track.file, event); track.history.push(event) }
   const needsPlay = track => { if (getSc().loadedTrack() !== track.id) throw fail(409, 'Press Play first: the patterns go onto the pads of the track that plays') }
   const deal = async (track, round) => getSc().dealFeedback(round.unit === 'column'
     ? { round: round.round, items: round.patterns.map(p => ({ slot: p.slot, ...toItem(p, soundOf(track, p.slot)) })) }
-    : { round: round.round, slot: round.slot, items: round.patterns.map(p => toItem(p, soundOf(track, round.slot))) })
+    : toDeal(round, soundOf(track, round.slot)))
 
-  // six new ones from Claude; asked once more for what is missing (too close to one already heard, or empty)
+  // six new ones from Claude (as many as the column has pads for new sounds); asked once more for what is missing (too close to one already heard, or empty)
   const generate = async (track, sound, round) => {
     const playing = await getSc().feedbackSounds().catch(() => null)
-    const known = new Set(replay(track.history, sound.slot).patterns.map(p => signature(p.hits)))
+    const known = new Set(replay(track.history, sound.slot).patterns.map(p => signature(p.hits, p.sound)))
     const base = { sound, sounds: track.sounds, track: track.instrument, playing, settings: round.settings, prompt: round.prompt, events: track.history }
     let patterns = []
-    for (let tries = 0; tries < 2 && patterns.length < COUNT; tries++) {
-      const answer = await ask(buildPrompt({ ...base, count: COUNT - patterns.length, avoid: patterns }))
+    for (let tries = 0; tries < 2 && patterns.length < sound.count; tries++) {
+      const answer = await ask(buildPrompt({ ...base, count: sound.count - patterns.length, avoid: patterns }), { schema: schemaOf(sound) })
       const found = newPatterns(answer.patterns, sound, { round: round.round, from: patterns.length,
-        known: new Set([...known, ...patterns.map(p => signature(p.hits))]) })
-      patterns = [...patterns, ...found].slice(0, COUNT)
+        known: new Set([...known, ...patterns.map(p => signature(p.hits, p.sound))]) })
+      patterns = [...patterns, ...found].slice(0, sound.count)
     }
     if (patterns.length < 2) throw fail(502, 'Claude sent no usable patterns: try again, or change the instruction')
     return patterns
@@ -169,7 +169,7 @@ export const createPatternFeedback = ({ find, getSc, ask = askClaude, dir = feed
     const started = now()
     try {
       if (mode === 'compete') {
-        try { round.patterns = drawRound(replay(track.history, sound.slot), random) } catch (error) { throw fail(409, error.message) }
+        try { round.patterns = drawRound(replay(track.history, sound.slot), { count: sound.count, random }) } catch (error) { throw fail(409, error.message) }
       } else round.patterns = column ? await generateColumn(track, column, round) : await generate(track, sound, round)
       log.log('feedback', mode, { track: track.id, of: column ?? sound.slot, patterns: round.patterns.length, ms: now() - started })
     } finally { busy = null }

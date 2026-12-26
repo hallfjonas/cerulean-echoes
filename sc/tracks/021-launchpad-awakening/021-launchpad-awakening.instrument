@@ -50,7 +50,11 @@
     "f:7": {"form": "table", "steps": 32, "notes": [-10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4], "max": 24, "role": "303 acid line over two bars. Repeated roots with a few semitone or fourth moves."},
     "f:8": {"form": "table", "steps": 32, "notes": [-10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4], "max": 24, "role": "Plucked sequence over two bars. Keep it low and repetitive, not a chord run."},
     "2:3": {"form": "stab", "steps": 32, "notes": [-3, -2, -1, 0, 1, 2], "max": 8, "role": "Saw chord stab (root and fifth) over two bars: 1 to 4 hits a bar, off the beat, moving at most a step from the root."},
-    "2:4": {"form": "stab", "steps": 32, "notes": [-3, -2, -1, 0, 1, 2], "max": 8, "role": "Acid dub chord stab over two bars: 1 to 4 hits a bar, off the beat, moving at most a step from the root."}
+    "2:4": {"form": "stab", "steps": 32, "notes": [-3, -2, -1, 0, 1, 2], "max": 8, "role": "Acid dub chord stab over two bars: 1 to 4 hits a bar, off the beat, moving at most a step from the root."},
+    "new:tops": {"form": "sound", "column": "tops", "setup": "drum", "steps": 32, "notes": [0], "max": 28, "complexity": 0.35, "octave": 3, "break": true, "level": -24, "role": "Percussion above the kick: hats, shakers, rims, claps, clicks, blips, metal. No kick and nothing below 150 Hz. Two bars."},
+    "new:bass": {"form": "sound", "column": "bass", "setup": "synth", "steps": 32, "avoid": [0, 4, 8, 12], "notes": [0], "max": 24, "octave": 2, "break": true, "level": -22, "role": "Bass on the chord root only, never on the four kick steps. Sparse, groovy and rolling 16ths are all fair game; accents make the groove. It carries weight below 150 Hz. Two bars."},
+    "new:melody": {"form": "sound", "column": "melody", "setup": "synth", "steps": 32, "notes": [-10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4], "max": 20, "octave": 4, "level": -24.5, "role": "Hypnotic melodic line: a mallet, blip, pluck, acid or bell figure. Few notes, low and close together, no lead singing on top; degree -7 is the root an octave down. Two bars."},
+    "new:harmony": {"form": "sound", "column": "harmony", "setup": "synth", "steps": 32, "notes": [-3, -2, -1, 0, 1, 2], "chord": [0, 4, 7], "max": 8, "octave": 3, "level": -24, "role": "Chord sound: a stab, a dub chord or a swelling pad. Each hit plays root, fifth and octave over its note. 1 to 4 hits a bar, off the beat, moving at most a step from the root. Two bars."}
   },
   "fillSlot": "b:4",
   "drumBank": ["1:1", "1:6", "s:1", "s:2", "b:3", "1:5", "s:3", "f:1"],

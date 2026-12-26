@@ -1621,6 +1621,39 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					store.(ce); stored = ce.instGridView[\variation]; if(stored != 4 or: { File.exists(bankFile).not }) { wrong.add([\store, stored]) };
 					File.delete(bankFile);
 					wrong.isEmpty or: { "  feedback: %".format(wrong).postln; false } });
+				check.("% new sounds: each pad of the column plays a sound of its own, the column's knobs work on it, closing gives the pads back".format(name), {
+					var deals = File.readAllString(root +/+ "tools/sc-test/feedback-sounds.json").parseJSON, wrong = List[], bar = 0, run, ce, track;
+					run = banked.value; ce = run[0]; track = run[1]; ce.lcFeedback = false;
+					deals.do { |d|
+						var vs = d["pads"].keep(2).collect { |slot| track.inst.bySlot[slot.asSymbol] }, v = vs[0], c = track.inst.columns[v[\ci]], n = c[\n];
+						var names = track.lpView(track)[\columns][n - 1][\variants], heard, steps, at, bright, played;
+						// the notes of two bars: [step, note]
+						heard = { |x| var out = List[]; bar = bar + 2; 32.do { |i| var k = (bar * 16) + i; if(k % 16 == 0) { ce.tickLatches(bar + (i div: 16)) };
+							track.slotStep(x[\slot], k).do { |e| if(e[\instrument].notNil) { out.add([i, e]) } } }; out };
+						steps = { |i, x| d["items"][i]["hits"].select { |h| h[1].asFloat <= x }.collect { |h| h[0].asInteger } };
+						at = { ce.feedbackKnob(v, \complexity)[0] };
+						ce.feedbackMessage(\deal, ce.toJSON(ce.jsonEvent(d)));
+						if(track.lpView(track)[\columns][n - 1][\variants] != ["stem 0", "stem 1"]) { wrong.add([c[\name], \names]) };
+						if(c[\variants].any { |x| ce.instOn(x) } or: { heard.(v).notEmpty }) { wrong.add([c[\name], \silent]) };
+						ce.feedbackMessage(\together, 0);
+						2.do { |i| tapPad.(ce, i + 1, n); played = heard.(vs[i]);
+							if(played.collect(_[0]).asSet.asArray.sort != steps.(i, at.value) or: { played.any { |x| x[1][\instrument].asString.contains("ce_feedback").not } }) { wrong.add([c[\name], i, played.collect(_[0])]) };
+							if(ce.feedbackView[\playing] != [i] or: { ce.instGridView[\name] != ("stem " ++ i) } or: { ce.instGridView[\editable] }) { wrong.add([c[\name], \alone, ce.feedbackView]) } };
+						// both at once, and neither is the other's sound
+						ce.feedbackMessage(\together, 1); tapPad.(ce, 1, n);
+						if(ce.feedbackView[\playing] != [0, 1] or: { vs[0][\guest][\params] == vs[1][\guest][\params] }
+							or: { vs[0][\guest][\cut][\bus].isNumber.not } or: { vs[0][\guest][\cut][\bus] == vs[1][\guest][\cut][\bus] }) { wrong.add([c[\name], \both]) };
+						// Brightness opens the filter, Complexity brings a hit in
+						heard.(v); bright = v[\guest][\cutNow]; ce.setCC(12 + n, 1, {}, true); heard.(v);
+						if(v[\guest][\cutNow] <= bright) { wrong.add([c[\name], \bright, bright, v[\guest][\cutNow]]) };
+						if(n < 5) { ce.setCC([nil, 28, 20, 20][n - 1] + n, 1, {}, true);
+							if(heard.(v).size <= d["items"][0]["hits"].size.min(3)) { wrong.add([c[\name], \complexity, at.value]) } };
+						// closed: what plays goes on until its pad goes off, then the pad has its own sound again
+						ce.instToggle(vs[1]); ce.feedbackStop;
+						if(vs[1][\guest].notNil or: { heard.(v).isEmpty } or: { ce.instPadName(v) != "stem 0" }) { wrong.add([c[\name], \goesOn]) };
+						ce.instToggle(v);
+						if(v[\guest].notNil or: { track.lpView(track)[\columns][n - 1][\variants] != names }) { wrong.add([c[\name], \back]) } };
+					wrong.isEmpty or: { "  new sounds: %".format(wrong).postln; false } });
 				check.("% button 1 opens a column's patterns on column 8, Send B plays the picked one".format(name), {
 					var run, ce, track, results = List[], tap, pickSet, waiting, names, light, hits, base, clap, seen, mood;
 					File.delete(bankFile);

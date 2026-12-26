@@ -1,6 +1,6 @@
 # Pattern feedback
 
-Claude writes six patterns for one sound, you play them on the Launchpad beside the rest of the track, rank them and say
+Claude writes six stems (a new sound and its pattern each) or six patterns for one sound you pick, you play them on the Launchpad beside the rest of the track, rank them and say
 what you think. The next six use what you said. A second mode, Compete, lets the best ones play against each other.
 Works on `021-launchpad-awakening` (any instrument whose file has a `"feedback"` block).
 
@@ -10,7 +10,8 @@ You need Claude Code on the same computer, signed in once (`claude` in the Termi
 your own account's quota.
 
 1. Press Play, then **Pattern feedback** in the Live sidebar. It opens on the sound you tapped last.
-2. Pick a column and a sound. All six patterns are played by that one sound, so you compare patterns, not sounds.
+2. Pick a column and a sound. **New sounds**, the first choice on tops, bass, melody and harmony, gives every pad a sound of its own.
+   With one of the column's own sounds, that sound plays all six, so you compare patterns only.
 3. Set Energy, Groove and Mood (0 to 10, 5 is neutral) and write a short instruction if you like.
 4. **Generate 6**. When Claude is done, every pad of the column goes off and the six pads become the six patterns. The
    other columns play on.
@@ -29,7 +30,7 @@ play together. Every sound keeps its own pad, so all of them can play at once. M
 ranking, because the pads are different sounds. Whole columns cannot compete yet (below).
 
 Closing the drawer gives the pads back; the pattern that plays goes on. Record Arm stores a pattern of a sequenced sound as
-one of the pad's own. Patterns of the other bass and melody sounds cannot be stored on a pad yet, but they stay in the history.
+one of the pad's own. Patterns of the other bass and melody sounds, and new sounds, cannot be stored on a pad yet, but they stay in the history.
 
 | Column | Sounds |
 | --- | --- |
@@ -40,6 +41,24 @@ one of the pad's own. Patterns of the other bass and melody sounds cannot be sto
 | harmony | saw stab, acid stab |
 
 Not included: the clap, strings, pump pads and pump sub, events and atmosphere.
+
+## New sounds
+
+Claude does not write code. It sets the knobs of the Sample Designer's machine (`sc/lab/samples/machine.scd`): two oscillators,
+filter, envelope, LFO, chorus and drive on bass, melody and harmony; tone, noise, click, envelope, filter and drive on tops. The player
+holds every value to a safe range: a bass stays low-pass with one oscillator on the note, tunings are octaves and fifths, the drum
+tone stays above the kick.
+
+- Each new sound borrows one pad of the column with its volume, reverb and echo. The pad's own sound comes back when the drawer
+  is closed and the new one goes off. Harmony has four such pads, so it gets four stems; low has no new sounds.
+- **Equally loud.** The louder sound nearly always wins a comparison. When the six arrive, each plays its hardest hit once where
+  nobody hears it, and its level is set to that of the column's own sounds (about a second). It is a measurement of one hit, so
+  small differences remain.
+- **Knobs.** Brightness opens and closes the filter around what Claude set, Fog and Tension move it too. Complexity brings hits in and
+  out (tops, bass, melody). Space, Echo, Thin, volumes, chapter and chords work as usual.
+- On harmony each hit plays root, fifth and octave, so no chord turns major.
+- New sounds have their own list of scores per column. The history keeps the whole sound with its pattern, so Compete brings
+  the same stem back. The machine has no samples and no FM, so it does not reach every kind of sound.
 
 ## What Claude is told
 
@@ -125,11 +144,14 @@ each time, so the formula can change later without losing anything. Delete the f
 
 Add `"feedback": { "<slot>": { … } }` to the `.instrument` file: `form` (how the stem reads its lines: `rows` for a sequenced
 sound, else as in `tools/trajectory/pattern-feedback-core.mjs`), `role` (what the sound does, for Claude), and the rules `steps` (16 or 32),
-`notes` (allowed scale degrees), `must`, `avoid` (steps of a bar) and `max` hits.
+`notes` (allowed scale degrees), `must`, `avoid` (steps of a bar) and `max` hits. For new sounds the key is `"new:<column>"` with `"form": "sound"`, `column`, `setup`
+(`synth` or `drum`), `octave`, `chord` (degrees each hit plays), `break` (true: silent in the Break) and `level` (dB of a hit: about 2 dB
+below what the column's own sounds reach).
 
 ## Code
 
-`tools/trajectory/pattern-feedback-core.mjs` (rules, scores, draw, prompt), `pattern-feedback.mjs` (routes, history, Claude),
-`pattern-feedback-ui.mjs` (drawer), `sc/lib/feedback.scd` (pads).
+`tools/trajectory/pattern-feedback-core.mjs` (rules, scores, draw, prompt), `pattern-feedback-sounds.mjs` (new sounds: ranges, what
+Claude is told about the machine), `pattern-feedback.mjs` (routes, history, Claude),
+`pattern-feedback-ui.mjs` (drawer), `sc/lib/feedback.scd` (pads), `sc/lib/feedback-sounds.scd` (new sounds on the pads).
 
 Related: [Controllers](controllers.md), [Player](player.md)

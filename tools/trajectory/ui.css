@@ -80,7 +80,7 @@ output { color: var(--fg); font-variant-numeric: tabular-nums; min-width: 2.2em 
 #feedbackDrawer article .head button { padding: 6px 0; text-align: center }
 #feedbackDrawer article .head .on:hover, #feedbackDrawer .playing:hover:not(:disabled) { background: var(--accent) }
 #feedbackDrawer article .name { overflow-wrap: anywhere }
-#feedbackDrawer .score, #feedbackDrawer .why { color: var(--dim); font-size: 12px }
+#feedbackDrawer .score, #feedbackDrawer .why, #feedbackDrawer .uses { color: var(--dim); font-size: 12px }
 #feedbackDrawer .why { margin-top: 4px }
 #feedbackDrawer .score .up { color: var(--accent) }
 #feedbackDrawer .score .down { color: var(--err) }

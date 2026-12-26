@@ -6,6 +6,8 @@
 ~ce.instGrid = { |self| self.track !? { |t| t[\seqGrid] } ? false };
 ~ce.instTarget = { |self| self.track.inst[\target] };
 ~ce.instSeqVariants = { |self| self.track.inst.columns.collect { |c| c[\variants] }.flatten.select { |v| v[\seqProfile].notNil } };
+// its steps are the sequencer's (not while a new sound plays on its pad, feedback-sounds.scd)
+~ce.instSequenced = { |self, v| v[\seqProfile].notNil and: { v[\guest].isNil } };
 ~ce.instBankFile = { |self| self[\seqBankFile] ?? { self.track[\seqBankFile] } };
 ~ce.instBankLoad = { |self| var path = self.instBankFile, saved;
 	if(path.notNil and: { File.exists(path) }) {
@@ -72,14 +74,14 @@
 ~ce.instSetTarget = { |self, v|
 	var t = self.track;
 	// while Seq is on, the grid and the LC's pattern knobs stay on one sequenced pad: any other pad only plays
-	if(self.instSeqMode.not or: { v[\seqProfile].notNil }) {
+	if(self.instSeqMode.not or: { self.instSequenced(v) }) {
 		t.inst[\target] = v;
 		if(self.instSeqMode) { self.instSeqFocus(t, v) };
 		self.lpRepaint }
 };
 ~ce.instGridStep = { |self, step|
 	var v = self.instTarget;
-	if(v[\seqProfile].isNil) { self.status(v[\name], "no sequencer") } {
+	if(self.instSequenced(v).not) { self.status(v[\name], "no sequencer") } {
 		self.performSeqStep(self.instStem(v), v[\seqProfile], step);
 		if(self.instSeqMode) { self.instEditRefresh((1..8)) } { self.lpRepaint };
 		self.drumFeedback }
@@ -88,13 +90,13 @@
 // sequencer: v[\browsing], its stem's pattern). A change stays active, whatever pad is on the grid, until it is sent
 // (from the next bar) or cancelled.
 ~ce.instPending = { |self, v|
-	if(v[\seqProfile].notNil) { self.seqBankPending(self.instStem(v)) } { v[\browsing].notNil } };
+	if(self.instSequenced(v)) { self.seqBankPending(self.instStem(v)) } { v[\browsing].notNil } };
 ~ce.instPendingAll = { |self| self.track.inst.columns.collect { |c| c[\variants] }.flatten.select { |v| self.instPending(v) } };
 ~ce.instCancel = { |self, v|
-	if(v[\seqProfile].notNil) { self.seqBankCancel(self.instStem(v)) } { v.removeAt(\browsing) } };
+	if(self.instSequenced(v)) { self.seqBankCancel(self.instStem(v)) } { v.removeAt(\browsing) } };
 ~ce.instSend1 = { |self, v| var stem = self.instStem(v);
 	self.instSetChords(v);
-	if(v[\seqProfile].notNil) { self.seqBankConfirm(stem); self.seqBankLabel(self.seqBankPlace(stem), stem) ++ " (next)" } {
+	if(self.instSequenced(v)) { self.seqBankConfirm(stem); self.seqBankLabel(self.seqBankPlace(stem), stem) ++ " (next)" } {
 		var i = v.removeAt(\browsing); stem[\patLatch].pending = i; stem[\stem][\patterns][i][\label] ++ " (next)" } };
 ~ce.instGridPending = { |self| self.instPending(self.instTarget) };
 // the pattern buttons on the right, by position: send, send all, cancel, store. With Shift, 3-5 keep the frame's jobs.
@@ -105,10 +107,10 @@
 	var v = self.instTarget, stem = self.instStem(v), count, shown = { |label|
 		self.status(v[\name], label ++ if(self.instGridPending) { ": not sent" } { "" }) };
 	case
-	{ v[\seqProfile].notNil } {
+	{ self.instSequenced(v) } {
 		self.seqBankStep(stem, dir);
 		shown.(self.seqBankLabel(self.seqBankPlace(stem), stem)) }
-	{ stem.notNil and: { stem[\patLatch].notNil } } {
+	{ v[\guest].isNil and: { stem.notNil } and: { stem[\patLatch].notNil } } {
 		// without the ones compared (feedback.scd)
 		count = v[\feedbackFrom] ?? { stem[\stem][\patterns].size };
 		if(count > 1) {
@@ -126,7 +128,7 @@
 	case
 	{ n == 5 and: { down.not } } {
 		inst.removeAt(\cancelAt) !? { |at|
-			if((Main.elapsedTime - at) >= self.lpHoldSeconds and: { v[\seqProfile].notNil } and: { self.seqBankDirty(stem) }) {
+			if((Main.elapsedTime - at) >= self.lpHoldSeconds and: { self.instSequenced(v) } and: { self.seqBankDirty(stem) }) {
 				self.seqBankRevert(stem); self.status(v[\name], "edit dropped") } } }
 	{ self.instGridSideOwn(n).not } { done = false }
 	{ down.not } { }
@@ -135,7 +137,7 @@
 		self.status("all pads", "% sent (next)".format(all.size)) }
 	{ n == 5 } { if(self.instPending(v)) { self.instCancel(v); self.status(v[\name], "change cancelled") } {
 		inst[\cancelAt] = Main.elapsedTime } }
-	{ v[\seqProfile].isNil or: { self.seqBankStorable(stem).not } } { self.status(v[\name], "nothing to store") }
+	{ self.instSequenced(v).not or: { self.seqBankStorable(stem).not } } { self.status(v[\name], "nothing to store") }
 	{ inst[\shift] == true } {
 		if(self.seqBankOverwrite(stem)) { self.instBankSave; self.status(v[\name], "pattern overwritten") }
 			{ self.status(v[\name], "the track's pattern stays") } }
@@ -150,13 +152,13 @@
 // the 16 steps of the target: [on, …] and whether they can be edited
 ~ce.instGridSteps = { |self|
 	var v = self.instTarget, stem = self.instStem(v);
-	if(v[\seqProfile].notNil) { self.performSeqPreview(stem, v[\seqProfile]).collect(_.notEmpty) }
+	if(self.instSequenced(v)) { self.performSeqPreview(stem, v[\seqProfile]).collect(_.notEmpty) }
 		{ (0..15).collect { |i| (v[\played] ? [])[i] == true } }
 };
 ~ce.instGridView = { |self|
-	var v = self.instTarget, stem = self.instStem(v), seq = v[\seqProfile].notNil;
+	var v = self.instTarget, stem = self.instStem(v), seq = self.instSequenced(v);
 	var used = if(seq) { self.seqBankUsed(stem) } { [0] }, place = if(seq) { self.performSeqState(stem)[\variant] } { 0 };
-	(grid: true, name: v[\name], col: v[\ci] + 1, row: self.feedbackRow(v) ?? { self.track.inst.columns[v[\ci]][\variants].indexOf(v) + 1 },
+	(grid: true, name: self.instPadName(v), col: v[\ci] + 1, row: self.feedbackRow(v) ?? { self.track.inst.columns[v[\ci]][\variants].indexOf(v) + 1 },
 		editable: seq, dirty: seq and: { self.seqBankStorable(stem) },
 		variation: place, pending: if(seq) { self.performSeqState(stem)[\wantedVariant] },
 		apply: self.instGridPending, browsing: if(seq) { self.performSeqState(stem)[\browsing] },
@@ -166,7 +168,7 @@
 // rows 7 and 8 (pulsing: not what plays), the pads with an active change (pulsing), the target's pad (white), the pattern
 // buttons on top and at the side (send, send all pulse while there is something to send; store flashes: an edit to store)
 ~ce.instGridLeds = { |self, leds|
-	var t = self.track, v = self.instTarget, colour = self.instColours[v[\ci]], seq = v[\seqProfile].notNil;
+	var t = self.track, v = self.instTarget, colour = self.instColours[v[\ci]], seq = self.instSequenced(v);
 	var pending = self.instGridPending, all = self.instPendingAll;
 	var pad = { |x| self.lpNote(t.inst.columns[x[\ci]][\variants].indexOf(x) + 1, x[\ci] + 1) };
 	var side = { |n, led| if(self.instGridSideOwn(n)) { leds[self.lpCC(\side, n)] = led } };

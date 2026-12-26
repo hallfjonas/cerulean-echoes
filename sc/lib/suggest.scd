@@ -84,7 +84,7 @@
 
 // --- the Launchpad's side (instrument-grid.scd) ---
 // the targeted sound takes suggestions
-~ce.instSuggests = { |self, v| self.track[\suggest].notNil and: { v.notNil } and: { v[\seqProfile].notNil } };
+~ce.instSuggests = { |self, v| self.track[\suggest].notNil and: { v.notNil } and: { self.instSequenced(v) } };
 // the place on show (or, with nothing browsed, the one that plays) is a suggestion
 ~ce.seqBankSuggested = { |self, col| self.seqBankPlace(col) >= self.seqBankPlaces };
 // the name of the shown pattern if it came from a column's set and sits behind the bank's places

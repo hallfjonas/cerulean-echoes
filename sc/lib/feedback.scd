@@ -3,6 +3,7 @@
 //   /ce/feedback deal <JSON>       first every pad of the column goes off, at once. Then, by what the JSON holds:
 //                                  (round, slot, items: [6 patterns])    pads: the six pads are six patterns of that sound
 //                                  (round, items: [(slot, …) …])         a column: each sound keeps its pad and gets its pattern
+//                                  (round, slot: new:…, pads: [slots], items …)          new sounds: feedback-sounds.scd
 //                                  A sequenced sound's item: (name, rows: hit rows of performseq.scd); any other sound's: a
 //                                  pattern as in the instrument file's "patterns" (name, lines | rhythm …, joins, accents)
 //   /ce/feedback together 0 | 1    six pads: 0 = a tap plays that pattern alone, 1 = a tap adds it or takes it out
@@ -26,29 +27,34 @@
 		if(next) { stem[\patLatch].pending } { stem[\patLatch].now } };
 	i = i - self.feedbackBase(v);
 	if(i.inclusivelyBetween(0, self.feedbackPlaces - 1)) { i } };
-// the pads (0-5) heard now, or from the next bar
+// the pads (0-5) heard now, or from the next bar; many: every pad is a sound of its own (a column, new sounds)
 ~ce.feedbackPads = { |self, fb, next = false| case
-	{ fb[\column] } { (0..(fb[\vs].size - 1)).select { |i| self.instOn(fb[\vs][i]) } }
+	{ fb[\many] } { (0..(fb[\vs].size - 1)).select { |i| self.instOn(fb[\vs][i]) } }
 	{ self.instOn(fb[\v]) } { self.feedbackPlace(fb[\v], next) !? { |i| fb[\sets][i] } ? [] }
 	{ [] } };
 
 ~ce.feedbackDeal = { |self, json|
-	var data = self.jsonEvent(json.asString.parseJSON), t = self.track, items = data[\items], one = data[\slot].notNil, vs, fb;
+	var data = self.jsonEvent(json.asString.parseJSON), t = self.track, items = data[\items], one = data[\slot].notNil, new = data[\pads].notNil, vs, fb;
 	var find = { |slot| var v = t !? { t[\inst] !? { |i| i.bySlot[slot.asSymbol] } };
 		if(v.isNil or: { t[\feedback].isNil } or: { t[\feedback].includes(v[\slot]).not }) { Error("no pattern feedback for this sound").throw };
 		v };
-	vs = if(one) { [find.(data[\slot])] } { items.collect { |x| find.(x[\slot]) } };
+	vs = case
+		{ new } { data[\pads].keep(items.size).collect { |slot| t.inst.bySlot[slot.asSymbol] ?? { Error("no pad plays " ++ slot).throw } } }
+		{ one } { [find.(data[\slot])] }
+		{ items.collect { |x| find.(x[\slot]) } };
 	if(vs.any { |v| v[\ci] != vs[0][\ci] }) { Error("the sounds are not one column's").throw };
 	self.feedbackOpen !? { |old| self.feedbackTidy(old) };
-	// the column starts silent
-	t.inst.columns[vs[0][\ci]][\variants].do { |v| if(self.instOn(v)) { self.instToggle(v) } };
-	fb = (column: one.not, vs: vs, v: vs[0], col: vs[0][\ci] + 1, round: data[\round].asString, names: items.collect { |x| x[\name].asString },
+	// the column starts silent, without the sounds of the round before
+	t.inst.columns[vs[0][\ci]][\variants].do { |v| if(self.instOn(v)) { self.instToggle(v) }; self.feedbackUnguest(v) };
+	fb = (column: one.not, new: new, many: new or: { one.not }, slot: data[\slot], vs: vs, v: vs[0], col: vs[0][\ci] + 1, round: data[\round].asString, names: items.collect { |x| x[\name].asString },
 		items: items, sets: [[], []]);
 	if(one.not) { vs.do { |v, i| self.feedbackPut(v, items[i], items[i][\name].asString, true) } };
+	if(new) { self.feedbackGuests(data, vs) };
 	t.inst[\feedback] = fb;
 	self.instSetTarget(vs[0]);
-	self.status(t.inst.columns[vs[0][\ci]][\name], if(one) { "% patterns to compare".format(items.size) } { "a new column" });
-	self.lpRepaint; self.uiPush
+	self.status(t.inst.columns[vs[0][\ci]][\name], if(one) { "% % to compare".format(items.size, if(new) { "sounds" } { "patterns" }) } { "a new column" });
+	self.lpRepaint; self.uiPush;
+	fb
 };
 // A pattern into the place that does not play; from the next bar, or at once (now: true, for a sound that is off: it never
 // starts with the pattern before). Its place, 0 or 1.
@@ -116,14 +122,18 @@
 // these pads of the open round play, no others
 ~ce.feedbackPlay = { |self, fb, pads|
 	var v = fb[\v], on = self.instOn(v), now, label;
-	if(pads.isEmpty) { if(on) { self.instToggle(v) }; self.status(v[\name], "off") } {
+	if(fb[\new]) {
+		fb[\vs].do { |x, i| if(self.instOn(x) != pads.includes(i)) { self.instToggle(x) } };
+		if(pads.notEmpty) { self.instSetTarget(fb[\vs][pads.last]) };
+		self.status(self.track.inst.columns[v[\ci]][\name], if(pads.isEmpty) { "off" } { fb[\names][pads].join(" + ") })
+	} { if(pads.isEmpty) { if(on) { self.instToggle(v) }; self.status(v[\name], "off") } {
 		now = if(on) { self.feedbackPlace(v, false) };
 		label = "take " ++ pads.collect { |i| i + 1 }.join("+");
 		if(now.notNil and: { fb[\sets][now] == pads }) { self.instCancel(v); self.feedbackSelect(v, now, false) } {
 			fb[\sets][self.feedbackPut(v, self.feedbackMerge(fb[\items][pads]), label, on.not)] = pads };
 		if(on.not) { self.instToggle(v) };
 		self.instSelect(v);
-		self.status(v[\name], if(pads.size == 1) { fb[\names][pads[0]] } { label } ++ if(on) { " (next)" } { "" }) };
+		self.status(v[\name], if(pads.size == 1) { fb[\names][pads[0]] } { label } ++ if(on) { " (next)" } { "" }) } };
 	if(self.instSeqMode) { self.instEditRefresh((1..8)) } { self.lpRepaint };
 	self.uiPush
 };
@@ -139,7 +149,9 @@
 ~ce.feedbackIsPad = { |self, row, col| var fb = self.feedbackOpen;
 	fb.notNil and: { fb[\column].not } and: { col == fb[\col] } and: { row <= 6 } and: { self.instBankMode.not } };
 // what was only shown on the grid is dropped
-~ce.feedbackTidy = { |self, fb| fb[\vs].do { |v| self.instCancel(v) } };
+// a new sound that plays goes on until its pad goes off (instToggle), the others leave at once
+~ce.feedbackTidy = { |self, fb| fb[\vs].do { |v| if(fb[\new].not) { self.instCancel(v) } {
+	if(self.instOn(v)) { v[\guest] !? { |guest| guest[\leaving] = true } } { self.feedbackUnguest(v) } } } };
 ~ce.feedbackStop = { |self| self.feedbackOpen !? { |fb|
 	self.track.inst.removeAt(\feedback); self.feedbackTidy(fb); self.lpRepaint; self.uiPush } };
 // the six pads: bright = plays, pulsing = changes at the next bar, dim = waits; an empty one is dark
@@ -151,26 +163,26 @@
 			{ now.includes(i) } { [3, 0] } { [colour[0], 0] } } } };
 // the row of the first pad that plays, 0 without one; nil: v is not the sound compared
 ~ce.feedbackRow = { |self, v| var fb = self.feedbackOpen;
-	if(fb.notNil and: { fb[\column].not } and: { fb[\v] === v }) { self.feedbackPads(fb)[0] !? { |i| i + 1 } ? 0 } };
+	if(fb.notNil and: { fb[\many].not } and: { fb[\v] === v }) { self.feedbackPads(fb)[0] !? { |i| i + 1 } ? 0 } };
 // for the Live page and the feedback drawer: the pads heard now and from the next bar
 ~ce.feedbackView = { |self| self.feedbackOpen !? { |fb|
-	(round: fb[\round], slot: if(fb[\column].not) { fb[\v][\slot] }, col: fb[\col], together: self[\feedbackTogether] == true,
+	(round: fb[\round], slot: fb[\slot], col: fb[\col], together: self[\feedbackTogether] == true,
 		rows: if(fb[\column]) { fb[\vs].collect { |v| self.track.inst.columns[v[\ci]][\variants].indexOf(v) } } { (0..(fb[\names].size - 1)) },
 		playing: self.feedbackPads(fb), next: self.feedbackPads(fb, true)) } };
 // the 16 steps of a sound: a sequenced one's pattern, any other's as it last played them
-~ce.feedbackSteps = { |self, v| if(v[\seqProfile].notNil) { self.instSuggestNow(v).collect(_.notNil) } { (0..15).collect { |i| (v[\played] ? [])[i] == true } } };
+~ce.feedbackSteps = { |self, v| if(self.instSequenced(v)) { self.instSuggestNow(v).collect(_.notNil) } { (0..15).collect { |i| (v[\played] ? [])[i] == true } } };
 // what plays now: every sound that is on
 ~ce.feedbackSounds = { |self| var t = self.track;
 	(sounds: t.inst.columns.collect { |c| c[\variants] }.flatten.select { |v| self.instOn(v) }.collect { |v|
-		(slot: v[\slot] ? "", name: v[\name], column: t.inst.columns[v[\ci]][\name],
+		(slot: v[\slot] ? "", name: self.instPadName(v), column: t.inst.columns[v[\ci]][\name],
 			steps: if(v[\slot].notNil) { self.feedbackSteps(v).collect { |on| if(on) { $x } { $. } }.join } { "" }) },
 		mood: t[\moods] !? { |names| names[t.chapter.now] } ? "",
 		chord: t[\uiChordAt] !? { |f| f.(t, TempoClock.default.bar.max(0)) } ? "") };
 ~ce.feedbackMessage = { |self, what, json|
 	switch(what.asSymbol,
-		\deal, { var error = "", round = "";
-			{ round = json.asString.parseJSON["round"] ? ""; self.feedbackDeal(json) }.try { |e| error = e.errorString.replace("ERROR: ", "") };
-			self.uiSend('/ce/feedbackdealt', round.asString, error) },
+		\deal, { var error = "", round = "", fb, answer = { self.uiSend('/ce/feedbackdealt', round.asString, error) };
+			{ round = json.asString.parseJSON["round"] ? ""; fb = self.feedbackDeal(json) }.try { |e| error = e.errorString.replace("ERROR: ", "") };
+			if(fb.notNil and: { fb[\new] }) { self.feedbackLevels(fb[\vs], answer) } { answer.value } },
 		\together, { self[\feedbackTogether] = json.asInteger == 1; self.uiPush },
 		\play, { self.feedbackAll(json.asInteger == 1) },
 		\stop, { self.feedbackStop },
