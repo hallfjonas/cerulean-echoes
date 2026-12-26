@@ -26,6 +26,10 @@ Which player runs: Settings → About (version from `tools/package.json`, git br
 window title, `GET /identity`. A second server on a taken port names the running player and exits.
 `tools/launcher/launch.sh check|install|start|open|alive|url|stop [--port N] [--no-browser] [--takeover]` does the work (also
 `CE_PORT`, `CE_NO_BROWSER=1`); after changing `launcher.applescript`, rebuild the app with `npm run launcher` and commit it.
+**`ce [branch]`** in a Terminal (`tools/launcher/ce.sh`) switches the repo to a branch, pulls it, quits a running Cerulean
+Echoes and opens the app; without a branch it takes the latest `origin/main`. Set it up once, in the repo folder:
+`bash tools/launcher/ce.sh --install` (run it again after `ce.sh` changes or the repo moves).
+
 The player is the repo's main tool: it plays a track through SuperCollider on localhost and shows the Live page full
 size: both LC pages and the Launchkey row with every control's name and value (the track's LC view). The visuals
 (every stem with its name, tempo from SC's clock) are a page of their own (Visuals); Labs holds the Sample and Stem
