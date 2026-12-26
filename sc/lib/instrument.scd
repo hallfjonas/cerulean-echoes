@@ -143,6 +143,7 @@
 	// a pad that plays a new sound (feedback-sounds.scd)
 	if(track[\feedback].notNil) { var step = track[\slotStep];
 		track[\slotStep] = { |t, slot, k| var v = t.inst.bySlot[slot];
+			if(v.notNil and: { v[\guestNext].notNil } and: { (k % 16) == 0 }) { ce.feedbackTurn(v) };
 			if(v.isNil or: { v[\guest].isNil }) { step.(t, slot, k) } {
 				// the pad's own sound only keeps its control messages
 				step.(t, slot, k).select { |n| n[\msg].notNil } ++ ce.feedbackNotes(v, k) } } };
@@ -659,6 +660,8 @@
 	{ t.backing[v[\slot]].notNil } { v[\playing] = v[\playing].not; self.instLevels(t.inst.columns[v[\ci]], self.instSend) }
 	{ self.instMuteNow(v[\slot]); v[\twin] !? { |slot|
 		if(t.mix.muted.includes(slot) != t.mix.muted.includes(v[\slot])) { self.instMuteNow(slot) } } };
+	// a new sound that waits for the bar line does not wait on a silent pad
+	if(v[\guestNext].notNil and: { self.instOn(v).not }) { self.feedbackTurn(v) };
 	// a new sound that outlived its round goes when its pad goes off
 	if(v[\guest].notNil and: { v[\guest][\leaving] == true } and: { self.instOn(v).not }) { self.feedbackUnguest(v) };
 	self.lpRepaint; self.drumFeedback };

@@ -25,9 +25,35 @@ your own account's quota.
 9. Changed your mind later? **Scores** at the bottom lists every ranked pattern of the sound; + and − move one a place up or down.
 10. **Compete** takes six from the better half of your ranked patterns of this sound. Same pads, same ranking.
 
-**Pad / Column** switches what is generated. In **Column**, Claude writes one new pattern for each sound of the column, meant to
-play together. Every sound keeps its own pad, so all of them can play at once. Mark which pads go together; there is no
-ranking, because the pads are different sounds. Whole columns cannot compete yet (below).
+**Pad / Column** switches between single stems and whole columns.
+
+## Whole columns
+
+**Draw column** puts one stem you have heard on every pad of the column and plays all of them: new sounds, and patterns of the
+column's own sounds on their own pads. Never the same stem or sound twice. It asks nobody and costs nothing. The column needs twice
+as many heard stems as it has pads: 12 for tops, bass and melody, 8 for harmony, 6 for low (kick, ghost, sub).
+
+- **Swap** changes one pad from the next bar, the others play on. With an empty field the scores choose, at random but the better
+  ones likelier; what you already refused beside the same stems does not come back. With words, Claude picks one of the 12
+  likeliest stems or writes a new one, which joins the column's stems.
+- **Back** takes the last swap back. **Keep column** saves the column; **Kept columns** lists them with their scores.
+- A swap alone changes no score. Keep says the column is better than each version you swapped away, Back says the one before was
+  better. "Goes together" and "Clashes" work on any pads that play.
+- Whole columns cannot compete yet.
+
+A column's score is 1000 + the sum of three parts, in the points of the stems' scores:
+
+- what each stem adds in company. It starts at a quarter of what its own score is above or below 1000, because great alone is not
+  great in company. The stem's own score never changes here.
+- how well each pair fits. It starts below 0 when both hit the same steps in the same register (masking, at most 25 points). How much
+  masking costs is learned too.
+- what only this exact column explains.
+
+After every verdict the player looks for the values that explain all verdicts while straying as little as possible from where they
+start (a maximum of likelihood minus squared distance; usual distances 30 per stem, 15 per pair, 40 per column). So a verdict on one
+column also says something about every column that shares stems with it. A draw goes over the pads six times and picks each stem
+given the others with `exp(worth / 10)`: 10 points better is 2.7 times likelier. The numbers come from a simulation, not from
+your ears yet.
 
 Closing the drawer gives the pads back; the pattern that plays goes on. Record Arm stores a pattern of a sequenced sound as
 one of the pad's own. Patterns of the other bass and melody sounds, and new sounds, cannot be stored on a pad yet, but they stay in the history.
@@ -112,8 +138,7 @@ of the drawer adds them up for the track: today, this month, in all.
 
 Three kinds of things, all rebuilt from the history file:
 
-- **Pattern** (a node): an id, its sound, its hits, its score and notes. In Column the same hits on the same sound keep their
-  id, so everything said about them adds up.
+- **Pattern** (a node): an id, its sound, its hits, its score and notes. It keeps its id in every column, so everything said about it adds up.
 - **Group**: any set of patterns heard together, with "goes together" or "clashes". It is kept whole, because three patterns
   can work although no pair of them says so. The last word on the same set counts.
 - **Neighbours** (an edge between two patterns), worked out from the groups: in a group that goes together every pair gets
@@ -125,11 +150,9 @@ sound or column in both modes.
 
 What is meant to come next, and why this shape carries it:
 
-1. **Good columns.** A column is a set of patterns, one per sound: `{ sound: pattern id }`. Column rounds and their good groups are
-   the first ones. More can be built from the graph: take the patterns with the best scores and add the ones that fit best.
-2. **Columns compete.** Six columns on six pads, one tap plays a whole column. The ranking, ties and scores above work as they
-   are, only on column ids. A column's place also says a little about every pair in it.
-3. **Embedding.** The graph only knows pairs that were heard. To guess the others, each pattern becomes a short list of numbers
+1. **Columns compete.** Six columns on six pads, one tap plays a whole column. Ranking and ties work as they are; each pair of
+   columns is one more verdict for the score above.
+2. **Embedding.** The graph only knows pairs that were heard. To guess the others, each pattern becomes a short list of numbers
    (how hard each of the 16 steps is hit, how full, how syncopated, how high): patterns that sound alike get close lists, and
    an unheard pair is judged by the nearest heard pairs. The hits are in every node, so this can be added later without
    asking you anything again. It needs some hundred marked pairs to beat a simple rule, so it is not built yet.
@@ -145,7 +168,7 @@ join above the start. On tops Complexity moves the clap only, and harmony has no
 ## Where it is kept
 
 `~/Documents/cerulean-echoes/pattern-feedback/<track>.jsonl`, outside the repo and shared by every copy of the player. Lines are
-only ever added: a round (settings, instruction, the patterns), a rating (ranks, notes), a move (+ or −), a group (which patterns, does it fit) or a cost (tokens by kind, dollars, model, worked or failed). Scores are computed from it
+only ever added: a round (settings, instruction, the patterns), a rating (ranks, notes), a move (+ or −), a group (which patterns, does it fit), a swap, back or keep of a column, or a cost (tokens by kind, dollars, model, worked or failed). Scores are computed from it
 each time, so the formula can change later without losing anything. Delete the file to start over.
 
 ## Know this
@@ -157,13 +180,13 @@ each time, so the formula can change later without losing anything. Delete the f
 
 Add `"feedback": { "<slot>": { … } }` to the `.instrument` file: `form` (how the stem reads its lines: `rows` for a sequenced
 sound, else as in `tools/trajectory/pattern-feedback-core.mjs`), `role` (what the sound does, for Claude), and the rules `steps` (16 or 32),
-`notes` (allowed scale degrees), `must`, `avoid` (steps of a bar) and `max` hits. For new sounds the key is `"new:<column>"` with `"form": "sound"`, `column`, `setup`
+`notes` (allowed scale degrees), `register` (Hz where the sound mostly is, an estimate, for masking), `must`, `avoid` (steps of a bar) and `max` hits. For new sounds the key is `"new:<column>"` with `"form": "sound"`, `column`, `setup`
 (`synth` or `drum`), `octave`, `chord` (degrees each hit plays), `break` (true: silent in the Break) and `level` (dB of a hit: about 2 dB
 below what the column's own sounds reach).
 
 ## Code
 
-`tools/trajectory/pattern-feedback-core.mjs` (rules, scores, draw, prompt), `pattern-feedback-sounds.mjs` (new sounds: ranges, what
+`tools/trajectory/pattern-feedback-core.mjs` (rules, scores, draw, prompt), `pattern-feedback-columns.mjs` (whole columns), `pattern-feedback-sounds.mjs` (new sounds: ranges, what
 Claude is told about the machine), `pattern-feedback-cost.mjs` (tokens and dollars), `pattern-feedback.mjs` (routes, history, Claude),
 `pattern-feedback-ui.mjs` (drawer), `sc/lib/feedback.scd` (pads), `sc/lib/feedback-sounds.scd` (new sounds on the pads).
 

@@ -7,7 +7,8 @@ import http from 'http'
 import os from 'os'
 import path from 'path'
 import { find } from './catalogue.mjs'
-import { START, buildColumnPrompt, buildPrompt, cleanHits, cleanRating, drawRound, feedbackColumns, feedbackSounds, graphOf, newPatterns, pairKey, replay, scoreRound, toDeal, toItem } from './pattern-feedback-core.mjs'
+import { START, buildPrompt, cleanHits, cleanRating, drawRound, feedbackColumns, feedbackSounds, graphOf, newPatterns, pairKey, replay, scoreRound, toDeal, toItem } from './pattern-feedback-core.mjs'
+import { candidates, columnHistory, columnModel, drawColumn, learn, maskingOf, padsOf } from './pattern-feedback-columns.mjs'
 import { KINDS, SETUPS, cleanSound, soundLine, soundParams } from './pattern-feedback-sounds.mjs'
 import { askClaude, createPatternFeedback, readEvents } from './pattern-feedback.mjs'
 import { addUsage, costTotals, usageOf } from './pattern-feedback-cost.mjs'
@@ -185,46 +186,12 @@ test('generate, rank, compete: every round is kept and goes on the pads', async 
     assert.equal(readEvents(file).length, 9)
   })
 })
-const columnRound = (slots, name = 'x') => ({ patterns: slots.map((slot, i) => ({ slot, name: `${name}${i}`, why: '', hits: [hit(2 + i, 0.8, 0), hit(7 + i, 0.5, 0)] })) })
-test('a whole column: one pattern per sound, dealt to its own pad, known patterns keep their id, groups build the graph', async () => {
-  const slots = sounds.filter(s => s.column === 'tops' && !s.fresh).map(s => s.slot), prompts = []
-  assert.deepEqual(feedbackColumns(sounds), ['low', 'tops', 'bass', 'melody', 'harmony'])
-  // the first answer leaves a sound out, which is asked for again
-  const answers = [{ patterns: columnRound(slots).patterns.slice(1) }, columnRound(slots), columnRound(slots)]
-  await serve({ ask: async (prompt, { schema }) => { prompts.push([prompt, schema]); return answers.shift() } }, async ({ call, dealt, moves, file }) => {
-    const track = TRACK, column = 'tops'
-    const first = await call('generate', { track, column, energy: 8 }), of = first.round.patterns.map(p => p.id)
-    assert.equal(prompts.length, 2)
-    assert.ok(prompts[0][1].properties.patterns.items.required.includes('slot'))
-    assert.deepEqual(first.round.patterns.map(p => p.slot), slots)
-    assert.deepEqual(dealt[0].items.map(i => i.slot), slots)
-    assert.equal(dealt[0].slot, undefined)
-    const good = await call('group', { track, round: first.round.round, ids: of.slice(0, 3), fits: true })
-    assert.deepEqual(good.groups, [{ ids: of.slice(0, 3), fits: true }])
-    await call('group', { track, round: first.round.round, ids: of, fits: false })
-    assert.equal((await call('group', { track, round: first.round.round, ids: of.slice(0, 1), fits: true })).status, 400)
-    const { edges } = graphOf(readEvents(file))
-    assert.ok(edges.get(pairKey(of[0], of[1])).fit > 0 && edges.get(pairKey(of[0], of[4])).fit < 0)
-    // taken back
-    assert.equal((await call('group', { track, round: first.round.round, ids: of, fits: null })).groups.length, 1)
-    assert.equal((await call('rate', { track, round: first.round.round, notes: { [of[0]]: 'dry and good' } })).rating.notes[of[0]], 'dry and good')
-    const again = await call('generate', { track, column })
-    assert.ok(prompts.at(-1)[0].includes('go well') && prompts.at(-1)[0].includes('dry and good'))
-    assert.deepEqual(again.round.patterns.map(p => p.id), of)
-    // the sound's own page knows its pattern, unranked; a whole column cannot compete yet
-    const alone = await call(`state?track=${track}&slot=1:6`)
-    assert.equal(alone.round, null)
-    assert.equal(alone.patterns.length, 1)
-    assert.equal((await call('compete', { track, column })).status, 400)
-    await call('play', { on: true }); await call('together', { on: false }); await call('close', {})
-    assert.deepEqual(moves, [['play', 1], ['together', 0], ['stop']])
-  })
-})
-test('the column prompt names every sound with its slot and rules', () => {
-  const text = buildColumnPrompt({ column: 'bass', sounds, track: instrument, settings: { energy: 5, groove: 5, mood: 3 }, events: [],
-    playing: { sounds: [{ slot: '1:1', name: 'kick', steps: 'x...x...x...x...' }, { slot: 'b:7', name: 'groove bass', steps: '..x...x...x...x.' }] } })
-  for (const part of ['slot "1:4"', 'slot "f:4"', 'Complexity knob, starts at 0.5', 'x...x...x...x... kick']) assert.ok(text.includes(part), part)
-  assert.ok(!text.includes('..x...x...x...x. groove bass'), 'the column itself is not beside it')
+test('groups build the graph: good and clashing pairs, the last word on the same pads counts', () => {
+  const round = { type: 'round', round: 'g', slot: '1:6', patterns: ids.map(id => ({ id, hits: [hit(1)] })) }, said = (list, fits) => ({ type: 'group', round: 'g', ids: list, fits })
+  const { edges, groups } = graphOf([round, said(['a', 'b', 'c'], true), said(ids, false)])
+  assert.ok(edges.get(pairKey('a', 'b')).fit > 0 && edges.get(pairKey('a', 'e')).fit < 0)
+  assert.equal(groups.length, 2)
+  assert.equal(graphOf([round, said(['a', 'b'], true), said(['b', 'a'], null)]).groups.length, 0)
 })
 test('missing patterns are asked for once more; a stopped track gets none, another site neither', async () => {
   let asked = 0
@@ -281,7 +248,6 @@ test('a new sound is held to what the machine and the column can take', () => {
 test('new sounds sit on the column\'s pads with a strip, and stay out of the whole columns', () => {
   assert.deepEqual(fresh.map(s => [s.column, s.count]), [['tops', 6], ['bass', 6], ['melody', 6], ['harmony', 4]])
   assert.ok(!feedbackColumns(sounds).some(c => !sounds.some(s => s.column === c && !s.fresh)))
-  assert.ok(!buildColumnPrompt({ column: 'bass', sounds, track: instrument, settings: {}, prompt: '', events: [] }).includes('new:'))
 })
 // tools/sc-test/feedback-sounds.json: the deals run.scd plays, one per column (CE_WRITE_FIXTURE=1 writes it anew)
 test('the SuperCollider check deals the new sounds this code sends', () => {
@@ -352,4 +318,117 @@ test('costs in words', () => {
   assert.match(costText({ mode: 'generate', cost: addUsage([null]) }), /price unknown/)
   assert.match(costText({ mode: 'compete', cost: null }), /none/)
   assert.match(costText({ mode: 'generate', cost: null }), /not recorded/)
+})
+
+// --- whole columns ---
+const newBass = sound('new:bass'), pads = padsOf(sounds, 'bass')
+// a history of rated new basses and a pattern of an own sound
+const bassStem = (id, step, cutoff) => ({ id, name: id, why: '', hits: cleanHits([hit(step, 0.9), hit(step + 5, 0.5), hit(step + 18, 0.7)], newBass), sound: cleanSound(patchOf(newBass, cutoff), newBass) })
+const bassEvents = (rounds = 3) => [...Array.from({ length: rounds }, (_, r) => {
+  const patterns = Array.from({ length: 6 }, (_, i) => bassStem(`n${r}-${i}`, 1 + (r * 6 + i) % 12, 0.21 + (r * 6 + i) / 40))
+  return [{ type: 'round', round: `n${r}`, at: '', mode: 'generate', slot: 'new:bass', settings: {}, prompt: '', patterns },
+    { type: 'rating', round: `n${r}`, at: '', order: patterns.map(p => [p.id]), notes: {}, group: '' }]
+}).flat(), { type: 'round', round: 'o', at: '', mode: 'generate', slot: 'b:5', settings: {}, prompt: '', patterns: [{ id: 'o-1', name: 'own', why: '', hits: [hit(2), hit(6)] }, { id: 'o-2', name: 'own2', why: '', hits: [hit(3), hit(7)] }] }]
+const seeded = seed => () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 }
+
+test('a drawn column fills every pad, never holds a stem twice, and an own pattern sits on its own pad', () => {
+  const from = columnModel(bassEvents(), sounds, 'bass'), random = seeded(1)
+  for (let i = 0; i < 40; i++) {
+    const column = drawColumn(from, { random })
+    assert.deepEqual(column.map(p => p.pad), pads)
+    assert.equal(new Set(column.map(p => p.id)).size, 6)
+    assert.equal(new Set(column.map(p => p.sound ? soundLine(p.sound) + p.sound.filter.cutoff : p.slot)).size, 6, 'no sound twice')
+    assert.ok(column.every(p => p.sound || p.slot === p.pad))
+  }
+  assert.throws(() => drawColumn(columnModel([], sounds, 'bass')), /Needs 12 stems/)
+  // harmony: two of its four pads have no pattern of their own
+  assert.deepEqual([padsOf(sounds, 'low').length, padsOf(sounds, 'harmony').length], [3, 4])
+})
+test('every verdict on a column teaches about its stems, its pairs and other columns that share them', () => {
+  const none = () => 0, a = ['a', 'b', 'c'], b = ['d', 'e', 'f'], half = ['a', 'b', 'x']
+  const plain = learn({ own: none, masking: none })
+  assert.equal(plain.score(a), 0)
+  const once = learn({ own: none, masking: none, wins: [[a, b]] })
+  assert.ok(once.score(a) > once.score(half) && once.score(half) > 0 && once.score(b) < 0)
+  assert.ok(Math.abs(once.score(a) + once.score(b)) < 0.1)
+  assert.ok(once.pair('a', 'b') > 0 && once.pair('a', 'x') === 0)
+  const often = learn({ own: none, masking: none, wins: [[a, b], [a, b], [a, b]] })
+  assert.ok(often.score(a) > once.score(a) && often.score(a) < 3 * once.score(a), 'the third time says less')
+  // one pad apart: only that stem and its pairs move
+  const swap = learn({ own: none, masking: none, wins: [[a, half]] })
+  assert.ok(swap.stem('c') > 0 && swap.stem('x') < 0 && Math.abs(swap.stem('a')) < 0.01)
+  const said = learn({ own: none, masking: none, groups: [{ ids: ['a', 'b'], fits: true }, { ids: ['c', 'd'], fits: false }] })
+  assert.ok(said.pair('a', 'b') > 0 && said.pair('c', 'd') < 0 && said.stem('a') === 0)
+  // a stem's own score counts a quarter
+  assert.equal(learn({ own: id => id === 'a' ? 25 : 0, masking: none }).score(a), 25)
+})
+test('two stems on the same steps in the same register mask each other', () => {
+  const stems = [bassStem('low', 2, 0.25), bassStem('same', 2, 0.27), bassStem('bright', 2, 0.95), bassStem('else', 5, 0.25)], masking = maskingOf(stems, sounds)
+  assert.ok(masking('low', 'same') > 0.95)
+  assert.ok(masking('low', 'bright') < masking('low', 'same') / 2)
+  assert.ok(masking('low', 'else') < 0.3)
+})
+test('draw, swap, back, keep: a swap changes one pad, Keep and Back are what teaches', async () => {
+  const asked = []
+  let answer
+  const ask = async (prompt, { schema, spent }) => { asked.push({ prompt, schema }); spent(usageOf(answered(100, 0.01))); return answer }
+  await serve({ ask, random: seeded(4) }, async ({ call, dealt, file }) => {
+    const track = TRACK, column = 'bass', history = () => columnHistory(readEvents(file), column)
+    assert.match((await call('draw', { track, column })).error, /Needs 12 stems/)
+    fs.writeFileSync(file, bassEvents().map(e => JSON.stringify(e)).join('\n') + '\n')
+    const first = await call('draw', { track, column }), round = first.round.round, pad = pads[2]
+    assert.equal(first.status, 200, first.error)
+    assert.deepEqual([dealt[0].play, dealt[0].items.map(i => i.slot)], [true, pads])
+    assert.equal(dealt[0].new.setup, 'synth')
+    const on = state => state.round.patterns.map(p => p.id), at = 2
+    const second = await call('swap', { track, round, pad })
+    assert.equal(second.status, 200, second.error)
+    assert.deepEqual(on(second).map((id, i) => id === on(first)[i]), [true, true, false, true, true, true])
+    assert.deepEqual([dealt[1].item.slot, asked.length, second.canBack], [pad, 0, true])
+    assert.equal(history().wins.length, 0, 'a swap alone says nothing')
+    const back = await call('back', { track, round })
+    assert.deepEqual(on(back), on(first))
+    assert.deepEqual(history().wins, [[on(first), on(second)]])
+    // with words: Claude picks a known one, which must not be on another pad already
+    const free = readEvents(file).filter(e => e.slot === 'new:bass').flatMap(e => e.patterns).find(p => !on(first).includes(p.id) && p.id !== on(second)[at])
+    answer = { pick: free.id, patterns: [] }
+    const third = await call('swap', { track, round, pad, text: 'too muddy' })
+    assert.equal(third.round.patterns[at].id, free.id, third.error)
+    assert.ok(asked[0].prompt.includes('too muddy') && asked[0].prompt.includes('These stay') && asked[0].prompt.includes(`id "${free.id}"`))
+    assert.ok(!asked[0].prompt.includes(`id "${on(first)[0]}"`), 'what plays already is not offered')
+    // or writes one, which joins the stems of the column; the sound of another pad is refused
+    const other = third.round.patterns.find(p => p.sound && p.pad !== pad)
+    answer = { pick: other.id, patterns: [{ name: 'copy', why: '', hits: [hit(9)], sound: other.sound }] }
+    assert.equal((await call('swap', { track, round, pad, text: 'x' })).status, 502)
+    answer = { pick: '', patterns: [{ name: 'fresh one', why: '', hits: [hit(9), hit(13)], sound: patchOf(newBass, 0.9) }] }
+    const fourth = await call('swap', { track, round, pad, text: 'brighter' })
+    assert.equal(fourth.round.patterns[at].name, 'fresh one', fourth.error)
+    assert.equal(fourth.round.cost.requests, 4)
+    const kept = await call('keep', { track, round })
+    assert.equal(kept.kept, true)
+    assert.deepEqual(kept.columnsKept.map(c => c.names), [fourth.round.patterns.map(p => p.name)])
+    assert.equal(history().wins.length, 3)
+    assert.ok(kept.score > fourth.score)
+    assert.ok((await call(`state?track=${track}&slot=new:bass`)).patterns.some(p => p.name === 'fresh one'))
+    // notes and groups on it, also about a stem that came by a swap
+    assert.equal((await call('group', { track, round, ids: on(fourth).slice(1, 3), fits: true })).groups.length, 1)
+    assert.equal((await call('rate', { track, round, group: 'good one' })).rating.group, 'good one')
+    assert.equal((await call('compete', { track, column })).status, 400)
+    // shown again as it is now
+    await call('show', { track, column })
+    assert.deepEqual(dealt.at(-1).items[at].name, 'fresh one')
+  })
+})
+test('the more verdicts, the better the drawn columns', () => {
+  // a listener who likes three stems and dislikes masking
+  const events = bassEvents(4).map(e => e.type === 'rating' ? { ...e, order: [] , notes: { x: '' } } : e), liked = ['n0-1', 'n1-2', 'n2-3'], random = seeded(9)
+  const likes = column => column.filter(p => liked.includes(p.id)).length, mean = () => { const from = columnModel(events, sounds, 'bass'); let n = 0; for (let i = 0; i < 40; i++) n += likes(drawColumn(from, { random })); return n / 40 }
+  const before = mean()
+  for (let i = 0; i < 25; i++) {
+    const from = columnModel(events, sounds, 'bass'), patterns = drawColumn(from, { random }), pad = patterns.find(p => !liked.includes(p.id) && p.sound).pad
+    const stay = patterns.filter(p => p.pad !== pad), better = candidates(from, pad, stay.map(p => from.pool.find(s => s.id === p.id))).find(c => liked.includes(c.stem.id))
+    if (!better) continue
+    events.push({ type: 'round', round: `c${i}`, mode: 'draw', unit: 'column', column: 'bass', patterns }, { type: 'swap', round: `c${i}`, pad, out: patterns.find(p => p.pad === pad).id, in: { ...better.stem, pad } }, { type: 'keep', round: `c${i}` })
+  }
+  assert.ok(mean() > before + 0.5, `${before} -> ${mean()}`)
 })

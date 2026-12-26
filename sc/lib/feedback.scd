@@ -2,7 +2,10 @@
 // in the player (tools/trajectory/pattern-feedback.mjs). For an instrument with "seqGrid": true and "feedback": { slot: … }.
 //   /ce/feedback deal <JSON>       first every pad of the column goes off, at once. Then, by what the JSON holds:
 //                                  (round, slot, items: [6 patterns])    pads: the six pads are six patterns of that sound
-//                                  (round, items: [(slot, …) …])         a column: each sound keeps its pad and gets its pattern
+//                                  (round, items: [(slot, …) …])         a column: each sound keeps its pad and gets its pattern; an item
+//                                                                        with params is a new sound on that pad, new: (setup …) for all of them
+//                                  play: true                            and all of it plays
+//   /ce/feedback swap <JSON>       (round, item: (slot, …), new)         one pad of the open column, from the next bar; the others play on
 //                                  (round, slot: new:…, pads: [slots], items …)          new sounds: feedback-sounds.scd
 //                                  A sequenced sound's item: (name, rows: hit rows of performseq.scd); any other sound's: a
 //                                  pattern as in the instrument file's "patterns" (name, lines | rhythm …, joins, accents)
@@ -35,26 +38,47 @@
 
 ~ce.feedbackDeal = { |self, json|
 	var data = self.jsonEvent(json.asString.parseJSON), t = self.track, items = data[\items], one = data[\slot].notNil, new = data[\pads].notNil, vs, fb;
-	var find = { |slot| var v = t !? { t[\inst] !? { |i| i.bySlot[slot.asSymbol] } };
-		if(v.isNil or: { t[\feedback].isNil } or: { t[\feedback].includes(v[\slot]).not }) { Error("no pattern feedback for this sound").throw };
+	var find = { |slot, guest = false| var v = t !? { t[\inst] !? { |i| i.bySlot[slot.asSymbol] } };
+		if(v.isNil or: { t[\feedback].isNil } or: { guest.not and: { t[\feedback].includes(v[\slot]).not } }) { Error("no pattern feedback for this sound").throw };
 		v };
 	vs = case
 		{ new } { data[\pads].keep(items.size).collect { |slot| t.inst.bySlot[slot.asSymbol] ?? { Error("no pad plays " ++ slot).throw } } }
 		{ one } { [find.(data[\slot])] }
-		{ items.collect { |x| find.(x[\slot]) } };
+		{ items.collect { |x| find.(x[\slot], x[\params].notNil) } };
 	if(vs.any { |v| v[\ci] != vs[0][\ci] }) { Error("the sounds are not one column's").throw };
 	self.feedbackOpen !? { |old| self.feedbackTidy(old) };
 	// the column starts silent, without the sounds of the round before
 	t.inst.columns[vs[0][\ci]][\variants].do { |v| if(self.instOn(v)) { self.instToggle(v) }; self.feedbackUnguest(v) };
 	fb = (column: one.not, new: new, many: new or: { one.not }, slot: data[\slot], vs: vs, v: vs[0], col: vs[0][\ci] + 1, round: data[\round].asString, names: items.collect { |x| x[\name].asString },
 		items: items, sets: [[], []]);
-	if(one.not) { vs.do { |v, i| self.feedbackPut(v, items[i], items[i][\name].asString, true) } };
+	if(one.not) { vs.do { |v, i| if(items[i][\params].notNil) { self.feedbackGuest(v, items[i], data[\new]) } {
+		self.feedbackPut(v, items[i], items[i][\name].asString, true) } } };
+	fb[\play] = data[\play].asString == "true";
 	if(new) { self.feedbackGuests(data, vs) };
 	t.inst[\feedback] = fb;
 	self.instSetTarget(vs[0]);
 	self.status(t.inst.columns[vs[0][\ci]][\name], if(one) { "% % to compare".format(items.size, if(new) { "sounds" } { "patterns" }) } { "a new column" });
 	self.lpRepaint; self.uiPush;
 	fb
+};
+// one pad of the open column; done: called when it is set
+~ce.feedbackSwap = { |self, json, done|
+	var data = self.jsonEvent(json.asString.parseJSON), item = data[\item], fb = self.feedbackOpen, name = item[\name].asString, i, v, guest;
+	if(fb.isNil or: { fb[\column].not } or: { fb[\round] != data[\round].asString }) { Error("this column is not on the pads").throw };
+	i = fb[\vs].detectIndex { |x| x[\slot] == item[\slot].asSymbol } ?? { Error("no pad plays " ++ item[\slot]).throw };
+	v = fb[\vs][i];
+	fb[\names][i] = name;
+	if(item[\params].notNil) {
+		guest = self.feedbackMake(v, item, data[\new]);
+		self.feedbackLevels([v], {
+			// closed meanwhile: it goes with its pad, as the others
+			if(self.feedbackOpen !== fb) { guest[\leaving] = true };
+			if(self.instOn(v)) { v[\guestNext] = guest } { if(guest[\leaving] != true) { self.feedbackSeat(v, guest) } };
+			self.uiPush; done.value }, [guest])
+	} {
+		if(self.instOn(v)) { if(v[\guest].notNil) { v[\guestNext] = \none } { v.removeAt(\guestNext) } } { self.feedbackUnguest(v) };
+		self.feedbackPut(v, item, name, self.instOn(v).not);
+		self.uiPush; done.value }
 };
 // A pattern into the place that does not play; from the next bar, or at once (now: true, for a sound that is off: it never
 // starts with the pattern before). Its place, 0 or 1.
@@ -150,8 +174,10 @@
 	fb.notNil and: { fb[\column].not } and: { col == fb[\col] } and: { row <= 6 } and: { self.instBankMode.not } };
 // what was only shown on the grid is dropped
 // a new sound that plays goes on until its pad goes off (instToggle), the others leave at once
-~ce.feedbackTidy = { |self, fb| fb[\vs].do { |v| if(fb[\new].not) { self.instCancel(v) } {
-	if(self.instOn(v)) { v[\guest] !? { |guest| guest[\leaving] = true } } { self.feedbackUnguest(v) } } } };
+~ce.feedbackTidy = { |self, fb| fb[\vs].do { |v| case
+	{ self.instOn(v).not } { if(v[\guest].notNil) { self.feedbackUnguest(v) } { self.instCancel(v) } }
+	{ v[\guest].notNil or: { v[\guestNext].notNil } } { [v[\guest], v[\guestNext]].do { |guest| if(guest.isKindOf(Dictionary)) { guest[\leaving] = true } } }
+	{ self.instCancel(v) } } };
 ~ce.feedbackStop = { |self| self.feedbackOpen !? { |fb|
 	self.track.inst.removeAt(\feedback); self.feedbackTidy(fb); self.lpRepaint; self.uiPush } };
 // the six pads: bright = plays, pulsing = changes at the next bar, dim = waits; an empty one is dark
@@ -182,7 +208,12 @@
 	switch(what.asSymbol,
 		\deal, { var error = "", round = "", fb, answer = { self.uiSend('/ce/feedbackdealt', round.asString, error) };
 			{ round = json.asString.parseJSON["round"] ? ""; fb = self.feedbackDeal(json) }.try { |e| error = e.errorString.replace("ERROR: ", "") };
-			if(fb.notNil and: { fb[\new] }) { self.feedbackLevels(fb[\vs], answer) } { answer.value } },
+			if(fb.isNil) { answer.value } {
+				self.feedbackLevels(fb[\vs].select { |v| v[\guest].notNil }, {
+					if(fb[\play] and: { self.feedbackOpen === fb }) { self.feedbackAll(true) };
+					answer.value }) } },
+		\swap, { var round = "", answer = { |error = ""| self.uiSend('/ce/feedbackdealt', round.asString, error) };
+			{ round = json.asString.parseJSON["round"] ? ""; self.feedbackSwap(json, { answer.value }) }.try { |e| answer.(e.errorString.replace("ERROR: ", "")) } },
 		\together, { self[\feedbackTogether] = json.asInteger == 1; self.uiPush },
 		\play, { self.feedbackAll(json.asInteger == 1) },
 		\stop, { self.feedbackStop },

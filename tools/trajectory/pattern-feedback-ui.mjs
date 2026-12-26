@@ -1,7 +1,7 @@
 // The player's pattern feedback drawer (docs/features/pattern-feedback.md), opened by "Pattern feedback" in the Live sidebar for a
 // track whose instrument file has "feedback". Two units: Pad = six patterns of one sound, or six new sounds with a pattern each, from Claude (Generate) or from the
-// ranked ones (Compete), on the pads of the sound's Launchpad column; Column = one new pattern for each sound of a column,
-// on the sounds' own pads. A card per pad: rank (Pad only), play, steps, a note. Ranking: click the rank boxes best first; a
+// ranked ones (Compete), on the pads of the sound's Launchpad column; Column = a whole column drawn from the stems heard so far, one per
+// pad and all playing; Swap changes one pad, Back takes that back, Keep column saves it. A card per pad: rank (Pad only), play, steps, a note (Column: the words for a swap). Ranking: click the rank boxes best first; a
 // second click takes one out. The pads that play can be marked as going together or clashing. Starting the next round
 // saves what is ranked or written first.
 // The server does the rest (pattern-feedback.mjs).
@@ -59,7 +59,8 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
   let track = null, state = null, lp = null, mode = 'generate', unit = 'pad', column = null, working = null, message = '', error = false
   let draft = { round: null, order: [], notes: {}, group: '', saved: true }
   const settings = { energy: 5, groove: 5, mood: 3 }
-  let instruction = '', slot = null, scoresOpen = false, costOpen = false
+  let instruction = '', slot = null, swapWords = {}, scoresOpen = false, costOpen = false
+  let wordsOf = null   // the round the swap texts belong to
   const isOpen = () => !panel.hidden
 
   const say = (text, bad = false) => { message = text; error = bad }
@@ -71,6 +72,7 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
     if (next.round && next.round.round !== draft.round) {
       draft = { round: next.round.round, order: next.rating?.order ?? [], notes: { ...next.rating?.notes }, group: next.rating?.group ?? '', saved: true }
     }
+    if (!next.round || next.round.round !== wordsOf) { swapWords = {}; wordsOf = next.round?.round ?? null }
     if (!next.round) draft = { round: null, order: [], notes: {}, group: '', saved: true }
   }
   const run = async (what, text) => {
@@ -99,12 +101,22 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
 
   const next = () => run(async () => {
     await saveOpen()
-    const result = await ask(mode, { track, ...target(), ...mode === 'generate' && { ...settings, prompt: instruction } })
+    const result = await ask(isColumn() ? 'draw' : mode, { track, ...target(), ...!isColumn() && mode === 'generate' && { ...settings, prompt: instruction } })
       // a failed round costs too: the totals again, then the reason
       .catch(async e => { await load(target()).catch(() => {}); throw e })
     take(result)
-    say(result.notDealt ? `Kept, but not on the pads: ${result.notDealt}` : isColumn() ? 'On the pads. Play them together, then say what fits.' : 'On the pads. Tap one to hear it, then rank them.', !!result.notDealt)
-  }, mode === 'compete' ? 'Drawing …' : isColumn() ? 'Claude writes the column …' : isNew() ? 'Claude writes new sounds …' : 'Claude writes six patterns …')
+    say(result.notDealt ? `Kept, but not on the pads: ${result.notDealt}` : isColumn() ? 'All of it plays. Swap what does not fit, then keep the column.' : 'On the pads. Tap one to hear it, then rank them.', !!result.notDealt)
+  }, mode === 'compete' ? 'Drawing …' : isColumn() ? 'Drawing …' : isNew() ? 'Claude writes new sounds …' : 'Claude writes six patterns …')
+  const changed = result => { take(result); say(result.notDealt ? `Kept, but not on the pads: ${result.notDealt}` : 'It plays from the next bar.', !!result.notDealt) }
+  const swap = pattern => run(async () => {
+    const text = (swapWords[pattern.pad] ?? '').trim()
+    // a failed request costs too
+    const result = await ask('swap', { track, round: state.round.round, pad: pattern.pad, text }).catch(async e => { if (text) await load(target()).catch(() => {}); throw e })
+    delete swapWords[pattern.pad]
+    changed(result)
+  }, (swapWords[pattern.pad] ?? '').trim() ? 'Claude looks for a stem …' : 'Drawing …')
+  const back = () => run(async () => changed(await ask('back', { track, round: state.round.round })), 'Taking it back …')
+  const keep = () => run(async () => { await saveOpen(); take(await ask('keep', { track, round: state.round.round })); say('Kept.') }, 'Saving …')
   const saveRound = () => run(async () => { await save(); say(isColumn() ? 'Saved.' : 'Saved. The change is beside each score.') }, 'Saving …')
   const showAgain = () => run(async () => { const r = await ask('show', { track, ...target() }); take(r); say(r.notDealt ?? 'On the pads.', !!r.notDealt) }, 'Putting them on the pads …')
   const pick = of => run(async () => { await saveOpen(); await load(of); say('') }, 'Loading …')
@@ -130,7 +142,7 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
   const onPads = () => !!state?.round && lp?.feedback?.round === state.round.round
   // the patterns heard together, from the next bar at the latest
   const heardIds = () => onPads() ? lp.feedback.next.map(i => state.round.patterns[i]?.id).filter(Boolean) : []
-  const names = ids => ids.map(id => state.round.patterns.find(p => p.id === id)).map(p => isColumn() ? soundName(p.slot) : p.name).join(' + ')
+  const names = ids => ids.map(id => state.round.patterns.find(p => p.id === id)).map(p => p.name).join(' + ')
   const soundName = wanted => state.sounds.find(s => s.slot === wanted)?.name ?? wanted
   const paint = () => {
     const live = onPads()
@@ -177,14 +189,18 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
           : [[1, '+', 'up'], [-1, '−', 'down']].map(([by, sign, way]) => el('button', { type: 'button', textContent: sign, title: `Rank ${way}; a tie comes first`,
             disabled: moveRank(draft.order, pattern.id, by) === draft.order, ariaLabel: `Move ${pattern.name} ${way}`,
             onclick: () => { draft.order = moveRank(draft.order, pattern.id, by); change(); render() } }))),
-        el('button', { type: 'button', className: 'play', title: isColumn() ? soundName(pattern.slot) : `Pad ${i + 1}`, ariaLabel: `Play ${pattern.name}`, onclick: () => press(i) }, '▶'),
-        el('span', { className: 'name', textContent: isColumn() ? `${soundName(pattern.slot)}: ${pattern.name}` : pattern.name }),
+        el('button', { type: 'button', className: 'play', title: isColumn() ? `Pad ${soundName(pattern.pad)}` : `Pad ${i + 1}`, ariaLabel: `Play ${pattern.name}`, onclick: () => press(i) }, '▶'),
+        el('span', { className: 'name', textContent: pattern.name }),
+        isColumn() && el('span', { className: 'score', title: 'Its own score, from Pad', textContent: pattern.score ?? 'new' }),
         !isColumn() && el('span', { className: 'score' }, known?.rounds ? String(known.score) : 'new',
           draft.saved && state.diffs && diffOf(state.diffs[pattern.id]))),
-      pattern.uses && el('div', { className: 'uses', textContent: pattern.uses }),
+      (pattern.uses || isColumn()) && el('div', { className: 'uses', textContent: pattern.uses ?? soundName(pattern.slot) }),
       steps(pattern),
-      pattern.why && el('div', { className: 'why', textContent: pattern.why }),
-      el('textarea', { rows: 1, maxLength: 500, placeholder: 'Note on this one', ariaLabel: `Note on ${pattern.name}`, value: draft.notes[pattern.id] ?? '',
+      pattern.why && !isColumn() && el('div', { className: 'why', textContent: pattern.why }),
+      isColumn() ? el('div', { className: 'swap' }, el('textarea', { rows: 1, maxLength: 500, placeholder: 'Why? Empty = by the scores', ariaLabel: `Why swap ${pattern.name}`,
+        value: swapWords[pattern.pad] ?? '', oninput: event => { swapWords[pattern.pad] = event.target.value } }),
+      el('button', { type: 'button', disabled: !!working, textContent: 'Swap', title: 'Another stem on this pad. With words, Claude picks or writes it', ariaLabel: `Swap ${pattern.name}`, onclick: () => swap(pattern) }))
+      : el('textarea', { rows: 1, maxLength: 500, placeholder: 'Note on this one', ariaLabel: `Note on ${pattern.name}`, value: draft.notes[pattern.id] ?? '',
         oninput: event => { draft.notes[pattern.id] = event.target.value; change() } }))
   }
   const slider = key => {
@@ -210,23 +226,24 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
       el('button', { className: 'close', type: 'button', title: 'Close: the pads are the column\'s sounds again', ariaLabel: 'Close', onclick: () => close() }, '×'),
       el('h2', {}, 'Pattern feedback'),
       el('div', { className: 'modes' }, modeButton('generate', 'Generate'), modeButton('compete', 'Compete')),
-      el('div', { className: 'modes' }, unitButton('pad', 'Pad', 'Six patterns of one sound, or six new sounds'), unitButton('column', 'Column', 'One pattern for each sound of a column')),
+      el('div', { className: 'modes' }, unitButton('pad', 'Pad', 'Six patterns of one sound, or six new sounds'), unitButton('column', 'Column', 'A whole column, drawn from the stems you heard')),
       here && el('div', { className: 'pick' },
         choice('Column', isColumn() ? state.columns.map(c => [c, c]) : [...new Set(sounds.map(s => s.column))].map(c => [c, c]), isColumn() ? column : here.column,
           c => pick(isColumn() ? { column: c } : { slot: choicesOf(c)[0].slot })),
         !isColumn() && choice('Sound', choicesOf(here.column).map(s => [s.slot, s.fresh ? 'New sounds' : s.name]), slot, wanted => pick({ slot: wanted }))),
-      mode === 'generate' && el('div', {}, ...Object.keys(ENDS).flatMap(slider),
+      isColumn() && el('p', { className: 'hint', textContent: state.waits ?? 'Draws one stem for each pad from those you heard in this column. What you ranked and kept makes better ones likelier. No Claude request.' }),
+      mode === 'generate' && !isColumn() && el('div', {}, ...Object.keys(ENDS).flatMap(slider),
         el('textarea', { rows: 2, maxLength: 500, placeholder: 'Instruction, e.g. more space on the 4', ariaLabel: 'Instruction', value: instruction,
           oninput: event => { instruction = event.target.value } })),
       mode === 'compete' && el('p', { className: 'hint', textContent: state?.ready ? `${count} of the better half of the ranked ones play against each other.`
         : `Needs ${count} ranked ones of this sound (${ranked.length} so far).` }),
       mode === 'generate' && isNew() && el('p', { className: 'hint', textContent: `${count} new sounds, each with its own pattern, equally loud. Pick a sound above to compare patterns only.` }),
-      el('button', { className: 'go', type: 'button', disabled: !!working || !here || (mode === 'compete' && !state.ready), onclick: next },
-        isColumn() ? 'Generate column' : mode === 'generate' ? `Generate ${count}` : `Draw ${count}`),
+      el('button', { className: 'go', type: 'button', disabled: !!working || !here || (mode === 'compete' && !state.ready) || (isColumn() && !!state.waits), onclick: next },
+        isColumn() ? 'Draw column' : mode === 'generate' ? `Generate ${count}` : `Draw ${count}`),
       el('output', { className: error ? 'error' : '', textContent: message, ariaLive: 'polite' }),
       state?.round && el('div', {},
-        el('h3', {}, 'This round'),
-        el('p', { className: 'hint cost', textContent: costText(state.round) }),
+        el('h3', {}, isColumn() ? `This column${state.score === undefined ? '' : `, ${state.score}`}` : 'This round'),
+        (!isColumn() || state.round.cost) && el('p', { className: 'hint cost', textContent: costText(state.round) }),
         !isColumn() && el('p', { className: 'hint', textContent: 'Click the left boxes best first. = gives a tie with the last rank, + and − move a ranked one. What you leave out counts as below the ranked ones.' }),
         el('button', { className: 'again', type: 'button', disabled: !!working, onclick: showAgain }, 'Put on the pads'),
         !isColumn() && el('div', { className: 'modes together' }, ...[['0', 'One at a time'], ['1', 'Together']].map(([on, text]) =>
@@ -234,15 +251,19 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
         el('div', { className: 'modes' }, el('button', { type: 'button', className: 'all', onclick: () => playAll(true) }, 'Play all'),
           el('button', { type: 'button', className: 'all', onclick: () => playAll(false) }, 'All off')),
         ...state.round.patterns.map(card),
+        isColumn() && el('div', { className: 'modes keep' }, el('button', { type: 'button', disabled: !!working || !state.canBack, textContent: 'Back', title: 'The last swap taken back', onclick: back }),
+          el('button', { type: 'button', disabled: !!working || state.kept, textContent: state.kept ? 'Kept' : 'Keep column', title: 'Better than what you swapped out, and saved', onclick: keep })),
         el('h3', {}, 'What fits'),
         el('p', { className: 'hint heard', ariaLive: 'polite' }),
         el('div', { className: 'modes' }, ...[['1', 'Goes together'], ['0', 'Clashes']].map(([fits, text]) =>
           withData({ fits }, 'button', { type: 'button', className: 'fits', onclick: () => { const ids = heardIds(); mark(ids, sayGroup(ids, state.groups) === (fits === '1') ? null : fits === '1') } }, text))),
         state.groups.length > 0 && el('ul', {}, ...state.groups.map(g => el('li', {}, el('span', { textContent: `${g.fits ? '✓' : '✕'} ${names(g.ids)}` }),
           el('button', { type: 'button', title: 'Take back', ariaLabel: `Take back ${names(g.ids)}`, onclick: () => mark(g.ids, null) }, '×')))),
-        el('textarea', { rows: 2, maxLength: 500, placeholder: 'Note on the whole group', ariaLabel: 'Note on the whole group', value: draft.group,
+        el('textarea', { rows: 2, maxLength: 500, placeholder: isColumn() ? 'Note on the whole column' : 'Note on the whole group', ariaLabel: 'Note on the whole', value: draft.group,
           oninput: event => { draft.group = event.target.value; change() } }),
-        el('button', { className: 'go save', type: 'button', disabled: !!working || draft.saved || !isRated(draft), onclick: saveRound }, 'Save round')),
+        el('button', { className: 'go save', type: 'button', disabled: !!working || draft.saved || !isRated(draft), onclick: saveRound }, isColumn() ? 'Save note' : 'Save round')),
+      isColumn() && state?.columnsKept?.length > 0 && el('details', { open: scoresOpen, ontoggle: event => { scoresOpen = event.target.open } }, el('summary', {}, `Kept columns (${state.columnsKept.length})`),
+        el('ol', {}, ...state.columnsKept.map(c => el('li', {}, el('div', { className: 'kept' }, el('span', { textContent: c.names.join(' + ') }), el('span', { textContent: c.score })))))),
       ranked.length > 0 && el('details', { open: scoresOpen, ontoggle: event => { scoresOpen = event.target.open } }, el('summary', {}, `Scores (${ranked.length})`),
         el('ol', {}, ...ranked.slice(0, 30).map(p => el('li', {}, el('div', {},
           el('span', { textContent: p.name }), el('span', { textContent: p.score }),

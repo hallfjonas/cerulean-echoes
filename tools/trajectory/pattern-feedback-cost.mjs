@@ -32,4 +32,8 @@ export const costTotals = (events, now) => {
   const month = all.filter(e => { const at = new Date(e.at); return at.getFullYear() === today.getFullYear() && at.getMonth() === today.getMonth() })
   return { today: total(month.filter(e => new Date(e.at).getDate() === today.getDate())), month: total(month), all: total(all) }
 }
-export const roundCost = (events, round) => events.findLast(e => e.type === 'cost' && e.round === round) ?? null
+// a round's requests: one press of Generate, or every swap with words of a column
+export const roundCost = (events, round) => {
+  const list = events.filter(e => e.type === 'cost' && e.round === round)
+  return list.length < 2 ? list[0] ?? null : { ...addUsage(list), requests: sumOf(list, 'requests'), unreported: sumOf(list, 'unreported') }
+}

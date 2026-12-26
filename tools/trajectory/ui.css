@@ -90,7 +90,10 @@ output { color: var(--fg); font-variant-numeric: tabular-nums; min-width: 2.2em 
 #feedbackDrawer .steps i { height: 10px; background: var(--control); border-radius: 1px; overflow: hidden; display: flex; align-items: flex-end }
 #feedbackDrawer .steps i:nth-child(4n+1) { background: var(--control-hi) }
 #feedbackDrawer .steps b { display: block; width: 100%; background: var(--fg) }
-#feedbackDrawer article .head.whole { grid-template-columns: 34px 1fr }
+#feedbackDrawer article .head.whole { grid-template-columns: 34px 1fr auto }
+#feedbackDrawer .swap { display: grid; grid-template-columns: 1fr 58px; gap: 6px; align-items: end }
+#feedbackDrawer .keep { margin: 10px 0 0 }
+#feedbackDrawer ol div.kept { grid-template-columns: 1fr auto; align-items: start }
 #feedbackDrawer .steps b.extra { opacity: 0.35 }
 #feedbackDrawer ul { margin: 0; padding: 0; list-style: none; color: var(--dim); font-size: 12px }
 #feedbackDrawer ul li { display: grid; grid-template-columns: 1fr 28px; gap: 6px; align-items: center; margin-top: 4px }

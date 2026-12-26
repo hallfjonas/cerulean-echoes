@@ -1654,6 +1654,39 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 						ce.instToggle(v);
 						if(v[\guest].notNil or: { track.lpView(track)[\columns][n - 1][\variants] != names }) { wrong.add([c[\name], \back]) } };
 					wrong.isEmpty or: { "  new sounds: %".format(wrong).postln; false } });
+				check.("% whole columns: new sounds and own patterns play together, a swap changes one pad at the bar line".format(name), {
+					var deals = File.readAllString(root +/+ "tools/sc-test/feedback-sounds.json").parseJSON, own = File.readAllString(root +/+ "tools/sc-test/feedback-items.json").parseJSON;
+					var wrong = List[], bar = 0, run, ce, track, d, item, guest, heard, pads, vs, names, send, setup, isGuest, starts;
+					run = banked.value; ce = run[0]; track = run[1]; ce.lcFeedback = false;
+					d = ce.jsonEvent(deals.detect { |x| x["slot"] == "new:bass" });
+					setup = (setup: d[\setup], octave: d[\octave], chord: d[\chord], break: d[\break], level: d[\level]);
+					guest = { |i, slot, name| d[\items][i].copy.putAll((slot: slot, name: name)) };
+					item = { |slot, name| ce.jsonEvent(own.detect { |r| r["slot"] == slot }["items"][0]).putAll((slot: slot, name: name)) };
+					pads = ["1:4", "b:5", "b:6"]; vs = pads.collect { |slot| track.inst.bySlot[slot.asSymbol] };
+					names = { track.lpView(track)[\columns][2][\variants].keep(3) };
+					// the instruments a pad plays, two bars on
+					heard = { |v| var out = List[]; bar = bar + 2; 32.do { |i| var k = (bar * 16) + i; if(k % 16 == 0) { ce.tickLatches(bar + (i div: 16)) };
+						track.slotStep(v[\slot], k).do { |e| if(e[\instrument].notNil) { out.add(e[\instrument].asString) } } }; out };
+					isGuest = { |v| var x = heard.(v); x.notEmpty and: { x.every { |n| n.contains("ce_feedback") } } };
+					send = { |x| ce.feedbackMessage(\swap, ce.toJSON((round: "m1", item: x, new: setup))) };
+					ce.feedbackMessage(\deal, ce.toJSON((round: "m1", play: true, new: setup, items: [guest.(0, "1:4", "one"), guest.(1, "b:5", "two"), item.("b:6", "three")])));
+					if(ce.feedbackView[\playing] != [0, 1, 2] or: { ce.feedbackView[\rows] != [0, 1, 2] }) { wrong.add([\playing, ce.feedbackView]) };
+					if(vs.collect(isGuest) != [true, true, false] or: { heard.(vs[2]).isEmpty }) { wrong.add(\mixed) };
+					// the bar that plays is not touched; from the next one on the new stem plays
+					starts = vs[0][\guest]; send.(guest.(1, "1:4", "four"));
+					if(vs[0][\guest] !== starts or: { ce.instOn(vs[0]).not }) { wrong.add(\tooEarly) };
+					if(isGuest.(vs[0]).not or: { vs[0][\guest][\name] != "four" }) { wrong.add([\guestToGuest, names.value]) };
+					send.(item.("b:5", "five")); if(isGuest.(vs[1]) or: { heard.(vs[1]).isEmpty } or: { vs[1][\guest].notNil }) { wrong.add(\guestToOwn) };
+					send.(guest.(0, "b:6", "six")); if(isGuest.(vs[2]).not) { wrong.add(\ownToGuest) };
+					// a pad that is off changes at once; another column's round is refused
+					ce.instToggle(vs[2]); send.(guest.(1, "b:6", "seven")); if(vs[2][\guest][\name] != "seven") { wrong.add(\whileOff) };
+					ce.feedbackMessage(\swap, ce.toJSON((round: "old", item: guest.(0, "1:4", "no"), new: setup))); heard.(vs[0]);
+					if(vs[0][\guest][\name] != "four") { wrong.add(\oldRound) };
+					// closed right after a swap: it still comes, and goes with its pad
+					send.(guest.(0, "1:4", "eight")); ce.feedbackStop; heard.(vs[0]);
+					if(vs[2][\guest].notNil or: { vs[0][\guest].isNil } or: { vs[0][\guest][\name] != "eight" }) { wrong.add(\closed) };
+					ce.instToggle(vs[0]); if(vs[0][\guest].notNil or: { names.value != vs.collect { |v| v[\name] } }) { wrong.add([\back, names.value]) };
+					wrong.isEmpty or: { "  whole columns: %".format(wrong).postln; false } });
 				check.("% button 1 opens a column's patterns on column 8, Send B plays the picked one".format(name), {
 					var run, ce, track, results = List[], tap, pickSet, waiting, names, light, hits, base, clap, seen, mood;
 					File.delete(bankFile);

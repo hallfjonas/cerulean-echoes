@@ -395,9 +395,9 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   }
   // pattern feedback (pattern-feedback.mjs; sc/lib/feedback.scd): new patterns onto a Launchpad column, what plays now, and the
   // moves without an answer (play, together, stop)
-  const dealFeedback = async round => {
+  const dealFeedback = async (round, what = 'deal') => {
     const answered = waitFor(m => m.address === '/ce/feedbackdealt' && String(m.args[0]) === round.round, 5e3, 'answer to the patterns')
-    toSc('/ce/feedback', 'deal', JSON.stringify(round))
+    toSc('/ce/feedback', what, JSON.stringify(round))
     const answer = await answered
     if (answer.args[1]) throw new Error('SuperCollider: ' + answer.args[1])
   }

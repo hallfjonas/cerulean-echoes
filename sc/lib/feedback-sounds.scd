@@ -35,18 +35,27 @@
 
 // --- guests on the pads ---
 ~ce.feedbackGuests = { |self, data, vs| data[\items].do { |item, i| self.feedbackGuest(vs[i], item, data) } };
-~ce.feedbackGuest = { |self, v, item, data|
+~ce.feedbackGuest = { |self, v, item, data| self.feedbackSeat(v, self.feedbackMake(v, item, data)) };
+// the guest takes the pad
+~ce.feedbackSeat = { |self, v, guest|
+	v.removeAt(\guestNext);
+	v[\guest] = guest;
+	// Thin acts on the strip (many stems do it in their voices, the machine does not)
+	self.feedbackStrip(v, 1);
+	guest };
+// a pad that plays changes at the bar line: v[\guestNext] = a guest, or \none = the pad's own sound again
+~ce.feedbackTurn = { |self, v| var next = v.removeAt(\guestNext);
+	if(next == \none) { self.feedbackUnguest(v) } { self.feedbackSeat(v, next) } };
+~ce.feedbackMake = { |self, v, item, data|
 	var hits = (), cut = self.feedbackCut(v), guest;
 	item[\hits].do { |h| var x = h.collect(_.asFloat); hits[x[0].asInteger] = x };
 	guest = (name: item[\name].asString, sound: self.feedbackMachines[data[\setup].asSymbol], params: item[\params].collect(_.asFloat),
 		size: item[\size].asInteger, hits: hits, octave: (data[\octave] ? 3).asInteger, chord: (data[\chord] ? [0]).collect(_.asFloat),
 		silentInBreak: data[\break].asString == "true", level: (data[\level] ? -20).asFloat, gain: 1, cut: cut);
-	v[\guest] = guest;
-	// Thin acts on the strip (many stems do it in their voices, the machine does not)
-	self.feedbackStrip(v, 1)
+	guest
 };
 ~ce.feedbackStrip = { |self, v, thinOn| self.server.sendMsg(\n_set, self.stripNode[self.instStem(v)[\stemName]][\main], \thinOn, thinOn) };
-~ce.feedbackUnguest = { |self, v| if(v[\guest].notNil) { v.removeAt(\guest); self.feedbackStrip(v, self.instStem(v).thinOnStrip.asInteger) } };
+~ce.feedbackUnguest = { |self, v| v.removeAt(\guestNext); if(v[\guest].notNil) { v.removeAt(\guest); self.feedbackStrip(v, self.instStem(v).thinOnStrip.asInteger) } };
 // a pad's cutoff bus and the synth that writes it, made once per track
 ~ce.feedbackCut = { |self, v| v[\guestCut] ?? {
 	var bus = self.server.controlBusAllocator.alloc(1), id = self.server.nodeAllocator.alloc;
@@ -71,8 +80,8 @@
 			msgs ++ self.feedbackHit(v, hit, bar).collect { |n|
 				n.put(\filterCutoff, ("c" ++ guest[\cut][\bus]).asSymbol).put(\at, hit[5]) } } }
 };
-~ce.feedbackHit = { |self, v, hit, bar|
-	var guest = v[\guest], t = self.track, frame = t[\frame], stem = self.instStem(v);
+~ce.feedbackHit = { |self, v, hit, bar, own|
+	var guest = own ? v[\guest], t = self.track, frame = t[\frame], stem = self.instStem(v);
 	// the strip's own gains (the pad's db, the stem's gain) are for the pad's own sound
 	var amp = hit[3] * guest[\gain] / (v[\gain] * stem[\gain]).max(0.01);
 	guest[\chord].collect { |over| var m = frame.degMidi(hit[2] + over + frame.rootAt(t, bar), guest[\octave], t.chapterAt(bar));
@@ -81,16 +90,16 @@
 
 // --- equal loudness ---
 // The louder one of two sounds nearly always wins a comparison. So each guest plays its hardest hit once into a bus nobody hears,
-// and gets the gain that brings it to the column's level. done: called when all are set (about 0.8 s; at once without a server).
-~ce.feedbackLevels = { |self, vs, done|
-	var server = self.server, heard = 0, buses, reply, guests = vs.collect { |v| v[\guest] };
-	if(server.isKindOf(ScoreStreamPlayer) or: { server.serverRunning.not }) { done.value } {
+// and gets the gain that brings it to the column's level. next: guests that are not on their pads yet. done: called when all are set (about 0.8 s; at once without a server).
+~ce.feedbackLevels = { |self, vs, done, next|
+	var server = self.server, heard = 0, buses, reply, guests = next ?? { vs.collect { |v| v[\guest] } };
+	if(vs.isEmpty or: { server.isKindOf(ScoreStreamPlayer) } or: { server.serverRunning.not }) { done.value } {
 		buses = vs.collect { server.audioBusAllocator.alloc(2) };
 		reply = OSCFunc({ |msg| var guest = guests[msg[3].asInteger];
 			guest[\gain] = (guest[\level] - msg[4]).clip(-30, 36).dbamp; heard = heard + 1 }, '/ce/feedbackmeter');
 		vs.do { |v, i| var guest = guests[i], hit = guest[\hits].values.maxItem { |h| h[3] }.copy.put(3, 1);
 			server.sendMsg(\s_new, \ce_feedback_meter, -1, 1, self.groups.strips, \in, buses[i], \index, i);
-			self.feedbackHit(v, hit, 0).do { |n| var args = List[\out, buses[i], \post, 1, \hold, n[\hold] * 60 / self.track.bpm / 4,
+			self.feedbackHit(v, hit, 0, guest).do { |n| var args = List[\out, buses[i], \post, 1, \hold, n[\hold] * 60 / self.track.bpm / 4,
 				\amp, 1 / guest[\chord].size.sqrt, \freq, n[\freq]];
 				guest[\params].keysValuesDo { |key, x| args.add(key).add(x) };
 				server.sendMsg(\s_new, n[\instrument], -1, 0, self.groups.src, *args) } };
