@@ -13,16 +13,18 @@ notes: { |col, k|
 	var ce = col[\ce], st = col[\st], kit = ce.kitOf(col), tr = col[\track], fr = tr[\frame], b = (k / 16).floor, t = k / 16, s16 = k % 16;
 	var v = col[\patLatch].atBar(b), vo = col.knob(\k3), wild = kit[\ramp].(vo, 0.75, 1), r = ce.rand(t), n = 0, tn, lp, out = List[];
 	var tones = [0, 2, 4, 6, 7], j = ce.synthKnobs(tr, "lead-synth");
-	st[\rhythms] = st[\rhythms] ?? { ["~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x ~ x ~", "~ ~ ~ ~ ~ ~ ~ ~ x ~ ~ x ~ ~ x ~", "~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x x x ~",
+	st[\rhythms] = st[\rhythms] ?? { (["~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x ~ x ~", "~ ~ ~ ~ ~ ~ ~ ~ x ~ ~ x ~ ~ x ~", "~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x x x ~",
 		"~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x ~ x ~ x", "~ ~ ~ ~ ~ ~ x ~ ~ ~ x ~ ~ ~ x ~", "~ ~ ~ ~ ~ ~ ~ ~ x ~ x ~ ~ ~ ~ ~",
-		"~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x x ~ x ~ ~", "~ ~ ~ ~ x ~ ~ ~ ~ ~ x ~ ~ ~ x x"].collect { |x| x.split($ ).collect(_ == "x") } };
+		"~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x x ~ x ~ ~", "~ ~ ~ ~ x ~ ~ ~ ~ ~ x ~ ~ ~ x x"] ++ col.ownLines).collect { |x| x.split($ ).collect(_ != "~") } };
+	// a track's own line (col.ownLines) has its notes in it: a degree per hit instead of "x"
+	st[\own] = st[\own] ?? { col.ownLines.collect(kit[\line]) };
 	if((b % 2) == 1) { if(st[\rhythms][v][s16]) { n = 1 } } {
 		if(col.held(\b2)) { if(s16 >= 6 and: { r >= 0.7 }) { n = n + 1 } }
 			{ if(wild > 0 and: { st[\rhythms][v][s16] } and: { r >= (1 - (0.6 * wild)) }) { n = n + 1 } };
 		if(st[\rhythms][v][s16] and: { fr.stabHere(tr, b).not } and: { ce.val(ce.slotCCs('2:4')[\fader]) > 0 }) { n = n + 1 };
 	};
 	if(n == 0) { [] } {
-		tn = tones[(5 * ce.rand(t + (1024 * v))).trunc.asInteger];
+		tn = if(v >= 8) { st[\own][v - 8][s16] ? 0 } { tones[(5 * ce.rand(t + (1024 * v))).trunc.asInteger] };
 		lp = (lpOn: 1, bright: j[\brightness], lo: 2000, hi: 12000, tone: kit[\tone], hold: 1, pan: [0.2, 0.8][s16 % 2],
 			fmi: 1.6 * j[\fm], fmh: 2, shape: 0.7 * j[\drive]) ++ kit[\adsr].(nil, 0.07 * (2 ** ((j[\decay] - 0.5) * 2)), 0, 0.05);
 		n.do { [[0, 0.54, 0], [2, kit[\ramp].(vo, 0, 0.375) * 0.42, 1], [4, kit[\ramp].(vo, 0.375, 0.75) * 0.36, 2], [6, wild * 0.3, 3]].do { |x|

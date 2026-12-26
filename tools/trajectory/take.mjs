@@ -9,9 +9,11 @@
 // steps; Launchkey note-ons become `pad` (channel 10, notes 36-51) or `keys` steps, with the note-off as `length`.
 // Launch Control CCs that are not controls of the track, other Launchkey CCs and Launch Control notes are dropped.
 // SC's surface echoes (SURFACE_PORT) become `knob` curves (like `cc`) and `mute`, `solo`, `reset` and `swap` steps.
+// A Launchpad X (a port whose name has 'LPX') becomes `lp` steps: a pad's note-on or a round button's CC > 0 at its
+// Programmer-mode number, held longer than a tick: `hold` (bars, until its release); its CCs never become LC steps.
 import { LK_CCS, PADS, PAD_CHANNEL, startBarOf } from './autoperform.mjs'
 
-const VIRTUAL_PORTS = ['LCXL3 Auto', 'Launchkey MK4 25 Auto']
+const VIRTUAL_PORTS = ['LCXL3 Auto', 'Launchkey MK4 25 Auto', 'LPX Auto']
 // SC's echo of the LC surface (/ce/act: page knobs, mutes, solos, resets, swaps); not an input of its own
 export const SURFACE_PORT = 'SC Surface'
 export const surfaceMessage = (data, time = performance.now()) => ({ port: SURFACE_PORT, status: 'act', data, time })
@@ -24,6 +26,7 @@ const NOTE_NAMES = ['c', 'c#', 'd', 'd#', 'e', 'f', 'f#', 'g', 'g#', 'a', 'a#', 
 const round = (value, decimals) => Math.round(value * 10 ** decimals) / 10 ** decimals
 const roundBar = bar => round(Math.max(0, bar), 4)
 const isLaunchkey = port => port.includes('Launchkey')
+const isLaunchpad = port => port.includes('LPX')
 const isVirtual = port => VIRTUAL_PORTS.includes(port)
 export const noteName = note => `${NOTE_NAMES[note % 12]}${Math.floor(note / 12) - 1}`
 
@@ -115,6 +118,7 @@ const curveSteps = (field, number, moves) => gestures(moves).flatMap(gesture => 
 const snapshotSteps = (snapshot, controls) => {
   const latest = new Map()
   for (const held of snapshot) {
+    if (isLaunchpad(held.port)) continue
     const key = isLaunchkey(held.port) ? `lk:${held.cc}` : `cc:${held.cc}`
     if (!latest.has(key) || held.time > latest.get(key).time) latest.set(key, held)
   }
@@ -147,6 +151,25 @@ const noteSteps = messages => {
   return steps
 }
 
+// Launchpad presses: a pad's note-on (velocity > 0) or a button's CC > 0, let go by a note-off, a velocity-0 note-on or CC 0
+const lpSteps = messages => {
+  const steps = [], down = new Map()
+  for (const { status, data: [number, value], bar } of messages) {
+    const kind = status & 0xf0
+    if (![0x80, 0x90, 0xb0].includes(kind)) continue
+    if (kind !== 0x80 && value > 0) {
+      const step = { bar, lp: number }
+      steps.push(step)
+      down.set(number, step)
+    } else if (down.has(number)) {
+      const hold = round(bar - down.get(number).bar, 2)
+      if (hold > 0) down.get(number).hold = hold
+      down.delete(number)
+    }
+  }
+  return steps
+}
+
 const sourceOf = ports => {
   const virtual = ports.filter(isVirtual).length
   return virtual === 0 ? 'human' : virtual === ports.length ? 'auto' : 'mixed'
@@ -159,7 +182,7 @@ const localTime = iso => {
   return `${date} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
 }
 
-const endOf = step => step.bar + (step.ramp ?? step.length ?? 0)
+const endOf = step => step.bar + (step.ramp ?? step.length ?? step.hold ?? 0)
 
 // The session as a v2 script with `take` meta; controls = controlsOf(track source) (cc → { name, button })
 // the steps of the surface echoes, and the LC knob CCs that were the same moves (a knob on page 2-3)
@@ -186,7 +209,7 @@ export const toScript = (session, controls) => {
   const surface = surfaceSteps(messages)
   const ccMoves = new Map(), presses = []
   for (const message of messages) {
-    if (message.port === SURFACE_PORT || surface.same.has(message) || (message.status & 0xf0) !== 0xb0) continue
+    if (message.port === SURFACE_PORT || isLaunchpad(message.port) || surface.same.has(message) || (message.status & 0xf0) !== 0xb0) continue
     const [number, byte] = message.data
     const move = { bar: message.bar, value: byte / 127, time: message.time }
     if (isLaunchkey(message.port)) {
@@ -199,7 +222,8 @@ export const toScript = (session, controls) => {
     curveSteps(key.startsWith('lk:') ? 'lk' : 'cc', Number(key.slice(3)), moves))
   const notes = noteSteps(messages.filter(m => isLaunchkey(m.port) && typeof m.status === 'number'
     && [0x80, 0x90].includes(m.status & 0xf0)))
-  const steps = [...snapshotSteps(session.snapshot, controls), ...curves, ...presses, ...notes, ...surface.steps]
+  const lp = lpSteps(messages.filter(m => isLaunchpad(m.port) && typeof m.status === 'number'))
+  const steps = [...snapshotSteps(session.snapshot, controls), ...curves, ...presses, ...notes, ...lp, ...surface.steps]
     .sort((a, b) => a.bar - b.bar)
   const inputs = [...new Set([...session.snapshot.map(held => held.port), ...messages.map(m => m.port)])]
     .filter(port => port !== SURFACE_PORT)

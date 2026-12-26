@@ -200,17 +200,21 @@
 	track.defaults = json[\defaults];
 	track.genre = json[\genre];
 	track.start = json[\start];
+	track.lfoBank = json[\lfoBank];
+	track.livePatches = (json[\livePatches] ? []).collect { |p|
+		(id: p[\id].asSymbol, label: p[\label].asString, stem: p[\stem].asSymbol, lane: p[\lane].asSymbol,
+			defaults: (p[\defaults] ? ()).collect { |v| v.asFloat.clip(0, 1) }) };
 	slots !? { self.jsonEvent(slots.parseJSON).keysValuesDo { |slot, ref| track.slots[slot] = ref } };
 	self.stemSlots.do { |slot| track.slots[slot] !? { |ref|
-		track.columns[slot] = self.stemColumn(self.loadStem(ref), slot, track) } };
+		track.columns[slot] = self.stemColumn(self.stemWithPatterns(self.loadStem(ref), slot, json), slot, track) } };
 	(json[\backing] ? ()).keysValuesDo { |slot, ref|
-		var col = self.stemColumn(self.loadStem(ref), slot, track);
+		var col = self.stemColumn(self.stemWithPatterns(self.loadStem(ref), slot, json), slot, track);
 		track.backing[slot.asSymbol] = col;
 		col[\ccs].values.do { |c| track.ccStart[c] = 0 };
 		track.ccStart[col[\ccs][\fader]] = 1
 	};
 	(json[\fx] ? ()).keysValuesDo { |slot, ref|
-		var col = self.stemColumn(self.loadStem(ref), slot, track);
+		var col = self.stemColumn(self.stemWithPatterns(self.loadStem(ref), slot, json), slot, track);
 		track.backing[slot.asSymbol] = col;
 		col[\ccs].values.do { |c| track.ccStart[c] = 0 }
 	};

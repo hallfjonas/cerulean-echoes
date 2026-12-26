@@ -5,7 +5,7 @@
 // full: a map on the strip, at once). Button 1 is the progression for everybody (the frame), button 2 the chord colour.
 (
 states: (room: 0.9 * 0.3),
-maps: (trim: (ccs: [36], fn: { |t| 1.2 * (0.3 + (0.7 * (t / 0.5).clip(0, 1))) })),
+maps: (trim: (ccs: [\tension], fn: { |t| 1.2 * (0.3 + (0.7 * (t / 0.5).clip(0, 1))) })),
 strip: (roomR: \room),
 start: { |col, ce| ce.synthStart(col, "pad-synth") },
 update: { |col, send| col.setState(\room, 0.9 * (0.3 + (0.7 * col[\ce].synthKnobs(col[\track], "pad-synth")[\space])), send) },

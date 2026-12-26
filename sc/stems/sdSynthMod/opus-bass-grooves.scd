@@ -9,11 +9,11 @@ notes: { |col, k|
 	var ce = col[\ce], st = col[\st], kit = ce.kitOf(col), tr = col[\track], fr = tr[\frame], b = (k / 16).floor, s16 = k % 16;
 	var out = List[], l, deg, c, w, gw, f, lp, oct, note, adsr = kit[\adsr], line = kit[\line];
 	var envs = [1.5, 1.8, 2.6, 1.6], topLate = 0.012 * (tr.bpm / 60) * 4;
-	st[\lines] = st[\lines] ?? { [
+	st[\lines] = st[\lines] ?? { ([
 		[["~ ~ 0 ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~", "~ ~ ~ ~ ~ ~ ~ ~ ~ ~ 0 ~ ~ 7 ~ ~"], "~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ 0"],
 		[["~ ~ 0 ~ ~ ~ 0 ~ ~ ~ 0 ~ ~ 7 0 ~", "~ ~ 0 ~ ~ ~ 0 ~ ~ ~ 4 ~ ~ 7 ~ ~"], "~ ~ ~ ~ ~ 0 ~ ~ ~ ~ ~ ~ ~ ~ ~ 0"],
 		[["~ 0 0 7 ~ 0 0 ~ ~ 0 0 4 ~ 0 7 0", "~ 0 0 7 ~ 0 0 ~ ~ 0 4 ~ ~ 6 4 2"], "~ ~ ~ ~ ~ ~ ~ 0 ~ ~ ~ ~ ~ ~ ~ ~"],
-	].collect { |x| [x[0].collect(line), line.(x[1])] } };
+	] ++ col.ownLines).collect { |x| [x[0].collect(line), line.(x[1])] } };
 	if(tr.breakAt(b)) { [] } {
 		l = st[\lines][col[\patLatch].atBar(b)];
 		c = col.knob(\k3); oct = if(col.held(\b2)) { 12 } { 0 }; w = ce.wumms(tr); gw = kit[\dB].(w);

@@ -1,0 +1,99 @@
+{
+  "format": 2,
+  "name": "clap909-brightness-space-tune-pattern-hold-open",
+  "parent": "clap909/clap909-density-variation-tone-pattern-freeze.stem",
+  "about": "Sequenced open 909 hat.",
+  "meta": {
+    "displayName": "Open hat",
+    "displayVersion": "seq",
+    "role": "hats",
+    "genres": [
+      "groove-techno",
+      "techno"
+    ],
+    "energy": 3,
+    "tags": [
+      "909",
+      "hats",
+      "sequencer",
+      "open"
+    ],
+    "harmony": "none"
+  },
+  "sample": {
+    "name": "clap909",
+    "kit": {
+      "hat": "tr909/hh-00.wav",
+      "open": "tr909/oh-00.wav",
+      "shake": "tr727/sh-01.wav",
+      "shakeUp": "tr727/sh-00.wav"
+    }
+  },
+  "pitch": "none",
+  "orbit": 1,
+  "code": "hat-seq.scd",
+  "frame": {
+    "break": "stay",
+    "swing": false,
+    "thin": false
+  },
+  "patterns": [
+    {
+      "label": "Straight"
+    },
+    {
+      "label": "Groove"
+    },
+    {
+      "label": "Sparse"
+    },
+    {
+      "label": "Off-beat"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Brightness",
+      "about": "dull ↔ bright.",
+      "param": "bright",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.5
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "dry ↔ reverb.",
+      "param": "space",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.2
+    },
+    "k3": {
+      "label": "Tune",
+      "about": "lower ↔ higher.",
+      "param": "rate",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.5
+    },
+    "fader": {
+      "label": "Level",
+      "about": "Open hat."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "straight → groove → sparse → off-beat."
+    },
+    "b2": {
+      "label": "Hold",
+      "about": "no job: the sequencer keeps the rhythm.",
+      "mode": "hold"
+    }
+  }
+}

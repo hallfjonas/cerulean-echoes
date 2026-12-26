@@ -12,15 +12,17 @@ update: { |col, send| var s = 0.3 + (0.7 * col[\ce].synthKnobs(col[\track], "lea
 notes: { |col, k|
 	var ce = col[\ce], st = col[\st], kit = ce.kitOf(col), tr = col[\track], fr = tr[\frame], b = (k / 16).floor, t = k / 16, s16 = k % 16;
 	var j = ce.synthKnobs(tr, "lead-synth"), rg = j[\complexity], r = ce.rand(t), mood = tr.chapterAt(b), root = fr.rootAt(tr, b);
-	var v = [0, 3, 1, 5][col[\patLatch].atBar(b)], wild = kit[\ramp].(rg, 0.75, 1), tones = [0, 2, 4, 6, 7], n = 0, tn;
+	var v = ([0, 3, 1, 5] ++ (8..15))[col[\patLatch].atBar(b)], wild = kit[\ramp].(rg, 0.75, 1), tones = [0, 2, 4, 6, 7], n = 0, tn;
 	var oct = if(col.held(\b2)) { 12 } { 0 }, out = List[];
-	st[\rhythms] = st[\rhythms] ?? { ["~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x ~ x ~", "~ ~ ~ ~ ~ ~ ~ ~ x ~ ~ x ~ ~ x ~", "~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x x ~",
+	st[\rhythms] = st[\rhythms] ?? { (["~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x ~ x ~", "~ ~ ~ ~ ~ ~ ~ ~ x ~ ~ x ~ ~ x ~", "~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x x ~",
 		"~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x ~ x ~ x", "~ ~ ~ ~ ~ ~ x ~ ~ x ~ ~ x ~ ~ ~", "~ ~ ~ ~ ~ ~ ~ ~ x ~ x ~ ~ ~ ~ ~",
-		"~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x x ~ ~ x ~", "~ ~ ~ ~ x ~ ~ ~ ~ ~ x ~ ~ ~ x x"].collect { |x| x.split($ ).collect(_ == "x") } };
+		"~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x x ~ ~ x ~", "~ ~ ~ ~ x ~ ~ ~ ~ ~ x ~ ~ ~ x x"] ++ col.ownLines).collect { |x| x.split($ ).collect(_ != "~") } };
+	// a track's own line (col.ownLines) has its notes in it: a degree per hit instead of "x"
+	st[\own] = st[\own] ?? { col.ownLines.collect(kit[\line]) };
 	if((b % 2) == 1) { if(st[\rhythms][v][s16]) { n = 1 } } {
 		if(wild > 0 and: { st[\rhythms][v][s16] } and: { r >= (1 - (0.6 * wild)) }) { n = n + 1 };
 		if(st[\rhythms][v][s16] and: { fr[\stabGap].notNil } and: { fr.stabGap(tr, b) }) { n = n + 1 } };
-	tn = tones[(5 * ce.rand(t + (1024 * v))).trunc.asInteger];
+	tn = if(v >= 8) { st[\own][v - 8][s16] ? 0 } { tones[(5 * ce.rand(t + (1024 * v))).trunc.asInteger] };
 	n.do { [[0, 0.54, 0], [2, kit[\ramp].(rg, 0, 0.375) * 0.42, 1], [4, kit[\ramp].(rg, 0.375, 0.75) * 0.36, 2], [6, wild * 0.3, 3]].do { |x|
 		if(x[1] > 0) { out.addAll(col[\colCode].blip(col, j, fr.degMidi(tn + x[0] + root, 5, mood) + oct, x[1],
 			(pan: [0.12, 0.88][s16 % 2], at: x[2] * wild / 4))) } } };

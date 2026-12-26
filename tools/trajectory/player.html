@@ -173,7 +173,7 @@
      Three pages share the page, so the sound keeps playing when switching (pages.mjs, URL hash #live, #labs/samples,
      #labs/stems, #labs/tracks, #labs/sets, #visuals; a sidebar element lists its pages in data-pages): Live and
      Labs show the track's LC view (sc/ui/index.html in the iframe #scPanel) and the visuals (render.mjs on
-     the canvas). The Settings view (the gear) lays over the current page.
+     the canvas). The Settings view (the gear) lays over the current page; Play, a script start and Esc close it.
      The sidebar (key S) holds the page links, the track, Play-Pause / Stop / Record and auto-perform.
      The handle on the sidebar edge holds the sidebar toggle, the settings gear and the help button.
      The gear opens the Settings view: Theme, then the settings generated from settings.mjs (kept in localStorage) in
@@ -242,8 +242,10 @@
   <section id="spaceLab" data-pages="labs/space"></section>
   <section id="tracksLab" data-pages="labs/tracks"></section>
   <section id="panelSide" data-pages="live">
-    <h2>MIDI devices</h2>
-    <output id="devices"></output>
+    <h2>Controllers</h2>
+    <p id="controllerIdentify" hidden>Turn a knob to identify its Launch Control.</p>
+    <div id="devices"></div>
+    <output id="controllerRigStatus" aria-live="polite"></output>
   </section>
   <section id="placeholderNote" data-pages="labs/sets"></section>
 </aside>
@@ -316,6 +318,7 @@ import { createScSource } from './sc-source.mjs'
 import { createSmoother } from './smoothing.mjs'
 import * as midi from './midi.mjs'
 import { createScEngine } from './engine-sc.mjs'
+import { mountControllerRig, paintControllers } from './controller-panel.mjs'
 import { mountSettings, SETTINGS } from './settings.mjs'
 import { mountOutputDevice } from './output-device.mjs'
 import { mountAudienceMic, mountMicPanel } from './audience-mic.mjs'
@@ -328,6 +331,7 @@ import { createRecorder, surfaceMessage } from './take.mjs'
 import { createScAuto, createScTap } from './sc-auto.mjs'
 import { createScRecorder } from './recorder-sc.mjs'
 import { recordAction, recordButtonState } from './record-arm.mjs'
+import { playAction } from './play-button.mjs'
 import { createSelection, columnSelection } from './selection.mjs'
 import { mountStemDrawer } from './stem-drawer.mjs'
 import { mountKnobEditor } from './knob-editor.mjs'
@@ -372,15 +376,15 @@ const recorder = createRecorder({ engine, midi: {
 } })
 let catalogue = []
 const showScripts = () => {
-  autoPerform.setScripts(catalogue.find(entry => entry.id === $('track').value)?.scripts ?? [])
+  autoPerform.setScripts(entryOf($('track').value)?.scripts ?? [], $('track').value === playingId ? performing : null)
   sampleLab.show(entryOf($('track').value))
   stemLab.show(entryOf($('track').value))
 }
 let page = parseHash(location.hash)
+// the last pick of each page's list, so a page comes back with it
 const picks = {}
+const rememberPick = () => { if ($('track').value) picks[pageKey(page)] = $('track').value }
 const fillTrack = selectId => {
-  const picked = $('track').value
-  if (picked) picks[pageKey(page)] = picked
   const entries = entriesFor(page, catalogue)
   $('track').replaceChildren(...entries.map(({ id, label: text }) => new Option(text, id)))
   $('track').value = [selectId, picks[pageKey(page)], '010-ambient-house', ...entries.map(entry => entry.id)]
@@ -389,6 +393,7 @@ const fillTrack = selectId => {
 }
 const loadCatalogue = selectId => fetch('catalogue').then(r => r.json()).then(entries => {
   catalogue = entries
+  rememberPick()
   fillTrack(selectId)
 })
 loadCatalogue()
@@ -533,10 +538,13 @@ const stopPerformer = () => {
 // started at a later bar (autoperform.mjs pressCounts)
 const play = async (script, { track = $('track').value, press = [] } = {}) => {
   if (engine.host().switching) return false
+  showSettings(false)
   stopPerformer()
   scStarted = true
   savedId = null
   label = engine.host().ready ? 'loading track …' : 'starting SuperCollider …'
+  loadingTrack = track
+  $('panelEmpty').textContent = engine.host().ready ? `Loading ${track} …` : `Starting SuperCollider, then ${track} …`
   try {
     if (!script) scAuto.clear()
     await engine.load(track, { ...scAuto.loadInit(), ...press.length && { press } })
@@ -547,15 +555,17 @@ const play = async (script, { track = $('track').value, press = [] } = {}) => {
   } catch (error) {
     scAuto.live()
     label = 'Error: ' + error.message
-    pageLog('ui-error', { text: label, track })
+    toast(`${track} did not load: ${error.message}`, { kind: 'error' })
     attachPanel()
     return false
+  } finally {
+    loadingTrack = null
   }
   transport = 'playing'
   attachPanel()
   return true
 }
-let savedId = null
+let savedId = null, loadingTrack = null
 const stopTransport = () => {
   if (transport !== 'stopped') savedId = playingId
   stopPerformer()
@@ -575,15 +585,20 @@ const pauseTransport = () => {
 }
 const resumeTransport = () => {
   if (transport !== 'paused') return
+  showSettings(false)
   engine.resume()
   transport = 'playing'
   label = 'playing: ' + playingId + ' (SuperCollider)'
   reconcileRecording()
 }
+const nextPlayAction = () => playAction({ transport, playingId, picked: $('track').value })
 const togglePlay = () => {
-  if (transport === 'stopped') play().then(reconcileRecording)
-  else if (transport === 'playing') pauseTransport()
-  else resumeTransport()
+  if (loadingTrack) return
+  const action = nextPlayAction()
+  if (action === 'pause') return pauseTransport()
+  if (action === 'resume') return resumeTransport()
+  stopRecording()
+  play().then(reconcileRecording)
 }
 $('play').onclick = togglePlay
 $('stop').onclick = stopTransport
@@ -605,9 +620,9 @@ const playScript = async (script, id, { track = $('track').value, from = 0, reco
 const startScript = async id => {
   const track = $('track').value
   const response = await fetch(`perform/${encodeURIComponent(track)}/${encodeURIComponent(id)}`, { cache: 'no-store' })
-  if (!response.ok) return void pageLog('ui-error', { text: label = `Error: script ${id}: ${response.status}` })
+  if (!response.ok) return void toast(label = `Error: script ${id}: ${response.status}`, { kind: 'error' })
   const script = await response.json()
-  if (script.track !== track) return void pageLog('ui-error', { text: label = `Error: script ${id} is for ${script.track}` })
+  if (script.track !== track) return void toast(label = `Error: script ${id} is for ${script.track}`, { kind: 'error' })
   await playScript(script, id)
 }
 
@@ -647,23 +662,25 @@ const ICONS = {
   pause: '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
 }
 const showTransport = () => {
-  const state = transport === 'playing' ? 'pause' : 'play'
+  const action = nextPlayAction()
   const button = $('play')
-  if (button.dataset.transport !== transport) {
-    button.dataset.transport = transport
-    const text = state === 'pause' ? 'Pause' : transport === 'paused' ? 'Resume' : 'Play'
-    button.title = text
-    button.setAttribute('aria-label', text)
-    button.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">${ICONS[state]}</svg>`
+  if (button.dataset.action !== action) {
+    button.dataset.action = action
+    button.setAttribute('aria-label', { play: 'Play', pause: 'Pause', resume: 'Resume' }[action])
+    button.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">${ICONS[action === 'pause' ? 'pause' : 'play']}</svg>`
   }
-  button.disabled = Boolean(engine.host().switching)
-  button.title = engine.host().switching ? 'The sound output is changing …' : button.getAttribute('aria-label')
+  const { switching } = engine.host()
+  button.disabled = Boolean(switching || loadingTrack)
+  const title = switching ? 'The sound output is changing …' : loadingTrack ? `Loading ${loadingTrack} …`
+    : action === 'play' && transport !== 'stopped' ? `Play ${$('track').value} instead of ${playingId}`
+      : button.getAttribute('aria-label')
+  if (button.title !== title) button.title = title
 }
 const exportBox = {
   shown: false, name: '', ask: false,
   show() {
     const entry = entryOf(savedId)
-    const wanted = Boolean(savedId && entry?.stems && transport !== 'playing')
+    const wanted = Boolean(savedId && (entry?.stems || entry?.exportable) && transport !== 'playing')
     if (wanted !== this.shown) {
       this.shown = wanted
       $('exportState').hidden = !wanted
@@ -739,9 +756,13 @@ const showSettings = open => {
   if (open) { outputDevice.refresh(); audienceMic.refresh() }
   if (open) recordingsFolder.refresh()
   renderer.setPaused(open || currentView !== 'visuals')
-  document.querySelector('[data-view=settings]').classList.toggle('here', open)
+  const gear = document.querySelector('[data-view=settings]')
+  gear.classList.toggle('here', open)
+  gear.title = open ? 'Close settings (Esc)' : 'Settings'
 }
 const showPage = next => {
+  const changed = pageKey(next) !== pageKey(page)
+  rememberPick()
   page = next
   help.setSections(helpFor(pageKey(page)))
   currentView = page.id === 'visuals' ? 'visuals' : 'panel'
@@ -762,7 +783,7 @@ const showPage = next => {
   $('placeholderNote').textContent = placeholder ?? ''
   $('trackHeading').textContent = page.id === 'labs' ? 'Project' : 'Track'
   if (location.hash !== hashFor(page)) history.replaceState(null, '', hashFor(page))
-  fillTrack()
+  fillTrack(changed ? playingId : null)
   selection.clear()
   sendPick()
   sendShape()
@@ -771,8 +792,6 @@ const showPage = next => {
 }
 document.querySelector('[data-view=settings]').onclick = () => {
   showSettings(!settingsOpen)
-  attachPanel()
-  wake()
   attachPanel()
   wake()
 }
@@ -787,7 +806,7 @@ for (const link of [...document.querySelectorAll('[data-page]'), ...$('subnav').
 }
 addEventListener('hashchange', () => showPage(parseHash(location.hash)))
 const FIXED_SHORTCUTS = [['Hide or show the sidebar', 'S'], ['Fullscreen', 'F'], ['Switch theme style', 'T'],
-  ['Start or stop auto-perform', 'P'], ['Record', 'R'], ['About this page', '?'],
+  ['Start or stop auto-perform', 'P'], ['Record', 'R'], ['About this page', '?'], ['Close settings', 'Esc'],
   ['Live: Page ▲ ▼ / Track ◀ ▶ of the keyboard Launch Control', '↑ ↓ / ← →'], ['Live: Shift, hold', 'Shift'],
   ['Live: hold Solo / Mute, then click a button', '[ / ]']]
 const shortcuts = [...FIXED_SHORTCUTS, ...SETTINGS.filter(setting => setting.key).map(setting => [setting.label, setting.key.toUpperCase()])]
@@ -841,15 +860,13 @@ const sendPanelNames = () => $('scPanel').contentWindow?.postMessage({ panelName
 // the MIDI devices SuperCollider sees (the panel sends the list on every change; the panel itself only warns when one
 // goes missing): one line per device, in the sidebar; a Launch Control with its mode ('mode 1 · foundation') and, in
 // its custom mode, 'custom mode'
-const KIND_NAMES = { lc: 'Launch Control', launchkey: 'Launchkey' }
 let scPorts = []
-const deviceLine = ({ name, kind, mode, modeName, via, note }) =>
-  [KIND_NAMES[kind] ?? kind, name, mode && ['mode ' + mode, modeName].filter(Boolean).join(' · '),
-    via === 'custom' ? 'custom mode' : '', note].filter(Boolean).join(' · ')
+const controllerRig = mountControllerRig($('controllerRigStatus'), () => showDevices())
 const showDevices = () => {
-  const lines = !onSc() ? [] : scPorts.length ? scPorts.map(deviceLine)
-    : ['no controller found: mouse only']
-  $('devices').replaceChildren(...lines.map(line => Object.assign(document.createElement('div'), { textContent: line })))
+  const available = onSc() ? scPorts : []
+  const lcCount = available.filter(device => device.kind === 'lc').length
+  $('controllerIdentify').hidden = lcCount < 2
+  paintControllers($('devices'), available, onSc(), controllerRig)
 }
 // who drives the surface (sc/lib/lcxl3-keyboard.scd, controlNow): the Launch Control or the keys, never both; SC
 // decides once and reports, the Settings choice asks
@@ -897,6 +914,7 @@ showStatus()
 const toggleFullscreen = () => document.fullscreenElement ? document.exitFullscreen() : document.body.requestFullscreen()
 function onKey(event) {
   const { tagName, type } = event.target
+  if (event.key === 'Escape' && settingsOpen && !event.target.closest('#toasts')) return showSettings(false)
   if (tagName === 'SELECT' || (tagName === 'INPUT' && !['checkbox', 'range'].includes(type))) return
   if (event.key === 'f') toggleFullscreen()
   if (event.key === 's') toggleSidebar()

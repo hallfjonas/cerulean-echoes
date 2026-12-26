@@ -32,9 +32,10 @@ Every v1 script stays valid and plays exactly as before.
 | Keys | `{ bar, keys, velocity?, length? }` | `Launchkey MK4 25 Auto`, channel 1 | `keys` note names or MIDI numbers, space-separated ('c3 e3 g3', '60'); `velocity` (0..1], default 0.8; `length` > 0 bars, default 1 |
 | Pad | `{ bar, pad, velocity? }` | `Launchkey MK4 25 Auto`, channel 10 | `pad` note 36-51; `velocity` (0..1], default 0.8 (**new in v2**) |
 | LK control | `{ bar, lk, value, ramp? }` | `Launchkey MK4 25 Auto`, channel 1 | `lk` 1 (mod wheel) or 21-28 (knobs); `value` 0..1; `ramp` as above |
+| Launchpad | `{ bar, lp, hold? }` | `LPX Auto` (POST `/sc/lp`) | `lp` a pad `'r1c1'`-`'r8c8'` (row from the top, column), `'top 1'`-`'top 8'`, `'side 1'`-`'side 8'` or its Programmer-mode number 11-99; `hold` > 0 bars it stays down (default 2 scheduler ticks); only on a track that plays the Launchpad (an instrument, or a frame with `lpPress`) |
 
 A step has exactly the fields of its row (check-perform refuses others). The kind is decided by the field present, in
-this order: `keys`, `pad`, `lk`, `press`, else `cc`.
+this order: `lp`, `keys`, `pad`, `lk`, `press`, else `cc`.
 
 - `length` of a keys step only times the note-off seen by the LC view: `midikeys` has no note-off, the sound length is
   the track's. A take writes it from the recorded note-off when one came (rounded to 0.01 bar), else leaves it out.
@@ -89,6 +90,8 @@ take: {
 - CC on a button (`controlsOf(...).button`) → `press` at the value-127 message (value 0 dropped); other LC CCs → `cc`
   steps thinned with Ramer-Douglas-Peucker (tolerance 1/127) into `ramp` steps; LK CC 1 / 21-28 → `lk` steps, same
   thinning; other LK CCs dropped. Note-on channel 10, notes 36-51 → `pad`; other note-ons → `keys`.
+- A port whose name has `LPX` (the Launchpad X) → `lp` steps: a pad's note-on or a round button's CC > 0 at its
+  Programmer-mode number, with `hold` from its release (rounded to 0.01 bar); its CCs never become `cc` steps.
 
 ## Files
 

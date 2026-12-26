@@ -51,11 +51,18 @@
 	stem
 };
 
+// A stem track or instrument can add patterns to a stem of its own ("patterns": { slot: [pattern, …] }), behind the stem's;
+// the library's stem stays as it is. A pattern of a stem with code: a label and "lines", in the form of the code's own.
+~ce.stemWithPatterns = { |self, stem, slot, json|
+	(json[\patterns] ? ())[slot.asSymbol] !? { |own| stem[\patterns] = stem[\patterns] ++ own };
+	stem
+};
+
 // The CCs of a slot ('1:4' = Mode 1 column 4, '2:1' = Mode 2 column 1; Mode 2 = CC + 48)
 // A slot 'b:n' (a Stem Designer's backing stem) has CCs above 127 that no controller sends: it plays as it is; so has
 // a slot 'f:n' (a stem track's fx column, which only the Launchkey pads play).
 ~ce.slotCCs = { |self, slot|
-	var s = slot.asString, n = s[2].digit, plus = case { s[0] == $2 } { 48 } { s[0] == $b } { 152 } { s[0] == $f } { 200 } { 0 };
+	var s = slot.asString, n = s[2].digit, plus = case { s[0] == $2 } { 48 } { s[0] == $b } { 152 } { s[0] == $f } { 200 } { s[0] == $s } { 424 } { 0 };
 	(k1: 12 + n + plus, k2: 20 + n + plus, k3: 28 + n + plus, fader: 4 + n + plus, b1: 36 + n + plus, b2: 44 + n + plus)
 };
 
@@ -75,7 +82,9 @@
 	var ccs = self.slotCCs(slot), maps = (), gain = self.numOf(stem[\gain] ? 1), layers, busParams;
 	// a column's map named trim is its strip trim: the stem's gain multiplies it
 	(colCode !? { |c| c[\maps] } ? ()).keysValuesDo { |name, m|
-		maps[(stemName ++ "_" ++ name).asSymbol] = (ccs: m[\ccs].collect { |c| ccs[c] ? c },
+		maps[(stemName ++ "_" ++ name).asSymbol] = (ccs: m[\ccs].collect { |c|
+			// \tension: the track's Tension, whatever control it sits on
+			if(c == \tension) { (track[\global] ? ())[\tension] ? self.stemGlobal.tension } { ccs[c] ? c } },
 			fn: if(name == \trim) { { |...in| m[\fn].valueArray(in) * gain } } { m[\fn] }) };
 	(extra ++ (addon[\sounds] ? [])).do { |name| if(self.sounds[name].isNil) { self.loadSound(name) } };
 	(stem[\sample][\preset] ? ()).keysValuesDo { |k, v| preset[k] = self.numOf(v) };
@@ -139,6 +148,8 @@
 			var v = col.rawKnob(kk), c = col[\stem][\controls][kk];
 			if(c.notNil and: { c[\param].isNil } and: { c[\curve] == "exp" }) { v.squared } { v } } },
 		held: { |col, kk| col[\ce].held(col[\ccs][kk]) },
+		// the lines a track adds to the stem's own patterns (~ce.stemWithPatterns), as the stem's code writes its own
+		ownLines: { |col| col[\stem][\patterns].collect(_[\lines]).reject(_.isNil) },
 		chordAt: { |col, bar| col[\track].chordAt(bar) },
 		// the chord at 16th k; push: the next bar's chord two 16ths early (the frame's chordAtK, else the bar's chord)
 		chordAtK: { |col, k, push = false| col[\track].chordAtK(k, push) },
@@ -166,6 +177,9 @@
 			var names = col[\pats].collect { |p| p[\label] };
 			col[\patLatch] = ce.latch(1, 0, { |i| ce.status(col[\slot], names[i]); ce.uiPush });
 			if(col[\addonMode] == \step) { col[\b2Latch] = ce.latch(1, 0) };
+			// an endless knob goes round instead of stopping at 0 or 100 % (~ce.endlessTurn)
+			[\k1, \k2, \k3].do { |kk| var cc = col[\ccs][kk]; ce.endless.remove(cc);
+				if(col[\stem][\controls][kk][\endless].asString == "true") { ce.endless.add(cc) } };
 			col[\layers].do { |l|
 				l[\toneArg] = if(col[\fog] and: { l[\inputs].includes(\tone) }) {
 					("c" ++ if(col[\tension] and: { col[\tensionFilter] }) { ce.toneBus } { ce.fogBus }).asSymbol };

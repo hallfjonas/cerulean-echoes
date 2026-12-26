@@ -39,6 +39,15 @@
 // the sd sounds take them, with the log tags (tag, g, midi) the event comparison reads. Made once per column after the
 // server set-up (the buses exist): ~ce.kitOf(col) makes it on the first call and keeps it in the column's state.
 ~ce.kitOf = { |self, col| col[\st][\kit] ?? { var kit = self.grooveKit; col[\st][\kit] = kit; kit } };
+// A wheel (an endless knob with sounds around it): n points at equal distances, the first (0 = 100 %) is off. The levels
+// of the other n - 1 at knob value x: 1 at its own point, straight to 0 at the points beside it. A knob step to each side
+// of a point still counts as the point (127 steps rarely hit it exactly).
+~ce.wheelLevels = { |self, x, n| (1..(n - 1)).collect { |i| (1 - ((x * n) - i).abs).linlin(0.05, 0.95, 0, 1) } };
+// A wheel that is never silent: mix = the layers' levels at each point, points at equal distances with the first at 0
+// (= 100 %). The levels of the layers at knob value x, straight lines from point to point.
+~ce.wheelMix = { |self, x, mix| var n = mix.size;
+	var points = n.collect { |i| var d = ((x * n) - i).abs; (1 - min(d, n - d)).linlin(0.05, 0.95, 0, 1) };
+	mix.flop.collect { |layer| (layer * points).sum } };
 ~ce.grooveKit = { |self|
 	var ce = self, synthDef = [0.001, 0.05, 0.6, 0.01], waves = (sine: 0, triangle: 1, sawtooth: 2, square: 3);
 	var thin = ("c" ++ ce.thinBus).asSymbol;

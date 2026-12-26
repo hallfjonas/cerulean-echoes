@@ -9,8 +9,7 @@
 	// the MIDI In of the same device (not DAW, not the DIN outs), or nil (also with lcFeedback false: a muted test run
 	// never moves the user's knobs)
 	opened: { |d, ce, src|
-		var to = if(ce.lcFeedback == false) { nil } { MIDIClient.destinations.detect { |m| m.device == src.device
-			and: { m.name.containsi("DAW").not } and: { m.name.containsi("DIN").not } } };
+		var to = if(ce.lcFeedback == false) { nil } { ce.lcTargetPort(src, false) };
 		ce.lcOuts[src.uid] = to !? { { var o = MIDIOut.newByName(to.device, to.name); o.latency = 0; o }.try { nil } } },
 	inCC: { |d, ce, uid, val, num, chan|
 		if(ce.controlBy(uid)) {
@@ -20,11 +19,15 @@
 	outKnob: { |d, ce, uid, c, v|
 		var out = ce.lcOuts[uid], b = (v * 127).round.asInteger.clip(0, 127);
 		var nums = [c] ++ ce.ccAlias.keys.asArray.select { |k| ce.ccAlias[k] == c };
-		out !? { var raw = ce.lcRaw[uid] ?? { var e = (); ce.lcRaw[uid] = e; e };
+		if(ce.drumRole(uid).not) { out !? { var raw = ce.lcRaw[uid] ?? { var e = (); ce.lcRaw[uid] = e; e };
 			nums.do { |num|
-				if(raw[num] != b) {
+				if(ce.isEndless(num)) { if(ce.endlessEdge(raw[num])) { d.centreKnob(ce, uid, num) } } { if(raw[num] != b) {
 					raw[num] = b;
 					{ var ch = ce.lcChan[num]; if(ch.notNil) { out.control(ch, num, b) } { 16.do { |k| out.control(k, num, b) } } }
-						.try { |e| "Launch Control feedback: %".format(e.errorString).warn } } } } }
+						.try { |e| "Launch Control feedback: %".format(e.errorString).warn } } } } } } },
+	// an endless knob near one of its ends: back to the middle (~ce.endlessTurn)
+	centreKnob: { |d, ce, uid, num| ce.lcOuts[uid] !? { |out| var ch = ce.lcChan[num];
+		(ce.lcRaw[uid] ? ())[num] = 64;
+		if(ch.notNil) { out.control(ch, num, 64) } { 16.do { |k| out.control(k, num, 64) } } } }
 ));
 )

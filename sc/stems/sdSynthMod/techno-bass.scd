@@ -8,12 +8,12 @@ notes: { |col, k|
 	var out = List[], l, deg, c, w, lp, oct, note, adsr = kit[\adsr], line = kit[\line];
 	var vels = [0.7, 0.8, 1, 0.75], envs = [1.8, 2.2, 3.2, 2];
 	var topLate = 0.012 * (tr.bpm / 60) * 4;
-	st[\lines] = st[\lines] ?? { [
+	st[\lines] = st[\lines] ?? { ([
 		[["0 ~ ~ 0 ~ ~ 0 ~ 0 ~ ~ 0 ~ ~ 0 ~"], "~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ 0 ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ 0"],
 		[["~ 0 0 7 ~ 0 0 0 ~ 0 0 7 ~ 0 2 0", "~ 0 0 7 ~ 0 0 0 ~ 0 -1 0 ~ 4 2 -1"], "~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ 0 ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ 0"],
 		[["~ ~ 0 ~ 7 ~ 0 2 ~ ~ 0 ~ 6 ~ 0 ~", "~ ~ 0 ~ 7 ~ 0 2 ~ ~ 0 ~ -2 ~ -1 ~"], "~ 0 ~ 0 ~ 0 ~ ~ ~ 0 ~ 0 ~ 0 ~ 7"],
 		[["~ ~ 0 ~ ~ ~ 0 0 ~ ~ 0 ~ ~ 7 0 ~", "~ ~ 0 ~ ~ ~ 0 0 ~ ~ 0 ~ ~ 2 -2 ~"], "~ 0 ~ 7 ~ 0 ~ ~ ~ 0 ~ 7 ~ ~ ~ ~"],
-	].collect { |x| [x[0].collect(line), line.(x[1])] } };
+	] ++ col.ownLines).collect { |x| [x[0].collect(line), line.(x[1])] } };
 	if(tr.breakAt(b)) { [] } {
 		l = st[\lines][col[\patLatch].atBar(b)];
 		c = col.knob(\k3); oct = if(col.held(\b2)) { 12 } { 0 };

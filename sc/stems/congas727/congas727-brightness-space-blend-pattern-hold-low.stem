@@ -1,0 +1,99 @@
+{
+  "format": 2,
+  "name": "congas727-brightness-space-blend-pattern-hold-low",
+  "parent": "congas727/congas727-congas-space-bongos-agogo-pattern-fill.stem",
+  "about": "Sequenced low congas and bongos.",
+  "meta": {
+    "displayName": "Low perc",
+    "displayVersion": "seq",
+    "role": "perc",
+    "genres": [
+      "groove-techno",
+      "house"
+    ],
+    "energy": 2,
+    "tags": [
+      "727",
+      "congas",
+      "sequencer",
+      "low"
+    ],
+    "harmony": "scale"
+  },
+  "sample": {
+    "name": "congas727",
+    "extra": [
+      "sdSynthMod",
+      "sdSampleMod",
+      "clap909"
+    ]
+  },
+  "gain": 1.5,
+  "pitch": "none",
+  "orbit": 1,
+  "code": "perc-seq.scd",
+  "frame": {
+    "break": "stay",
+    "swing": false
+  },
+  "patterns": [
+    {
+      "label": "Straight"
+    },
+    {
+      "label": "Groove"
+    },
+    {
+      "label": "Sparse"
+    },
+    {
+      "label": "Off-beat"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Brightness",
+      "about": "dull ↔ bright.",
+      "param": "bright",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.5
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "dry ↔ reverb.",
+      "param": "space",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.4
+    },
+    "k3": {
+      "label": "Blend",
+      "about": "tumbao → talk → full, never silent.",
+      "param": "amp",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0,
+      "endless": true
+    },
+    "fader": {
+      "label": "Level",
+      "about": "Low perc."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "straight → groove → sparse → off-beat."
+    },
+    "b2": {
+      "label": "Hold",
+      "about": "no job: the sequencer keeps the rhythm.",
+      "mode": "hold"
+    }
+  }
+}

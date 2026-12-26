@@ -49,7 +49,7 @@ User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms
   written after the sprint ends, never in feature PRs; routine in `CONTRIBUTING.md`, "Versions and the changelog".
 
 ## Live tracks (SuperCollider)
-All live tracks play on SC (`sc/tracks/<id>/<id>.scd`: 001, 002, 007, 008, 009, 010, 016, 017; stem tracks 009-house-2/3, 009-house-lp (with a Launchpad), 019-lsd-opus(-lp: LC Mode 1 + Launchpad stems + Launchkey knobs), 017-lsd-fx(-2), 018-acid-tech-house),
+All live tracks play on SC (`sc/tracks/<id>/<id>.scd`: 001, 002, 007, 008, 009, 010, 016, 017; stem tracks 009-house-2/3, 009-house-lp (with a Launchpad), 019-lsd-opus(-lp: LC Mode 1 + Launchpad stems + Launchkey knobs), 017-lsd-fx(-2), 018-acid-tech-house; instruments 030-texture-machine, 030-sequencer-rehearsal, 021-launchpad-awakening (the Launchpad track: step grid, stored patterns, mod, Launchkey knobs follow the focus; shared Launchpad parts `sc/lib/lp-grid.scd`)),
 every controller optional. Edit the `.scd`; a new version goes into a new folder (e.g. `009-house-2`).
 - Rows and columns: Mode 1 = foundation, Mode 2 = colour (CC + 48) on columns 1-7, column 8 global on
   both. Same row meaning everywhere; Mode 1's button 1 has at most 3 patterns; every stem sounds good at its knob defaults (0 unless the stem or track says otherwise).
@@ -127,7 +127,7 @@ The player is the main tool: `cd tools && node trajectory/server.mjs`, then http
   edge holds the sidebar toggle, the gear (opens Settings: Theme, Visuals, MIDI panel,
   Recording, Sound output, Recordings folder, keyboard shortcuts) and **?** (opens the help), three equal buttons that stay when the sidebar is hidden.
 - Auto-perform (sidebar, key P) plays a script (`tools/trajectory/perform/<track>/*.json`, in bars; script format v2:
-  controls, buttons, keys, pads, Launchkey CCs); the steps go to SC over OSC (`sc-auto.mjs`). A new control or a changed `@ctl`
+  controls, buttons, keys, pads, Launchkey CCs, Launchpad presses); the steps go to SC over OSC (`sc-auto.mjs`). A new control or a changed `@ctl`
   needs the script checked (`node trajectory/check-perform.mjs`, part of `npm run verify-sc`). Every load restarts the
   clock (bar 0 = cycle 0).
 - Record (key R) writes the master output to the recordings folder (Settings) as a WAV (SC records itself); human set, or

@@ -109,10 +109,10 @@ export const compileTagged = moves => moves.flatMap(move => MOVES[move.kind].ste
 
 export const compileMoves = moves => compileTagged(moves).map(({ step }) => step)
 
-export const stepEnd = step => step.bar + (step.ramp ?? 0) + (step.length ?? 0)
+export const stepEnd = step => step.bar + (step.ramp ?? 0) + (step.length ?? 0) + (step.hold ?? 0)
 
-// what a step acts on: a Launch Control CC (number, a control or a button), 'lk:<cc>', 'keys' or 'pad'
-export const controlKey = step => step.keys !== undefined ? 'keys' : step.pad !== undefined ? 'pad'
+// what a step acts on: a Launch Control CC (number, a control or a button), 'lk:<cc>', 'keys', 'pad' or 'lp' (Launchpad)
+export const controlKey = step => step.lp !== undefined ? 'lp' : step.keys !== undefined ? 'keys' : step.pad !== undefined ? 'pad'
   : step.lk !== undefined ? `lk:${step.lk}` : step.press ?? step.cc
 
 // [from, to] bars the move's steps cover (a ramp to its end); a move without steps covers only its bar
@@ -146,11 +146,12 @@ const stemTitle = (controls, column) => {
 
 // the stem a control belongs to, the same on the Sections, Moves and Lanes levels: { id, title, rank }, in the order
 // Global, Layers (Moves only), the columns of Mode 1, then Mode 2 (titled by their fader: '1 Kick'), Launchkey keys,
-// pads, knobs; key = controlKey of a step, or 'layers'
+// pads, the Launchpad, knobs; key = controlKey of a step, or 'layers'
 export const stemOf = (key, controls) => {
   if (key === 'layers') return { id: 'layers', title: 'Layers', rank: 10 }
   if (key === 'keys') return { id: 'keys', title: 'Keys', rank: 500 }
   if (key === 'pad') return { id: 'pad', title: 'Pads', rank: 600 }
+  if (key === 'lp') return { id: 'lp', title: 'Launchpad', rank: 650 }
   if (typeof key === 'string') return { id: 'lk', title: 'LK knobs', rank: 700 }
   const column = columnOf(key)
   if (!column) return { id: `cc:${key}`, title: `CC ${key}`, rank: 900 + key / 1000 }

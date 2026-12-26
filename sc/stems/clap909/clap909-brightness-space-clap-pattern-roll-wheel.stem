@@ -1,0 +1,100 @@
+{
+  "format": 2,
+  "name": "clap909-brightness-space-clap-pattern-roll-wheel",
+  "parent": "clap909/clap909-brightness-space-complexity-pattern-roll.stem",
+  "about": "A wheel of clap, snare and rim, a rhythm each.",
+  "meta": {
+    "displayName": "909 clap",
+    "displayVersion": "wheel",
+    "role": "clap",
+    "genres": [
+      "groove-techno",
+      "techno",
+      "house"
+    ],
+    "energy": 3,
+    "tags": [
+      "909",
+      "clap",
+      "snare",
+      "rim",
+      "wheel"
+    ],
+    "harmony": "none"
+  },
+  "sample": {
+    "name": "clap909"
+  },
+  "gain": 1,
+  "pitch": "none",
+  "orbit": 1,
+  "code": "clap-wheel.scd",
+  "frame": {
+    "break": "stay",
+    "swing": false,
+    "tensionFilter": false
+  },
+  "patterns": [
+    {
+      "label": "Straight"
+    },
+    {
+      "label": "Groove"
+    },
+    {
+      "label": "Sparse"
+    },
+    {
+      "label": "Off-beat"
+    },
+    {
+      "label": "Plain"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Brightness",
+      "about": "dull ↔ bright.",
+      "param": "bright",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.75
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "dry ↔ reverb.",
+      "param": "space",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.45
+    },
+    "k3": {
+      "label": "Clap",
+      "about": "clap alone → snare → rim, blended between.",
+      "param": "amp",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0,
+      "endless": true
+    },
+    "fader": {
+      "label": "Level",
+      "about": "clap, snare and rim together."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "straight → groove → sparse → off-beat → plain."
+    },
+    "b2": {
+      "label": "Roll",
+      "about": "snare roll while held.",
+      "mode": "hold"
+    }
+  }
+}

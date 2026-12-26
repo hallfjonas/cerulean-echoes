@@ -1,0 +1,92 @@
+{
+  "format": 2,
+  "name": "sd-synth-mod-filter-decay-motion-pattern-riser-2",
+  "parent": "sdSynthMod/sd-synth-mod-filter-decay-motion-pattern-riser.stem",
+  "about": "Dark ghost kicks on the 16ths the pattern names.",
+  "meta": {
+    "displayName": "Ghost",
+    "displayVersion": "Bass synth",
+    "role": "sub",
+    "genres": [
+      "groove-techno"
+    ],
+    "energy": 4,
+    "tags": [
+      "rumble",
+      "reverb",
+      "wumms",
+      "bass-synth"
+    ],
+    "harmony": "none"
+  },
+  "sample": {
+    "name": "sdSynthMod",
+    "extra": [
+      "sdSampleMod",
+      "sdNoise"
+    ]
+  },
+  "pitch": "none",
+  "orbit": 3,
+  "code": "bass-ghost.scd",
+  "frame": {
+    "thin": false
+  },
+  "patterns": [
+    {
+      "label": "Off"
+    },
+    {
+      "label": "4"
+    },
+    {
+      "label": "3+4"
+    },
+    {
+      "label": "3"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Filter",
+      "about": "kick, rumble and sub: dark ↔ open low-pass.",
+      "param": "cutMul",
+      "range": [
+        0.125,
+        8
+      ],
+      "curve": "exp",
+      "default": 0.5
+    },
+    "k2": {
+      "label": "Decay",
+      "about": "kick, rumble and sub: short, tight ↔ long tails.",
+      "param": "length",
+      "range": [
+        0.5,
+        2
+      ],
+      "curve": "exp",
+      "default": 0.5
+    },
+    "k3": {
+      "label": "Motion",
+      "about": "all three: still ↔ the filter breathes; rumble repeats.",
+      "default": 0
+    },
+    "fader": {
+      "label": "Level",
+      "about": "ghosts between the kicks, same pitch (C)."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "off → 4th 16th → 3rd + 4th → only the 3rd."
+    },
+    "b2": {
+      "label": "Riser",
+      "about": "a noise sweep rises over 2 bars while held.",
+      "mode": "hold"
+    }
+  },
+  "gain": 0.68
+}

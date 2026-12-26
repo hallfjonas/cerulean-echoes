@@ -49,7 +49,21 @@
 	tags
 };
 ~ce.uiLayout = { |self| self.uiSend('/ce/layout', self.toJSON((name: self.track.name, bpm: self.track.bpm, tags: self.uiTags,
-	lkPads: self.track[\lkPadNames], lkPadKnobs: self.track[\lkPadKnobNames], aliases: self.track[\aliases] ? ()))) };
+	lkPads: self.track[\lkPadNames], lkPadKnobs: self.track[\lkPadKnobNames], lkPadEditor: self.lkPadEditor !? { |specs| specs.collect { |s|
+		var id = self.patchPadParam(36, s[\knob]);
+		(id !? { self.patchSpecUi(id) } ? s.copy).put(\knob, s[\knob]) } },
+	patches: self.patchLayout, lfoBank: self.bankLayout, aliases: self.track[\aliases] ? ()))) };
+
+// Only the selected texture's edit values, shared by the hardware and browser.
+~ce.uiLkPadEdit = { |self|
+	self.lkPadEditor !? { |specs|
+		var note = self.lkTarget;
+		self.uiSend('/ce/lkpadedit', self.toJSON(if(note.notNil) {
+			(note: note, values: specs.collect { |s| self.lkPadValue(note, s[\knob]) },
+				ids: specs.collect { |s| self.patchPadParam(note, s[\knob]) })
+		} { () }))
+	}
+};
 
 // State: what each pattern button has chosen (now, next) per column, plus the track's head line (chapter, chords,
 // break). ce.change registers the column rows; the track adds its head with uiHead.
@@ -76,23 +90,35 @@
 	(mix: (muted: names.(m.muted), soloed: names.(m.soloed), pending: m.pend.asArray.sort),
 		pages: (self[\pageVal] ? ()).keys.asArray.sort.collect { |id| [id, (self.pageVal[id] * 127 / 4).round.asInteger] }) };
 ~ce.uiPush = { |self| if(self.uiOn) { self.uiSend('/ce/state', self.toJSON(self.uiState)) } };
-// One entry per device (its ports grouped by the name before " / "): (name, kind, note) and for a Launch Control its
-// mode (1 | 2), the mode's name (the track's @mode tag) and how it plays: via daw (the engine keeps it in DAW mode)
-// or custom (its custom mode; mode unknown until it sends a CC).
+// Pair a DAW and Custom port when the device name makes that pairing unambiguous. Otherwise list each input.
 ~ce.uiDevices = { |self|
-	var devs = ();
-	self.midiPorts.keysValuesDo { |uid, p|
-		var dev = p.name.asString.split($/)[0].stripWhiteSpace.asSymbol;
-		var e = devs[dev] ?? { var n = (name: dev.asString); devs[dev] = n; n }, st = self.lcDaw[uid];
-		e.kind = e.kind ? p.kind;
-		p.note !? { e.note = p.note };
-		case
-		{ p.kind != \lc } { }
-		{ st.notNil and: { st.state == \on } } { e.via = "daw"; e.mode = st.mode }
-		{ e.via != "daw" } { e.via = "custom"; self.lcMode[uid] !? { |m| e.mode = m } } };
-	devs.do { |e| e.mode !? { |m| e.modeName = self.modeName(m) } };
-	devs.keys.asArray.sort.collect { |k| devs[k] } };
-~ce.uiPorts = { |self| self.uiSend('/ce/midi', self.toJSON(self.uiDevices)) };
+	var others = Dictionary.new;
+	var controllers = self.lcInputGroups.collect { |group|
+		var daw = group[\ports].detect { |uid| self.lcDaw[uid] !? { |st| st.state == \on } ? false };
+		var custom = group[\ports].detect { |uid| self.lcMode[uid].notNil };
+		var mode = if(daw.notNil) { self.lcDaw[daw][\mode] } { custom !? { self.lcMode[custom] } };
+		var port = self.midiPorts[group[\id]], drums = group[\ports].any { |uid| self.drumRole(uid) };
+		(id: group[\id].asString, name: group[\name], kind: \lc, mode: mode,
+			modeName: mode !? { self.modeName(mode) }, via: if(daw.notNil) { "daw" } { "custom" },
+			active: group[\ports].includes(self.activeLcPort),
+			role: if(drums) { "drums" } { "main" },
+			canAssignDrums: self.drumReady and: { group[\name].containsi("LCXL3 Auto").not },
+			drumBank: if(drums) { self.drumNames },
+			input: if(group[\ambiguous] == true) { port[\port] ? port[\name].asString.split($/).last.stripWhiteSpace },
+			note: port[\note])
+	};
+	self.midiPorts.do { |p|
+		if(p[\kind] != \lc) {
+			var name = self.midiDeviceName(p), entry = others[name] ?? { var e = (name: name); others[name] = e; e };
+			entry[\kind] = entry[\kind] ? p[\kind];
+			p[\note] !? { entry[\note] = p[\note] }
+		}
+	};
+	(controllers ++ others.keys.asArray.sort.collect { |name| others[name] }).sort { |a, b|
+		if(a[\name] == b[\name]) { a[\id].asString < b[\id].asString } { a[\name] < b[\name] }
+	}
+};
+~ce.uiPorts = { |self| self.refreshDrumPorts; self.uiSend('/ce/midi', self.toJSON(self.uiDevices)) };
 
 // Spectrum of the master output for the UI: an analyser at the tail of the server's root group (after every track
 // synth) reads the output bus (mono sum), 48 band-passes, logarithmic 20 Hz-20 kHz, each band's level as 0..1
@@ -201,7 +227,10 @@
 	self.uiSend('/ce/pages', self.toJSON(self[\pageVal] ? ()));
 	self[\surfUi] !? { self.surfUi };
 	self[\controlUi] !? { self.controlSent = nil; self.controlUi };
-	self.uiSend('/ce/lkccs', self.toJSON(([1] ++ (21..28) ++ (31..38)).collect { |n| n -> self.lkCC[n] }.asDict));
+	self.uiSend('/ce/lkccs', self.toJSON(([1] ++ (21..28) ++ (31..38)).collect { |n|
+		n -> if((21..28).includes(n)) { self.lkKnobValue(n) } { self.lkCC[n] } }.asDict));
+	self.uiLkPadEdit;
+	self.uiSend('/ce/params', self.toJSON(self.patchValues ? ()));
 	self.uiPush;
 	self.uiPorts;
 	self.lpRepaint;   // also draws the lights anew: a load's start mutes are applied without a repaint

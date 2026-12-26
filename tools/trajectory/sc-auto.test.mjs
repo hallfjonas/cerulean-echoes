@@ -6,10 +6,10 @@ import assert from 'node:assert/strict'
 import fs from 'fs'
 import path from 'path'
 import test from 'node:test'
-import { compile, createPerformer, pressCounts } from './autoperform.mjs'
+import { compile, createPerformer, lpTarget, pressCounts } from './autoperform.mjs'
 import { PERFORM, checkTrack, scTrackFileOf } from './check-perform.mjs'
 import { createRecorder } from './take.mjs'
-import { AUTO_PORT, LK_AUTO_PORT, createScAuto, createScTap } from './sc-auto.mjs'
+import { AUTO_PORT, LK_AUTO_PORT, LP_AUTO_PORT, createScAuto, createScTap } from './sc-auto.mjs'
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 1))
 
@@ -274,4 +274,39 @@ test('a script started after a reset: values set before the reset stay at their 
   assert.deepEqual(sent, [['act', [{ kind: 'reset', args: ['1:3', 2] }, { kind: 'reset', args: ['1:3', 1] },
     { kind: 'knob', args: ['1:3 p2 k2', 76 / 127] }]]])
   performer.stop()
+})
+
+test('Launchpad steps: targets by name or number, a tap or a held press, posted as /sc/lp in order', async () => {
+  assert.deepEqual(lpTarget('r1c1'), { kind: 'note', number: 81 })
+  assert.deepEqual(lpTarget('r8c8'), { kind: 'note', number: 18 })
+  assert.deepEqual(lpTarget('top 4'), { kind: 'cc', number: 94 })
+  assert.deepEqual(lpTarget('side 1'), { kind: 'cc', number: 89 })
+  assert.deepEqual(lpTarget(55), { kind: 'note', number: 55 })
+  assert.equal(lpTarget('r9c1'), null)
+  assert.equal(lpTarget(10), null)
+  const script = { track: 't', steps: [{ bar: 0, lp: 'r1c2' }, { bar: 1, lp: 'top 3' }, { bar: 1, lp: 'r2c1', hold: 0.5 }] }
+  assert.equal(compile(script).lp.length, 3)
+  assert.equal(compile(script).end, 1.5)
+  const { sent, post } = recordingPost()
+  const auto = createScAuto({ post })
+  const heard = []
+  auto.onMessage(m => heard.push(m))
+  let cycle = 0
+  const performer = createPerformer({ midi: auto, engine: { cycle: () => cycle } })
+  performer.start(script)
+  await auto.idle()
+  cycle = 1.2
+  await new Promise(resolve => setTimeout(resolve, 200))
+  cycle = 1.6
+  await new Promise(resolve => setTimeout(resolve, 200))
+  performer.stop()
+  await auto.idle()
+  const lp = sent.filter(([route]) => route === 'lp').map(([, body]) => body)
+  assert.deepEqual(lp[0], { note: [82, 127] }, 'row 1 column 2 pressed first')
+  assert.ok(lp.some(b => b.note?.[0] === 82 && b.note[1] === 0), 'and let go')
+  assert.ok(lp.some(b => b.cc?.[0] === 93 && b.cc[1] === 127), 'top 3 pressed')
+  const held = lp.findIndex(b => b.note?.[0] === 71 && b.note[1] === 127)
+  const released = lp.findIndex(b => b.note?.[0] === 71 && b.note[1] === 0)
+  assert.ok(held >= 0 && released > held, 'the held pad is let go after its hold')
+  assert.ok(heard.some(m => m.port === LP_AUTO_PORT && m.status === 0x90 && m.data[0] === 82), 'the take hears it')
 })

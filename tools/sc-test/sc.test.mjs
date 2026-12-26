@@ -24,7 +24,8 @@ const demoTrack = path.join(here, '..', '..', 'sc', 'tracks', '090-stem-demo', '
 test('SuperCollider: building blocks and every live track', { skip: sclang ? false : 'sclang not installed' }, () => {
   const run = spawnSync(sclang, [path.join(here, 'run.scd')], { encoding: 'utf8', timeout: 900e3 })
   const lines = `${run.stdout}\n${run.stderr}`.split('\n')
-  const failed = lines.filter(line => /^FAIL|^  missing:/.test(line))
+  // a failed check prints which of its steps failed (indented) right before its FAIL line
+  const failed = lines.filter((line, i) => /^FAIL|^  missing:/.test(line) || (/^  \S/.test(line) && /^FAIL/.test(lines[i + 1] ?? '')))
   const summary = lines.find(line => /passed, \d+ failed$/.test(line)) ?? 'no summary (sclang crashed?)'
   const scTags = lines.filter(line => line.startsWith('TAG ')).map(line => line.slice(4))
   assert.deepEqual(scTags, trackTags(demoTrack).split('\n'), 'SC and stem-tags.mjs make the same @ctl lines')
