@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Techno kick tuned to C: soft, round or hard.",
   "meta": {
+    "displayName": "Techno kick",
+    "displayVersion": "in C",
     "role": "kick",
     "genres": [
       "groove-techno"
@@ -39,8 +41,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room."
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
     },
     "k3": {
       "label": "Punch",

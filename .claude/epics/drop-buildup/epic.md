@@ -14,7 +14,7 @@ github: (will be set on sync)
 
 Today the global **Break** button (column 8, button 2) is a plain toggle in every live track (007, 008, 009, 010):
 first press takes the low end out at the next bar, second press brings everything back on the one. The build-up
-before the return is manual: Tension knob (echo, reverb, open filters, snare roll) plus a held riser on Jojo's side.
+before the return is manual: Tension knob (echo, reverb, open filters, snare roll) plus a held riser on a Mode 1 column.
 Every drop sounds the same and needs three hands to sound good.
 
 This epic makes the drop part of the instrument: the button itself picks a break length and a build-up figure, so a
@@ -138,7 +138,7 @@ judge.
 - Variant 2: should the build-up start on the second press (drop later) or be pre-rolled so the drop still lands on
   the next bar (only possible if the build-up is decided in advance, which Variant 2 cannot know)?
 - Hybrid: Variant 2 timing with Variant 1's recipe table as the mapping?
-- Who triggers in a duo set: still Jonas' column 8, or also Jojo's?
+- Who triggers in a duo set: still the column 8 of Mode 2, or also the one of Mode 1?
 
 ## Estimated Effort
 

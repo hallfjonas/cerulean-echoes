@@ -4,6 +4,8 @@
   "parent": null,
   "about": "80s gated snare on 2 and 4 in a small dense room.",
   "meta": {
+    "displayName": "Gated snare",
+    "displayVersion": "80s room",
     "role": "perc",
     "genres": [
       "house"
@@ -47,8 +49,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ gated room."
+      "label": "Reverb",
+      "about": "dry ↔ gated reverb."
     },
     "k3": {
       "label": "Gate",

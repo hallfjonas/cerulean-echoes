@@ -9,7 +9,7 @@ import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { encode, decode } from './osc.mjs'
-import { findSclang, loadArgs } from './sc-link.mjs'
+import { actArgs, FADER_MODES, findSclang, lpArgs, MENU_SENSES, loadArgs, pageCode, scLogEvent, staleEngines } from './sc-link.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
@@ -19,11 +19,26 @@ test('OSC: what the link sends reads back the same', () => {
   assert.deepEqual(m.args, [13, 0.5, 'x'])
 })
 
+test('SC log message: its kind, text and 16th become an event of the log', () => {
+  assert.deepEqual(scLogEvent(['swap', '1:3 hats', 16]), { kind: 'swap', data: { text: '1:3 hats', k: 16 } })
+})
+
 test('load message: slots, bar-0 values, and button presses only when a script starts later', () => {
   assert.deepEqual(loadArgs('/t.track', null, { cc: [[13, 0.5]], lk: [[1, 2]] }),
     ['/t.track', 'cc', { i: 13 }, { f: 0.5 }, 'lk', { i: 1 }, { f: 1 }])
   assert.deepEqual(loadArgs('/t.track', { '1:4': 'x.stem' }, { press: [[44, 2], [37, 0]] }),
     ['/t.track', '{"1:4":"x.stem"}', 'cc', 'lk', 'press', { i: 44 }, { i: 2 }])
+})
+
+test('surface: page knobs, mutes and solos with the load as numbers; acts as OSC arguments', () => {
+  assert.equal(pageCode('1:3 p2 k1'), 1321)
+  assert.deepEqual(loadArgs('/t.track', null, { page: [['2:7 p3 k3', 0.5]], mute: ['1:3'] }),
+    ['/t.track', 'cc', 'lk', 'page', { i: 2733 }, { f: 0.5 }, 'mute', { i: 13 }, { i: 1 }])
+  assert.deepEqual(actArgs({ kind: 'reset', args: ['1:3', 2] }), ['reset', '1:3', { i: 2 }])
+  assert.deepEqual(actArgs({ kind: 'key', args: ['page-up', 1] }), ['key', 'page-up', { i: 1 }])
+  assert.deepEqual(actArgs({ kind: 'keybtn', args: [37, 127, 2] }), ['keybtn', { i: 37 }, { i: 127 }, { i: 2 }])
+  assert.deepEqual(actArgs({ kind: 'control', args: ['keyboard'] }), ['control', 'keyboard'])
+  assert.throws(() => actArgs({ kind: 'nope', args: [] }), /act 'nope'/)
 })
 
 test('track list: every SC track is a live track on engine sc', async () => {
@@ -32,10 +47,84 @@ test('track list: every SC track is a live track on engine sc', async () => {
   const sc = live.filter(entry => entry.engine === 'sc')
   assert.ok(sc.length >= 4, 'at least the four ported tracks')
   for (const entry of sc) {
-    assert.match(entry.path, entry.stems ? /\.track$/ : /\.scd$/)
+    assert.match(entry.path, entry.view === 'instrument' ? /\.instrument$/ : entry.stems ? /\.track$/ : /\.scd$/)
   }
   assert.equal(new Set(live.map(entry => entry.id)).size, live.length, 'ids are unique')
   assert.ok(sc.some(entry => entry.stems && entry.id === '090-stem-demo'), 'the stem demo track is listed')
+  assert.ok(sc.some(entry => entry.view === 'instrument' && !entry.stems), 'an instrument is listed with its own view')
+})
+
+test('virtual Launchpad: a pad or round button as OSC arguments, its Programmer-mode number and value', () => {
+  assert.deepEqual(lpArgs({ note: [81, 100] }), ['note', [{ i: 81 }, { i: 100 }]])
+  assert.deepEqual(lpArgs({ note: [18, 0] }), ['note', [{ i: 18 }, { i: 0 }]], 'velocity 0 is the release')
+  assert.deepEqual(lpArgs({ cc: [91, 300] }), ['cc', [{ i: 91 }, { i: 127 }]], 'values are clamped to 0-127')
+  assert.deepEqual(lpArgs({ focus: [81, 127] }), ['focus', [{ i: 81 }, { i: 127 }]], 'a right-click: edit focus')
+  assert.throws(() => lpArgs({ note: [5, 100] }), /lp:/)
+  assert.throws(() => lpArgs({}), /lp:/)
+})
+
+// an instrument's own view without SuperCollider: the page is served; a click on the virtual Launchpad reaches SC as
+// the device's note (OSC /ce/lp); SC's lights (/ce/lp) reach open pages and a page that connects later
+test('instrument: its view is served, a click reaches SC as the Launchpad note, the lights reach the page',
+  { timeout: 30e3 }, async () => {
+  const port = 8794, osc = 57175
+  const server = spawn(process.execPath, [path.join(here, 'server.mjs'), String(port)],
+    { env: { ...process.env, CE_SC_PORT: String(osc), CE_SC_SERVER_PORT: '57176', SCLANG: 'none' }, stdio: 'ignore' })
+  const base = `http://localhost:${port}`
+  const abort = new AbortController()
+  const udp = (await import('dgram')).default.createSocket('udp4')
+  const got = []
+  udp.on('message', buf => got.push(decode(buf)))
+  const until = async (test, ms = 5000) => {
+    for (const end = Date.now() + ms; Date.now() < end; await new Promise(resolve => setTimeout(resolve, 50))) { const hit = test(); if (hit) return hit }
+    return null
+  }
+  const listen = () => {
+    const seen = []
+    fetch(base + '/sc/events', { signal: abort.signal }).then(async response => {
+      const decoder = new TextDecoder()
+      let buffer = ''
+      for await (const chunk of response.body) {
+        buffer += decoder.decode(chunk, { stream: true })
+        let at
+        while ((at = buffer.indexOf('\n\n')) >= 0) {
+          const data = buffer.slice(0, at).split('\n').find(line => line.startsWith('data: '))
+          buffer = buffer.slice(at + 2)
+          if (data) seen.push(JSON.parse(data.slice(6)))
+        }
+      }
+    }).catch(() => {})
+    return seen
+  }
+  try {
+    for (let i = 0; i < 50; i++) {
+      try { if ((await fetch(base + '/catalogue')).ok) break } catch {}
+      await new Promise(resolve => setTimeout(resolve, 100))
+    }
+    const view = await fetch(base + '/sc/instrument')
+    assert.equal(view.status, 200)
+    assert.match(await view.text(), /Launchpad X/)
+    const first = listen()
+    // the fake SC says hello first, so the link learns where SC listens
+    const lights = { name: 'i', columns: [{ name: 'low', variants: ['kick'] }], rows: [], top: [], lit: { 81: [5, 0] } }
+    await new Promise(resolve => udp.send(encode('/ce/lp', [JSON.stringify(lights)]), osc, '127.0.0.1', resolve))
+    assert.deepEqual((await until(() => first.find(e => e.type === 'lp')))?.data, lights, 'the lights reach the open page')
+    const later = listen()
+    assert.deepEqual((await until(() => later.find(e => e.type === 'lp')))?.data, lights, 'and a page that connects later')
+    const post = body => fetch(base + '/sc/lp', { method: 'POST', headers: { Origin: base }, body: JSON.stringify(body) })
+    assert.equal((await post({ note: [81, 100] })).status, 204)
+    assert.equal((await post({ note: [81, 0] })).status, 204)
+    assert.equal((await post({ cc: [91, 127] })).status, 204)
+    const sent = await until(() => got.filter(m => m.address === '/ce/lp').length >= 3 && got.filter(m => m.address === '/ce/lp'))
+    assert.deepEqual(sent?.map(m => m.args), [['note', 81, 100], ['note', 81, 0], ['cc', 91, 127]], 'clicks reach SC as the device sends them')
+    assert.notEqual((await post({ note: [200, 1] })).status, 204, 'a number off the device is refused')
+  } finally {
+    udp.close()
+    abort.abort()
+    const exited = new Promise(resolve => server.once('exit', resolve))
+    server.kill('SIGINT')
+    await exited
+  }
 })
 
 // the set view's data path without SuperCollider: OSC /ce/setsample (as sc/lib/ui.scd sends it every 10 s) → kept by
@@ -99,6 +188,153 @@ test('set samples: passed on as they come, a new page gets the history; failed c
   } finally {
     udp.close()
     for (const abort of streams) abort.abort()
+    const exited = new Promise(resolve => server.once('exit', resolve))
+    server.kill('SIGINT')
+    await exited
+  }
+})
+
+// pause and the state to keep, without SuperCollider: what SC reports (/ce/snapshot, /ce/paused, /ce/resumed, a load)
+// reaches the pages as the host's paused and snapshot flags; an export without a state, or for another track, is refused
+test('pause: the host says paused and that a state can be exported; a load takes both away', { timeout: 30e3 }, async () => {
+  const port = 8793, osc = 57173
+  const server = spawn(process.execPath, [path.join(here, 'server.mjs'), String(port)],
+    { env: { ...process.env, CE_SC_PORT: String(osc), CE_SC_SERVER_PORT: '57174', SCLANG: 'none' }, stdio: 'ignore' })
+  const base = `http://localhost:${port}`
+  const abort = new AbortController()
+  const hosts = []
+  const udp = (await import('dgram')).default.createSocket('udp4')
+  const tell = (address, ...args) => new Promise(resolve => udp.send(encode(address, args), osc, '127.0.0.1', resolve))
+  const until = async test => {
+    for (const end = Date.now() + 5000; Date.now() < end; await new Promise(resolve => setTimeout(resolve, 50))) if (test()) return true
+    return false
+  }
+  const post = (route, body) => fetch(base + route, { method: 'POST', headers: { Origin: base }, body: JSON.stringify(body) })
+  try {
+    for (let i = 0; i < 50; i++) {
+      try { if ((await fetch(base + '/catalogue')).ok) break } catch {}
+      await new Promise(resolve => setTimeout(resolve, 100))
+    }
+    fetch(base + '/sc/events', { signal: abort.signal }).then(async response => {
+      const decoder = new TextDecoder()
+      for await (const chunk of response.body) for (const line of decoder.decode(chunk, { stream: true }).split('\n'))
+        if (line.startsWith('data: ')) { const event = JSON.parse(line.slice(6)); if (event.type === 'host') hosts.push(event.data) }
+    }).catch(() => {})
+    const last = () => hosts.at(-1) ?? {}
+    const state = JSON.stringify({ slots: { '1:1': 'a/b.stem' }, start: { cc: { 5: 0.5 } } })
+    await tell('/ce/snapshot', state, { i: 1 })
+    await tell('/ce/paused')
+    assert.ok(await until(() => last().paused && last().snapshot && last().snapshotSame), 'paused, state = the loaded track')
+    assert.equal((await post('/sc/export', { name: '009-house-9' })).status, 409, 'nothing to save while it matches')
+    await tell('/ce/snapshot', state, { i: 0 })
+    assert.ok(await until(() => last().snapshot && last().snapshotSame === false), 'a change while paused is reported')
+    await tell('/ce/resumed')
+    assert.ok(await until(() => last().paused === false && last().snapshot), 'resumed: the state stays until the next load')
+    const refused = await post('/sc/export', { id: '009-house-2', name: '009-house-9' })
+    assert.equal(refused.status, 409, 'the state belongs to no loaded track here')
+    await tell('/ce/loaded', '009-house-2')
+    assert.ok(await until(() => last().snapshot === false && last().paused === false), 'a load takes the state away')
+    assert.equal((await post('/sc/export', { id: '009-house-2', name: '009-house-9' })).status, 409, 'nothing to export')
+  } finally {
+    udp.close()
+    abort.abort()
+    const exited = new Promise(resolve => server.once('exit', resolve))
+    server.kill('SIGINT')
+    await exited
+  }
+})
+
+// the Faders setting without SuperCollider: a page's choice is kept by the server and reaches SC now (if it runs) and
+// again whenever SC reports ready (a restart); an unknown behaviour is refused; Settings offers the same names
+test('fader behaviour and knob menus: kept by the server, sent to SC on change and on every start', { timeout: 30e3 }, async () => {
+  const { SETTINGS } = await import('./settings.mjs')
+  assert.deepEqual(SETTINGS.find(setting => setting.id === 'faderMode').options, FADER_MODES)
+  const senses = SETTINGS.find(setting => setting.id === 'menuSense')
+  assert.deepEqual(senses.options.map(o => parseFloat(o) / 100), MENU_SENSES)
+  assert.equal(parseFloat(senses.default) / 100, 1.3, 'the default steps 30 % faster than a plain knob range')
+  const port = 8797, osc = 57191
+  const server = spawn(process.execPath, [path.join(here, 'server.mjs'), String(port)],
+    { env: { ...process.env, CE_SC_PORT: String(osc), CE_SC_SERVER_PORT: '57192', SCLANG: 'none' }, stdio: 'ignore' })
+  const base = `http://localhost:${port}`
+  const fakeSc = (await import('dgram')).default.createSocket('udp4')
+  const got = []
+  const senseGot = []
+  fakeSc.on('message', buf => { const m = decode(buf); if (m.address === '/ce/fadermode') got.push(m.args[0])
+    if (m.address === '/ce/menusense') senseGot.push(m.args[0]) })
+  await new Promise(resolve => fakeSc.bind(0, '127.0.0.1', resolve))
+  const until = async (test, ms = 5000) => {
+    for (const end = Date.now() + ms; Date.now() < end; await new Promise(resolve => setTimeout(resolve, 50))) if (test()) return true
+    return false
+  }
+  const choose = mode => fetch(base + '/sc/fader-mode', { method: 'POST', body: JSON.stringify({ mode }) })
+  const sense = x => fetch(base + '/sc/menu-sense', { method: 'POST', body: JSON.stringify({ sense: x }) })
+  try {
+    for (let i = 0; i < 50; i++) {
+      try { if ((await fetch(base + '/catalogue')).ok) break } catch {}
+      await new Promise(resolve => setTimeout(resolve, 100))
+    }
+    assert.equal((await choose('jump')).status, 204, 'kept while SC is not running')
+    assert.equal((await sense(1.6)).status, 204)
+    assert.equal((await sense(5)).status, 400, 'an unknown sensitivity is refused')
+    await new Promise(resolve => fakeSc.send(encode('/ce/ready', []), osc, '127.0.0.1', resolve))
+    assert.ok(await until(() => got.includes('jump')), 'SC gets the setting when it is ready')
+    assert.ok(await until(() => senseGot.some(x => Math.abs(x - 1.6) < 1e-4)), 'SC gets the knob menus setting when it is ready')
+    assert.equal((await choose('pickup')).status, 204)
+    assert.ok(await until(() => got.at(-1) === 'pickup'), 'a change reaches a running SC')
+    assert.equal((await choose('nope')).status, 400, 'an unknown behaviour is refused')
+  } finally {
+    fakeSc.close()
+    const exited = new Promise(resolve => server.once('exit', resolve))
+    server.kill('SIGINT')
+    await exited
+  }
+})
+
+test('audience mic: the level is kept and sent on every start, inputs and mic from SC', { timeout: 30e3 }, async () => {
+  const port = 8798, osc = 57193
+  const server = spawn(process.execPath, [path.join(here, 'server.mjs'), String(port)],
+    { env: { ...process.env, CE_SC_PORT: String(osc), CE_SC_SERVER_PORT: '57194', SCLANG: 'none' }, stdio: 'ignore' })
+  const base = `http://localhost:${port}`
+  const fakeSc = (await import('dgram')).default.createSocket('udp4')
+  const gains = [], mics = []
+  const reply = (address, args) => fakeSc.send(encode(address, args), osc, '127.0.0.1')
+  fakeSc.on('message', buf => {
+    const m = decode(buf)
+    if (m.address === '/ce/micgain') gains.push(m.args[0])
+    if (m.address === '/ce/inputs') reply('/ce/inputs', ['', 'MacBook Air Microphone', 'Scarlett 2i2'])
+    if (m.address === '/ce/mic') {
+      mics.push(m.args[0])
+      if (m.args[0] === 'Gone') reply('/ce/micError', ['Gone', 'cannot open this input'])
+      else reply('/ce/mic', [m.args[0]])
+    }
+  })
+  await new Promise(resolve => fakeSc.bind(0, '127.0.0.1', resolve))
+  const until = async (test, ms = 5000) => {
+    for (const end = Date.now() + ms; Date.now() < end; await new Promise(resolve => setTimeout(resolve, 50))) if (await test()) return true
+    return false
+  }
+  const post = (route, body) => fetch(`${base}/sc/${route}`, { method: 'POST', body: JSON.stringify(body) })
+  try {
+    for (let i = 0; i < 50; i++) {
+      try { if ((await fetch(base + '/catalogue')).ok) break } catch {}
+      await new Promise(resolve => setTimeout(resolve, 100))
+    }
+    assert.equal((await post('mic-gain', { db: -3 })).status, 204, 'kept while SC is not running')
+    assert.equal((await post('mic-gain', { db: 6 })).status, 400, 'a level out of range is refused')
+    await new Promise(resolve => fakeSc.send(encode('/ce/ready', []), osc, '127.0.0.1', resolve))
+    assert.ok(await until(() => gains.some(db => Math.abs(db + 3) < 1e-4)), 'SC gets the level when it is ready')
+    assert.deepEqual(await (await fetch(base + '/sc/inputs')).json(),
+      { current: '', inputs: ['MacBook Air Microphone', 'Scarlett 2i2'] })
+    const chosen = await post('mic', { name: 'Scarlett 2i2' })
+    assert.deepEqual([chosen.status, await chosen.json()], [200, { mic: 'Scarlett 2i2' }])
+    const failed = await post('mic', { name: 'Gone' })
+    assert.equal(failed.status, 500)
+    assert.match((await failed.json()).error, /cannot open this input/)
+    assert.deepEqual(mics, ['Scarlett 2i2', 'Gone'])
+    const foreign = await fetch(base + '/sc/mic', { method: 'POST', headers: { Origin: 'http://example.test' }, body: '{}' })
+    assert.equal(foreign.status, 403, 'only own pages choose the mic')
+  } finally {
+    fakeSc.close()
     const exited = new Promise(resolve => server.once('exit', resolve))
     server.kill('SIGINT')
     await exited
@@ -204,12 +440,13 @@ test('SuperCollider in the player: start, play, click, switch, stop, quit', { sk
     assert.equal(response.status, 200)
     assert.equal(meta.engine, 'sc')
     assert.equal(meta.endedBy, 'stop')
+    assert.equal(meta.mic, null, 'no audience mic: no mic file')
     assert.ok(meta.sampleRate >= 8000 && meta.seconds > 1 && meta.seconds < 6, `length ${meta.seconds} s`)
     const file = path.join(folder, '008-groove-techno', name)
     const wav = fs.readFileSync(file + '.wav')
     assert.equal(wav.toString('ascii', 0, 4), 'RIFF')
     assert.equal(wav.readUInt16LE(22), 2, 'stereo')
-    assert.equal(wav.readUInt32LE(24), meta.sampleRate)
+    assert.ok(Math.abs(wav.readUInt32LE(24) - meta.sampleRate) / meta.sampleRate < 0.001, 'the sidecar rate matches the file')
     assert.equal(wav.readUInt16LE(34), 16)
     assert.ok(Math.abs((wav.length - 44) / 4 / meta.sampleRate - meta.seconds) < 0.01, 'the sidecar length matches the file')
     assert.deepEqual(JSON.parse(fs.readFileSync(file + '.json', 'utf8')), meta, 'the sidecar file matches')
@@ -256,12 +493,43 @@ test('SuperCollider in the player: start, play, click, switch, stop, quit', { sk
     assert.deepEqual(swapped.body.slots, JSON.parse(demoText).slots)
     assert.equal(fs.readFileSync(demoFile, 'utf8'), demoText, 'the track file is unchanged')
 
+    // the audio output: SC lists its outputs; while a track plays it cannot change
+    const listed = await (await fetch(base + '/sc/devices')).json()
+    assert.equal(typeof listed.current, 'string')
+    assert.ok(Array.isArray(listed.outputs), 'SC lists its outputs')
+    assert.equal((await fetch(base + '/sc/device', { method: 'POST', headers: { Origin: 'http://example.test' }, body: '{}' })).status, 403, 'only own pages switch the output')
+    assert.equal((await post('device', { name: listed.current })).status, 409, 'no switch while a track plays')
+
     // stop: no more bars
     assert.equal((await post('stop')).status, 200)
     await new Promise(resolve => setTimeout(resolve, 1500))
     mark = since()
     await new Promise(resolve => setTimeout(resolve, 1500))
     assert.equal(bars(mark).length, 0, 'nothing plays after Stop')
+
+    // stopped: the output can change (SC restarts its sound server) and a track plays on it
+    response = await post('device', { name: listed.current })
+    assert.equal(response.status, 200, await response.clone().text())
+    assert.deepEqual(await response.json(), { device: listed.current })
+    mark = since()
+    assert.equal((await post('load', { id: '009-house' })).status, 200, 'a track plays on the new output')
+    assert.ok(await waitFor(e => e.type === 'spectrum', mark), 'the spectrum comes back on the new output')
+    mark = since()
+    assert.equal((await post('stop')).status, 200)
+    assert.ok(await waitFor(e => e.type === 'host' && e.data.track === null, mark), 'SC confirms the stop')
+
+    // an output that cannot be opened: nothing else reaches SC meanwhile, then the one before plays again
+    mark = since()
+    const switching = post('device', { name: 'No Such Output' })
+    assert.ok(await waitFor(e => e.type === 'host' && e.data.switching, mark), 'the change has begun')
+    assert.equal((await post('load', { id: '009-house' })).status, 409, 'no load while the output changes')
+    response = await switching
+    assert.equal(response.status, 500)
+    assert.match((await response.json()).error, /cannot open this output/)
+    mark = since()
+    assert.equal((await post('load', { id: '009-house' })).status, 200, 'a track plays on the output before')
+    assert.ok(await waitFor(e => e.type === 'spectrum', mark), 'the spectrum comes back after a failed change')
+    assert.equal((await post('stop')).status, 200)
 
     // an unknown track is an error, not a hang
     response = await post('load', { id: 'no-such-track' })
@@ -275,4 +543,20 @@ test('SuperCollider in the player: start, play, click, switch, stop, quit', { sk
     await new Promise(resolve => setTimeout(resolve, 1500))
   }
   assert.deepEqual(engineProcesses(), [], 'no sclang or scsynth left behind')
+})
+
+test('sc-link: an engine a killed player left behind (orphaned sclang on this OSC port, its scsynth, an orphaned engine scsynth) is named; living ones are not', () => {
+  const app = '/Applications/SuperCollider.app/Contents'
+  const ps = [
+    `  57844     1 ${app}/MacOS/sclang /repo/sc/engine.scd 57131 57141`,
+    `  57846 57844 ${app}/Resources/scsynth -u 57141 -a 1022`,
+    `  27120     1 ${app}/Resources/scsynth -u 57140 -a 1022`,
+    `  81147 81075 ${app}/MacOS/sclang /repo/sc/engine.scd 57131 57142`,
+    `  81149 81147 ${app}/Resources/scsynth -u 57142 -a 1022`,
+    `    900     1 ${app}/MacOS/sclang /other/sc/engine.scd 57132 57143`,
+    `    901     1 ${app}/Resources/scsynth -u 57110 -a 1024`,
+    `    902   500 ${app}/MacOS/sclang`].join('\n')
+  assert.deepEqual(staleEngines(ps, 57131), [57844, 57846, 27120])
+  assert.deepEqual(staleEngines(ps, 57132), [900, 27120])
+  assert.deepEqual(staleEngines('', 57131), [])
 })

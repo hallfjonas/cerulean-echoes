@@ -1,5 +1,5 @@
 // Records the engine's master output (engine.output()) to the server as a 16-bit stereo WAV, streamed in chunks of
-// CHUNK_SECONDS (recording.mjs writes recordings/<track>/<name>.wav and its sidecar).
+// CHUNK_SECONDS (recording.mjs writes <recordings folder>/<track>/<name>.wav and its sidecar).
 //   const recorder = createRecorder({ engine })
 //   await recorder.start({ track, source: 'human' | 'auto', script?, take? })   → the server's file name
 //   await recorder.stop('stop' | 'script-end')                                  → the sidecar

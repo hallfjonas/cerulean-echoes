@@ -4,6 +4,8 @@
   "parent": null,
   "about": "JX strings in four voices, bowed pulses or swells.",
   "meta": {
+    "displayName": "JX strings",
+    "displayVersion": "bowed",
     "role": "pad",
     "genres": [
       "groove-techno"
@@ -49,8 +51,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room."
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
     },
     "k3": {
       "label": "Bow",
@@ -65,8 +67,8 @@
       "about": "next move: lift · sink · line up · line down · chain."
     },
     "b2": {
-      "label": "Echo throw",
-      "about": "long echo on the strings while held.",
+      "label": "Delay throw",
+      "about": "long delay on the strings while held.",
       "mode": "hold"
     }
   }

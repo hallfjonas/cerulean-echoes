@@ -4,8 +4,9 @@
   "parent": null,
   "about": "VCSL glockenspiel on random chord tones, runs.",
   "meta": {
+    "displayName": "Glockenspiel",
+    "displayVersion": "chords",
     "role": "lead",
-    "label": "Glock",
     "genres": [
       "ambient-house"
     ],
@@ -59,8 +60,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room."
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
     },
     "k3": {
       "label": "Complexity",

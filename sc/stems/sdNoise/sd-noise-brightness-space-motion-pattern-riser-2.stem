@@ -4,8 +4,9 @@
   "parent": null,
   "about": "Pink noise glued to the kick, with a riser.",
   "meta": {
+    "displayName": "Noise pump",
+    "displayVersion": "glued",
     "role": "texture",
-    "label": "Pump",
     "genres": [
       "ambient-house"
     ],
@@ -44,8 +45,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room."
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
     },
     "k3": {
       "label": "Motion",

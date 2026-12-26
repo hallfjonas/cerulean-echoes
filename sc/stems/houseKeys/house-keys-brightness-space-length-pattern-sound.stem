@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Kerri Chandler stabs; riffs bring their own chords.",
   "meta": {
+    "displayName": "House keys",
+    "displayVersion": "bright",
     "role": "keys",
     "genres": [
       "house"
@@ -71,8 +73,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room."
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
     },
     "k3": {
       "label": "Length",

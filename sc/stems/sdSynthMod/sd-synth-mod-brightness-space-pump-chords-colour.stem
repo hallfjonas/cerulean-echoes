@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Pad and techno pad; set the progression.",
   "meta": {
+    "displayName": "Pump pad",
+    "displayVersion": "techno",
     "role": "chords",
     "genres": [
       "groove-techno"
@@ -37,8 +39,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room.",
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb.",
       "default": 0.5
     },
     "k3": {

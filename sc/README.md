@@ -25,7 +25,9 @@ sc/
   lib/                     Kern, für alle Tracks gleich
     ce.scd                 lädt alles → ~ce
     controls.scd           CC → Control-Bus, Tasten, Latches (Umschalten auf den Takt), MIDI
-    mixer.scd              Kanalzug (Thin, Master, Überblend-Pegel, Hall-Send; Fader pro Note), Hall-Return, Master (Trim, Limiter −1 dBFS)
+    lcxl3-custom.scd       Treiber: Launch Control XL 3 in den Custom Modes
+    launchkey-mk4.scd      Treiber: Launchkey MK4 25
+    mixer.scd              Kanalzug (Thin, Master, Überblend-Pegel, Hall-Send; Fader pro Note), Hall- und Echo-Return (HPF 150 Hz), Master (Sanitize, 25-Hz-Hochpass, mono unter 100 Hz, Trim, Limiter −1 dBFS)
     sounds.scd             Sound-Bibliothek: Laden + Formatprüfung, Hüllkurven/Filter wie superdough
     steps.scd              Step-Engine: pro 16tel eine Funktion k → Noten
     mini.scd               Strudels Mini-Notation (Schritte, @, !, [ ], < >)
@@ -41,5 +43,5 @@ sc/
 ## Werkzeuge (`tools/sc-port/`)
 
 `stem-compare.mjs` (Stem-Track gegen den handgeschriebenen Track), `soundfont-extract.py` (gm-Soundfonts für SC),
-`reverb-ir.mjs` (Hall-Impulsantworten), `noise-buffers.py`. Ein **Szenario** (JSON: Reglerstellungen + Tastendrücke
+`noise-buffers.py`. Ein **Szenario** (JSON: Reglerstellungen + Tastendrücke
 über die Zeit) in `scenarios/` wird mit `sc/tools/render.scd` offline gerendert.

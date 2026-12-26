@@ -4,8 +4,9 @@
   "parent": null,
   "about": "Rootless deep-house chord stabs, FM e-piano.",
   "meta": {
+    "displayName": "Deep chords",
+    "displayVersion": "e-piano",
     "role": "chords",
-    "label": "Chords",
     "genres": [
       "ambient-house"
     ],
@@ -59,8 +60,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room."
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
     },
     "k3": {
       "label": "Length",

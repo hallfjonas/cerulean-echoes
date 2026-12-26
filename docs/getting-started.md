@@ -26,22 +26,19 @@ Closing the window only hides it (the music goes on); a click on the Dock icon s
 (Terminal start), keep only **one** tab of the player
 open: each tab holds two open connections and Chrome allows six per address, so several tabs make the page hang.
 If something does not start, a message says what is missing; details
-are in `~/Library/Logs/cerulean-echoes.log`.
+are in `~/Library/Logs/cerulean-echoes.log`. What the player did, step by step (loads, errors, SuperCollider starting
+and ending): `curl -s localhost:8766/log`, or the file in `$TMPDIR/cerulean-echoes/`.
 
 ## First play (Terminal)
 
-1. Install the tools once:
-   ```bash
-   cd tools && npm install
-   ```
-2. Start the player:
+1. Start the player:
    ```bash
    cd tools && node trajectory/server.mjs
    ```
-3. Open http://localhost:8766 in Chrome.
-4. Pick a track in the list at the top. **Live** holds the live tracks (007 to 010).
-5. Press **Play**.
-6. Raise the master fader. Nothing sounds until it is up: the live tracks start with everything quiet on purpose.
+2. Open http://localhost:8766 in Chrome.
+3. Pick a track in the list at the top. **Live** holds the live tracks (007 to 010).
+4. Press **Play**.
+5. Raise the master fader. Nothing sounds until it is up: the live tracks start with everything quiet on purpose.
    - With a controller: move the fader in the last column (column 8, the global column).
    - Without a controller: pick a script in the Auto-perform section of the sidebar and press **Start**
      (key **P**). The script moves the controls for you. See [auto-perform](features/auto-perform.md).

@@ -70,6 +70,7 @@ output { color: var(--fg); font-variant-numeric: tabular-nums; min-width: 2.2em 
 #tracksStage, #tracksLab { --c-enter: #6f9f86; --c-leave: #a58a6a; --c-build: #d85a30; --c-change: #8a84b8;
   --c-raw: #8a8984; --c-keys: #7f9fc4; --c-pad: #b88aa6 }
 #tracksStage { --label-w: 116px; position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
   font-size: 13px }
 #tracksStage .tl-bar, #tracksStage .tl-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
   padding: 8px 14px 8px 44px; border-bottom: 1px solid var(--line) }
@@ -100,6 +101,9 @@ output { color: var(--fg); font-variant-numeric: tabular-nums; min-width: 2.2em 
 #tracksStage .tl-playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); z-index: 4;
   pointer-events: none }
 #tracksStage .tl-row { display: flex; border-bottom: 1px solid var(--line) }
+#tracksStage .tl-caret { margin: 0 4px 0 -4px; padding: 0 3px; background: none; color: var(--dim); font: inherit }
+#tracksStage .tl-label small { color: var(--dim) }
+#tracksStage .tl-inner .tl-label { padding-left: 22px }
 #tracksStage .tl-label { position: sticky; left: 0; z-index: 2; width: var(--label-w); flex: none;
   box-sizing: border-box; padding: 4px 8px; background: var(--bg); border-right: 1px solid var(--line);
   color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
@@ -113,20 +117,41 @@ output { color: var(--fg); font-variant-numeric: tabular-nums; min-width: 2.2em 
   pointer-events: none; z-index: 1 }
 #tracksStage .tl-band { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 9%,
   transparent); pointer-events: none }
-#tracksStage .tl-sec { position: absolute; top: 3px; bottom: 3px; box-sizing: border-box; padding: 4px 8px;
+#tracksStage .tl-scopeband { position: absolute; top: 0; bottom: 0; pointer-events: none;
+  background: color-mix(in srgb, var(--accent) 5%, transparent); box-shadow: inset 1px 0 var(--accent),
+  inset -1px 0 var(--accent) }
+#tracksStage .tl-head { position: sticky; top: 0; z-index: 3; background: var(--bg) }
+#tracksStage .tl-sec { position: absolute; top: 3px; bottom: 3px; box-sizing: border-box; padding: 3px 7px;
   overflow: hidden; background: var(--control); border-radius: var(--radius); cursor: pointer; white-space: nowrap }
 #tracksStage .tl-sec b { font-weight: 600 }
-#tracksStage .tl-sec small { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--dim) }
+#tracksStage .tl-sec small { margin-left: 6px; color: var(--dim) }
 #tracksStage .tl-sec.on { background: var(--accent); color: var(--on-accent) }
 #tracksStage .tl-sec.on small { color: inherit; opacity: 0.7 }
-#tracksStage .tl-sec.thin { padding: 1px 6px; font-size: 11px }
+#tracksStage .tl-sec.playing { box-shadow: inset 0 -3px 0 var(--accent) }
+#tracksStage .tl-sec.on.playing { box-shadow: inset 0 -3px 0 var(--on-accent) }
 #tracksStage .tl-edge { position: absolute; top: 0; bottom: 0; right: 0; width: 8px; cursor: ew-resize; z-index: 3 }
-#tracksStage .tl-move { position: absolute; top: 4px; bottom: 4px; box-sizing: border-box; min-width: 14px;
+#tracksStage .tl-move { position: absolute; box-sizing: border-box; min-width: 14px;
   padding: 2px 6px; overflow: hidden; white-space: nowrap; font-size: 11px; border-radius: 2px; cursor: grab;
   border-left: 3px solid var(--c, var(--c-raw)); background: color-mix(in srgb, var(--c, var(--c-raw)) 28%,
   var(--control)) }
 #tracksStage .tl-move.on { outline: 2px solid var(--accent); z-index: 1 }
 #tracksStage .tl-edited { color: var(--rec) }
+#tracksStage .tl-plus { position: absolute; top: 0; bottom: 0; display: flex; align-items: center;
+  justify-content: center; color: var(--dim); background: color-mix(in srgb, var(--fg) 6%, transparent);
+  pointer-events: none }
+#tracksStage .tl-row[data-stem] > .tl-area, #tracksStage .tl-row[data-key] > .tl-area { cursor: copy }
+#tracksStage .tl-row.tl-target > .tl-area { background-color: color-mix(in srgb, var(--accent) 14%, transparent) }
+#tracksStage .tl-row.tl-refuse > .tl-area { background-color: color-mix(in srgb, var(--err) 18%, transparent) }
+#tracksStage .tl-empty svg { opacity: 0.45 }
+#tracksStage .tl-pop, #tracksStage .tl-drophint { position: absolute; z-index: 10; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--bg); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35) }
+#tracksStage .tl-pop { display: flex; flex-direction: column; min-width: 200px; max-height: 60%; overflow: auto;
+  padding: 4px }
+#tracksStage .tl-pop p { margin: 4px 8px }
+#tracksStage .tl-pop button { padding: 5px 8px; border: 0; background: none; color: var(--fg); font: inherit;
+  text-align: left; cursor: pointer }
+#tracksStage .tl-pop button:hover { background: var(--control) }
+#tracksStage .tl-drophint { padding: 4px 8px; font-size: 12px; pointer-events: none; white-space: nowrap }
 .cat-enter { --c: var(--c-enter) } .cat-leave { --c: var(--c-leave) } .cat-build { --c: var(--c-build) }
 .cat-change { --c: var(--c-change) } .cat-raw { --c: var(--c-raw) }
 #tracksStage .tl-heat i { position: absolute; top: 3px; bottom: 3px; background: var(--c-enter) }

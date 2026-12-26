@@ -8,7 +8,7 @@ Date: 2026-11-16. Tracks: 007-ambient, 008-groove-techno, 009-house, 010-ambient
 filter or send keys. The keys were read with a small harness probe (same `load()` as the scenario tool, master tagged
 with `_stem`): one LC, all faders 1, all knobs 0, then for 4 cycles each: row 1 all 1, row 2 all 1, row 3 all 1,
 stem faders 0.3, global fader 0.5, stem faders 0. Median value per stem and key. Fader 0 on 009's lab columns
-(Jonas 4-6) was checked separately with the scenario tool:
+(Mode 2 col 4-6) was checked separately with the scenario tool:
 `--faders 1 --cc 57=0@4,56=0@4,58=0@4 --before 0-4 --after 5-9 --stems` → flute, brass, strings 0 audible events after.
 
 ## Strudel key names (important for the tap)
@@ -22,7 +22,7 @@ So `frequencyOf`'s `hpf` argument is always undefined today: drums are never rai
 
 | Control | What the events carry | Exceptions |
 |---|---|---|
-| Brightness (row 1) | `cutoff` (`strip()`: lpf × Fog/Tension, capped 18 kHz), e.g. 010 hats 3000 → 16000, 007 bass 80 → 2000 | Sub (008/009/010): gain of the triangle layer, no filter. 007 wood: FM index, `cutoff` fixed 9000. 007 shaker, bowed, marimba, toms and 009 bass + lab columns (Jonas 1-7): also `postgain` up to +4 dB. 009 lab columns compute `cutoff` themselves (not via `strip()`) and keep the lab's start values for untouched knobs |
+| Brightness (row 1) | `cutoff` (`strip()`: lpf × Fog/Tension, capped 18 kHz), e.g. 010 hats 3000 → 16000, 007 bass 80 → 2000 | Sub (008/009/010): gain of the triangle layer, no filter. 007 wood: FM index, `cutoff` fixed 9000. 007 shaker, bowed, marimba, toms and 009 bass + lab columns (Mode 2 col 1-7): also `postgain` up to +4 dB. 009 lab columns compute `cutoff` themselves (not via `strip()`) and keep the lab's start values for untouched knobs |
 | Space (row 2) | Per event: `room` 0 → 0.9 (`roomOf`, raised by global Room/Tension up to 0.95) and, on `bus()` stems, `delay` = layer echo × 2 × space (Tension's echo as floor). `orbit` and `roomsize` are fixed per stem | 008 rumble, pad, strings, seq, lead, ans, fx and 010 arp, lead, ans, birds: a floor (room > 0 at space 0). 009 lab columns: echo first, room only above space 0.35. `dryBus()` stems (kicks, sub, bass, pulse): room only, no delay |
 | Level (fader) | `postgain` = fader × Master (007, 009, 010); 008: `postgain` = fader only. Fader 0 → `strip()` gates the stem: no events at all | 008's global fader is Wumms, not Master: it changes `gain`/`shape`/`hcutoff` on kick, rumble, sub, bass, clap; nothing hides on it. Static level compensation is large: 007 toms `postgain` 11, rim 3.5, wind `gain` 6, 008 hats `postgain` 0.075 |
 | Drive | No Drive control. `shape` sits on some stems (008 kick 0.3 → 0.7 with Punch, ↓ with Wumms; 008 bass 0.6, stab 0.25; 010 bass 0.2, keys 0.1; 007 voice 0.15). `distort` 5 and `crush` 3 only on 007 voice row 3 | `coarse` not used by any stem |

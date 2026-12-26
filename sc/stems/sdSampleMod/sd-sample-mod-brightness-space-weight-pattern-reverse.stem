@@ -4,8 +4,9 @@
   "parent": null,
   "about": "Metal hits on the right, far away, in bar 5.",
   "meta": {
+    "displayName": "Metal hits",
+    "displayVersion": "reverse",
     "role": "fx",
-    "label": "Metal",
     "genres": [
       "groove-techno"
     ],
@@ -62,8 +63,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "some echo ↔ room and long echo."
+      "label": "Reverb",
+      "about": "some delay ↔ reverb and long delay."
     },
     "k3": {
       "label": "Weight",

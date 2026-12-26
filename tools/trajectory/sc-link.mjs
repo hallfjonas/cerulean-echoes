@@ -5,32 +5,63 @@
 // The controllers never go through here: MIDI goes straight to SC, so a crash of Node or the browser stops neither
 // the music nor the controllers.
 //   GET  /sc/         the LC view of the SC track (sc/ui/index.html), shown in the player's MIDI panel
-//   GET  /sc/events   live state: layout, ccs, cc, state, beat, midi, lk, lkcc, lknote, spectrum (48 bands 0..1), plus host
+//   GET  /sc/instrument  the view of an instrument (sc/ui/instrument.html: its columns on a virtual Launchpad X)
+//   GET  /sc/events   live state: layout, ccs, cc, state, beat, midi, lk, lkcc, lknote, pages, page, surface,
+//                     act, spectrum (48 bands 0..1), plus host
 //                     ({ running, ready, track, error }); for the set view: sethistory (every set sample of this server
 //                     session, sent once on connect) and setsample (each new one, every 10 s; see setSample below)
 //                     and notes: [[stem, instrument, Hz, pan, level, seconds, room], …] per 25 ms (the sounding notes, for the visuals)
 //                     and stemerror: [slot, stem, error] when a column's code fails and the column goes quiet
+//                     and lp: { name, columns, rows, top, lit: { number: [colour, channel] } } an instrument's Launchpad
 //   POST /sc/cc       [[cc, value], …] a click in the LC view, the same as a MIDI message   (own pages only)
 //   POST /sc/lk       { cc: [[num, value]] } or { note: [note, velocity, chan] }             (own pages only)
-//   POST /sc/load     { id, cc?, lk?, press? } start the track (SC is started first if needed) → { track }
-//                     (own pages only); cc / lk: [[number, value]] set before the first note (an auto-perform
-//                     script's bar 0), press: [[cc, count]] buttons pressed that many times before it (a script
-//                     started at a later bar)
+//   POST /sc/lp       { note: [number, velocity] } or { cc: [number, value] }: the virtual Launchpad X, the numbers and
+//                     values of its Programmer mode (velocity 0 = released; sc/lib/launchpad-x.scd)  (own pages only)
+//   POST /sc/load     { id, cc?, lk?, press?, page?, mute?, solo? } start the track (SC is started first if needed)
+//                     → { track } (own pages only); cc / lk: [[number, value]], page: [[id, value]], mute / solo:
+//                     [slot] set before the first note (an auto-perform script's bar 0), press: [[cc, count]] buttons
+//                     pressed that many times before it (a script started at a later bar)
 //   (recording: recording.mjs asks `record.start(path)` / `record.stop()` of this link: OSC /ce/record start|stop, the
 //   answers /ce/recording, /ce/recorded, /ce/recerror; `record.onEnd(fn)` is told when SC closed the WAV, also when a
 //   load or SC ending did it; the master's peak comes as SSE `level`, 0..1, 10 times a second)
+//   POST /sc/act      { kind, args } or a list: a page knob, mute, solo, reset or swap as the LC surface does it
+//                     (knob ['1:3 p2 k1', v], mute ['1:3'], solo ['1:3'], reset ['1:3', page], swap ['1:3', stem]) (own pages only)
 //   POST /sc/hello    SC sends its full state again (own pages only)
-//   POST /sc/stop     stop what plays (SC keeps running)                                      (own pages only)
+//   POST /sc/stop     stop what plays; the next load starts the track as its file has it (SC keeps running) (own pages only)
+//   POST /sc/pause    the patterns stop where they are, the controls stay live; host.paused is true, host.snapshot says SC
+//                     reported the state, host.snapshotSame that it is the one the track loaded with
+//   POST /sc/resume   go on from there at the next beat
+//   POST /sc/export   { id, name, overwrite? } the state SC reported while paused (host.snapshot) as a new
+//                     stem track (track-export.mjs) → { name, replaced }; an existing name needs overwrite: true
+//   GET  /sc/devices  the audio outputs → { current, outputs } ('' = the system default; SC is started first if needed)
+//   POST /sc/device   { name } play through that output ('' = the system default): SC restarts its sound server on it;
+//                     409 while a track plays (stop it first) → { device } (own pages only); host.device tells every
+//                     page which output is in use
+//   GET  /sc/inputs   the audio inputs → { current, inputs } (current = the audience mic, '' = none; SC is started
+//                     first if needed)
+//   POST /sc/mic      { name } the audience mic: that input ('' = none) is recorded into its own file next to the music
+//                     (<name>.mic.wav), never played; SC restarts its sound server, 409 while a track plays → { mic }
+//                     (own pages only)
+//   POST /sc/mic-gain { db } the audience mic's level in its file (-60..0 dB), at once; kept and sent on every SC
+//                     start; host.mic and host.micGain tell every page; SSE miclevel (0..1, 10 a second) while a mic
+//                     is on
 // load(id, slots) also takes a stem track's slots in place of its file's ({ '1:4': stem }); swap(slot, stem) puts a stem
 // on a slot of the stem track that plays → { live: true } (from the next bar) or { live: false, reason } (load it
 // instead). onLoaded(id, slots) is called after every load SC answers.
 // SC → here: /ce/save <json> (the Save button of a Sample Designer project) calls onSave(values).
+// events (event-log.mjs): SC's start, end, answers, errors, timeouts, MIDI device changes and job-less button presses
+// go to events.log('sc', kind, data).
 import { spawn, execFileSync } from 'child_process'
 import dgram from 'dgram'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { encode, decode } from './osc.mjs'
+import { exportTrack } from './track-export.mjs'
+import { MIC_GAIN_RANGE, MIC_GAIN_DEFAULT } from './mic-gain.mjs'
+
+// SC's own events (/ce/log kind text k) as an event of the log: { text, k }
+export const scLogEvent = ([kind, text, k]) => ({ kind: String(kind), data: { text: String(text), k } })
 
 export const OSC_PORT = Number(process.env.CE_SC_PORT ?? 57131)
 // CE_SC_PORT / CE_SC_SERVER_PORT pin the ports (taken = error); without them the link takes the first free pair from
@@ -49,7 +80,32 @@ export const firstFreePort = async (from, skip = []) => {
 }
 // SC's own sound server (not the IDE's 57110, so the player and an IDE session can run side by side)
 export const SERVER_PORT = Number(process.env.CE_SC_SERVER_PORT ?? 57140)
+// Engines a player left behind when it was killed (sclang and scsynth orphaned to launchd, ppid 1): an old sclang still
+// sends to the player's port, holds the Launch Controls and gets the loads meant for the new one, so a load hangs. From
+// `ps -axo pid=,ppid=,command=`: every orphaned sclang running an engine.scd for this OSC port, the scsynth it started,
+// and every orphaned scsynth on an engine server port (from SERVER_PORT). An IDE's or a running player's processes
+// have a living parent and are never named.
+export const staleEngines = (psText, oscPort) => {
+  const procs = psText.split('\n').map(line => line.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/)).filter(Boolean)
+    .map(([, pid, ppid, command]) => ({ pid: Number(pid), ppid: Number(ppid), command }))
+  const engines = procs.filter(p => p.ppid === 1 && /\bsclang\b/.test(p.command)
+    && new RegExp(`/sc/engine\\.scd ${oscPort}(\\s|$)`).test(p.command)).map(p => p.pid)
+  const serverPort = p => Number(p.command.match(/\s-u (\d+)/)?.[1])
+  const servers = procs.filter(p => /\bscsynth\b/.test(p.command) && (engines.includes(p.ppid)
+    || (p.ppid === 1 && serverPort(p) >= SERVER_PORT && serverPort(p) < SERVER_PORT + PORT_TRIES))).map(p => p.pid)
+  return [...engines, ...servers]
+}
+const stopStaleEngines = (oscPort, events) => {
+  let pids = []
+  try { pids = staleEngines(execFileSync('ps', ['-axo', 'pid=,ppid=,command='], { encoding: 'utf8' }), oscPort) } catch { return }
+  for (const pid of pids) try { process.kill(pid, 'SIGTERM') } catch {}
+  if (pids.length) events.log('sc', 'stale', { pids })
+  return pids.length
+}
 const BOOT_TIMEOUT = 60e3, LOAD_TIMEOUT = 60e3
+// an output change in sc/engine.scd: up to 5 s to quit, then three boots of up to 10 s (the output, the one before,
+// the system default)
+const SWITCH_TIMEOUT = 45e3
 
 // sclang: SCLANG in the environment (a path that does not exist, e.g. SCLANG=none, means none), else the macOS app,
 // else sclang on the PATH
@@ -75,8 +131,43 @@ export const loadArgs = (file, slots, init = {}) => {
   const values = kind => (init[kind] ?? []).flatMap(([n, v]) => [{ i: n | 0 }, { f: clamp01(v) }])
   const presses = (init.press ?? []).filter(([, count]) => count > 0)
     .flatMap(([cc, count]) => [{ i: cc | 0 }, { i: count | 0 }])
+  const pages = (init.page ?? []).flatMap(([id, v]) => [{ i: pageCode(id) }, { f: clamp01(v) }])
+  const slotList = kind => (init[kind] ?? []).flatMap(slot => [{ i: slotCode(slot) }, { i: 1 }])
   return [file, ...slots ? [JSON.stringify(slots)] : [], 'cc', ...values('cc'), 'lk', ...values('lk'),
-    ...presses.length ? ['press', ...presses] : []]
+    ...presses.length ? ['press', ...presses] : [], ...pages.length ? ['page', ...pages] : [],
+    ...['mute', 'solo'].flatMap(kind => init[kind]?.length ? [kind, ...slotList(kind)] : [])]
+}
+// a slot ('1:3') and a page knob ('1:3 p2 k1') as numbers for /ce/load: 13 and 1321
+export const slotCode = slot => Number(slot[0]) * 10 + Number(slot[2])
+export const pageCode = id => {
+  const [, slot, page, knob] = /^([12]:[1-7]) p([23]) k([1-3])$/.exec(id) ?? []
+  if (!slot) throw new Error(`page knob '${id}': '<slot> p<page> k<knob>', e.g. '1:3 p2 k1'`)
+  return slotCode(slot) * 100 + Number(page) * 10 + Number(knob)
+}
+// the player's Faders setting (settings.mjs), as SC names it (sc/lib/controls.scd, faderModes)
+export const FADER_MODES = ['jump', 'pickup']
+// the player's Knob menus setting (settings.mjs): how fast a knob steps through choices (sc/lib/controls.scd, menuSense)
+export const MENU_SENSES = [1, 1.3, 1.6, 2]
+// /sc/act body { kind, args } as OSC arguments: knob id value, mute slot, solo slot, reset slot page, swap slot stem;
+// the computer keyboard (sc/lib/lcxl3-keyboard.scd): key name down, keybtn number value mode, control lc|keyboard;
+// the Launchkey knobs' target (Shift + pad, sc/lib/controls.scd): lktarget note
+export const actArgs = ({ kind, args = [] }) => {
+  const shapes = { knob: ['s', 'f'], mute: ['s'], solo: ['s'], reset: ['s', 'i'], swap: ['s', 's'], key: ['s', 'i'],
+    keybtn: ['i', 'i', 'i'], control: ['s'], lktarget: ['i'] }
+  const shape = shapes[kind]
+  if (!shape || args.length !== shape.length) throw new Error(`act '${kind}': ${Object.keys(shapes).join(', ')}`)
+  return [kind, ...args.map((a, i) => shape[i] === 's' ? String(a) : shape[i] === 'i' ? { i: a | 0 } : { f: clamp01(a) })]
+}
+// /sc/lp body as OSC arguments: a pad (note) or round button (cc) of the virtual Launchpad X by its Programmer-mode
+// number (pads 11-88, buttons 19-99) and its velocity / value 0-127 (sc/lib/launchpad-x.scd)
+export const lpArgs = body => {
+  // focus: the virtual Launchpad's right-click on a pad (edit focus), [note, 127]
+  const kind = body?.note ? 'note' : body?.cc ? 'cc' : body?.focus ? 'focus' : null
+  const [num, value] = (kind && body[kind]) ?? []
+  if (!kind || !Number.isInteger(num) || num < 11 || num > 99 || !Number.isFinite(value)) {
+    throw new Error("lp: { note: [11-88, 0-127] }, { cc: [19-99, 0-127] } or { focus: [11-88, 127] }")
+  }
+  return [kind, [{ i: num }, { i: Math.max(0, Math.min(127, Math.round(value))) }]]
 }
 const round = (v, digits) => Math.round(v * 10 ** digits) / 10 ** digits
 // a set sample from SC's /ce/setsample (sc/lib/ui.scd uiSetFrame) as the pages get it: t = when it came (ms since
@@ -87,17 +178,29 @@ export const setSample = (args, t = Date.now()) => ({ t, e: round(+args[0], 2), 
 // a fast sample from /ce/setfast (every second): t (ms since 1970), e = energy in dB, g = 12 band groups 0..1
 export const setFastSample = (args, t = Date.now()) => ({ t, e: round(+args[0], 2), g: args.slice(1, 13).map(v => round(clamp01(v), 3)) })
 export const FAST_KEEP = 3 * 3600   // fast samples kept: 3 hours
+// the OSC messages from SC that go to the event log, by the event's kind (their arguments as args)
+const LOGGED = { '/ce/ready': 'ready', '/ce/loaded': 'loaded', '/ce/stopped': 'stopped', '/ce/error': 'error',
+  '/ce/stemerror': 'stemerror', '/ce/recording': 'recording', '/ce/recerror': 'recerror', '/ce/recorded': 'recorded',
+  '/ce/swapped': 'swapped', '/ce/swapReload': 'swap-reload', '/ce/swapError': 'swap-error', '/ce/press': 'press' }
 
 export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findSclang(), log = console.log,
-  onLoaded = () => {} }) => {
+  onLoaded = () => {}, events = { log() {} } }) => {
   const engineFile = path.join(repo, 'sc', 'engine.scd')
   const viewFile = path.join(repo, 'sc', 'ui', 'index.html')
+  const instrumentFile = path.join(repo, 'sc', 'ui', 'instrument.html')
   let oscPort = OSC_PORT, serverPort = SERVER_PORT
   let logFile = path.join(os.tmpdir(), `cerulean-sc-engine-${oscPort}.log`)
   let sc = { address: '127.0.0.1', port: 57120 }   // learnt from SC's first message
   let child = null, bound = false, bindError = null
-  const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null }
-  const host = { running: false, ready: false, track: null, error: null }
+  const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null, pages: null, surface: null, lp: null }
+  const host = { running: false, ready: false, track: null, paused: false, snapshot: false, snapshotSame: false, error: null, device: process.env.CE_SC_OUT_DEVICE ?? '', switching: false,
+    mic: '', micGain: MIC_GAIN_DEFAULT }
+  let lastMidi = null
+  // the state SC reported on the last pause or stop, with the catalogue id that was loaded then (for the export)
+  let snapshot = null, loadedId = null
+  // the Faders setting a page sent last: SC gets it again whenever it (re)starts; null = SC's own default (pickup)
+  let faderMode = null
+  let menuSense = null
   const clients = new Set()
   const waiters = new Set()
   // the set's history for the set view: kept for the whole server session (survives track loads and SC restarts),
@@ -110,7 +213,11 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   // resolves with the first OSC message for which test(message) is true; rejects after ms
   const waitFor = (test, ms, what) => new Promise((resolve, reject) => {
     const waiter = { test, resolve, reject }
-    waiter.timer = setTimeout(() => { waiters.delete(waiter); reject(new Error(`SuperCollider: no ${what} after ${ms / 1000} s (log: ${logFile})`)) }, ms)
+    waiter.timer = setTimeout(() => {
+      waiters.delete(waiter)
+      events.log('sc', 'timeout', { what, ms })
+      reject(new Error(`SuperCollider: no ${what} after ${ms / 1000} s (log: ${logFile})`))
+    }, ms)
     waiters.add(waiter)
   })
 
@@ -149,13 +256,26 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     try { m = decode(buf) } catch { return }
     sc = { address: rinfo.address, port: rinfo.port }
     const json = () => JSON.parse(m.args[0])
+    if (LOGGED[m.address]) events.log('sc', LOGGED[m.address], { args: m.args })
+    if (m.address === '/ce/log') { const { kind, data } = scLogEvent(m.args); events.log('sc', kind, data) }
+    if (m.address === '/ce/midi' && m.args[0] !== lastMidi) { lastMidi = m.args[0]; events.log('sc', 'midi', { devices: lastMidi }) }
     switch (m.address) {
-      case '/ce/ready': setHost({ running: true, ready: true, error: null }); break
-      case '/ce/loaded': setHost({ track: m.args[0], error: null }); break
-      case '/ce/stopped': setHost({ track: null }); break
+      case '/ce/ready': setHost({ running: true, ready: true, error: null }); if (faderMode) toSc('/ce/fadermode', faderMode)
+        if (menuSense) toSc('/ce/menusense', { f: menuSense })
+        toSc('/ce/micgain', { f: host.micGain }); break
+      case '/ce/loaded': snapshot = null; setHost({ track: m.args[0], paused: false, snapshot: false, snapshotSame: false, error: null }); break
+      case '/ce/paused': setHost({ paused: true }); break
+      case '/ce/resumed': setHost({ paused: false }); break
+      case '/ce/snapshot': snapshot = { id: loadedId, same: m.args[1] === 1, ...json() }; setHost({ snapshot: true, snapshotSame: m.args[1] === 1 }); break
+      case '/ce/stopped': snapshot = null; setHost({ track: null, paused: false, snapshot: false, snapshotSame: false }); break
       case '/ce/error': setHost({ error: m.args[0] }); break
       case '/ce/layout': state.layout = json(); broadcast('layout', state.layout); break
       case '/ce/ccs': state.ccs = json(); broadcast('ccs', state.ccs); break
+      case '/ce/pages': state.pages = json(); broadcast('pages', state.pages); break
+      case '/ce/page': (state.pages ??= {})[m.args[0]] = m.args[1]; broadcast('page', [String(m.args[0]), m.args[1]]); break
+      case '/ce/surface': state.surface = json(); broadcast('surface', state.surface); break
+      case '/ce/control': state.control = json(); broadcast('control', state.control); break
+      case '/ce/act': broadcast('act', m.args.map(a => typeof a === 'string' ? a : Number(a))); break
       case '/ce/cc': queueCc(m.args[0], m.args[1]); break
       case '/ce/state': state.state = json(); broadcast('state', state.state); break
       case '/ce/note': queueNote(m.args); break
@@ -166,7 +286,10 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       case '/ce/phys': broadcast('phys', [String(m.args[0]), m.args[1]]); break
       case '/ce/lkcc': (state.lk ??= {})[m.args[0]] = m.args[1]; broadcast('lkcc', [m.args[0], m.args[1]]); break
       case '/ce/lknote': broadcast('lknote', [m.args[0], m.args[1]]); break
+      case '/ce/lp': state.lp = json(); broadcast('lp', state.lp); break
+      case '/ce/press': broadcast('press', [String(m.args[0]), m.args[1]]); break
       case '/ce/level': broadcast('level', Math.round(m.args[0] * 1000) / 1000); break
+      case '/ce/miclevel': broadcast('miclevel', Math.round(m.args[0] * 1000) / 1000); break
       case '/ce/recorded': recordEnded(); break
       // a column whose code failed and went quiet (sc/lib/stemtrack.scd): [slot, stem, error]; not kept
       case '/ce/stemerror': broadcast('stemerror', m.args.map(String)); break
@@ -203,14 +326,24 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   const begin = async () => {
     await binding
     if (bindError) throw new Error(`SuperCollider link: UDP ${oscPort}: ${bindError.message}`)
-    if (!sclang) throw new Error('SuperCollider is not installed (no sclang found)')
+    if (!sclang) {
+      events.log('sc', 'no-sclang')
+      throw new Error('SuperCollider is not installed (no sclang found)')
+    }
+    if (stopStaleEngines(oscPort, events)) {
+      log('SuperCollider: stopped an engine a killed player left behind')
+      await new Promise(resolve => setTimeout(resolve, 1000))
+    }
     if (!PORTS_PINNED) serverPort = await firstFreePort(SERVER_PORT, [oscPort])
     const out = fs.openSync(logFile, 'w')
-    child = spawn(sclang, [engineFile, String(oscPort), String(serverPort)], { cwd: path.dirname(engineFile), stdio: ['ignore', out, out] })
+    child = spawn(sclang, [engineFile, String(oscPort), String(serverPort), ...host.device || host.mic ? [host.device, host.mic] : []], {
+      cwd: path.dirname(engineFile), stdio: ['ignore', out, out], env: { ...process.env, CE_PLAYER_PID: String(process.pid) } })
     fs.closeSync(out)
     setHost({ running: true, ready: false, track: null, error: null })
     log(`SuperCollider: starting (log: ${logFile})`)
-    child.on('exit', code => {
+    events.log('sc', 'spawn', { sclang, osc: oscPort, server: serverPort, log: logFile })
+    child.on('exit', (code, signal) => {
+      events.log('sc', 'exit', { code, signal })
       child = null
       starting = null
       recordEnded()
@@ -219,11 +352,20 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     return waitFor(m => m.address === '/ce/ready', BOOT_TIMEOUT, 'boot')
   }
 
+  // while SC restarts its sound server on another output, nothing else may reach it (host.switching: pages lock Play)
+  const notWhileSwitching = () => {
+    if (host.switching) throw Object.assign(new Error('The sound output is changing: try again in a moment'), { status: 409 })
+  }
+
   const load = async (id, slots, init = {}) => {
+    notWhileSwitching()
     const file = resolveTrack(id)
     if (!file) throw new Error(`no SuperCollider track '${id}'`)
     await start()
     const loaded = waitFor(m => m.address === '/ce/loaded' || m.address === '/ce/error', LOAD_TIMEOUT, 'answer to the load')
+    loadedId = id
+    state.lp = null   // an instrument sends its Launchpad again while it loads; another track has none
+    broadcast('lp', null)   // the Live page drops a Launchpad panel the last track had
     toSc('/ce/load', ...loadArgs(file, slots, init))
     const answer = await loaded
     if (answer.address === '/ce/error') throw new Error('SuperCollider: ' + answer.args[0])
@@ -240,11 +382,83 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     return answer.address === '/ce/swapped' ? { live: true } : { live: false, reason: answer.args[1] }
   }
   const stop = () => { if (host.ready) toSc('/ce/stop') }
+  const pause = () => { if (host.ready && host.track && !host.paused) toSc('/ce/pause') }
+  const resume = () => { if (host.ready && host.paused) toSc('/ce/resume') }
+  const exportState = ({ id, name, overwrite }) => {
+    if (snapshot?.same === true) throw Object.assign(new Error('Nothing to save: the state is the loaded track'), { status: 409 })
+    if (!snapshot || (id && snapshot.id !== id)) throw Object.assign(new Error('Nothing to export: pause the track first'), { status: 409 })
+    const sourceFile = resolveTrack(snapshot.id)
+    return exportTrack({ repo, sourceFile, snapshot, name, overwrite: overwrite === true })
+  }
+
+  const devices = async () => {
+    await start()
+    const answer = waitFor(m => m.address === '/ce/devices', 10e3, 'list of outputs')
+    toSc('/ce/devices')
+    const [current, ...outputs] = (await answer).args
+    return { current, outputs }
+  }
+  const setDevice = async (name = '') => {
+    notWhileSwitching()
+    if (host.track) throw Object.assign(new Error('Stop the track to change the output'), { status: 409 })
+    if (!host.ready) { setHost({ device: name }); return name }
+    setHost({ switching: true })
+    try {
+      const answered = waitFor(m => m.address === '/ce/device' || m.address === '/ce/deviceError', SWITCH_TIMEOUT,
+        'answer to the output change')
+      toSc('/ce/device', name)
+      const answer = await answered
+      if (answer.address === '/ce/deviceError') {
+        setHost({ device: answer.args[2] ?? host.device })
+        throw new Error(`SuperCollider: ${answer.args[0] || 'system default'}: ${answer.args[1]}`)
+      }
+      setHost({ device: name })
+      return name
+    } finally {
+      setHost({ switching: false })
+    }
+  }
+
+  const inputs = async () => {
+    await start()
+    const answer = waitFor(m => m.address === '/ce/inputs', 10e3, 'list of inputs')
+    toSc('/ce/inputs')
+    const [current, ...listed] = (await answer).args
+    return { current, inputs: listed }
+  }
+  const setMic = async (name = '') => {
+    notWhileSwitching()
+    if (host.track) throw Object.assign(new Error('Stop the track to change the audience mic'), { status: 409 })
+    if (!host.ready) { setHost({ mic: name }); return name }
+    setHost({ switching: true })
+    try {
+      const answered = waitFor(m => m.address === '/ce/mic' || m.address === '/ce/micError', SWITCH_TIMEOUT,
+        'answer to the audience mic change')
+      toSc('/ce/mic', name)
+      const answer = await answered
+      if (answer.address === '/ce/micError') {
+        setHost({ mic: '' })
+        throw new Error(`SuperCollider: ${answer.args[0]}: ${answer.args[1]}`)
+      }
+      setHost({ mic: name })
+      return name
+    } finally {
+      setHost({ switching: false })
+    }
+  }
+  const setMicGain = db => {
+    if (!Number.isFinite(db) || db < MIC_GAIN_RANGE[0] || db > MIC_GAIN_RANGE[1]) {
+      throw Object.assign(new Error(`mic gain: ${MIC_GAIN_RANGE.join('..')} dB`), { status: 400 })
+    }
+    setHost({ micGain: db })
+    if (host.ready) toSc('/ce/micgain', { f: db })
+  }
 
   // the WAV is written by SC itself (DiskOut), at the path given
   const record = {
     // resolves with the sample rate SC records at; rejects when SC is not running or cannot start
     start: async file => {
+      notWhileSwitching()
       if (!host.ready) throw Object.assign(new Error('SuperCollider is not running: start a track first'), { status: 409 })
       const answer = waitFor(m => m.address === '/ce/recording' || m.address === '/ce/recerror', 10e3, 'answer to the recording start')
       toSc('/ce/record', 'start', file)
@@ -283,10 +497,14 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
         .end(fs.readFileSync(viewFile))
     }
+    if (request.method === 'GET' && route === '/instrument') {
+      return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
+        .end(fs.readFileSync(instrumentFile))
+    }
     if (request.method === 'GET' && route === '/events') {
       response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' })
       response.write('retry: 1000\n\n')
-      for (const k of ['layout', 'ccs', 'state', 'beat', 'midi', 'lk']) if (state[k]) send(response, k, state[k])
+      for (const k of ['layout', 'ccs', 'state', 'beat', 'midi', 'lk', 'pages', 'surface', 'control', 'lp']) if (state[k]) send(response, k, state[k])
       send(response, 'sc', host.ready)
       send(response, 'host', host)
       send(response, 'sethistory', setHistory)
@@ -295,6 +513,22 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       request.on('close', () => clients.delete(response))
       if (host.ready && !state.layout) toSc('/ce/hello')
       return
+    }
+    if (request.method === 'GET' && route === '/devices') {
+      try {
+        const listed = await devices()
+        return response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(listed))
+      } catch (error) {
+        return response.writeHead(500, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: error.message }))
+      }
+    }
+    if (request.method === 'GET' && route === '/inputs') {
+      try {
+        const listed = await inputs()
+        return response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(listed))
+      } catch (error) {
+        return response.writeHead(500, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: error.message }))
+      }
     }
     if (request.method !== 'POST' || !fromOwnPage(request)) return response.writeHead(403).end('forbidden')
     const json = (status, body) => response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body))
@@ -312,17 +546,49 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
         if (b.note) toSc('/ce/lknote', { i: b.note[0] | 0 }, { i: b.note[1] | 0 }, { i: b.note[2] | 0 })
         return response.writeHead(204).end()
       }
+      if (route === '/lp') {
+        const [kind, args] = lpArgs(JSON.parse(body))
+        toSc('/ce/lp', kind, ...args)
+        return response.writeHead(204).end()
+      }
+      if (route === '/act') {
+        for (const act of [JSON.parse(body)].flat()) toSc('/ce/act', ...actArgs(act))
+        return response.writeHead(204).end()
+      }
       if (route === '/load') { const b = JSON.parse(body); dropSettle(); return json(200, { track: await load(b.id, b.slots, b) }) }
+      if (route === '/fader-mode') {
+        const mode = String(JSON.parse(body).mode)
+        if (!FADER_MODES.includes(mode)) return json(400, { error: `fader mode: ${FADER_MODES.join(', ')}` })
+        faderMode = mode
+        if (host.ready) toSc('/ce/fadermode', mode)
+        return response.writeHead(204).end()
+      }
+      if (route === '/menu-sense') {
+        const sense = Number(JSON.parse(body).sense)
+        if (!MENU_SENSES.includes(sense)) return json(400, { error: `menu sense: ${MENU_SENSES.join(', ')}` })
+        menuSense = sense
+        if (host.ready) toSc('/ce/menusense', { f: sense })
+        return response.writeHead(204).end()
+      }
+      if (route === '/device') { dropSettle(); return json(200, { device: await setDevice(String(JSON.parse(body).name ?? '')) }) }
+      if (route === '/mic') {
+        dropSettle()
+        return json(200, { mic: await setMic(String(JSON.parse(body).name ?? '')) })
+      }
+      if (route === '/mic-gain') { setMicGain(Number(JSON.parse(body).db)); return response.writeHead(204).end() }
       if (route === '/stop') { stop(); return json(200, { stopped: true }) }
+      if (route === '/pause') { pause(); return json(200, { paused: true }) }
+      if (route === '/resume') { resume(); return json(200, { paused: false }) }
+      if (route === '/export') { const result = exportState(JSON.parse(body)); events.log('sc', 'export', result); return json(200, result) }
       return response.writeHead(404).end('not found')
     } catch (error) {
-      return json(500, { error: error.message })
+      return json(error.status ?? 500, { error: error.message })
     }
   }
 
   // keep the event streams open through proxies and sleep
   setInterval(() => { for (const res of clients) res.write(': ping\n\n') }, 15000).unref()
 
-  return { handle, load, swap, stop, quit, close, record, host, state, setHistory, get logFile() { return logFile },
+  return { handle, load, swap, stop, pause, resume, exportState, quit, close, record, host, state, setHistory, get logFile() { return logFile },
     get ports() { return { osc: oscPort, server: serverPort } } }
 }

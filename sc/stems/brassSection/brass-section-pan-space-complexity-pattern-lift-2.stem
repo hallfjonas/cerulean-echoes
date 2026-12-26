@@ -4,6 +4,8 @@
   "parent": "brassSection/brass-section-pan-space-complexity-pattern-lift.stem",
   "about": "Disco brass section: pushes, shouts, swells.",
   "meta": {
+    "displayName": "Disco brass",
+    "displayVersion": "echo",
     "role": "lead",
     "genres": ["house"],
     "energy": 4,
@@ -35,7 +37,7 @@
       "default": 0,
       "override": true
     },
-    "k2": { "label": "Space", "about": "dry ↔ echo + room." },
+    "k2": { "label": "Reverb", "about": "dry ↔ delay + reverb." },
     "k3": { "label": "Complexity", "about": "core → + pickups → + extra hits." },
     "fader": { "label": "Level", "about": "brass section." },
     "b1": { "label": "Pattern", "about": "9 figures, the sparse ones last." },

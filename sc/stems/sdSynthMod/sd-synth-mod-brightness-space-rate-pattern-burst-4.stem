@@ -4,6 +4,8 @@
   "parent": "sdSynthMod/sd-synth-mod-brightness-space-rate-pattern-burst-3.stem",
   "about": "Rare high one-shots in six families.",
   "meta": {
+    "displayName": "Accents",
+    "displayVersion": "6 families",
     "role": "fx",
     "genres": [
       "groove-techno"
@@ -14,8 +16,7 @@
       "random",
       "echo"
     ],
-    "harmony": "none",
-    "label": "Accents"
+    "harmony": "none"
   },
   "sample": {
     "name": "sdSynthMod"
@@ -55,8 +56,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "some echo ↔ room and long echo."
+      "label": "Reverb",
+      "about": "some delay ↔ reverb and long delay."
     },
     "k3": {
       "label": "Rate",
@@ -64,7 +65,7 @@
     },
     "fader": {
       "label": "Level",
-      "about": "rare high accents with their own echo."
+      "about": "rare high accents with their own delay."
     },
     "b1": {
       "label": "Pattern",

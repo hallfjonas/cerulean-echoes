@@ -4,6 +4,8 @@
   "parent": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-answer-2.stem",
   "about": "Rubbery counter blips; also plays where the stab leaves.",
   "meta": {
+    "displayName": "Blips",
+    "displayVersion": "rubbery",
     "role": "lead",
     "genres": [
       "groove-techno"
@@ -57,8 +59,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room."
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
     },
     "k3": {
       "label": "Complexity",

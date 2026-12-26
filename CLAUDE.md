@@ -8,9 +8,9 @@ Deprecated features: `DEPRECATION.md`. Read it before building any feature; neve
 
 ## Labels
 Everything the player reads is English and short: `@ctl` texts, control and option names, the live view (`▣ LC big`), the status box.
-One name per job in every track: row 1 Brightness, row 2 Space, fader Level, button 1 Pattern (Chords on a harmony column),
+One name per job in every track: row 1 Brightness, row 2 Reverb, fader Level, button 1 Pattern (Chords on a harmony column),
 global column Fog / Thin / Tension / Master / Chapter / Break. Row 3 and button 2 are named for what they do (Length, Complexity,
-Octave, Echo throw, Lift). A `@ctl` text is one short line (about 50 characters): what the control does, no ranges or history.
+Octave, Delay throw, Lift). A `@ctl` text is one short line (about 50 characters): what the control does, no ranges or history.
 No pattern strings (x..x) in the live view.
 User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms" = Master fader, "LK" = Launchkey,
 "keys" = the Launchkey keys, "drum C1 / E1" = Launchkey pad by Novation note name (C1 = note 36, E1 = 40).
@@ -29,13 +29,16 @@ User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms
 - `sc/stems/` — the stem library (`<sample>/<name>.stem`, one LC column as JSON; schema, add-ons); `sc/lab/samples/` (Sample Designer projects), `sc/lab/stems/` (Stem Designer projects);
   docs: `docs/features/stems.md`, `docs/features/sound-lab.md`
 - `samples/` — audio recordings
-- `recordings/<track>/` — WAV recordings (+ `.json` sidecar) of the player's output, written by the player, outside git
-- `tools/` — Node tools (run `npm install` in `tools/` once): the player, `npm test`, checks, sound lab, launcher
+- Recordings — WAV recordings (+ `.json` sidecar) of the player's output, written by the player into the recordings
+  folder outside the repo (default `~/Documents/cerulean-echoes/recordings/<track>/`, set in the player's Settings)
+- `tools/` — Node tools (no packages to install): the player, `npm test`, checks, sound lab, launcher
 
 ## Rules
 - **Non-destructive:** a new version of a track goes into a new file; never overwrite an existing track unless asked.
 - Ask before changing sound, effects, orbits, reverb/delay, naming or the controller layout, unless that is the task.
 - Boards and stems need rhythm, not just held notes.
+- **No local SC tests unless asked:** the SC tests (the SC part of `npm test`, `tools/sc-test/run.scd`) are slow and
+  run on the remote CI pipeline for every PR. Run them locally only when the user asks.
 
 ## Git
 - Never push to main or force-push it; branch from a fresh `origin/main`, one PR per feature.
@@ -44,21 +47,29 @@ User vocabulary: "Density" = Tension, "build-up button" = Chapter, "global Wumms
 - No file over 10 MB in git (a PreToolUse hook refuses the commit); recordings stay small or outside the repo.
 
 ## Live tracks (SuperCollider)
-All live tracks play on SC (`sc/tracks/<id>/<id>.scd`: 001, 002, 007, 008, 009, 010, 016, 017; stem tracks 009-house-2/3, 017-lsd-fx(-2)),
+All live tracks play on SC (`sc/tracks/<id>/<id>.scd`: 001, 002, 007, 008, 009, 010, 016, 017; stem tracks 009-house-2/3, 009-house-lp (with a Launchpad), 019-lsd-opus(-lp: LC Mode 1 + Launchpad stems + Launchkey knobs), 017-lsd-fx(-2), 018-acid-tech-house),
 every controller optional. Edit the `.scd`; a new version goes into a new folder (e.g. `009-house-2`).
-- Rows and columns: Mode 1 = Jojo's foundation, Mode 2 = Jonas' colour (CC + 48) on columns 1-7, column 8 global on
-  both. Same row meaning everywhere; Jojo's button 1 has at most 3 patterns; all knobs at 0 must already sound good.
+- Rows and columns: Mode 1 = foundation, Mode 2 = colour (CC + 48) on columns 1-7, column 8 global on
+  both. Same row meaning everywhere; Mode 1's button 1 has at most 3 patterns; every stem sounds good at its knob defaults (0 unless the stem or track says otherwise).
 - Knobs act at once, also on sounding notes (control buses); faders from the next note, with pickup (a device's fader
   changes nothing until it meets the value); pattern buttons switch at the next bar, Chapter at the next bar or phrase.
-- Every connected LC XL 3 (port name contains `LCXL3`, not `DAW`) gets the full layout; several LCs share every value
-  (SC sends each knob change back to every LC). Launchkey MK4 25 (optional): keys = a pad, drum pads (channel 10) = 16
-  one-shots (`lkNote`, names in `lkPadNames`), mod wheel CC 1 = keys level × master, knobs CC 21-28 = sound.
+- Every connected LC XL 3 (port name contains `LCXL3`) gets the full layout; several LCs share every value (SC sends
+  each knob change back to every LC). SC runs every LC in DAW mode (`sc/lib/lcxl3-daw.scd`): Page ▲ / ▼ step
+  through the modes, per device; Play = start / stop, Record = record; SC draws the LEDs (knob LEDs dim with their
+  value, top buttons with their fader) and the screen; quitting leaves the LC in Custom Mode 1. The two custom modes
+  are the fallback (an LC in a custom mode still plays).
+- Launchkey MK4 25 (optional): keys = a pad, drum pads (channel 10) = 16 one-shots (`lkNote`, names in
+  `lkPadNames`), mod wheel CC 1 = keys level × master, knobs CC 21-28 = sound. A stem track's frame may let the keys
+  play one of its columns (`lkKeys`, a knob picks it; 017-lsd-fx-2: knob 1).
 
 ## Controller mapping (LC XL 3)
+- In the player the LC runs in DAW mode and the driver maps it to the same CCs as below (Mode 2 = + 48); the custom
+  modes (`midi-layouts/lcxl3-mode1.syx` / `-mode2.syx`) give the same CCs as the fallback and for other programs.
+  Device facts: `docs/reference/lcxl3-daw-mode.md`.
 - Custom Mode 16 (channel 16): columns 1-7 = stems. Fader CC 5-11, knob rows CC 13-19 / 21-27 / 29-35, buttons CC 37-43 / 45-51.
 - Mode 2 = same layout, every CC + 48 (melodies). Column 8 is global in both modes: its Mode 2 CCs are aliases of
   Mode 1's (an SC track's `aliases`), so the last move wins.
-- In an SC track: `col.(n, plus)` → `(bright, space, char, level, btn, btn2)` CCs, `jojo.(n)` / `jonas.(n)` (+ 48),
+- In an SC track: `col.(n, plus)` → `(bright, space, char, level, btn, btn2)` CCs, `foundation.(n)` / `colour.(n)` (+ 48),
   `glob` = column 8 (see any `sc/tracks/<id>/<id>.scd`).
 
 ## Skills and tools
@@ -69,16 +80,18 @@ Use them instead of redoing the steps by hand:
 - A new sample (file into `sc/samples/`, a Launchkey pad, level): `/add-sample`.
 - Design, script and review an auto-performance for a live track ("auto-performance", "perform script", "new
   performance"): `/auto-perform`.
-- Start the player on a port or branch: `/player`. Review past sessions ("workflow review", "retro"): `/workflow-review`.
+- Start the player (the app, one at a time, never in a browser) for a branch: `/player`. Review past sessions ("workflow review", "retro"): `/workflow-review`.
 
-Hooks: a commit with a staged file over 10 MB is refused; a fresh worktree gets `npm ci` in `tools/` at session start.
+Hooks: a commit with a staged file over 10 MB is refused.
 
 Tools (run in `tools/`):
 - Does every feature still work? `npm test` (player, takes, recording, launcher, stems, sound lab, and SC:
   building blocks + every `sc/tracks` track loads, plays and reacts to its Pattern button; `tools/sc-test/run.scd`;
   every library stem in every stem track's frame against `tools/sc-test/stem-frames-known.json`).
   Runs in CI on every PR; the SC part skips without `sclang`. Feature tests only: loose checks, never "is the output
-  identical", no sound measuring.
+  identical", no sound measuring. Every run prints `test durations` (total, each file slowest first, the previous run
+  of the same files; history in `tools/.test-durations.jsonl`): whenever you report a test run, report its total and
+  the slowest files too.
 - After editing an SC track or its perform scripts: `npm run verify-sc -- [<track.scd | .track> …]` (tags parse,
   perform scripts valid, the track loads and plays headless in `sclang`; stems and Sample Designer projects too; no
   args = every changed SC track). Scripts alone: `node trajectory/check-perform.mjs [<track file>]`.
@@ -98,7 +111,8 @@ The player is the main tool: `cd tools && node trajectory/server.mjs`, then http
   `tools/launcher/`, rebuild with `npm run launcher`) starts the server, shows the player in its own window (Swift/WKWebView, no Web MIDI: SC tracks only for controllers), quitting stops server + SC.
 - Whenever the user should listen to something, or asks to start the player, offer the command that opens
   `Cerulean Echoes.app` with its absolute path, quoted because of the space. The app plays the code of the folder
-  it sits in; if a player already answers on port 8766 (another app), it shows that one: quit it first.
+  it sits in. If a player from another folder already answers on 8766, the app names it (version, branch, folder)
+  and asks: open that one, or quit it and start this one. Which player runs: `curl -s localhost:8766/identity`.
 - SuperCollider tracks (`sc/tracks/`, catalogue `engine: 'sc'`, plain id): the server starts `sclang sc/engine.scd` on the first SC load and ends it with itself (own ports:
   OSC 57131, server 57140, so an IDE session with `live.scd` can run beside it; `CE_SC_PORT`, `CE_SC_SERVER_PORT`);
   `tools/trajectory/sc-link.mjs`, `engine-sc.mjs`. Controllers go straight to SC; the page mirrors SC's state.
@@ -109,16 +123,19 @@ The player is the main tool: `cd tools && node trajectory/server.mjs`, then http
   Labs = Sample / Stem Designer, Space (frequency × time map of a stem track, `docs/features/space-analyzer.md`),
   Tracks (edit, check, save and play auto-performances from a bar, `docs/features/tracks-lab.md`); the handle on its
   edge holds the sidebar toggle, the gear (opens Settings: Theme, Visuals, MIDI panel,
-  Recording, keyboard shortcuts) and **?** (opens the help), three equal buttons that stay when the sidebar is hidden.
+  Recording, Sound output, Recordings folder, keyboard shortcuts) and **?** (opens the help), three equal buttons that stay when the sidebar is hidden.
 - Auto-perform (sidebar, key P) plays a script (`tools/trajectory/perform/<track>/*.json`, in bars; script format v2:
   controls, buttons, keys, pads, Launchkey CCs); the steps go to SC over OSC (`sc-auto.mjs`). A new control or a changed `@ctl`
   needs the script checked (`node trajectory/check-perform.mjs`, part of `npm run verify-sc`). Every load restarts the
   clock (bar 0 = cycle 0).
-- Record (key R) writes the master output to `recordings/<track>/` as a WAV (SC records itself); human set, or
+- Record (key R) writes the master output to the recordings folder (Settings) as a WAV (SC records itself); human set, or
   auto-perform with Record audio ticked; `node trajectory/check-recording.mjs` tests the endpoints.
 - Takes: every load captures all MIDI input; the setting Save take on record stop writes it as a script v2 to `perform/<track>/takes/`
   (gitignored, with the play's tapped events) when a recording ends. Start on a take replays it; `node trajectory/check-replay.mjs <track>`
   compares a replayed take with its original bar by bar. Details: `tools/trajectory/README.md`.
+- Event log: every session logs loads, failed requests, SC start / exit / errors and page errors to
+  `$TMPDIR/cerulean-echoes/*.jsonl`; `curl -s localhost:8766/log` (`?kind=`, `?since=`) is the first look when a
+  try-out misbehaves (`tools/trajectory/README.md`, Event log).
 - Without Web MIDI the player still plays ("No MIDI").
 
 ## Shared code

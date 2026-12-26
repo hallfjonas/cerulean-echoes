@@ -4,6 +4,8 @@
   "parent": null,
   "about": "JX strings on F minor; Tension brings them in.",
   "meta": {
+    "displayName": "JX strings",
+    "displayVersion": "swell in",
     "role": "pad",
     "genres": [
       "groove-techno"
@@ -48,8 +50,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room."
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
     },
     "k3": {
       "label": "Swell",
@@ -64,8 +66,8 @@
       "about": "next move: to D♭, A♭, line up, line down, chain."
     },
     "b2": {
-      "label": "Echo throw",
-      "about": "long echo on the strings while held.",
+      "label": "Delay throw",
+      "about": "long delay on the strings while held.",
       "mode": "hold"
     }
   }

@@ -4,8 +4,9 @@
   "parent": null,
   "about": "Morse code bleeps in the middle, in bar 6.",
   "meta": {
+    "displayName": "Radio",
+    "displayVersion": "morse",
     "role": "fx",
-    "label": "Radio",
     "genres": [
       "groove-techno"
     ],
@@ -62,8 +63,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "some echo ↔ room and long echo."
+      "label": "Reverb",
+      "about": "some delay ↔ reverb and long delay."
     },
     "k3": {
       "label": "Static",

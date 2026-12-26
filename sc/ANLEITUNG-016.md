@@ -16,7 +16,7 @@ Einrichten, Starten, Stoppen und Probleme wie bei 009 (`sc/ANLEITUNG.md`). Unter
 
 ## Was sofort wirkt
 
-- **Immer sofort**, auch auf klingende Töne: Space (Hall), Echo-Würfe (Strings, Stab), die globale Spalte (Fog,
+- **Immer sofort**, auch auf klingende Töne: Space (Hall), Delay-Würfe (Strings, Stab), die globale Spalte (Fog,
   Thin, Tension). **Tension blendet Pads und Strings live ein** (Pads 30 % → voll über die erste Hälfte, Strings ab
   0,2, voll ab 0,7): ein schon klingender Akkord wird lauter (in Strudel erst der nächste).
 - **Fader, Modrad und Wumms ab dem nächsten Ton** (wie in Strudel): klingende Töne behalten ihre Lautstärke.
@@ -35,7 +35,7 @@ Stab, Answer, Accents, FX), Spalte 8 global: Fog, Thin, Tension, Wumms, Chapter 
 Stab Shape (Mode 2, Spalte 3) hat keinen eigenen Klang: Reihe 1 Snap, Reihe 2 Length, Reihe 3 Resonance,
 Fader Drive, Taste 1 Vanish (Stab raus / wieder rein), Taste 2 Ratchet.
 
-Launchkey MK4 25 (Regler CC 21–28), wie 008: Tasten = Jonas' Keys aus 009 (Modrad = Lautstärke), Drum-Pads
+Launchkey MK4 25 (Regler CC 21–28), wie 008: Tasten = die Mode-2-Keys aus 009 (Modrad = Lautstärke), Drum-Pads
 (Kanal 10) = 16 One-Shots (Stimmen, Toms, Braaam …). Regler 1 Brightness, 2 Piano → Rhodes, 3 B3 → M1,
 4 Vibes → Marimba, 5 Länge, 6 Hall, 7 Echo, 8 Pad-Fog. Regler 2 steht auf Piano + Rhodes, bis man ihn dreht.
 

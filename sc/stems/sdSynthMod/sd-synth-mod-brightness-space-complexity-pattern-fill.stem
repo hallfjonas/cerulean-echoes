@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Soft tuned sine bongos and a 909 rimshot.",
   "meta": {
+    "displayName": "Sine bongos",
+    "displayVersion": "rimshot",
     "role": "perc",
     "genres": [
       "groove-techno"
@@ -46,8 +48,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room."
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
     },
     "k3": {
       "label": "Complexity",

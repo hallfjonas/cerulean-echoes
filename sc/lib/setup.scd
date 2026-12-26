@@ -62,6 +62,7 @@
 	(track.states ? ()).keysValuesDo { |name, v0|
 		var bus = ctl.(); self.stateBus[name] = bus; self.stateVal[name] = v0; msgs.add([\c_set, bus, v0]) };
 	self.stateMap = { |self, name| ("c" ++ self.stateBus[name]).asSymbol };
+	self.lkTarget = nil; self.lkPadSet = (); self.lkOn = (); self.lkHeld = (); self.lkLeds;
 	// the Launchkey's start values (track.lkStart: (cc: value), mod wheel 1, knobs 21-28): set as if moved, so the track's
 	// lkCtl derives its state buses; a load's own values (an auto-perform script's bar 0) come after
 	(track[\lkStart] ? ()).keysValuesDo { |n, v| self.setLkCC(n, v, { |m| msgs.add(m) }) };
@@ -96,19 +97,19 @@
 			var dbus = aud.(), dnode = node.();
 			self.orbitDelayBus[n] = dbus; self.orbitDelayNode[n] = dnode;
 			msgs.add([\s_new, \ce_delay, dnode, 1, self.groups.fx, \in, dbus, \out, self.masterIn,
-				\time, o[\delay][0], \feedback, o[\delay][1]]);
+				\time, o[\delay][0], \feedback, o[\delay][1], \lowCut, self.fxCut]);
 		};
 		// IR head (first `head` frames, small FFT) and tail (the rest, big FFT), per channel: see ce_reverb
 		h = prep.(path, 0, head, headSize); t = prep.(path, head, frames - head, tailSize);
 		msgs.add([\s_new, \ce_reverb, node.(), 1, self.groups.fx, \in, bus, \out, self.masterIn,
-			\headL, h[0], \headR, h[1], \tailL, t[0], \tailR, t[1], \headSize, headSize, \tailSize, tailSize]);
+			\headL, h[0], \headR, h[1], \tailL, t[0], \tailR, t[1], \headSize, headSize, \tailSize, tailSize, \lowCut, self.fxCut]);
 	};
 	// a stem with its own echo (ownDelay: [time, feedback]): its delay line instead of the orbit's, so columns with
 	// different echo times do not keep resetting one shared delay (notes set it with n_set on stemDelayNode)
 	self.stemDelayBus = (); self.stemDelayNode = ();
 	track.stems.do { |st| st[\ownDelay] !? { |d| var dbus = aud.(), dnode = node.();
 		self.stemDelayBus[st.name] = dbus; self.stemDelayNode[st.name] = dnode;
-		msgs.add([\s_new, \ce_delay, dnode, 1, self.groups.fx, \in, dbus, \out, self.masterIn, \time, d[0], \feedback, d[1]]) } };
+		msgs.add([\s_new, \ce_delay, dnode, 1, self.groups.fx, \in, dbus, \out, self.masterIn, \time, d[0], \feedback, d[1], \lowCut, self.fxCut]) } };
 	// stems: an audio bus and a strip each; a stem with lanes (layers on other orbits or with another echo) gets
 	// one bus and strip per lane, all on the stem's fader. Notes pick their lane with \lane (default: the first).
 	self.stemBus = (); self.levelSrc = (); self.stripNode = ();
@@ -138,18 +139,31 @@
 				\tEchoAmt, ln[\tensionEchoAmt] ? st[\tensionEchoAmt] ? track[\tensionEchoAmt] ? 0.45,
 				\tRoomAmt, ln[\tensionRoomAmt] ? st[\tensionRoomAmt] ? track[\tensionRoomAmt] ? 1,
 				\trim, val.(ln[\trim] ? st.trim ? 1),
+				// crush: a lane's bit and rate reduction, a state bus (symbol; 0 = clean)
+				\crush, (ln[\crush] ? st[\crush]) !? { |x| self.stateMap(x) } ? 0,
 				\thinF, ("c" ++ self.thinBus).asSymbol,
 				// space: a CC, or a fixed number when given as (fixed: 0.3)
 				\space, if(space.isKindOf(Event)) { space.fixed } { if(space.isNil) { 0 } { self.ccMap(space) } },
 				\tension, if(st[\tension] == false) { 0 } { self.ccMap(track.global.tension) },
+				// the track's global Space and Delay knobs (track.global.space / .delay), where Tension reaches the stem:
+				// sends into the track's globalOrbit (its own hall and echo), whatever the lane's own room and echo
+				\gRoom, if(st[\tension] == false) { 0 } { track.global[\space] !? { |c| self.ccMap(c) } ? 0 },
+				\gEcho, if(st[\tension] == false) { 0 } { track.global[\delay] !? { |c| self.ccMap(c) } ? 0 },
+				\gRoomOut, self.orbitBus[track[\globalOrbit]] ? 0, \gEchoOut, self.orbitDelayBus[track[\globalOrbit]] ? 0,
+				\gOn, (self.orbitBus[track[\globalOrbit]].notNil and: { self.orbitDelayBus[track[\globalOrbit]].notNil }).asInteger,
 				\roomOut, self.orbitBus[orbit] ? 0, \roomOn, (self.orbitBus[orbit].notNil).asInteger,
 				\delayOut, self.stemDelayBus[st.name] ? self.orbitDelayBus[orbit] ? 0,
 				\delayOn, (((ln[\echo] ? st[\echo]).notNil or: { (ln[\echoSend] ? st[\echoSend]).notNil })
 					and: { (self.stemDelayBus[st.name] ? self.orbitDelayBus[orbit]).notNil }).asInteger,
-				\echo, val.(ln[\echo] ? st[\echo] ? 0)]);
+				\echo, val.(ln[\echo] ? st[\echo] ? 0),
+				\echoAvail, (self.stemDelayBus[st.name] ? self.orbitDelayBus[orbit]).notNil.asInteger]
+				// a stem column's Strip page (stempages.scd): HPF, pan, echo on its state buses
+				++ (st[\pageStrip] ? ()).asKeyValuePairs.collect { |x, i|
+					if(i.odd) { if(self.stateBus[x].notNil) { self.stateMap(x) } { self.stripNeutral[x.asString.split($_).last.asSymbol] } } { x } });
 		};
 	};
-	msgs.add([\s_new, \ce_master, node.(), 0, self.groups.master, \in, self.masterIn, \out, self.mainOut ? 0, \trimDb, self.trimDb, \limit, self.limit]);
+	msgs.add([\s_new, \ce_master, node.(), 0, self.groups.master, \in, self.masterIn, \out, self.mainOut ? 0, \trimDb, self.trimDb, \limit, self.limit,
+		\safety, self.safety ? 1]);
 	msgs.asArray
 };
 

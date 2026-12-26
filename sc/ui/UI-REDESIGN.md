@@ -32,7 +32,7 @@ fallback and list it as an open point; do not invent a new protocol on your own.
  mod │ 8 knobs over 2 × 8 pads     energy over frequency  set over time (4 views)
 ```
 
-- **Two LC panels** side by side: Mode 1 (Jojo's foundation) and Mode 2 (Jonas' colour), as in the current LC
+- **Two LC panels** side by side: Mode 1 (foundation) and Mode 2 (colour), as in the current LC
   view (`CLAUDE.md` "Live tracks"). Keep the existing "moved last" frame: the page the player touched last is
   framed. A small label above each panel (`mode 1 · foundation`, `mode 2 · colour`).
 - Each LC panel: 8 columns. Columns 1–7 are stems, column 8 is global (separated by a 1 px vertical line in
@@ -56,7 +56,7 @@ screen. Do not copy the physical ratio.
 |---|---|---|
 | Column name | stem name, e.g. `kick` | `--fs-name`, weight 500 |
 | Knob row 1 | Brightness | knob component, label `bright` under it |
-| Knob row 2 | Space | knob component, label `space` under it |
+| Knob row 2 | Reverb | knob component, label `reverb` under it |
 | Knob row 3 | per-track name (Length, Complexity …) | knob component, its name under it (e.g. `length`, `decay`) |
 | Fader | Level | fader component |
 | Button 1 | **name of the active pattern**, e.g. `16th` | text only, `--fs-btn` |
@@ -152,7 +152,7 @@ radius 4 to radius 10 at angle 135° + 270° × value.
 | Row | Fill | Ring | Pointer |
 |---|---|---|---|
 | 1 Brightness | `#378ADD` | `#378ADD` | `#F1EFE8` |
-| 2 Space | `#1D9E75` | `#1D9E75` | `#F1EFE8` |
+| 2 Reverb | `#1D9E75` | `#1D9E75` | `#F1EFE8` |
 | 3 (and all Launchkey knobs) | `#F1EFE8` | `#888780` | `#2C2C2A` |
 
 Known trade-off, accepted on purpose: the pointer is less precise to read than the arc. Do not "fix" it by adding
@@ -367,18 +367,18 @@ cross data (halo in background colour if it must sit on top).
   their limits below clip.
 - **Labels over the limits** (column ≤ 7, pattern ≤ 6, button 2 ≤ 6, knob ≤ 10). Runtime = loaded in SC (the state
   at load), static = from the track file.
-  - 007: columns `Sea / Wind`, `Wood / Drops`, `Eno / Shimmer`; button 2 `Drop out`, `Echo throw` (×3), `Full choir`,
+  - 007: columns `Sea / Wind`, `Wood / Drops`, `Eno / Shimmer`; button 2 `Drop out`, `Delay throw` (×3), `Full choir`,
   `Stutter`; patterns `Heartbeat`, `Quarters`, `Very high`, `Rocking 3-3-2`, `I–iii–IV–ii`, `I–vi–IV–vii`; chapter
-  `D Floating` (and the other `D …` moods). Without names: jojo 2, 4, 5, 7.
-  - 008: columns `Bassline`, `Percussion`, `Sequence`, `Dark Perc`, `FX / Breath`; button 2 `Drop out`, `Echo throw`
+  `D Floating` (and the other `D …` moods). Without names: Mode 1 col 2, 4, 5, 7.
+  - 008: columns `Bassline`, `Percussion`, `Sequence`, `Dark Perc`, `FX / Breath`; button 2 `Drop out`, `Delay throw`
   (×2); patterns `4/4 (held: 8/4)`, `Fm → D♭`, `Driving`, `Open + 16ths`, `Rolling`, `Syncopated`. Without names:
-  jonas 1, 3, 4, 5, 6.
+  Mode 2 col 1, 3, 4, 5, 6.
   - 009: columns `Noise Pump`, `Hats / Shaker`, `Vibraphone`; knobs `Hats ↔ Shaker`, `Strings ↔ B3`; button 2
-  `Echo throw` (×3), texts `Lift 0 %` (cols 5-7, Mode 2); patterns `Off-beat`, `Echo stab`, `Stardust`, `+ 16ths`,
+  `Delay throw` (×3), texts `Lift 0 %` (cols 5-7, Mode 2); patterns `Off-beat`, `Delay stab`, `Stardust`, `+ 16ths`,
   `Driving`, `Rolling`; knob renames with Sound on `Piano → Rhodes` etc.
   - 010: columns `Noise Pump`, `Bassline`, `Clap / Rim`, `Deep Chords`, `Pluck Arp`, `Glockenspiel`; button 2
-  `Drop out`, `Echo throw`; patterns `Straight`, `Rolling`, `Off-beat`, `Melodic`, `Shuffle`. Without names: jonas 2-7.
-  - 016 (static only, not on this branch): columns `Percussion`, `Stab Shape`; button 2 `Drop out`, `Echo throw` (×2),
+  `Drop out`, `Delay throw`; patterns `Straight`, `Rolling`, `Off-beat`, `Melodic`, `Shuffle`. Without names: Mode 2 col 2-7.
+  - 016 (static only, not on this branch): columns `Percussion`, `Stab Shape`; button 2 `Drop out`, `Delay throw` (×2),
   `Ratchet`; patterns `Syncopated`, `Stab in`, `Stab out`, `16 bars`. Without names: Stab, Answer, Accents.
   - Launchkey knobs (008, 009, 010, 016): `Piano → Rhodes`, `Vibes → Marimba`.
 - **Open points.** Shorter names for the labels above (and names for the unnamed patterns). The live spectrum with

@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Rave stab: detuned saws, the filter snapping shut.",
   "meta": {
+    "displayName": "Rave stab",
+    "displayVersion": "saws",
     "role": "chords",
     "genres": [
       "house"
@@ -42,8 +44,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room."
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
     },
     "k3": {
       "label": "Drive",

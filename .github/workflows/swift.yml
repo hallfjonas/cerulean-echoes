@@ -1,0 +1,29 @@
+# The macOS launcher (tools/launcher/app/main.swift): it compiles, and the committed "Cerulean Echoes.app" holds the
+# current source. Runs only when the launcher changes; not a required check (a path-filtered required check would
+# wait forever on pull requests that skip it).
+name: swift
+on:
+  pull_request:
+    paths:
+      - 'tools/launcher/**'
+      - 'Cerulean Echoes.app/**'
+      - '.github/workflows/swift.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tools/launcher/**'
+      - 'Cerulean Echoes.app/**'
+jobs:
+  launcher:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the app from source
+        run: bash tools/launcher/build.sh "$RUNNER_TEMP/Cerulean Echoes.app"
+      - name: Committed app holds the current source
+        working-directory: tools
+        run: node --test --test-name-pattern='committed app holds' launcher/launcher.test.mjs

@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Slow bass swells and a 3-3-2 pulse.",
   "meta": {
+    "displayName": "Bass swells",
+    "displayVersion": "3-3-2",
     "role": "bass",
     "genres": [
       "ambient"
@@ -43,8 +45,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room."
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
     },
     "k3": {
       "label": "Groove",

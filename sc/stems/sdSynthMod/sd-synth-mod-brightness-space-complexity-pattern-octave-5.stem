@@ -2,10 +2,11 @@
   "format": 2,
   "name": "sd-synth-mod-brightness-space-complexity-pattern-octave-5",
   "parent": null,
-  "about": "Pluck arp on the chord tones, with echo.",
+  "about": "Pluck arp on the chord tones, with delay.",
   "meta": {
+    "displayName": "Pluck arp",
+    "displayVersion": "echo",
     "role": "lead",
-    "label": "Arp",
     "genres": [
       "ambient-house"
     ],
@@ -59,8 +60,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room."
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
     },
     "k3": {
       "label": "Complexity",

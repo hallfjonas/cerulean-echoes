@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Pink noise that pumps after every kick; own riser.",
   "meta": {
+    "displayName": "Noise pump",
+    "displayVersion": "riser",
     "role": "fx",
     "genres": [
       "house"
@@ -42,8 +44,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room."
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
     },
     "k3": {
       "label": "Motion",

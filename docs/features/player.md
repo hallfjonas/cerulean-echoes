@@ -32,7 +32,7 @@ analysis shows under the controllers on Samples only. **Labs / Space** has its o
 [space analyzer](space-analyzer.md)), **Labs / Tracks** its own sidebar and timeline (see the
 [Tracks lab](tracks-lab.md)). **Visuals**: Stop. Switching pages keeps the sound playing; a page has its own address
 (`#live`, `#labs/samples`, `#labs/stems`, `#labs/space`, `#labs/tracks`, `#labs/sets`, `#visuals`). The gear next to
-the pages opens **Settings** on top of the current page: Theme, Visuals, MIDI panel, Recording and a list of the keyboard
+the pages opens **Settings** on top of the current page: Theme, Visuals, MIDI panel, Recording, Controllers (the fader behaviour), Control (Launch Control or keyboard), Sound output, Audience mic and a list of the keyboard
 shortcuts, with a list of sections on the left to jump between them.
 
 Keys:
@@ -53,7 +53,8 @@ Keys:
 - A track never needs the player: an SC track also plays from the SuperCollider IDE (`sc/live.scd`).
 - The picture is for looking only. The Hard / Soft and Raw / Smooth sliders in Settings (Visuals) change the visuals, never the
   sound.
-- Recordings go to `recordings/<track>/` in the repo root and are not part of git.
+- Recordings go to `<recordings folder>/<track>/`, outside the repo: by default `~/Documents/cerulean-echoes/recordings`,
+  changed in Settings (Recordings folder) for every copy of the player.
 - A tab in the background slows its timers down. Keep the player tab visible while a script or a replay runs.
 - Without Web MIDI the player still plays.
 

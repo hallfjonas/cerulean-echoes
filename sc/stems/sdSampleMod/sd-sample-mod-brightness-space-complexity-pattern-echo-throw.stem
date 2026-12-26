@@ -4,6 +4,8 @@
   "parent": null,
   "about": "VCSL small shaker with ghost notes and a cabasa.",
   "meta": {
+    "displayName": "Shaker",
+    "displayVersion": "cabasa",
     "role": "perc",
     "genres": [
       "ambient"
@@ -44,8 +46,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room."
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
     },
     "k3": {
       "label": "Complexity",
@@ -60,8 +62,8 @@
       "about": "8ths → 16ths → rocking 3-3-2."
     },
     "b2": {
-      "label": "Echo throw",
-      "about": "long dotted-8th echo while held.",
+      "label": "Delay throw",
+      "about": "long dotted-8th delay while held.",
       "mode": "hold"
     }
   },

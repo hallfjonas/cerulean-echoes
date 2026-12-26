@@ -4,8 +4,9 @@
   "parent": null,
   "about": "Water drops scattered wide and close, bars 3 and 7.",
   "meta": {
+    "displayName": "Drops",
+    "displayVersion": "water",
     "role": "fx",
-    "label": "Drops",
     "genres": [
       "groove-techno"
     ],
@@ -59,8 +60,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "some echo ↔ room and long echo."
+      "label": "Reverb",
+      "about": "some delay ↔ reverb and long delay."
     },
     "k3": {
       "label": "Cluster",

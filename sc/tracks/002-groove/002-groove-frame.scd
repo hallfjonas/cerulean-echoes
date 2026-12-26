@@ -9,7 +9,7 @@
 // @col 2:8 8 Global
 // @ctl g.k1 Fog | clear ↔ muffled (all low-passes down).
 // @ctl g.k2 Thin | full ↔ thin (all high-passes up).
-// @ctl g.k3 Tension | density: pad in, echo, reverb; the end adds a snare roll.
+// @ctl g.k3 Tension | density: pad in, delay, reverb; the end adds a snare roll.
 // @ctl g.fader Master | more low end, punch and drive.
 // @ctl g.b1 Chapter | mood: boogie → Italo → sunrise, at the next bar.
 // @ctl g.b2 Break | kick and bass out; press again: back on the one.
@@ -19,8 +19,8 @@
 // @lk k3 Organ | off → organ B3 → M1 → off.
 // @lk k4 Mallets | off → vibraphone → marimba → off.
 // @lk k5 Length | short notes ↔ long.
-// @lk k6 Space | a little air ↔ room.
-// @lk k7 Echo | dry ↔ long echo.
+// @lk k6 Reverb | a little air ↔ reverb.
+// @lk k7 Delay | dry ↔ long delay.
 // @lk k8 Key Pan | keys: all in the middle ↔ low keys left, high keys right Starts at 100 %.
 // @lk pad.k1 Pitch | drum pads (bank B): natural ↔ an octave down.
 // @lk pad.k2 Pad Fog | drum pads: clear ↔ muffled, like the global Fog.
@@ -55,7 +55,7 @@ nextChords: { |frame, track| var l = track.prog;
 	l.pending = (l.pending + 1) % progs.size; track.ce.status("Chords (next)", progNames[l.pending]) },
 build: { |frame, track, ce|
 	track.prog = ce.latch(1, 0, { |i| ce.status("Chords", progNames[i]); ce.uiPush });
-	ce.uiRows['jonas:1'] = (latch: track.prog, names: progNames);
+	ce.uiRows['colour:1'] = (latch: track.prog, names: progNames);
 	track.rhythm = ce.latch(1, 0, { |i| ce.status("Rhythm", rhythms[i][0]); ce.uiPush });
 	ce.cycleButton(93, rhythms.size, { |s| track.rhythm.pending = s });
 },
@@ -68,7 +68,7 @@ uiHead: { |frame, track, ce|
 uiGlobal: { |frame, track, ce| (b1: ["D " ++ moods[track.chapter.now].name, "D " ++ moods[track.chapter.pending].name],
 	b2: [beatNames[track.breakL.now], beatNames[track.breakL.pending]], b2on: track.breakL.pending == 1) },
 // Effect buses (Strudel orbits). Orbit 1 = drums and bass: small dry room (size 1.4), short dotted-8th slap.
-// Orbit 2 = Jonas' colour: a hall (3.5), dotted-8th echo. Orbit 3 = the snare's gated room: short and dense (0.9).
+// Orbit 2 = Mode 2 colour: a hall (3.5), dotted-8th echo. Orbit 3 = the snare's gated room: short and dense (0.9).
 // Impulse responses measured from superdough (tools/sc-port/reverb-ir.mjs).
 orbits: (1: (ir: "ir/orbit-1.4.wav", delay: [0.75 * beat, 0.3]), 2: (ir: "ir/orbit-3.5.wav", delay: [0.75 * beat, 0.4]),
 	3: (ir: "ir/orbit-0.9.wav", delay: [0.25 * beat, 0.2]), 4: (ir: "ir/orbit-2.2.wav", delay: [0.25 * beat, 0.2])),
@@ -156,7 +156,7 @@ lkNote: { |ce, note, vel, chan|
 	}
 },
 // web UI: the names of the 16 drum pads (pads 1-8 = notes 36-43, 9-16 = 44-51)
-lkPadNames: ["Brace", "Paper", "Wine", "Forest", "Meadow", "Creatures", "No end", "Vast", "Low tom", "Rim echo",
+lkPadNames: ["Brace", "Paper", "Wine", "Forest", "Meadow", "Creatures", "No end", "Vast", "Low tom", "Rim delay",
 	"Orch hit", "Open hat", "Crash reverse", "Shaker", "Space", "Wind"],
 )
 )

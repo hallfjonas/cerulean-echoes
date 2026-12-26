@@ -4,8 +4,9 @@
   "parent": null,
   "about": "Pumping sine sub on the low chord root.",
   "meta": {
+    "displayName": "Pump sub",
+    "displayVersion": "low root",
     "role": "sub",
-    "label": "Sub",
     "genres": [
       "ambient-house"
     ],
@@ -43,8 +44,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room."
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
     },
     "k3": {
       "label": "Length",

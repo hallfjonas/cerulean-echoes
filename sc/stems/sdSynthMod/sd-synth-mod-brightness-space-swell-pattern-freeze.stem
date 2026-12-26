@@ -4,8 +4,9 @@
   "parent": null,
   "about": "Warm pad on the chapter's chords; Freeze holds them.",
   "meta": {
+    "displayName": "Warm pad",
+    "displayVersion": "freeze",
     "role": "pad",
-    "label": "Pad",
     "genres": [
       "ambient-house"
     ],
@@ -44,8 +45,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room."
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
     },
     "k3": {
       "label": "Swell",

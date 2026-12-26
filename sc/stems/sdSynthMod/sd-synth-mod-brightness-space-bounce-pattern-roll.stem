@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Two FM wood blocks and a triangle mallet, swung.",
   "meta": {
+    "displayName": "Wood blocks",
+    "displayVersion": "triangle",
     "role": "perc",
     "genres": [
       "groove-techno"
@@ -42,8 +44,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room."
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
     },
     "k3": {
       "label": "Bounce",

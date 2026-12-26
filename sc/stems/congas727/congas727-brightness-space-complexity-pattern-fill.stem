@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Quiet TR-727 congas and bongos, latin lines.",
   "meta": {
+    "displayName": "727 congas",
+    "displayVersion": "quiet",
     "role": "perc",
     "genres": [
       "house"
@@ -83,8 +85,8 @@
       ]
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room.",
+      "label": "Reverb",
+      "about": "dry ↔ reverb.",
       "targets": [
         {
           "param": "space",

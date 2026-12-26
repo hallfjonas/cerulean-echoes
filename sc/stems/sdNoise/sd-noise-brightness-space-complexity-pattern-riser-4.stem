@@ -4,6 +4,8 @@
   "parent": "sdNoise/sd-noise-brightness-space-complexity-pattern-riser-3.stem",
   "about": "Swirling risers and one of three tails per phrase.",
   "meta": {
+    "displayName": "Risers",
+    "displayVersion": "swirl",
     "role": "fx",
     "genres": [
       "groove-techno"
@@ -47,8 +49,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "some echo ↔ room and long echo."
+      "label": "Reverb",
+      "about": "some delay ↔ reverb and long delay."
     },
     "k3": {
       "label": "Complexity",

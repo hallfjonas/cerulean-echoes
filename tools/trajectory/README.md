@@ -19,8 +19,12 @@ Then open **http://localhost:8766** in Chrome. Or without a Terminal: double-cli
 repo folder (the launcher, `tools/launcher/`): it starts this server, shows the player in its own window (WKWebView; no Web MIDI, which SC tracks do not need: the
 controllers go straight to SC) and
 stops the server and its SuperCollider when it is quit (Dock: Quit; also on a force quit). An already running player
-on the port is only opened. First start: `npm ci` once, with a message. Log: `~/Library/Logs/cerulean-echoes.log`.
-`tools/launcher/launch.sh check|install|start|open|alive|url|stop [--port N] [--no-browser]` does the work (also
+of the same folder is only opened; one from another folder is named in a dialog: Open It, Quit It and Start This One
+(`launch.sh start --takeover`, which sends it `POST /quit`), or Cancel. Each app copy keeps its own pid file (per port
+and folder), so quitting one copy never stops another copy's player. Log: `~/Library/Logs/cerulean-echoes.log`.
+Which player runs: Settings → About (version from `tools/package.json`, git branch and commit, folder, port), the
+window title, `GET /identity`. A second server on a taken port names the running player and exits.
+`tools/launcher/launch.sh check|install|start|open|alive|url|stop [--port N] [--no-browser] [--takeover]` does the work (also
 `CE_PORT`, `CE_NO_BROWSER=1`); after changing `launcher.applescript`, rebuild the app with `npm run launcher` and commit it.
 The player is the repo's main tool: it plays a track through SuperCollider on localhost and shows the Live page full
 size: both LC pages and the Launchkey row with every control's name and value (the track's LC view). The visuals
@@ -31,7 +35,11 @@ The server only answers to its own pages (Origin and Host are checked on the rou
 1. Pick a track in the sidebar: **Live** holds the live tracks.
    SuperCollider tracks (`sc/tracks/`, listed under their plain id) play through SC: the server starts `sclang sc/engine.scd` on the first SC load (a few seconds) and
    ends it with itself; the Live and Labs pages show SC's LC view (`sc/ui/index.html` at `/sc/`); the controllers go straight to
-   SC. Record, auto-perform, takes and the visuals work on SC tracks (below).
+   SC. Record, auto-perform, takes and the visuals work on SC tracks (below). Before it starts sclang it stops an engine
+   a killed player left behind (an orphaned sclang on its OSC port and its scsynth, an orphaned scsynth on an engine
+   port; event `stale`): such an engine holds the Launch Controls and takes the loads, so a load would hang. The
+   engine also ends by itself within 3 s once its player's process is gone (`CE_PLAYER_PID`, set at the start), so
+   a killed player normally leaves nothing behind; the cleanup catches an engine too stuck to notice.
 2. **Play**. SC reads the track file each time it loads it, so editing a track and pressing Play plays the edit;
    there is no copy on disk and no extra step. Picking another track while one plays stops it and loads the new one.
 3. Play the controllers. SC reads every connected controller itself; a control not moved yet reads 0 (or the start
@@ -47,7 +55,7 @@ built-in browser pane), the status line says "No MIDI" and the track plays as be
 - **Sidebar** (left): the pages (Live, Labs, Visuals; Labs has the sub-tabs Samples, Stems, Space,
   Tracks, Sets) and the sections of the page
   you are on: Live = the live track list with Play / Pause, Stop and Record (icon buttons), the status line (what plays,
-  MIDI inputs, auto-perform bar) and Auto-perform (with Record audio); Labs = the project list of the sub-tab, Play /
+  MIDI inputs, auto-perform bar) and Auto-perform (one script list, None by default); Labs = the project list of the sub-tab, Play /
   Pause, Stop and the designer's buttons; Visuals = Stop and the status line. Each element names its pages in
   `data-pages`; `pages.mjs` holds the page table, the pickers and the URL hash
   (`#live`, `#labs/<sub>`, `#visuals`).
@@ -74,9 +82,17 @@ has a `group`); every value is kept in `localStorage`. Visuals:
 - Switches with keys (start: axes and labels off, beat rings on): **A** axes · **L** labels (stem names, axis words) ·
   **B** beat rings (the circles from the kick) · **V** look (deck / ocean / clean) · **W** pan width (stretches the range
   the music used).
-- MIDI panel: **H** LC frame (the frame around the controller page used last, on at start) · **C** set view (the
+- MIDI panel (sidebar, Live): the devices SC sees, one line each; a Launch Control with its mode (`mode 1 · foundation`,
+  `mode 2 · colour`, names from the track's `@mode` tags; `custom mode` when it plays through its custom mode, `off its page` after a Mode press). The Live
+  view names the LCs on each mode next to the mode's title. Settings: **H** LC frame (the frame around the controller page used last, off at start) · **C** set view (the
   SuperCollider panel's set view).
 - Recording: **Save take on record stop** (see Takes).
+- Sound output (Settings): the audio output SuperCollider plays through. The list comes from SC (`GET /sc/devices`;
+  opening Settings starts SC, and the list is read again every 3 s); a change (`POST /sc/device`) restarts SC's sound
+  server on the output and is only possible while no track plays (Stop first). The choice lasts for the session of
+  the player; a new player starts on the system default (`CE_SC_OUT_DEVICE=<name>` picks another at start). An output
+  that cannot be opened (or is no longer listed) leaves the previous one in use, else the system default; if none
+  opens, SC ends and starts again with the next track. While the output changes, loads and recordings are refused (409).
 - **F** toggles fullscreen.
 - **Auto-perform** (sidebar), key **P**: see below.
 
@@ -141,8 +157,8 @@ can be tried without hardware. It is open loop: the script does not listen to wh
   cycle 0: bar 0 of a script is cycle 0, alternations (`<a b>`) and slow patterns start in the same phase on every
   Play and Start, and the query grid is the same on every run. Values set before a load survive it (the ports keep
   their last value per CC), which is why a script is primed before the load (see Takes).
-- Pick a script in the sidebar, **Start** (or **P**) reloads the track so the script begins from silence; **Stop** (or
-  **P**) ends it and releases held keys (the controls keep their values). The next Start sets every control of both
+- Pick a script in the sidebar list (None by default) or press **P**: it reloads the track so the script begins from
+  silence; picking **None** (or **P**) ends it and releases held keys (the controls keep their values). The next Start sets every control of both
   virtual inputs back to 0 before the track loads, then sets the script's bar-0 values.
 - Takes you saved (below) are listed with the scripts as `takes/<name>` and play the same way.
 - **On a SuperCollider track** the same scripts play (from `perform/<id>/`, one set per track id),
@@ -169,16 +185,46 @@ can be tried without hardware. It is open loop: the script does not listen to wh
 plays is written as a WAV file of the master output. White = off; steady red = on, nothing plays; pulsing red and white
 = a file is being written.
 
-- Human recording: from Play to Stop (or another track, or switching Record off). Stop leaves the switch on, so the next
-  Play records again. Auto-perform with **Record audio** ticked, or with the switch on, records from Start to the end of
-  the script plus 4 s (then a human recording continues if the track still plays); Stop, another track or a new Start
+- Pause, Stop and Save as track (Live, stem tracks): **Pause** (the Play button while a track plays) stops the patterns
+  where they are; notes already sounding and the reverb tails end by themselves; faders, knobs, stems and mutes
+  stay as they are, and the controls keep working while paused. Play (Resume) goes on from the next beat, auto-perform
+  scripts with it. **Stop** ends everything and puts the track back as its file has it: the next Play starts that track
+  at bar 0, whatever was changed live. While paused, SC reports the state (`/ce/snapshot`, `sc/lib/pause.scd`, again on
+  every change) and the sidebar offers **Save as track**: a name (suggested: the next free `<track>-<n>`) writes
+  `sc/tracks/<name>/<name>.track` (stems now on the slots, a `start` block with the controls, a copy
+  of the frame). The button is grey while the state is exactly the one the track loaded with (also after Stop). A name
+  that exists is only replaced after a second approval (Overwrite); saving under the track's own name replaces the old
+  one the same way. Only stem tracks; `POST /sc/export`, `track-export.mjs`.
+- Human recording: from Play to Pause or Stop (or another track, or switching Record off). Pause and Stop leave the switch
+  on, so the next Play (or Resume) records again, into a new file. Auto-perform with the switch on records from Start to the end of
+  the script plus 4 s (then a human recording continues if the track still plays); Stop, another track or a new script
   ends it earlier. A failed start (SuperCollider down, disk full) switches Record off and shows the error.
-- Files: `recordings/<track>/<YYYY-MM-DD>-<HHMMSS>-<human|auto>.wav` (16-bit PCM, stereo, SC's sample
+- Files: `<recordings folder>/<track>/<YYYY-MM-DD>-<HHMMSS>-<human|auto>.wav` (16-bit PCM, stereo, SC's sample
   rate) and a `.json` sidecar of the same name (track, track hash, script, take, start cycle, cps,
-  sample rate, length, how it ended). `recordings/` is outside git. The server makes every name; the page sends only
+  sample rate, length, how it ended).
+- The recordings folder is outside the repo, one for every checkout: default `~/Documents/cerulean-echoes/recordings`,
+  changed in Settings (Recordings folder) and kept as `recordingsFolder` in the user's config file under Library,
+  Application Support (`recordings-folder.mjs`, `GET` / `PUT /settings/recordings-folder`);
+  `RECORDINGS_DIR` overrides it (the checks record into a temporary folder). A new folder applies to the next recording. The server makes every name; the page sends only
   the track id and the source. Recording is refused below 2 GB of free disk.
 - How: SC writes the WAV itself (DiskOut, `sc/engine.scd`), started and stopped over OSC; the page only starts and
   finishes it (`recorder-sc.mjs`) and takes the level meter from SC.
+- Audience mic (Settings, prototype): an input (a room mic, the laptop's mic, an audio interface) that records the room
+  (the crowd, cheers, claps) into its own file. Off by default: then no mic is opened at all. With a mic every recording
+  is two equally long WAVs that start on the same sample: `<name>.wav`, the music exactly as without a mic, and
+  `<name>.mic.wav`, the mic alone (its inputs summed to mono on both channels, high-passed at 200 Hz against the room's
+  boom and the PA's late kick, at its Level, through a limiter at -1 dBFS; 16-bit stereo like the music). Mix them later
+  in any editor. The mic is never played. Level: -60..0 dB, default -20, acts at once, also during a recording (`POST
+  /sc/mic-gain`). Choosing a mic (`GET /sc/inputs`, `POST /sc/mic`) restarts SC's sound server with that input, so only
+  while no track plays; mic and level last for the session of the player. The mic button in the Live sidebar (next to
+  Record, lit while a mic is chosen) opens the mic panel: the mic, its level and the recording levels, Music (the
+  master, SSE `level`) and Mic (SSE `miclevel`), each with its peak in dB and a mark held 2 s when it reaches full scale
+  (Music: CLIP; Mic: LIMIT, the limiter acts). Settings has the mic and its level too. Set the input gain on the
+  interface so the mic peaks well below full scale (Scarlett: the gain ring green, never red, or Auto Gain), then
+  fine-tune with Level. An input that cannot be opened (gone, or another sample rate than the output) leaves no mic. A
+  Bluetooth headset's mic switches the headset to call quality (16 kHz): use another input. The sidecar says `mic: {
+  input, gainDb, file, seconds }`, or `null`. macOS asks once for microphone access (for Cerulean Echoes.app, or the
+  Terminal the server runs in).
 - `node trajectory/check-recording.mjs` tests the endpoints with a WAV roundtrip.
 
 ### Takes and replay
@@ -201,7 +247,7 @@ and thinned with Ramer-Douglas-Peucker (tolerance 1 MIDI step) into `ramp` steps
 note (note-off as `length`), drum pads 36-51 `pad` steps with their `velocity`. Controls the track does not have and
 other Launchkey CCs are dropped.
 
-**Replay:** pick the take in the Auto-perform list and Start. The performer sets the take's bar-0 values before the
+**Replay:** pick the take in the Auto-perform list. The performer sets the take's bar-0 values before the
 load, the load restarts the clock, and the steps play into the virtual inputs, so the track does what your hands did.
 What you play on top is captured as well (last moved wins). A tab in the background throttles its timers to 1 s and
 spoils a capture or a replay; keep the player visible.
@@ -223,6 +269,27 @@ take's events are SC's state echoes, one batch per bar (`sc-auto.mjs` `createScT
 steps), Launchkey controls, pattern choices and head line, and the keys and pads of each bar; the server fills in the
 sha1 of the `.scd` file as `trackHash`. `check-replay` compares them bar by bar.
 
+### Event log
+
+Every player session writes what happened to one JSONL file, for debugging a try-out (a person's or an agent's):
+`$TMPDIR/cerulean-echoes/events-<start>-<pid>.jsonl` (`CE_EVENT_LOG_DIR` moves it; the player deletes no file, the
+system clears `$TMPDIR`; a file stops at 20 MB). One line per event: `{ seq, t, src, kind, … }`, `src` = `server`, `sc`
+or `page`.
+
+- **server:** `start` (identity, Node version), `stop`, `port-taken`, `http` for every request that changes something
+  (method, path, status, ms; not the controls an auto-perform sends) and every failed request.
+- **sc:** `spawn` (sclang, ports, SC's own log file), `ready`, `exit`, `no-sclang`, `loaded`, `stopped`, `error`,
+  `stemerror`, `timeout`, recording and swap answers, `midi` (the devices, when they change), `press` (buttons without
+  a job), and what SC reports itself with `/ce/log kind text k` (`control`: who drives the surface).
+- **page:** `page-load`, uncaught `error` and `rejection` (message, place, stack), `ui-error` (every error the page
+  shows: error toasts, a failed load, script, recording or take save).
+
+Reading it: `curl -s localhost:8766/log` (the newest 2000 events and the file's path), filters `?since=<seq>`,
+`?kind=error,ui-error`, `?limit=50`; `GET /identity` names the file too. The log never breaks the player: a failed
+write drops the file and keeps the events in memory, a failed page post is dropped. A page cuts each text at 1000
+characters and splits its posts to fit the server's caps (50 events, 32 KB). Continuous controls (faders, knobs) are
+not logged: a take holds them (Takes and replay).
+
 ### Help panel
 
 Every page has a **Help** button (key **?**) that opens a collapsible panel on the right (open by default): what the page does, its input
@@ -234,7 +301,7 @@ and output, how to use it. Closing it is remembered. A new page calls
 | Day | Content | Status |
 |---|---|---|
 | 1 · Sound in | Web Audio analysis → JSONL | done; BPM exact (synth 126.0, 008: 139.9 at 140) |
-| 2 · Picture out | renderer, fullscreen, mono fix, level meter | done, rated 10/10 by Jonas |
+| 2 · Picture out | renderer, fullscreen, mono fix, level meter | done, rated 10/10 by the maintainers |
 | 3 · Exact stems | track events → server → exact stems | done; 008 (11–16 stems, 140.0 BPM), 009 house (15 stems, 124.0 BPM); now from SC's notes |
 | Follow-up | channel 3/4, look "ocean" (liquid, 4D, soft) | built, hardware test pending |
 | Deck look | default look like slide 6 of the pitch deck (comets, rings, axes); ocean/clean via V | built, checked with simulated stems |
@@ -275,10 +342,13 @@ it was retired on 2026-11-20):
 | `take.mjs`, `take-save.mjs` | the capture of a play's MIDI input and its conversion to a take script; `POST /take/<track>` writes the take and its events |
 | `recorder.mjs`, `recorder-worklet.js` | a page-side audio recorder (master bus tap, PCM worklet) for sound that passes through the browser; the player does not use it, SC writes its own WAV |
 | `recording.mjs` | the server side of the recordings: the folder, names, WAV check and sidecar |
+| `recordings-folder.mjs`, `recordings-folder-ui.mjs` | the recordings folder: config file, route, Settings section |
 | `record-arm.mjs` | the rules of the Record switch: when to start or stop recording, how the button looks |
 | `replay-check.mjs`, `check-replay.mjs` | replay fidelity: the pure event comparison and its CLI |
 | `check-recording.mjs` | end-to-end test of the recording endpoints |
 | `settings.mjs` | every general setting as data, in groups; builds the Settings sections and the keys |
+| `output-device.mjs` | the Sound output section of Settings: the audio output SuperCollider plays through (list and switch over `/sc/devices`, `/sc/device`) |
+| `audience-mic.mjs` | the Audience mic section of Settings: the input recorded into its own file, its level and meter; the Live sidebar's mic button and panel (mic, level, Music and Mic recording levels) (`/sc/inputs`, `/sc/mic`, `/sc/mic-gain`; range in `mic-gain.mjs`) |
 | `catalogue.mjs` | scans the SuperCollider live tracks and the lab projects (field `engine`), their auto-perform scripts |
 | `sc-source.mjs` | SuperCollider notes (SSE `notes`, sent by `sc/lib/steps.scd` when each note sounds) → lines |
 | `engine-sc.mjs` | the SuperCollider engine in the page: load / stop over `/sc/…`, `cycle()` from SC's beats, no audio output in the page |

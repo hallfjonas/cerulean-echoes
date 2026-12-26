@@ -4,8 +4,9 @@
   "parent": null,
   "about": "909 open hat on the off-beat, closed 16ths.",
   "meta": {
+    "displayName": "909 hats",
+    "displayVersion": "off-beat",
     "role": "hats",
-    "label": "Hats",
     "genres": [
       "ambient-house"
     ],
@@ -44,8 +45,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room."
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
     },
     "k3": {
       "label": "Complexity",

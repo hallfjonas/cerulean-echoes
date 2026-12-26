@@ -2,19 +2,28 @@
 // (where), Moves (what), Lanes (how much) and Steps (exact). The sidebar picks the track and the performance (a script
 // opens as sections and Hand-made moves, perform-lab-core.mjs importScript) or starts a new one, and holds the palette
 // of the level; the stage holds the bar, the timeline, the inspector of the selection and the footer.
-// The selection (a section, a move or a step) survives a level change. Drag: moves (Moves), section edges and energy
-// dots (Sections, Story), lane dots (Lanes); a click on the ruler sets the cursor, where new things are added.
+// The selection (a section, a move or a step) survives a level change. Story, Sections, Moves and Lanes share one
+// head that stays on top while the rows scroll: the ruler and the section strip. The section selected there (or in
+// the Steps dropdown) is the scope: Steps lists its steps, the timelines tint it. Drag: section edges (the head),
+// moves (Moves), energy dots (Sections, Story), lane handles (Lanes: a step's dot, and a square for a ramp's start; a
+// step stays between its neighbours on the lane); a click on the ruler sets the cursor, where the sidebar adds.
+// Adding where you point: every stem has a Moves row and every Launch Control control a lane (empty ones too); a +
+// follows the pointer over a row's or a lane's empty space, and a click there opens a popup of the moves that fit
+// (perform-lab-core.mjs movesFor). A move dragged onto another Moves row moves to that stem (retarget) or snaps back.
+// Lanes and valueAt follow the performer (autoperform.mjs addSegment): a step moves from the value held at its bar,
+// so a step inside a running ramp cuts it there (a warning).
 // Keys on this page: 1-5 the level, ⌘Z / Ctrl-Z undo, Escape clears the selection, Backspace / Delete removes the
 // selected move or step. The tempo is a what-if: it changes the minutes shown, never the track.
 // Bars count from 0 and ranges end before their last number, as in the script.
 // Play (sidebar) plays the lab's script as it is now, saved or not, from a bar on a 4-bar line (Chapter switches on
 // 4-bar phrases counted from the load); while it plays, a click on a section or the ruler starts it again there.
-//   mountTracksLab({ section, stage, perform }) → { show(), progress(p) }   show() loads the tracks on first use;
+//   mountTracksLab({ section, stage, perform }) → { show(), progress(p) }   show() lists the tracks and their
+//   performances again (new takes appear), keeping what is open;
 //   perform: { play(script, id, from) → Promise<played>, stop() } (the player's auto-perform); progress(p) is the
 //   performer's onChange ({ bar, script } or null)
-import { MOVES, PRESS_LEAD, compileTagged, controlKey, fitSections, importScript, insertSection, labWarnings, moveEdge,
-  moveText, movesIn, newId, newMove, newSection, removeSection, sectionOf, spanOf, stepEnd, toScript }
-  from './perform-lab-core.mjs'
+import { MOVES, PRESS_LEAD, busiestStem, columnOf, compileTagged, controlKey, cutRamps, fitSections, importScript,
+  insertSection, labWarnings, moveEdge, moveRow, moveText, movesFor, movesIn, newId, newMove, newSection, removeSection,
+  retarget, sectionOf, spanOf, stemOf, stemsOf, stepEnd, toScript } from './perform-lab-core.mjs'
 import { askText, toast } from './toast.mjs'
 
 const TAKE_PREFIX = 'takes/'
@@ -22,14 +31,19 @@ const NAME = /^[a-z0-9][a-z0-9-]*$/
 const CHECK_DELAY_MS = 300
 const HISTORY = 100
 const LABEL_WIDTH = 116
+const MOVE_LANE = 26
+const MOVE_GAP = 2
 const LEVELS = [['story', 'Story', 'why'], ['sections', 'Sections', 'where'], ['moves', 'Moves', 'what'],
   ['lanes', 'Lanes', 'how much'], ['steps', 'Steps', 'exact']]
 const LEVEL_HINTS = {
   story: 'Describe the piece: title, length, mood, story. The curve is the energy of the sections.',
   sections: 'Bar ranges with a name, an intent and an energy. Drag the edges and the energy dots.',
-  moves: 'Musical gestures: a stem enters, a build, a break. Each compiles to steps. Drag a move to place it.',
-  lanes: 'One lane per control, like automation. Drag a dot for value and time.',
-  steps: 'The exact script v2 rows. Edit any field; the move that made the step keeps the edit.',
+  moves: 'Musical gestures: a stem enters, a build, a break. Each compiles to steps. Click a row to add a move; ' +
+    'drag a move along its row or onto another stem.',
+  lanes: 'One lane per control, like automation. Drag a dot for value and time, a square for where a ramp starts. ' +
+    'Click a lane to add a move.',
+  steps: 'The exact script v2 rows of the section chosen above. Edit any field; the move that made the step keeps ' +
+    'the edit.',
 }
 const SECTION_TYPES = {
   intro: ['Intro', 0.2, 'Fade in the foundation'], layers: ['Layers', 0.45, 'Layers join one at a time'],
@@ -65,62 +79,66 @@ export const rulerMarks = (bars, ppb) => {
 // pixels per bar so that `bars` fit `width`
 export const fitPpb = (width, bars) => clamp(width / bars, 2, 24)
 
+const heldAt = (segments, bar) => {
+  const segment = segments.findLast(candidate => candidate.bar <= bar)
+  if (!segment) return 0
+  const progress = segment.ramp ? Math.min(1, Math.max(0, bar - segment.bar) / segment.ramp) : 1
+  return progress === 1 ? segment.to : segment.from + (segment.to - segment.from) * progress
+}
+
+// a control's steps (in bar order) as the performer plays them: [{ bar, from, to, ramp }], `from` = the value held
+// at the step's bar
+export const segmentsOf = steps => steps.reduce((segments, step) => [...segments,
+  { bar: step.bar, from: heldAt(segments, step.bar), to: step.value, ramp: step.ramp ?? 0 }], [])
+
 // the value a control holds at `bar` after its steps (in bar order), a ramp read part-way
-export const valueAt = (steps, bar) => {
-  let value = 0
-  for (const step of steps) {
-    if (step.bar > bar) break
-    if (step.ramp && bar < step.bar + step.ramp) return value + (step.value - value) * (bar - step.bar) / step.ramp
-    value = step.value
-  }
-  return value
-}
+export const valueAt = (steps, bar) => heldAt(segmentsOf(steps), bar)
 
-// the SVG path of a control lane: flat until a step, then a ramp or a jump to its value, flat to `width`
+// the SVG path of a control lane: flat until a step, then a ramp (cut where the next step starts) or a jump to its
+// value, flat to `width`
 export const lanePath = (steps, x, y, width) => {
-  let d = `M0,${y(0)}`, previous = 0
-  for (const step of steps) {
-    d += `L${x(step.bar)},${y(previous)}`
-    d += step.ramp ? `L${x(step.bar + step.ramp)},${y(step.value)}` : `L${x(step.bar)},${y(step.value)}`
-    previous = step.value
+  const segments = segmentsOf(steps)
+  let d = `M0,${y(0)}`
+  segments.forEach((segment, i) => {
+    const end = Math.min(segment.bar + segment.ramp, segments[i + 1]?.bar ?? Infinity)
+    d += `L${x(segment.bar)},${y(segment.from)}L${x(end)},${y(heldAt([segment], end))}`
+  })
+  return d + `L${width},${y(heldAt(segments, Infinity))}`
+}
+
+// { lane: Map<id, index>, count }: boxes [{ id, left, right }] (pixels) stacked so that no two overlap, each on the
+// first sub-lane free at its left edge; boxes that only touch share a sub-lane
+export const packLanes = boxes => {
+  const ends = [], lane = new Map()
+  const ordered = [...boxes].sort((a, b) => a.left - b.left || String(a.id).localeCompare(String(b.id)))
+  for (const box of ordered) {
+    let index = ends.findIndex(end => end <= box.left)
+    if (index < 0) index = ends.length
+    ends[index] = box.right
+    lane.set(box.id, index)
   }
-  return d + `L${width},${y(previous)}`
+  return { lane, count: Math.max(1, ends.length) }
 }
 
-// the LC column of a CC: { mode: 1 | 2, col: 1-8 } (col 8 is the global column), or null for another number
-export const columnOf = cc => {
-  const base = cc > 52 ? cc - 48 : cc
-  return Number.isInteger(cc) && base >= 5 && base <= 52 ? { mode: cc > 52 ? 2 : 1, col: (base - 5) % 8 + 1 } : null
+// [low, high]: the bars a lane step may take, between the end of the step before it and the start of the step after
+// it on the same lane (items: the lane's tagged steps in bar order)
+export const laneRoom = (items, position, bars) => {
+  const before = items[position - 1]?.step, after = items[position + 1]?.step
+  return [before ? before.bar + (before.ramp ?? 0) : 0, after ? after.bar : bars]
 }
 
-const voiceOf = (controls, cc) => {
-  const column = columnOf(cc)
-  if (!column) return `CC ${cc}`
-  if (column.col === 8) return 'Global'
-  const fader = controls.get(column.col + 4 + (column.mode === 2 ? 48 : 0))
-  return fader ? fader.name.replace(/ Level$/, '') : `${column.mode === 2 ? 'Mode 2 ' : ''}Column ${column.col}`
+// the order of a stem's controls: its main control first, then by CC
+const keyRank = (key, controls) => (isMainKey(key, controls) ? 0 : 1) + (typeof key === 'number' ? key / 1000
+  : key.startsWith?.('lk:') ? parseInt(key.slice(3)) / 1000 : 0)
+
+// the control a folded stem shows on the Lanes level: a column's fader, Master for Global, the Launchkey mod wheel
+export const isMainKey = (key, controls) => {
+  if (typeof key !== 'number') return key === 'keys' || key === 'pad' || key === 'lk:1'
+  const name = controls.get(key)?.name ?? ''
+  return name === 'Global Master' || (!name.startsWith('Global') && / Level$/.test(name))
 }
 
-const keyRank = (key, controls) => {
-  if (key === 'keys') return 500
-  if (key === 'pad') return 600
-  if (typeof key === 'string') return 700 + parseInt(key.slice(3))
-  const column = columnOf(key)
-  if (!column || column.col === 8) return key / 1000
-  return 100 + column.mode * 100 + column.col * 10 + key / 1000 + (controls.has(key) ? 0 : 1)
-}
-
-// the Moves level's row of a move: { key, rank }; a Hand-made move goes by the control of its first step
-export const moveRow = (move, controls) => {
-  if (move.kind === 'layers') return { key: 'Layers', rank: 10 }
-  const key = move.kind === 'handMade' ? (move.p.steps[0] ? controlKey(move.p.steps[0]) : null) : move.p.cc
-  if (key === null) return { key: 'Hand-made', rank: 800 }
-  if (key === 'keys') return { key: 'Keys', rank: 500 }
-  if (key === 'pad') return { key: 'Pads', rank: 600 }
-  if (typeof key === 'string') return { key: 'LK knobs', rank: 700 }
-  const voice = voiceOf(controls, key)
-  return { key: voice, rank: voice === 'Global' ? 0 : 20 + keyRank(key, controls) / 1000 }
-}
+const overlapping = (a, b) => a.left < b.right && b.left < a.right
 
 const option = (value, text, selected) =>
   `<option value="${escapeHtml(value)}"${selected ? ' selected' : ''}>${escapeHtml(text)}</option>`
@@ -151,9 +169,9 @@ export function mountTracksLab({ section, stage, perform }) {
   const part = name => section.querySelector(`[data-part="${name}"]`) ?? stage.querySelector(`[data-part="${name}"]`)
   const pick = name => section.querySelector(`[data-pick="${name}"]`)
   const state = { tracks: null, info: null, controls: new Map(), lab: null, name: null, owned: false, level: 'moves',
-    sel: null, cursor: 0, zoom: 12, ppb: 12, bpm: null, history: [], dirty: false, stepView: 'table',
-    stepScope: 'selection', tagged: [], spans: new Map(), errors: [], run: 0, checkRun: 0, from: 0, playing: null,
-    playBar: null }
+    sel: null, scope: null, cursor: 0, zoom: 12, ppb: 12, bpm: null, history: [], dirty: false, stepView: 'table',
+    tagged: [], spans: new Map(), errors: [], run: 0, checkRun: 0, from: 0, playing: null, playBar: null,
+    playSection: null, open: { moves: new Set(), lanes: new Set() }, revealed: null }
 
   const post = async (route, body) => {
     const response = await fetch('lab/tracks/' + route,
@@ -175,6 +193,9 @@ export function mountTracksLab({ section, stage, perform }) {
 
   const findSection = id => state.lab.sections.find(item => item.id === id)
   const findMove = id => state.lab.moves.find(move => move.id === id)
+  const scoped = () => findSection(state.scope) ?? null
+  const warningsOf = () => [...labWarnings(state.lab), ...cutRamps(state.tagged.map(item => item.step))
+    .map(({ key, bar }) => `${keyLabel(key)}: a ramp is cut at bar ${fmt(bar)} by the next step`)]
   const taggedOf = (moveId, index) => state.tagged.find(item => item.move === moveId && item.index === index)
   const derive = () => {
     state.tagged = compileTagged(state.lab.moves)
@@ -239,25 +260,66 @@ export function mountTracksLab({ section, stage, perform }) {
   }
   const overlay = () => {
     const sel = selection()
-    const band = sel ? `<div class="tl-band" style="left:${bx(sel.range[0])}px;width:${bx(sel.range[1] -
-      sel.range[0])}px"></div>` : ''
+    const scope = scoped()
+    const tint = scope ? `<div class="tl-scopeband" style="left:${bx(scope.from)}px;width:${bx(scope.to -
+      scope.from)}px"></div>` : ''
+    const band = tint + (sel ? `<div class="tl-band" style="left:${bx(sel.range[0])}px;width:${bx(sel.range[1] -
+      sel.range[0])}px"></div>` : '')
     return band + `<div class="tl-cursor" style="left:${bx(state.cursor)}px"></div>`
   }
-  const row = (label, inner, height = 0, cls = '') => `<div class="tl-row ${cls}"><div class="tl-label" ` +
-    `title="${escapeHtml(label)}">${escapeHtml(label)}</div><div class="tl-area" style="width:${width()}px` +
+  // fold: { level, id, open, more? } adds the caret that folds and unfolds a stem (more: lanes with steps hidden while
+  // folded); attrs: data attributes of the row (data-stem on Moves, data-key on Lanes)
+  const row = (label, inner, height = 0, cls = '', fold = null, attrs = '') => `<div class="tl-row ${cls}" ${attrs}>` +
+    `<div class="tl-label" ` +
+    `title="${escapeHtml(label)}">${fold ? `<button class="tl-caret" data-act="fold" data-level="${fold.level}" ` +
+      `data-id="${fold.id}" aria-expanded="${fold.open}" title="${fold.open ? 'Fold' : 'Unfold'}">` +
+      `${fold.open ? '▾' : '▸'}</button>` : ''}${escapeHtml(label)}${fold?.more && !fold.open
+      ? ` <small>+${fold.more}</small>` : ''}</div><div class="tl-area" style="width:${width()}px` +
     `${height ? `;height:${height}px` : ''}">${inner}${overlay()}</div></div>`
+  const byStem = (a, b) => {
+    const [stemA, stemB] = [stemOf(a, state.controls), stemOf(b, state.controls)]
+    return stemA.rank - stemB.rank || keyRank(a, state.controls) - keyRank(b, state.controls)
+  }
+  const moveBox = move => {
+    const [from, to] = state.spans.get(move.id)
+    const left = bx(from), boxWidth = Math.max(14, bx(to - from))
+    return { id: move.id, move, left, width: boxWidth, right: left + boxWidth + MOVE_GAP }
+  }
+  // a newly selected move that overlaps another unfolds its stem on Moves; a step of a folded lane unfolds on Lanes
+  const reveal = () => {
+    const sel = state.sel
+    const id = sel?.type === 'move' ? sel.id : sel?.type === 'step' ? `${sel.move}:${sel.index}` : null
+    if (id === state.revealed) return
+    state.revealed = id
+    if (sel?.type === 'move') {
+      const move = findMove(sel.id)
+      if (!move) return
+      const stem = moveRow(move, state.controls).id
+      const box = moveBox(move)
+      if (state.lab.moves.some(other => other !== move && moveRow(other, state.controls).id === stem &&
+        overlapping(moveBox(other), box))) state.open.moves.add(stem)
+    } else if (sel?.type === 'step') {
+      const key = taggedOf(sel.move, sel.index) && controlKey(taggedOf(sel.move, sel.index).step)
+      if (key === undefined) return
+      const stem = stemOf(key, state.controls).id
+      if (!isMainKey(key, state.controls)) state.open.lanes.add(stem)
+    }
+  }
   const ruler = () => `<div class="tl-row tl-ruler"><div class="tl-label">bar (from 0)</div><div class="tl-area" ` +
     `data-drag="cursor" style="width:${width()}px">${rulerMarks(state.lab.bars, state.ppb)
       .map(bar => `<span style="left:${bx(bar)}px">${bar}</span>`).join('')}${overlay()}</div></div>`
-  const sectionStrip = (height, thin) => row('sections', state.lab.sections.map((item, i) => {
+  const sectionStrip = () => row('sections', state.lab.sections.map((item, i) => {
     const on = state.sel?.type === 'section' && state.sel.id === item.id
+    const playing = state.playBar !== null && item.from <= state.playBar && state.playBar < item.to
     const edge = i < state.lab.sections.length - 1 ? `<span class="tl-edge" data-drag="edge" data-i="${i}"></span>` : ''
-    const detail = thin ? '' : `<small>${item.from}→${item.to} · ${minutesOf(item.to - item.from, state.bpm)}` +
-      `${item.intent ? ` · ${escapeHtml(item.intent)}` : ''}</small>`
-    return `<div class="tl-sec${thin ? ' thin' : ''}${on ? ' on' : ''}" data-act="select" data-type="section" ` +
-      `data-id="${item.id}" style="left:${bx(item.from)}px;width:${Math.max(2, bx(item.to - item.from) - 2)}px">` +
-      `<b>${escapeHtml(item.name)}</b>${detail}${edge}</div>`
-  }).join(''), height)
+    const about = `${item.name} · bars ${item.from}→${item.to} · ${minutesOf(item.to - item.from, state.bpm)}` +
+      `${item.intent ? ` · ${item.intent}` : ''}`
+    return `<div class="tl-sec${on ? ' on' : ''}${playing ? ' playing' : ''}" data-act="select" data-type="section" ` +
+      `data-id="${item.id}" title="${escapeHtml(about)}" style="left:${bx(item.from)}px;width:${Math.max(2,
+        bx(item.to - item.from) - 2)}px"><b>${escapeHtml(item.name)}</b><small>${item.from}→${item.to}</small>` +
+      `${edge}</div>`
+  }).join(''), 28)
+  const head = () => `<div class="tl-head">${ruler()}${sectionStrip()}</div>`
   const energyCurve = height => {
     const { sections, bars } = state.lab
     if (!sections.length) return ''
@@ -276,7 +338,7 @@ export function mountTracksLab({ section, stage, perform }) {
     const used = [...new Set(steps.map(step => step.cc))]
       .filter(cc => / Level$/.test(state.controls.get(cc)?.name ?? '') || ['Global Tension', 'Global Fog']
         .includes(state.controls.get(cc)?.name))
-      .sort((a, b) => keyRank(a, state.controls) - keyRank(b, state.controls))
+      .sort(byStem)
     return used.map(cc => {
       const own = steps.filter(step => step.cc === cc)
       let cells = ''
@@ -285,14 +347,15 @@ export function mountTracksLab({ section, stage, perform }) {
         if (value > 0.02) cells += `<i style="left:${bx(bar)}px;width:${Math.max(1, bx(1) - 0.5)}px;` +
           `opacity:${round(0.15 + value * 0.85, 2)}"></i>`
       }
-      return row(controlName(cc), cells, 20, 'tl-heat')
+      return row(isMainKey(cc, state.controls) ? stemOf(cc, state.controls).title : controlName(cc), cells, 20,
+        'tl-heat')
     }).join('')
   }
   const storyView = () => {
     const lab = state.lab
     const kinds = {}
     for (const { step } of state.tagged) kinds[stepKind(step)] = (kinds[stepKind(step)] ?? 0) + 1
-    return `<div class="tl">${ruler()}${energyCurve(120)}</div><div class="tl-body"><div class="tl-grid">` +
+    return `<div class="tl">${head()}${energyCurve(120)}</div><div class="tl-body"><div class="tl-grid">` +
       `<span>Title</span><input data-f="lab" data-k="title" value="${escapeHtml(lab.title)}">` +
       `<span>Length</span><div><input type="number" step="4" min="4" data-f="lab" data-k="bars" value="${lab.bars}">` +
       ` bars <span class="dim">= ${minutesOf(lab.bars, state.bpm)} at ${state.bpm} BPM</span></div>` +
@@ -303,28 +366,34 @@ export function mountTracksLab({ section, stage, perform }) {
       `moves</span><span><b>${state.tagged.length}</b> steps</span><span class="dim">${Object.entries(kinds)
         .map(([kind, n]) => `${kind} ${n}`).join(' · ')}</span></p></div>`
   }
-  const sectionsView = () => `<div class="tl">${ruler()}${energyCurve(70)}${sectionStrip(60, false)}${heatRows()}</div>`
+  const sectionsView = () => `<div class="tl">${head()}${energyCurve(70)}${heatRows()}</div>`
   const movesView = () => {
-    const rows = new Map()
+    const rows = new Map(stemsOf(state.controls).map(stem => [stem.id, { ...stem, moves: [] }]))
     for (const move of state.lab.moves) {
-      const { key, rank } = moveRow(move, state.controls)
-      if (!rows.has(key)) rows.set(key, { key, rank, moves: [] })
-      rows.get(key).moves.push(move)
+      const stem = moveRow(move, state.controls)
+      if (!rows.has(stem.id)) rows.set(stem.id, { ...stem, moves: [] })
+      rows.get(stem.id).moves.push(move)
     }
-    const body = [...rows.values()].sort((a, b) => a.rank - b.rank).map(({ key, moves }) => row(key, moves.map(move => {
-      const [from, to] = state.spans.get(move.id)
-      const on = state.sel?.type === 'move' && state.sel.id === move.id
-      const edited = Object.keys(move.edits ?? {}).length
-        ? '<span class="tl-edited" title="hand-edited steps">●</span> ' : ''
-      const text = escapeHtml(moveText(move, state.controls))
-      return `<div class="tl-move cat-${CATEGORY[move.kind]}${on ? ' on' : ''}" data-drag="move" ` +
-        `data-id="${move.id}" ` +
-        `style="left:${bx(from)}px;width:${Math.max(14, bx(to - from))}px" title="${text} @ ${fmt(move.bar)}">` +
-        `${edited}${text}</div>`
-    }).join(''), 30)).join('')
-    return `<div class="tl">${ruler()}${sectionStrip(24, true)}${body}</div>`
+    const body = [...rows.values()].sort((a, b) => a.rank - b.rank).map(({ id, title, moves }) => {
+      const boxes = moves.map(moveBox)
+      const packed = packLanes(boxes)
+      const open = state.open.moves.has(id) && packed.count > 1
+      const count = open ? packed.count : 1
+      const top = move => open ? 2 + packed.lane.get(move.id) * MOVE_LANE : 4
+      const fold = packed.count > 1 ? { level: 'moves', id, open } : null
+      return row(title, boxes.map(({ move, left, width: boxWidth }) => {
+        const on = state.sel?.type === 'move' && state.sel.id === move.id
+        const edited = Object.keys(move.edits ?? {}).length
+          ? '<span class="tl-edited" title="hand-edited steps">●</span> ' : ''
+        const text = escapeHtml(moveText(move, state.controls))
+        return `<div class="tl-move cat-${CATEGORY[move.kind]}${on ? ' on' : ''}" data-drag="move" ` +
+          `data-id="${move.id}" style="left:${left}px;width:${boxWidth}px;top:${top(move)}px;` +
+          `height:${MOVE_LANE - 4}px" title="${text} @ ${fmt(move.bar)}">${edited}${text}</div>`
+      }).join(''), count * MOVE_LANE + 4, '', fold, `data-stem="${escapeHtml(id)}"`)
+    }).join('')
+    return `<div class="tl">${head()}${body}</div>`
   }
-  const laneSvg = (key, items) => {
+  const laneSvg = (key, items, label, fold = null, inner = false) => {
     const height = 40
     const y = value => round(height - 5 - value * (height - 10), 1)
     const selected = state.sel?.type === 'step' ? `${state.sel.move}:${state.sel.index}` : null
@@ -348,41 +417,61 @@ export function mountTracksLab({ section, stage, perform }) {
         `y2="${height - 4}"/><circle class="tl-dot press${on(item)}" ${attrs(item)} cx="${bx(item.step.bar)}" cy="8" ` +
         `r="5"><title>${escapeHtml(stepText(item.step))} @ ${fmt(item.step.bar)}</title></circle>`).join('')
     } else {
+      const segments = segmentsOf(items.map(item => item.step))
+      const start = (item, i) => item.step.ramp ? `<rect class="tl-dot start${on(item)}" ${attrs(item)} ` +
+        `data-handle="start" x="${bx(item.step.bar) - 4}" y="${y(segments[i].from) - 4}" width="8" height="8">` +
+        `<title>${escapeHtml(stepText(item.step))}: ramp starts @ ${fmt(item.step.bar)}</title></rect>` : ''
       body = `<path class="tl-lane" d="${lanePath(items.map(item => item.step), bx, y, width())}"/>` +
-        items.map(item => `<circle class="tl-dot${on(item)}" ${attrs(item)} cx="${bx(item.step.bar +
-          (item.step.ramp ?? 0))}" cy="${y(item.step.value)}" r="5"><title>${escapeHtml(stepText(item.step))} → ` +
+        items.map((item, i) => `${start(item, i)}<circle class="tl-dot${on(item)}" ${attrs(item)} ` +
+          `cx="${bx(item.step.bar + (item.step.ramp ?? 0))}" cy="${y(item.step.value)}" r="5"><title>` +
+          `${escapeHtml(stepText(item.step))} → ` +
           `${item.step.value} @ ${fmt(item.step.bar)}${item.step.ramp ? ` over ${item.step.ramp}` : ''}</title>` +
           `</circle>`).join('')
     }
-    return row(keyLabel(key), `<svg width="${width()}" height="${height}" style="opacity:${dim ? 0.3 : 1}">${body}` +
-      `</svg>`, height, 'tl-lane-row')
+    return row(label, `<svg width="${width()}" height="${height}"${dim ? ' style="opacity:0.3"' : ''}>${body}` +
+      `</svg>`, height, `tl-lane-row${inner ? ' tl-inner' : ''}${items.length ? '' : ' tl-empty'}`, fold,
+    `data-key="${escapeHtml(key)}"`)
   }
+  // every Launch Control control has a lane, with or without steps (Global on its Mode 1 CCs); Launchkey lanes only
+  // with steps
+  const laneKeys = lanes => [...new Set([...lanes.keys(), ...[...state.controls.keys()]
+    .filter(cc => columnOf(cc) && !(columnOf(cc).col === 8 && cc > 52))])]
   const lanesView = () => {
     const lanes = new Map()
     for (const item of state.tagged) {
       const key = controlKey(item.step)
       lanes.set(key, [...lanes.get(key) ?? [], item])
     }
-    const ordered = [...lanes].sort(([a], [b]) => keyRank(a, state.controls) - keyRank(b, state.controls))
-    return `<div class="tl">${ruler()}${sectionStrip(24, true)}${ordered.map(([key, items]) =>
-      laneSvg(key, items)).join('')}</div>`
+    const stems = new Map()
+    for (const key of laneKeys(lanes).sort(byStem)) {
+      const stem = stemOf(key, state.controls)
+      if (!stems.has(stem.id)) stems.set(stem.id, { ...stem, keys: [] })
+      stems.get(stem.id).keys.push(key)
+    }
+    const role = (key, stem) => keyLabel(key).replace(`${stem.title} `, '')
+    return `<div class="tl">${head()}${[...stems.values()].map(stem => {
+      const main = stem.keys.find(key => isMainKey(key, state.controls)) ?? stem.keys[0]
+      const others = stem.keys.filter(key => key !== main)
+      const open = state.open.lanes.has(stem.id)
+      const fold = others.length ? { level: 'lanes', id: stem.id, open,
+        more: others.filter(key => lanes.has(key)).length } : null
+      return laneSvg(main, lanes.get(main) ?? [], stem.title, fold) + (open ? others.map(key =>
+        laneSvg(key, lanes.get(key) ?? [], role(key, stem), null, true)).join('') : '')
+    }).join('')}</div>`
   }
   const stepItems = () => {
-    const sel = selection()
-    if (state.stepScope !== 'selection' || !sel) return state.tagged
-    if (sel.type !== 'section') return state.tagged.filter(item => item.move === sel.move.id)
-    return state.tagged.filter(({ step }) => step.bar >= sel.range[0] && step.bar < sel.range[1])
+    const scope = scoped()
+    return scope ? state.tagged.filter(({ step }) => step.bar >= scope.from && step.bar < scope.to) : state.tagged
   }
   const stepsView = () => {
     const items = stepItems()
-    const sel = selection()
+    const scope = scoped()
     const toolbar = `<div class="tl-body tl-tools"><span class="seg"><button data-act="stepView" data-v="table" ` +
       `aria-pressed="${state.stepView === 'table'}">Table</button><button data-act="stepView" data-v="json" ` +
-      `aria-pressed="${state.stepView === 'json'}">JSON</button></span><span class="seg">` +
-      '<button data-act="stepScope" ' +
-      `data-v="selection" aria-pressed="${state.stepScope === 'selection'}">Selection</button><button ` +
-      `data-act="stepScope" data-v="all" aria-pressed="${state.stepScope === 'all'}">All</button></span>` +
-      `<span class="dim">${items.length} of ${state.tagged.length} steps${sel ? ` · ${sel.type}` : ''}</span></div>`
+      `aria-pressed="${state.stepView === 'json'}">JSON</button></span><label>Section <select data-f="scope">` +
+      `${option('', 'All sections', !scope)}${state.lab.sections.map(item => option(item.id, `${item.name} ` +
+        `(bars ${item.from}→${item.to})`, item === scope)).join('')}</select></label>` +
+      `<span class="dim">${items.length} of ${state.tagged.length} steps</span></div>`
     if (state.stepView === 'json') {
       return toolbar + `<pre class="tl-json">${escapeHtml(JSON.stringify({ ...toScript(state.lab),
         steps: items.map(item => item.step) }, null, 1).replace(/\n\s+(?=[^\s[\]{}])/g, ' ')
@@ -390,7 +479,8 @@ export function mountTracksLab({ section, stage, perform }) {
     }
     const rows = items.map(item => {
       const { step } = item
-      const on = state.sel?.type === 'step' && state.sel.move === item.move && state.sel.index === item.index
+      const on = state.sel?.type === 'step' ? state.sel.move === item.move && state.sel.index === item.index
+        : state.sel?.type === 'move' && state.sel.id === item.move
       const field = key => key in step ? `<input data-f="step" data-move="${item.move}" data-index="${item.index}" ` +
         `data-k="${key}" value="${escapeHtml(step[key])}">` : ''
       const move = findMove(item.move)
@@ -444,7 +534,7 @@ export function mountTracksLab({ section, stage, perform }) {
     return `<div class="tl-crumbs">${parts.map(crumb).join('')}</div>`
   }
   const inspectOverview = () => {
-    const warnings = labWarnings(state.lab)
+    const warnings = warningsOf()
     const list = (items, cls) => items.length ? items.map(text => `<p class="${cls}">${escapeHtml(text)}</p>`).join('')
       : '<p>None.</p>'
     return `<h3>This performance</h3><p>${escapeHtml(state.lab.title ?? 'Untitled')}: ${state.lab.sections.length} ` +
@@ -512,18 +602,28 @@ export function mountTracksLab({ section, stage, perform }) {
       `data-move="${move.id}" data-index="${index}">Delete step</button></p>`
   }
 
+  // the stem the palette adds to: the selected move's, else the busiest of the scope; null = the move's default
+  const paletteStem = () => {
+    const sel = selection()
+    if (sel && sel.type !== 'section') return moveRow(sel.move, state.controls).id
+    return scoped() ? busiestStem(state.lab, scoped(), state.controls) : null
+  }
   const renderSide = () => {
     const groups = {}
     for (const [kind, spec] of Object.entries(MOVES)) {
       if (kind !== 'handMade') (groups[spec.group] ??= []).push([kind, spec])
     }
     const at = `bar ${fmt(state.cursor)}`
+    const stem = state.lab && paletteStem()
+    const on = stem && movesFor(stem, state.controls).length
+      ? `, on ${stemsOf(state.controls).find(item => item.id === stem).title} where the move fits` : ''
     const palette = {
       story: '<p class="hint">Nothing to add here: describe the piece on the stage.</p>',
       sections: `<h2>Add a section</h2><p class="hint">At the cursor (${at}).</p><div class="tl-palette">` +
         Object.entries(SECTION_TYPES).map(([type, [name, , intent]]) => `<button data-act="addSection" ` +
           `data-v="${type}">${name}<small>${escapeHtml(intent)}</small></button>`).join('') + '</div>',
-      moves: `<h2>Add a move</h2><p class="hint">At the cursor (${at}); click the ruler to move it.</p>` +
+      moves: `<h2>Add a move</h2><p class="hint">At the cursor (${at})${on}; click the ruler to move it. Or ` +
+        'click a row on Moves or a lane on Lanes.</p>' +
         Object.entries(groups).map(([group, list]) => `<h3>${group}</h3><div class="tl-palette">` +
           list.map(([kind, spec]) => `<button class="cat-${CATEGORY[kind]}" data-act="addMove" data-v="${kind}">` +
             `${spec.name}<small>${spec.hint}</small></button>`).join('') + '</div>').join(''),
@@ -552,7 +652,7 @@ export function mountTracksLab({ section, stage, perform }) {
     part('hint').innerHTML = `<span>${LEVEL_HINTS[state.level]}</span>${zoom}`
   }
   const renderFoot = () => {
-    const warnings = labWarnings(state.lab)
+    const warnings = warningsOf()
     const errors = state.errors.length
     const canSave = state.owned && state.dirty && !errors
     part('foot').innerHTML = `<span>${state.tagged.length} steps from ${state.lab.moves.length} moves</span>` +
@@ -635,7 +735,9 @@ export function mountTracksLab({ section, stage, perform }) {
       renderSide()
       return
     }
+    if (state.sel?.type === 'section') state.scope = state.sel.id
     derive()
+    reveal()
     renderBar()
     renderSide()
     renderHint()
@@ -660,6 +762,9 @@ export function mountTracksLab({ section, stage, perform }) {
     state.owned = owned
     state.errors = []
     state.sel = null
+    state.scope = null
+    state.open = { moves: new Set(), lanes: new Set() }
+    state.revealed = null
     state.cursor = 0
     state.history = []
     state.dirty = false
@@ -685,7 +790,9 @@ export function mountTracksLab({ section, stage, perform }) {
       const opened = await post('open', { track, name: performance.name })
       if (run !== state.run) return
       open(opened.lab ?? importScript(opened.script, state.controls), performance.name, opened.owned)
-      setStatus(opened.note ?? '')
+      const empty = opened.script.take && !opened.script.steps?.length
+      setStatus(opened.note ?? (empty ? 'This take holds no steps: it was recorded without MIDI input (the app ' +
+        'window has no Web MIDI).' : ''))
     } catch (error) {
       if (run === state.run) setStatus(error.message)
     }
@@ -748,6 +855,23 @@ export function mountTracksLab({ section, stage, perform }) {
     }
   }
 
+  const refresh = async () => {
+    try {
+      state.tracks = (await post('tracks', {})).tracks
+    } catch {
+      return
+    }
+    fillTrackOptions()
+    pick('track').value = shownTrack
+    fillPerformanceOptions()
+    if (shownPerformance) pick('performance').value = shownPerformance
+    else if (state.lab) pick('performance').append(new Option('new (unsaved)', '', true, true))
+    else if (pick('performance').value) {
+      shownPerformance = pick('performance').value
+      openPerformance()
+    }
+  }
+
   const slug = text => String(text ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
   const saveAs = async () => {
     const track = state.lab.track
@@ -796,7 +920,13 @@ export function mountTracksLab({ section, stage, perform }) {
     newPerformance,
     save: () => state.owned && state.name ? save(state.name) : saveAs(),
     saveAs,
-    level: el => { state.level = el.dataset.v; render() },
+    level: el => {
+      state.level = el.dataset.v
+      const sel = selection(), scope = scoped()
+      if (state.level === 'steps' && sel && sel.type !== 'section' && scope &&
+        !(scope.from <= sel.range[0] && sel.range[0] < scope.to)) state.scope = sectionOf(state.lab, sel.range[0])?.id
+      render()
+    },
     select: el => {
       select(el.dataset.type === 'step' ? { type: 'step', move: el.dataset.move, index: Number(el.dataset.index) }
         : { type: el.dataset.type, id: el.dataset.id })
@@ -807,7 +937,6 @@ export function mountTracksLab({ section, stage, perform }) {
     undo,
     resetBpm: () => { state.bpm = state.info.tempo; render() },
     stepView: el => { state.stepView = el.dataset.v; render() },
-    stepScope: el => { state.stepScope = el.dataset.v; render() },
     gotoMove: el => {
       state.sel = { type: 'move', id: el.dataset.id }
       if (['story', 'sections'].includes(state.level)) state.level = 'moves'
@@ -820,7 +949,9 @@ export function mountTracksLab({ section, stage, perform }) {
       render()
     },
     addMove: el => change(() => {
-      const move = newMove(el.dataset.v, state.cursor, state.controls)
+      const stem = paletteStem()
+      const fit = stem && movesFor(stem, state.controls).find(candidate => candidate.kind === el.dataset.v)
+      const move = newMove(el.dataset.v, state.cursor, state.controls, fit?.p)
       state.lab.moves.push(move)
       state.sel = { type: 'move', id: move.id }
     }),
@@ -851,6 +982,12 @@ export function mountTracksLab({ section, stage, perform }) {
         state.lab.sections = removeSection(state.lab.sections, el.dataset.id)
         state.sel = null
       })
+    },
+    fold: el => {
+      const open = state.open[el.dataset.level]
+      if (open.has(el.dataset.id)) open.delete(el.dataset.id)
+      else open.add(el.dataset.id)
+      render()
     },
     toggleStem: el => change(() => {
       const move = findMove(el.dataset.id)
@@ -898,6 +1035,11 @@ export function mountTracksLab({ section, stage, perform }) {
       state.zoom = Number(el.value)
       el.nextElementSibling.textContent = el.value
       return renderLive()
+    }
+    if (kind === 'scope') {
+      state.scope = el.value || null
+      state.sel = el.value ? { type: 'section', id: el.value } : state.sel?.type === 'section' ? null : state.sel
+      return render()
     }
     if (kind === 'bpm') {
       state.bpm = clamp(Number(el.value) || state.info.tempo || 120, 40, 220)
@@ -953,6 +1095,7 @@ export function mountTracksLab({ section, stage, perform }) {
   stage.addEventListener('pointerdown', event => {
     const el = event.target.closest('[data-drag]')
     if (!el || event.button || !state.lab) return
+    suppressClick = true
     const kind = el.dataset.drag
     const rect = (el.closest('svg') ?? el.closest('.tl-area')).getBoundingClientRect()
     const barAt = ev => (ev.clientX - rect.left) / state.ppb
@@ -968,15 +1111,37 @@ export function mountTracksLab({ section, stage, perform }) {
     }
     if (kind === 'move') {
       const move = findMove(el.dataset.id)
-      const [x, from] = [event.clientX, move.bar]
+      const [x, from, dirty] = [event.clientX, move.bar, state.dirty]
+      const home = moveRow(move, state.controls).id
+      let started = false, target = null
+      const begin = () => { started = true; start() }
       state.sel = { type: 'move', id: move.id }
       drag = { move: ev => {
         const bar = Math.max(0, snap(from + (ev.clientX - x) / state.ppb, 1))
-        if (bar === move.bar) return
-        start()
-        move.bar = bar
-        renderLive()
-      }, end: render }
+        if (bar !== move.bar) {
+          begin()
+          move.bar = bar
+          renderLive()
+        }
+        const id = [...stage.querySelectorAll('.tl-row[data-stem]')].find(item => {
+          const box = item.getBoundingClientRect()
+          return box.top <= ev.clientY && ev.clientY < box.bottom
+        })?.dataset.stem
+        target = id && id !== home ? { id, ...retarget(move, id, state.controls) } : null
+        showTarget(ev, move, target)
+      }, end: () => {
+        showTarget(null)
+        if (target?.move) {
+          begin()
+          move.p.cc = target.move.p.cc
+          state.revealed = null
+        } else if (target) {
+          move.bar = from
+          if (started) state.history.pop()
+          state.dirty = dirty
+        }
+        render()
+      } }
       return render()
     }
     if (kind === 'edge') {
@@ -1004,14 +1169,26 @@ export function mountTracksLab({ section, stage, perform }) {
     if (kind === 'dot') {
       const move = findMove(el.dataset.move)
       const index = Number(el.dataset.index)
-      const { step } = taggedOf(move.id, index)
+      const item = taggedOf(move.id, index)
+      const { step } = item
       const height = Number(el.closest('svg').getAttribute('height'))
       const [bar, ramp] = [step.bar, step.ramp ?? 0]
+      const end = bar + ramp
+      const lane = state.tagged.filter(other => controlKey(other.step) === controlKey(step))
+      const [low, high] = ['keys', 'pad'].includes(stepKind(step)) ? [0, state.lab.bars]
+        : laneRoom(lane, lane.indexOf(item), state.lab.bars)
+      const rampStart = el.dataset.handle === 'start'
       state.sel = { type: 'step', move: move.id, index }
       drag = { move: ev => {
         start()
         const at = snap(barAt(ev), 0.25)
-        const changes = ramp > 0 ? { ramp: Math.max(0.25, round(at - bar)) } : { bar: Math.max(0, at) }
+        if (rampStart) {
+          const from = clamp(at, Math.min(low, bar), end - 0.25)
+          editStep(move, index, { bar: from, ramp: round(end - from) })
+          return renderLive()
+        }
+        const changes = ramp > 0 ? { ramp: round(clamp(at, bar + 0.25, Math.max(high, end)) - bar) }
+          : { bar: clamp(at, Math.min(low, bar), Math.max(high, bar)) }
         if ('value' in step) {
           changes.value = round(clamp(snap((height - 5 - (ev.clientY - rect.top)) / (height - 10), 0.05), 0, 1), 2)
         }
@@ -1026,6 +1203,106 @@ export function mountTracksLab({ section, stage, perform }) {
     const done = drag
     drag = null
     done?.end?.()
+    setTimeout(() => { suppressClick = false })
+  })
+
+  // a move dragged onto another Moves row: the row tints (red where the move does not fit) and a hint names the new
+  // control or the reason
+  let suppressClick = false
+  const dropHint = Object.assign(document.createElement('div'), { className: 'tl-drophint' })
+  const roleOf = cc => controlName(cc).replace(`${stemOf(cc, state.controls).title} `, '')
+  const showTarget = (ev, move, target) => {
+    for (const el of stage.querySelectorAll('.tl-target, .tl-refuse')) el.classList.remove('tl-target', 'tl-refuse')
+    if (!target) return dropHint.remove()
+    stage.querySelector(`.tl-row[data-stem="${CSS.escape(target.id)}"]`)
+      ?.classList.add(target.move ? 'tl-target' : 'tl-refuse')
+    const [was, now] = target.move ? [move.p.cc, target.move.p.cc] : []
+    dropHint.textContent = !target.move ? target.reason : roleOf(was) === roleOf(now)
+      ? `→ ${state.controls.get(now)?.name}` : `${state.controls.get(was)?.name} → ${state.controls.get(now)?.name}`
+    dropHint.classList.toggle('bad', !target.move)
+    const rect = stage.getBoundingClientRect()
+    Object.assign(dropHint.style, { left: `${ev.clientX - rect.left + 14}px`, top: `${ev.clientY - rect.top + 14}px` })
+    stage.append(dropHint)
+  }
+
+  // the popup of the moves that fit where the pointer is (a click on a Moves row or a lane); a line
+  // adds its move at that bar, a Move control or Enter on a lane at the value under the pointer
+  let popup = null
+  const closePopup = () => {
+    popup?.el.remove()
+    popup = null
+  }
+  const fitText = fit => `${MOVES[fit.kind].name} · ${fit.p.cc === undefined ? fit.p.dir
+    : state.controls.get(fit.p.cc)?.name ?? `CC ${fit.p.cc}`}`
+  const openPopup = (event, title, fits, bar, value) => {
+    closePopup()
+    const el = document.createElement('div')
+    el.className = 'tl-pop'
+    const at = `bar ${fmt(bar)}${value === undefined ? '' : ` · ${value}`}`
+    const lines = fits.map((fit, i) => `<button data-pop="${i}">${escapeHtml(fitText(fit))}</button>`).join('')
+    el.innerHTML = `<p class="dim">${escapeHtml(title)} · ${at}</p>${lines ||
+      '<p class="hint">Nothing fits here yet: Launchkey moves come later.</p>'}`
+    stage.append(el)
+    const rect = stage.getBoundingClientRect()
+    el.style.left = `${clamp(event.clientX - rect.left, 0, rect.width - el.offsetWidth)}px`
+    el.style.top = `${clamp(event.clientY - rect.top, 0, rect.height - el.offsetHeight)}px`
+    popup = { el, fits, bar, value }
+    el.addEventListener('click', ev => {
+      const line = ev.target.closest('[data-pop]')
+      if (line) addFit(popup.fits[Number(line.dataset.pop)])
+    })
+  }
+  const addFit = fit => {
+    const { bar, value } = popup
+    closePopup()
+    change(() => {
+      const to = value !== undefined && ['control', 'enter'].includes(fit.kind) ? { to: value } : {}
+      const move = newMove(fit.kind, BUTTON_MOVES.includes(fit.kind) ? Math.round(bar) : bar, state.controls,
+        { ...fit.p, ...to })
+      state.lab.moves.push(move)
+      state.sel = { type: 'move', id: move.id }
+    })
+  }
+  addEventListener('pointerdown', event => { if (popup && !popup.el.contains(event.target)) closePopup() }, true)
+
+  // Moves and Lanes: a + at the bar under the pointer on a row's or a lane's empty space; a click there opens the
+  // popup. A Moves row snaps to the bar; a lane to ¼ bar, whole bars on a button, the 4-bar line on Chapter, and takes
+  // the value from the height on a knob or fader.
+  const plus = Object.assign(document.createElement('div'), { className: 'tl-plus', textContent: '+' })
+  const addSpot = event => {
+    const lanes = state.level === 'lanes'
+    if (!state.lab || drag || !(lanes || state.level === 'moves') ||
+      event.target.closest('.tl-move, .tl-pop, [data-drag], [data-act]')) return null
+    const area = event.target.closest(lanes ? '.tl-row[data-key] > .tl-area' : '.tl-row[data-stem] > .tl-area')
+    if (!area) return null
+    const rect = area.getBoundingClientRect()
+    const at = (event.clientX - rect.left) / state.ppb
+    if (!lanes) {
+      const id = area.parentNode.dataset.stem
+      return { area, grid: 1, bar: clamp(Math.floor(at), 0, state.lab.bars - 1),
+        title: area.parentNode.querySelector('.tl-label').title, fits: movesFor(id, state.controls) }
+    }
+    const raw = area.parentNode.dataset.key
+    const key = /^\d+$/.test(raw) ? Number(raw) : raw
+    const control = state.controls.get(key)
+    const grid = control?.name === 'Global Chapter' ? 4 : control?.button ? 1 : 0.25
+    const svg = area.querySelector('svg')
+    const height = Number(svg.getAttribute('height')), top = svg.getBoundingClientRect().top
+    const value = control && !control.button
+      ? round(clamp(snap((height - 5 - (event.clientY - top)) / (height - 10), 0.05), 0, 1), 2) : undefined
+    return { area, grid, bar: clamp(snap(at, grid), 0, state.lab.bars - grid), title: keyLabel(key),
+      fits: movesFor(key, state.controls), value }
+  }
+  stage.addEventListener('pointermove', event => {
+    const spot = addSpot(event)
+    if (!spot) return plus.remove()
+    Object.assign(plus.style, { left: `${bx(spot.bar)}px`, width: `${Math.max(14, bx(spot.grid))}px` })
+    if (plus.parentNode !== spot.area) spot.area.append(plus)
+  })
+  stage.addEventListener('pointerleave', () => plus.remove())
+  stage.addEventListener('click', event => {
+    const spot = !suppressClick && addSpot(event)
+    if (spot) openPopup(event, spot.title, spot.fits, spot.bar, spot.value)
   })
 
   const typing = target => target.closest?.('input:not([type=range]):not([type=checkbox]), textarea, select')
@@ -1038,7 +1315,7 @@ export function mountTracksLab({ section, stage, perform }) {
     } else if ((event.metaKey || event.ctrlKey) && event.key === 'z') {
       event.preventDefault()
       undo()
-    } else if (event.key === 'Escape') select(null)
+    } else if (event.key === 'Escape') popup ? closePopup() : select(null)
     else if (event.key === 'Backspace' || event.key === 'Delete') {
       const sel = state.sel
       if (sel?.type === 'move') ACTIONS.deleteMove({ dataset: { id: sel.id } })
@@ -1054,13 +1331,22 @@ export function mountTracksLab({ section, stage, perform }) {
   })
 
   return {
-    show: () => { if (!state.tracks) load(); else if (state.lab) render() },
+    show: () => {
+      if (!state.tracks) return load()
+      if (state.lab) render()
+      refresh()
+    },
     progress: p => {
       if (!p) {
         if (state.playing) Object.assign(state, { playing: null, playBar: null })
       } else if (p.script === state.playing) state.playBar = p.bar
       else return
       placePlayhead()
+      const playSection = state.lab && state.playBar !== null ? sectionOf(state.lab, state.playBar)?.id ?? null : null
+      if (playSection !== state.playSection && state.lab) {
+        state.playSection = playSection
+        renderTimeline()
+      }
       const line = part('playing')
       if (p && line) line.textContent = `bar ${Math.floor(p.bar)} (from 0) of ${state.lab?.bars ?? '?'}` +
         `${p.section ? ` · ${p.section.name}` : ''}`

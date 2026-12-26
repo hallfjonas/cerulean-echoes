@@ -8,7 +8,7 @@
 // @col 2:8 8 Global
 // @ctl g.k1 Fog | clear ↔ muffled (all low-passes down).
 // @ctl g.k2 Thin | full ↔ thin (all high-passes up).
-// @ctl g.k3 Tension | density: pads and strings up, echo, reverb; the end adds a wood roll.
+// @ctl g.k3 Tension | density: pads and strings up, delay, reverb; the end adds a wood roll.
 // @ctl g.fader Wumms | more low end, punch and drive.
 // @ctl g.b1 Chapter | mood: dark → tense → warm, at the next bar.
 // @ctl g.b2 Break | 1st: low end out. 2nd: all back on the one.
@@ -18,8 +18,8 @@
 // @lk k3 B3 → M1 | off → organ B3 → M1 → off.
 // @lk k4 Vibes → Marimba | off → vibraphone → marimba → off.
 // @lk k5 Length | short notes ↔ long.
-// @lk k6 Space | a little air ↔ room.
-// @lk k7 Echo | dry ↔ long echo.
+// @lk k6 Reverb | a little air ↔ reverb.
+// @lk k7 Delay | dry ↔ long delay.
 // @lk k8 Key Pan | keys: all in the middle ↔ low keys left, high keys right Starts at 100 %.
 // @lk pad.k1 Pitch | drum pads (bank B): natural ↔ an octave down.
 // @lk pad.k2 Pad Fog | drum pads: clear ↔ muffled, like the global Fog.
@@ -53,7 +53,7 @@ nextChords: { |frame, track| var l = track.prog;
 	l.pending = (l.pending + 1) % progs.size; track.ce.status("Pads (next)", progNames[l.pending]) },
 build: { |frame, track, ce|
 	track.prog = ce.latch(1, 0, { |i| ce.status("Pads", progNames[i]); ce.uiPush });
-	ce.uiRows['jonas:1'] = (latch: track.prog, names: progNames);
+	ce.uiRows['colour:1'] = (latch: track.prog, names: progNames);
 	track.colour = ce.latch(1, 0, { |i| ce.status("Colour", padColours[i][0]); ce.uiPush });
 	ce.cycleButton(93, padColours.size, { |s| track.colour.pending = s });
 },
@@ -150,7 +150,7 @@ lkNote: { |ce, note, vel, chan|
 	}
 },
 // web UI: the names of the 16 drum pads (pads 1-8 = notes 36-43, 9-16 = 44-51)
-lkPadNames: ["Brace", "Paper", "Wine", "Forest", "Meadow", "Creatures", "No end", "Vast", "Low tom", "Rim echo",
+lkPadNames: ["Brace", "Paper", "Wine", "Forest", "Meadow", "Creatures", "No end", "Vast", "Low tom", "Rim delay",
 	"Braaam", "Open hat", "Crash reverse", "Shaker", "Space", "Wind"],
 )
 )

@@ -6,12 +6,21 @@
 //                  /ce/setsample energy punch tension b1..b64 (every 10 s, for the set view: energy in dB, punch and
 //                  tension 0..1, 64 bands 20 Hz-20 kHz log, 0..1 = -60..0 dB; see uiSetFrame)
 //                  /ce/level peak (the master's peak 0..1 of the last 100 ms, 10 times a second: the recording meter)
+//                  /ce/press name 1|0 (a Launch Control button: page-up, track-left, shift …)
+//                  /ce/page id value (a page knob, '1:3 p2 k1', stempages.scd) · /ce/surface json (each LC's context,
+//                  target and pages, lcxl3-surface.scd) · /ce/act kind args (what a player did that a take keeps:
+//                  knob id v, mute slot, solo slot, reset slot page, swap slot ref)
+//                  /ce/pages json (every page knob's value, on hello)
 // bridge → SC: /ce/hello (send everything again) · /ce/cc cc value (a click in the UI: the same as a MIDI message)
 //              /ce/lkcc num value · /ce/lknote note velocity chan (the Launchkey row: as the device would send)
+//              /ce/act kind args (a page knob, mute, solo, reset or swap; stempages.scd ~ce.act)
 (
 ~ce.uiAddr = NetAddr("127.0.0.1", 57130);
 ~ce.uiOn = false;
 ~ce.uiSend = { |self ... msg| if(self.uiOn) { try { self.uiAddr.sendMsg(*msg) } } };
+// a controller button press also while nothing plays (the UI is off after a stop): Play on an LC starts the track
+~ce.uiPress = { |self, name, v|
+	if(self.uiOn) { self.uiSend('/ce/press', name, v) } { self.uiAddr !? { |a| try { a.sendMsg('/ce/press', name, v) } } } };
 
 // Tiny JSON writer (Events/Dictionaries, Arrays, Strings/Symbols, numbers, booleans, nil)
 ~ce.toJSON = { |self, x|
@@ -33,14 +42,14 @@
 	var lines = self.track !? { |t| t[\tagLines] } ?? {
 		if(self.trackFile.notNil) { File.readAllString(self.trackFile).split($\n) } { [] } };
 	lines.do { |line|
-		var m = line.findRegexp("^// @(layout|mode|col|ctl|lk) ([^ ]+) (.*)$");
+		var m = line.findRegexp("^// @(layout|mode|col|ctl|lk|page) ([^ ]+) (.*)$");
 		// @lk lines (the Launchkey row) as lk.<key>, as the Strudel view reads them
 		if(m.notEmpty) { tags[if(m[1][1] == "lk") { "lk." ++ m[2][1] } { m[2][1] }] = m[3][1] };
 	};
 	tags
 };
 ~ce.uiLayout = { |self| self.uiSend('/ce/layout', self.toJSON((name: self.track.name, bpm: self.track.bpm, tags: self.uiTags,
-	lkPads: self.track[\lkPadNames]))) };
+	lkPads: self.track[\lkPadNames], lkPadKnobs: self.track[\lkPadKnobNames], aliases: self.track[\aliases] ? ()))) };
 
 // State: what each pattern button has chosen (now, next) per column, plus the track's head line (chapter, chords,
 // break). ce.change registers the column rows; the track adds its head with uiHead.
@@ -51,12 +60,39 @@
 		var show = { |i| r.names !? { r.names[i] } ? (i + 1).asString };
 		rows[key] = [show.(r.latch.now), show.(r.latch.pending)]
 	};
-	// cols: what a lab column really uses (its start values until a control moves), button texts: track.uiCols
+	// cols: what a lab column really uses (its start values until a control moves), button texts: track.uiCols;
+	// keys: the column the Launchkey keys play (a stem track's lkKeys) and the knob that picks it
 	(rows: rows, head: head, global: self.track[\uiGlobal] !? { |f| f.(self.track, self) })
 		++ (self.track[\uiCols] !? { |f| f.(self.track, self) } ? ())
+		++ (self.track[\lkKeys] !? { |k| (keys: (slot: self.track[\lkKeysSlot].asString, label: self.lkColumnLabel,
+			cc: k[\cc])) } ? ())
+		++ (self.track[\lkKnobNames] !? { |f| (lkNames: f.(self.track)) } ? ())
+		++ (self.track[\mix] !? { |m| self.mixUi(m) } ? ())
+		++ (if(self.track[\lkPadToggle] ? false) { (lkOn: self.lkOn.keys.asArray.sort) ++ (self.lkTarget !? { |n| (lkTarget: n) } ? ()) } { () })
 };
+// a stem track's mutes, solos (pending: presses waiting for the bar) and page knob values (in steps of 4 / 127, as
+// takes compare CCs)
+~ce.mixUi = { |self, m| var names = { |set| set.asArray.collect(_.asString).sort };
+	(mix: (muted: names.(m.muted), soloed: names.(m.soloed), pending: m.pend.asArray.sort),
+		pages: (self[\pageVal] ? ()).keys.asArray.sort.collect { |id| [id, (self.pageVal[id] * 127 / 4).round.asInteger] }) };
 ~ce.uiPush = { |self| if(self.uiOn) { self.uiSend('/ce/state', self.toJSON(self.uiState)) } };
-~ce.uiPorts = { |self| self.uiSend('/ce/midi', self.toJSON(self.midiPorts.values.asArray.collect { |p| [p.name, p.kind] })) };
+// One entry per device (its ports grouped by the name before " / "): (name, kind, note) and for a Launch Control its
+// mode (1 | 2), the mode's name (the track's @mode tag) and how it plays: via daw (the engine keeps it in DAW mode)
+// or custom (its custom mode; mode unknown until it sends a CC).
+~ce.uiDevices = { |self|
+	var devs = ();
+	self.midiPorts.keysValuesDo { |uid, p|
+		var dev = p.name.asString.split($/)[0].stripWhiteSpace.asSymbol;
+		var e = devs[dev] ?? { var n = (name: dev.asString); devs[dev] = n; n }, st = self.lcDaw[uid];
+		e.kind = e.kind ? p.kind;
+		p.note !? { e.note = p.note };
+		case
+		{ p.kind != \lc } { }
+		{ st.notNil and: { st.state == \on } } { e.via = "daw"; e.mode = st.mode }
+		{ e.via != "daw" } { e.via = "custom"; self.lcMode[uid] !? { |m| e.mode = m } } };
+	devs.do { |e| e.mode !? { |m| e.modeName = self.modeName(m) } };
+	devs.keys.asArray.sort.collect { |k| devs[k] } };
+~ce.uiPorts = { |self| self.uiSend('/ce/midi', self.toJSON(self.uiDevices)) };
 
 // Spectrum of the master output for the UI: an analyser at the tail of the server's root group (after every track
 // synth) reads the output bus (mono sum), 48 band-passes, logarithmic 20 Hz-20 kHz, each band's level as 0..1
@@ -141,11 +177,17 @@
 	self.uiSpecStart;
 	OSCdef(\ce_ui_cc, { |msg| self.setCC(msg[1].asInteger, msg[2].asFloat.clip(0, 1), { |m| self.server.sendMsg(*m) }) }, '/ce/cc').permanent_(true);
 	OSCdef(\ce_ui_hello, { self.uiHello }, '/ce/hello').permanent_(true);
+	OSCdef(\ce_ui_act, { |msg| { self.act(msg[1], msg.drop(2)) }.try { |e| e.reportError } }, '/ce/act').permanent_(true);
 	// the Launchkey row: a knob / the mod wheel, a key or pad (velocity 0-127, chan 0-based: 9 = pads)
 	OSCdef(\ce_ui_lkcc, { |msg| self.setLkCC(msg[1].asInteger, msg[2].asFloat.clip(0, 1), { |m| self.server.sendMsg(*m) }) }, '/ce/lkcc').permanent_(true);
-	OSCdef(\ce_ui_lknote, { |msg| self.lkPlay(msg[1].asInteger, msg[2].asInteger.clip(1, 127) / 127, msg[3].asInteger) }, '/ce/lknote').permanent_(true);
+	OSCdef(\ce_ui_lknote, { |msg| self.lkFire(msg[1].asInteger, msg[2].asInteger.clip(1, 127) / 127, msg[3].asInteger) }, '/ce/lknote').permanent_(true);
+	// the Live page's virtual Launchpad X: note | cc, its Programmer-mode number, value 0-127 (0: released; launchpad-x.scd)
+	OSCdef(\ce_ui_lp, { |msg| { self.lpIn(msg[1].asSymbol, msg[2].asInteger, msg[3].asInteger.clip(0, 127)) }.try { |e| e.reportError } }, '/ce/lp').permanent_(true);
 	self.uiHello;
-	// bar and beat, sent when they sound (the patterns run s.latency ahead)
+	self.uiBeatStart;
+};
+// bar and beat, sent when they sound (the patterns run s.latency ahead); a pause stops only this, the controls stay live
+~ce.uiBeatStart = { |self|
 	self.uiBeat !? (_.stop);
 	self.uiBeat = Routine { loop {
 		var beat = thisThread.beats.round.asInteger, bar = (beat / 4).floor, chord = self.track[\uiChordAt] !? { |f| f.(self.track, bar) } ? "";
@@ -156,10 +198,14 @@
 ~ce.uiHello = { |self|
 	self.uiLayout;
 	self.uiSend('/ce/ccs', self.toJSON(self.cc));
+	self.uiSend('/ce/pages', self.toJSON(self[\pageVal] ? ()));
+	self[\surfUi] !? { self.surfUi };
+	self[\controlUi] !? { self.controlSent = nil; self.controlUi };
 	self.uiSend('/ce/lkccs', self.toJSON(([1] ++ (21..28) ++ (31..38)).collect { |n| n -> self.lkCC[n] }.asDict));
 	self.uiPush;
 	self.uiPorts;
+	self.lpRepaint;   // also draws the lights anew: a load's start mutes are applied without a repaint
 };
 ~ce.stopUI = { |self| self.uiOn = false; self.uiBeat !? (_.stop); self.uiSpecStop;
-	[\ce_ui_cc, \ce_ui_hello, \ce_ui_lkcc, \ce_ui_lknote].do { |k| OSCdef(k).free } };
+	[\ce_ui_cc, \ce_ui_hello, \ce_ui_act, \ce_ui_lkcc, \ce_ui_lknote, \ce_ui_lp].do { |k| OSCdef(k).free } };
 );

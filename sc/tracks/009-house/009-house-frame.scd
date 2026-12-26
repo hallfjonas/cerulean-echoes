@@ -7,7 +7,7 @@
 // @col 2:8 8 Global
 // @ctl g.k1 Fog | clear ↔ muffled (all low-passes down).
 // @ctl g.k2 Thin | full ↔ thin (all high-passes up).
-// @ctl g.k3 Tension | build-up: echo, reverb, open filters; past half also a snare roll.
+// @ctl g.k3 Tension | build-up: delay, reverb, open filters; past half also a snare roll.
 // @ctl g.fader Master | volume of everything.
 // @ctl g.b1 Chapter | Vamp (Am9) ↔ Progression (Chords, column 1).
 // @ctl g.b2 Break | 1st: kick, pump, sub, bass out. 2nd: all back on the one.
@@ -17,8 +17,8 @@
 // @lk k3 B3 → M1 | off → organ B3 → M1 → off.
 // @lk k4 Vibes → Marimba | off → vibraphone → marimba → off.
 // @lk k5 Length | short notes ↔ long.
-// @lk k6 Space | a little air ↔ room.
-// @lk k7 Echo | dry ↔ long echo.
+// @lk k6 Reverb | a little air ↔ reverb.
+// @lk k7 Delay | dry ↔ long delay.
 // @lk k8 Key Pan | keys: all in the middle ↔ low keys left, high keys right Starts at 100 %.
 // @lk pad.k1 Pitch | drum pads (bank B): natural ↔ an octave down.
 // @lk pad.k2 Pad Fog | drum pads: clear ↔ muffled, like the global Fog.
@@ -74,7 +74,7 @@ nextChords: { |frame, track| var l = track.prog;
 	l.pending = (l.pending + 1) % progs.size; track.ce.status("Chords (next)", progs[l.pending].name) },
 build: { |frame, track, ce|
 	track.prog = ce.latch(8, 0, { |i| ce.status("Chords", progs[i].name); ce.uiPush });
-	ce.uiRows['jonas:1'] = (latch: track.prog, names: progs.collect(_.name));
+	ce.uiRows['colour:1'] = (latch: track.prog, names: progs.collect(_.name));
 },
 // Orbit 1 = drums and bass: a very small room, a short dotted-8th slap. Orbit 2 = the noise riser and the Launchkey
 // keys: a small studio room. Orbit 3 = the colour columns: room size 2 (each column brings its own echo).
@@ -148,7 +148,7 @@ lkNote: { |ce, note, vel, chan|
 		}
 	}
 },
-lkPadNames: ["Brace", "Paper", "Wine", "Evening", "Wiese", "Creatures", "No end", "Vast", "Clap", "Open hat", "Rim echo",
+lkPadNames: ["Brace", "Paper", "Wine", "Evening", "Wiese", "Creatures", "No end", "Vast", "Clap", "Open hat", "Rim delay",
 	"Low tom", "Voice ooh", "Crash reverse", "Vibraphone", "Snare"]
 )
 )

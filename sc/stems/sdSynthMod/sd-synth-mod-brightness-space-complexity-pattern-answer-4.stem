@@ -4,8 +4,9 @@
   "parent": null,
   "about": "Marimba phrase every second bar, up to three voices.",
   "meta": {
+    "displayName": "Marimba",
+    "displayVersion": "phrase",
     "role": "lead",
-    "label": "Marimba",
     "genres": [
       "ambient-house"
     ],
@@ -58,8 +59,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room."
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
     },
     "k3": {
       "label": "Complexity",

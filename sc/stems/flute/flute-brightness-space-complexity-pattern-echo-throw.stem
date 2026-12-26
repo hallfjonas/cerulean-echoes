@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Flute motifs on the chord tones, A A B A over 8 bars.",
   "meta": {
+    "displayName": "Flute",
+    "displayVersion": "A A B A",
     "role": "lead",
     "genres": [
       "house"
@@ -41,8 +43,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room."
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
     },
     "k3": {
       "label": "Complexity",
@@ -57,8 +59,8 @@
       "about": "3-3-2 → call + answer → steady 8ths."
     },
     "b2": {
-      "label": "Echo throw",
-      "about": "long echo while held.",
+      "label": "Delay throw",
+      "about": "long delay while held.",
       "mode": "hold"
     }
   }

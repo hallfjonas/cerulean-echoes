@@ -4,6 +4,8 @@
   "parent": null,
   "about": "House bass lines on the chords: FM, M1 organ, analog.",
   "meta": {
+    "displayName": "FM bass",
+    "displayVersion": "bright",
     "role": "bass",
     "genres": [
       "house"
@@ -130,8 +132,8 @@
       ]
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room.",
+      "label": "Reverb",
+      "about": "dry ↔ reverb.",
       "param": "space",
       "range": [
         0,

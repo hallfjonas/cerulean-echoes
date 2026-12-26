@@ -1,4 +1,4 @@
-// Launchkey keys as the Strudel tracks 008, 009 and 010 play them ("keys play the sounds of Jonas' keys in 009"):
+// Launchkey keys as the Strudel tracks 008, 009 and 010 play them ("keys play the sounds of the Mode 2 keys in 009"):
 // six sounds in three pairs on knobs 2-4 — piano → Rhodes, organ B3 → M1, vibraphone → marimba. A pair knob in
 // thirds: 0 off, A fades in, A blends into B (equal power, an optional dip in dB in the middle), B fades out. Every
 // key plays each sound that is on, through its own low-pass (knob 1 over the sound's range, a harder key opens it up

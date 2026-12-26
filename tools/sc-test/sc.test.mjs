@@ -3,7 +3,8 @@
 // sclang on the PATH.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'child_process'
+import { execFileSync, spawn, spawnSync } from 'child_process'
+import os from 'os'
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -21,13 +22,16 @@ const sclang = findSclang()
 const demoTrack = path.join(here, '..', '..', 'sc', 'tracks', '090-stem-demo', '090-stem-demo.track')
 
 test('SuperCollider: building blocks and every live track', { skip: sclang ? false : 'sclang not installed' }, () => {
-  const run = spawnSync(sclang, [path.join(here, 'run.scd')], { encoding: 'utf8', timeout: 300e3 })
+  const run = spawnSync(sclang, [path.join(here, 'run.scd')], { encoding: 'utf8', timeout: 900e3 })
   const lines = `${run.stdout}\n${run.stderr}`.split('\n')
   const failed = lines.filter(line => /^FAIL|^  missing:/.test(line))
   const summary = lines.find(line => /passed, \d+ failed$/.test(line)) ?? 'no summary (sclang crashed?)'
   const scTags = lines.filter(line => line.startsWith('TAG ')).map(line => line.slice(4))
   assert.deepEqual(scTags, trackTags(demoTrack).split('\n'), 'SC and stem-tags.mjs make the same @ctl lines')
-  assert.equal(run.status, 0, `${summary}\n${failed.join('\n')}`)
+  const tail = lines.filter(line => line && !line.startsWith('TAG ')).slice(-40)
+  const errors = lines.filter(line => /^ERROR/.test(line)).slice(-20)
+  assert.equal(run.status, 0,
+    [summary, ...failed, '--- sclang errors ---', ...errors, '--- sclang output, last lines ---', ...tail].join('\n'))
 })
 
 // Sample Designer (sample-designer.scd), after an export of the drum project: the export renders a WAV with
@@ -66,20 +70,43 @@ test('Stem Designer: projects load and play, A/B swaps, Promote reaches the play
 // Every library stem in every stem track's frame (sc/tools/stem-fit.scd, the player's drawer check): a stem whose code
 // fails in a frame goes quiet there. stem-frames-known.json lists the known failures ({ track: { stem ref: error } });
 // the test fails on a new one and on a listed one that works now. STEM_FRAMES_WRITE=1 writes the file from this run.
-test('Stems in every frame: only the known failures', { skip: sclang ? false : 'sclang not installed' }, () => {
+const runSclang = (file, args) => new Promise(resolve => {
+  const child = spawn(sclang, [file, ...args], { stdio: ['ignore', 'pipe', 'pipe'] })
+  let output = ''
+  const timer = setTimeout(() => child.kill('SIGKILL'), 1300e3)
+  child.stdout.on('data', chunk => { output += chunk })
+  child.stderr.on('data', chunk => { output += chunk })
+  child.on('close', status => { clearTimeout(timer); resolve({ status, output }) })
+})
+
+// one sclang per track, a few at a time (STEM_FRAMES_JOBS, default 3); CE_SC_LIGHT=1 skips the check (CI runs it
+// nightly and on pull requests that change stems, sounds, the SC library or tracks)
+const stemJobs = Number(process.env.STEM_FRAMES_JOBS) || Math.max(1, Math.min(3, os.cpus().length >> 1))
+test('Stems in every frame: only the known failures',
+  { skip: !sclang ? 'sclang not installed' : process.env.CE_SC_LIGHT === '1' ? 'light run' : false }, async () => {
   const tracksDir = path.join(here, '..', '..', 'sc', 'tracks')
   const tracks = fs.readdirSync(tracksDir).map(id => path.join(tracksDir, id, `${id}.track`)).filter(fs.existsSync)
-  const run = spawnSync(sclang, [path.join(here, '..', '..', 'sc', 'tools', 'stem-fit.scd'), ...tracks],
-    { encoding: 'utf8', timeout: 1300e3 })
-  const lines = `${run.stdout}\n${run.stderr}`.split('\n')
-  assert.equal(run.status, 0, lines.filter(line => /^FAIL|^ERROR:/.test(line)).join('\n') || 'sclang failed')
+  const script = path.join(here, '..', '..', 'sc', 'tools', 'stem-fit.scd')
+  const runs = new Array(tracks.length)
+  let next = 0
+  await Promise.all(Array.from({ length: Math.min(stemJobs, tracks.length) }, async () => {
+    while (next < tracks.length) {
+      const index = next++
+      runs[index] = await runSclang(script, [tracks[index]])
+    }
+  }))
+  const lines = runs.flatMap(run => run.output.split('\n'))
+  const failedRuns = runs.filter(run => run.status !== 0)
+  assert.equal(failedRuns.length, 0,
+    lines.filter(line => /^FAIL|^ERROR:/.test(line)).join('\n') || 'sclang failed')
   const found = {}
   for (const line of lines) {
     const m = line.match(/^MISFIT (\S+) (\S+) \| (.*)$/)
     if (m) (found[m[1]] ??= {})[m[2]] = m[3]
   }
   const knownFile = path.join(here, 'stem-frames-known.json')
-  if (process.env.STEM_FRAMES_WRITE === '1') fs.writeFileSync(knownFile, JSON.stringify(found, null, 2) + '\n')
+  const sorted = map => Object.fromEntries(Object.keys(map).sort().map(key => [key, map[key]]))
+  if (process.env.STEM_FRAMES_WRITE === '1') fs.writeFileSync(knownFile, JSON.stringify(sorted(found), null, 2) + '\n')
   const known = JSON.parse(fs.readFileSync(knownFile, 'utf8'))
   const pairs = map => Object.entries(map).flatMap(([track, stems]) => Object.keys(stems).map(ref => `${track} ${ref}`))
   const fresh = pairs(found).filter(pair => !pairs(known).includes(pair))

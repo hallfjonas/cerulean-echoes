@@ -1,9 +1,15 @@
-# Feature tests on every pull request: the Node part of `npm test` (the SuperCollider part skips without sclang).
+# Feature tests. `node` runs the Node part of `npm test` (the SuperCollider part skips without sclang); `supercollider`
+# installs sclang and runs the SuperCollider tests too, so every track is loaded and played. Pull requests and pushes to
+# main run a light scope there (CE_SC_LIGHT=1: no stem-frame matrix). The nightly run is always full, and so is a pull
+# request that changes stems, sounds, the SC library, stem tracks, perform scripts or the SC tests. The `supercollider`
+# tests run as parallel jobs, one per group; `rest` is every test file the other two groups do not run.
 name: test
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '0 3 * * *'
 jobs:
   node:
     runs-on: ubuntu-latest
@@ -16,7 +22,54 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: tools/package-lock.json
-      - run: npm ci
       - run: npm test
+  supercollider:
+    name: supercollider (${{ matrix.group }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: tracks
+            files: "'sc-test/*.test.mjs'"
+          - group: perform
+            files: trajectory/sc-perform.test.mjs
+          - group: rest
+            files: >-
+              $(ls trajectory/*.test.mjs | grep -v sc-perform)
+              'stems/*.test.mjs' 'sound-lab/*.test.mjs' 'launcher/*.test.mjs'
+    env:
+      QT_QPA_PLATFORM: offscreen
+      CE_SC_MUTE: '1'
+      SCLANG: /usr/bin/sclang
+      DEBIAN_FRONTEND: noninteractive
+    defaults:
+      run:
+        working-directory: tools
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Choose scope
+        run: |
+          light=1
+          if [ "${{ github.event_name }}" = schedule ]; then
+            light=0
+          elif [ "${{ github.event_name }}" = pull_request ] &&
+            git diff --name-only "origin/${{ github.base_ref }}...HEAD" |
+              grep -qE '^(sc/(lib|stems|sounds)/|tools/trajectory/perform/|tools/sc-test/)|\.track$'; then
+            light=0
+          fi
+          echo "CE_SC_LIGHT=$light" >> "$GITHUB_ENV"
+        working-directory: .
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends supercollider-language supercollider-server jackd2 xvfb
+        working-directory: .
+      - run: |
+          export JACK_NO_AUDIO_RESERVATION=1
+          jackd -r -d dummy -r 48000 -p 1024 &
+          sleep 3
+          xvfb-run -a npm run test:files -- ${{ matrix.files }}

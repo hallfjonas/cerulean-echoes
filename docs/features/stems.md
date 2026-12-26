@@ -36,18 +36,19 @@ Stems play on SuperCollider only (`sc/`). The Strudel tracks are not converted.
 - **Stem version**: one file of a stem. All versions of a stem share its sample. A version with another sample is
   another stem.
 - **Parent**: the version a version was made from.
-- **Add-on**: what button 2 does (Echo throw, Octave, Roll …), from a shared add-on library.
+- **Add-on**: what button 2 does (Delay throw, Octave, Roll …), from a shared add-on library.
 - **Frame**: everything of a track that is not a stem: harmony, chapters, global column 8, Launchkey.
 
 ## The file name
 `<sample>-<k1>-<k2>-<k3>-<b1>-<b2>.stem`, every part lowercase kebab-case ASCII made from the sample name and the five
 control labels: camelCase splits (`bassWarm` → `bass-warm`), everything that is not a letter or digit becomes `-`
-(`Hats ↔ Shaker` → `hats-shaker`, `Echo throw` → `echo-throw`).
+(`Hats ↔ Shaker` → `hats-shaker`). The words Reverb and Delay keep their old file-name spellings: `space` and `echo` (`Delay throw` → `echo-throw`), so the existing files and every track that names them stay valid.
 
-Example: sample `flute`, labels Brightness, Space, Complexity, Pattern, Echo throw →
+Example: sample `flute`, labels Brightness, Reverb, Complexity, Pattern, Delay throw →
 `flute-brightness-space-complexity-pattern-echo-throw.stem`.
 
-A second version with the same labels gets `-2`, then `-3`. The `name` field is the file name without `.stem`.
+A second version with the same labels gets a suffix that says what it changes (`-short-tail`, `-eighths`; lowercase
+kebab-case words); a number (`-2`, `-3`) is allowed too. The `name` field is the file name without `.stem`.
 `check-stems` builds the name from the file and refuses a mismatch.
 
 ## Versions
@@ -73,7 +74,7 @@ Schema: `sc/stems/stem.schema.json` (formats 1 and 2; format 2 adds fields, see 
 | `name` | yes | the file name without `.stem` |
 | `parent` | yes | path of the parent version under `sc/stems/`, or `null` |
 | `about` | yes | one line (at most 60 characters): what the stem is |
-| `meta` | yes | `role`, `genres`, `energy`, `tags`, `harmony`, optional `label` (see Metadata) |
+| `meta` | yes | `displayName`, `displayVersion`, `role`, `genres`, `energy`, `tags`, `harmony` (see Metadata) |
 | `sample` | yes | `name` of the sound in `sc/sounds/`, optional `preset` (parameter → number, only the sound's parameters), optional `extra` (further sounds a code stem plays, e.g. `["bassM1", "bassWarm"]`) |
 | `gain` | no | loudness trim (linear, default 1) that brings the stem to the common target level |
 | `pitch` | yes | how `notes` are read: `none`, `midi`, `root`, `chord`, `scale` (see Patterns) |
@@ -111,7 +112,7 @@ control does, no ranges or history), the same texts as a track's `@ctl` lines.
 | Control | Label | What it maps |
 |---|---|---|
 | `k1` | `Brightness` | a parameter, usually the sound's `bright` |
-| `k2` | `Space` | usually `space` (room send), or `targets` for room + echo |
+| `k2` | `Reverb` | usually `space` (room send), or `targets` for room + echo |
 | `k3` | named for what it does (Length, Complexity, Punch …) | a parameter, several, or code |
 | `fader` | `Level` | the stem's level, from the next note on (× `gain` × master) |
 | `b1` | `Pattern` (`Chords` on a chords stem) | the next pattern at the next bar, or `code` |
@@ -129,6 +130,11 @@ A knob maps its value 0..1 in exactly one way:
 `"override": true` on a knob of a stem with column `code`: the code reads that knob as its middle position (0.5) and the
 knob's `param` is applied to every note the code makes (`pan` is added to the note's own pan; `space`, `echo`, `trim`
 stay with the code). The Stem Designer's knob editor sets it.
+
+On a stem with column `code`, `"curve": "exp"` without a `param` bows the knob: the code reads it squared (slow at
+first, fast at the top). Stems tagged `bass-synth`, `lead-synth`, `pad-synth` or `stab-synth` share their knobs: each
+knob's label is one job of that synth and acts on every column of it (`~ce.synthKnobs`, `sc/lib/stemkit.scd`);
+`"own": true` keeps a knob on its own column (019's answer has its own Complexity next to the loop's).
 
 A parameter is one of the sound's parameters or SynthDef inputs (not `out`, `post`, `freq`), or a stem parameter:
 `space` (room send), `echo` (echo send), `pan`. Knobs act at once, also on sounding notes.
@@ -243,10 +249,11 @@ add-on: the code reads them (`col.knob(\k3)`, `col.held(\b2)`).
 | `start` | `{ \|col, ce\| }` after the server set-up: latches, own CC hooks; `col[\st]` holds the column's state |
 | `update` | `{ \|col, send\| }` on every move of a knob, the fader or button 2: set the column's state buses |
 | `b1` | `{ \|col\| }` button 1 instead of "next pattern at the next bar" |
+| `keys` | `{ \|col, note, vel\| notes }`: what a Launchkey key plays on this column when the frame's `lkKeys` picks it (see Stem track) |
 | `gate` | `false`: asked at fader 0 too, for state that moves every 16th (lifts, the harmony's look-ahead) |
 | `states` | `(name: start value)`: the column's state buses (`col.setState(\name, v, send)`, `col.stateMapOf(\name)`) |
 | `maps` | `(name: (ccs: [\k1 …], fn: { \|v\| ugen }))`: values the server derives from its controls (`col.mapBusOf`); a map named `trim` is the strip trim, × `gain` |
-| `strip` | `orbit`, `ownDelay` ([time in beats, feedback]), `level`, `roomR`, `echoSend`, `space`, `echo`, `trim`, `lanes` (a lane has `name`, `orbit`, `level`, `fade`, `roomR`, `echoSend`, `space`, `echo`, `trim`); a Symbol names one of its states, maps or controls (`\k2` = its knob 2) |
+| `strip` | `orbit`, `ownDelay` ([time in beats, feedback]), `level`, `roomR`, `echoSend`, `space`, `echo`, `trim`, `lanes` (a lane has `name`, `orbit`, `level`, `fade`, `roomR`, `echoSend`, `space`, `echo`, `trim`, `crush`: a state that bit- and rate-reduces the lane, 0 = clean); a Symbol names one of its states, maps or controls (`\k2` = its knob 2) |
 
 Helpers for code files: `col.chordAt(bar)`, `col.chordAtK(k, push)` (the chord at a 16th, `push` = the next bar's chord
 two 16ths early; its `scale` is the scale of `k`'s bar), `col.tensionEcho`, `col.delayNode` (its own echo), and
@@ -264,9 +271,9 @@ parameters. The pilot made `clap909`, `hats909`, `congas727`, `subSine`, `houseK
 
 ## Label rules
 `check-stems` enforces the project's label rules:
-- row 1 `Brightness`, row 2 `Space`, fader `Level`, button 1 `Pattern` (`Chords` only on a stem with role `chords`);
+- row 1 `Brightness`, row 2 `Reverb`, fader `Level`, button 1 `Pattern` (`Chords` only on a stem with role `chords`);
 - row 3 and button 2 are named for what they do, start with a capital letter and never reuse a name of another job
-  (Brightness, Space, Level, Pattern, Chords, Fog, Thin, Tension, Master, Chapter, Break);
+  (Brightness, Reverb, Level, Pattern, Chords, Fog, Thin, Tension, Master, Chapter, Break);
 - every `about` at most 60 characters (aim for about 50), every label at most 20.
 
 ## Add-ons (button 2)
@@ -277,7 +284,7 @@ taken from their `@ctl … .b2` lines:
 | Label | Job | Tracks | In the library |
 |---|---|---|---|
 | Drop out | the stem pauses while held (009-house calls it "Drop") | 007, 008, 009, 010, 016 | `dropOut` |
-| Echo throw | long echo while held | 007, 008, 009, 010, 016 | `echoThrow` |
+| Delay throw | long delay while held | 007, 008, 009, 010, 016 | `echoThrow` |
 | Octave | one octave up while held | 007, 008, 009, 010, 016 | `octave` |
 | Riser | a noise sweep rises over 2 (016: 4) bars | 007, 008, 009, 010, 016 | `riser` |
 | Roll | a roll growing over the bar (snare, 16ths, wood, 32nds) | 007, 008, 009, 010, 016 | `roll` |
@@ -316,7 +323,7 @@ or the global column itself.
 | Swing | track `swing` | off-beat 16ths move late | `frame.swing: false` |
 | Fog | column 8 knob 1 | the sound's `tone` factor lowers its low-pass | `frame.fog: false` |
 | Thin | column 8 knob 2 | the sound's high-pass rises | `frame.thin: false` |
-| Tension | column 8 knob 3 | more room, filters open; more echo on a stem with an echo send (a knob or add-on that sends to echo, or column code) | `frame.tension: false` |
+| Tension | column 8 knob 3 | more reverb, filters open; more delay on a stem with a delay send (a knob or add-on that sends to the delay, or column code) | `frame.tension: false` |
 | Master | column 8 fader | multiplies the stem's level | no |
 | Chapter | column 8 button 1 | reaches the stem only through the harmony | no |
 | Chords | button 1 of a chords stem labelled Chords | steps the frame's progressions (`nextChords`) when the frame has them, else its patterns | no |
@@ -325,14 +332,17 @@ or the global column itself.
 And:
 - Level: the fader is the level, applied from the next note; `gain` trims the stem to the common target level
   (Loudness, below).
-- All knobs at 0 must already sound good (knob 0 = `range[0]`).
+- Every stem sounds good at its knob defaults: a control's `default` (0 = `range[0]` if none), a page's `defaults`, a track's `defaults`.
 - Knobs move the sound smoothly, without jumps.
 - The stem is column-agnostic: mode and column are the track's choice.
 
 ## Loudness
 Stems from different tracks meet in a swap or a comparison, so each `gain` brings its stem to a common target, measured
 by `cd tools && node stems/stem-loudness.mjs <file.track>`: every stem alone in SuperCollider, its fader and the
-master at 1, every knob at 0, its first pattern, Vamp, 8 bars; the level is LUFS-M (the loudest 400 ms).
+master at 1, every knob at 0, its first pattern, Vamp, 8 bars; the level is LUFS-M (the loudest 400 ms). The master
+is set only where the track has one: a frame with `masterless: true` has none, and its CC 12 may be another control
+(019: Thin). `--start` sets every other control to the track's start values (its `start` cc, e.g. Tune and BPM in 019):
+the stem as the track plays it.
 
 Target LUFS-M at fader 1 = **−13.7** (the 009 kick, gain 1) + the offset of the role (the targets of the retired Strudel level check):
 
@@ -352,15 +362,32 @@ balance is by ear.
 
 | Field | What it is |
 |---|---|
+| `displayName` | required, at most 12 characters: what the stem is, for a player who does not know the library (909 kick, Disco brass, Risers). The Stem row of the swap menu (the column's name in the live view is its role), where the stems of a role with the same `displayName` are one stem |
+| `displayVersion` | required, at most 10 characters: how this version differs from the others of its `displayName` (gap, bright, in F). The Version row of the swap menu |
 | `role` | required, one of: kick, perc, hats, clap, sub, bass, keys, chords, pad, lead, texture, fx. Decides which slots it fits and what the swap list shows |
-| `label` | optional, at most 12 characters: the column's name in the live view (Birds, Marimba); without it the role names the column |
 | `genres` | at least one of the genres in [genres.md](../reference/genres.md): ambient, ambient-house, house, techno, groove-techno, edm, classical, rock |
 | `energy` | 1 (calm) to 5 (peak), for sorting candidates for build-ups and sets |
 | `tags` | free lowercase kebab-case words; moods go here (airy, warm, 909, acid …) |
 | `harmony` | what harmony it fits: `static` (only a static chord), `chords` (follows any chords), `scale` (follows the scale), `none` (no pitch) |
 
+Both display fields are plain ASCII text (no arrows or accents: the LC's screen cannot show them).
+`check-stems` refuses two stems with the same role, `displayName` and `displayVersion`. A draft in a Stem Designer
+project may lack them; promote asks for them.
+
 Decided: no tree of categories (role + tags filter enough for 40-60 stems); moods are tags, not a field; "used by" is
 computed from the track files, never stored.
+
+## Knob pages and defaults
+On the LC a column has up to three knob pages (Edit: Shift + button 2, then Page ▲ / ▼; [controllers.md](controllers.md)).
+- Page 1 is the stem's three controls (`k1`-`k3`, above).
+- Pages 2 and 3 are knob groups from `sc/stems/knob-groups.json`, named by the stem's `pages` (up to two, a name or
+  `{ group, defaults }`). Without `pages` the stem has one extra page, *strip* (HPF, pan, echo send). Groups: strip,
+  filter, drive, envelope, rhythm (hits, swing). A strip knob acts at once; a sound knob acts from the next note.
+- A knob starts at its default: the track's `defaults` (only for the stem the track file names; a swapped-in stem
+  does not inherit them), else the stem's (`default` of a control, `defaults` of a page), else the group's, else 0.
+  `npm run check-stems` checks the groups, pages and defaults.
+- In the stem drawer, "Save as with knobs" writes the current knob positions into the new stem.
+- Auto-perform scripts and takes carry page knobs, mutes, solos, resets and swaps.
 
 ## Stem track (format 1)
 A stem track is `sc/tracks/<id>/<id>.track`, JSON, schema `sc/stems/track.schema.json`:
@@ -389,7 +416,8 @@ A stem track is `sc/tracks/<id>/<id>.track`, JSON, schema `sc/stems/track.schema
   The file returns an Event: `chordAt: { |frame, track, bar| chord }` (required; `track.chapterAt(bar)` is the
   chapter, a chord is made with `~ce.chordOf("Am9", "a1", "c4 e4 g4 b4", "a b c d e f# g")`), optional
   `chapterBars` (Chapter switches at the next phrase of that many bars, default 4), `orbits`, `states`, `samples`,
-  `maps`, `stems` (e.g. the Launchkey's own stem), `lkNote`, `lkCtl`, `lkPadNames`, `build: { |frame, track, ce| }`,
+  `maps`, `stems` (e.g. the Launchkey's own stem), `lkNote`, `lkCtl`, `lkPadNames`, `lkKeys` (below),
+  `build: { |frame, track, ce| }`,
   `chordAtK: { |frame, track, k, push| chord }` (the chord at a 16th: chords that change inside a bar, `push` = the next
   bar's chord two 16ths early) and `nextChords: { |frame, track| }` (what Chords on a chords stem does).
   Its `// @` comment lines (`@ctl g.…`, `@col 16:8`, `@lk …`) join the `@ctl` lines made from the stems.
@@ -400,11 +428,44 @@ A stem track is `sc/tracks/<id>/<id>.track`, JSON, schema `sc/stems/track.schema
   Any other key is the frame's own: column code reads it through `col[\track][\frame]` (001's `degMidi`, `rootAt`, `tonesAt`).
   Example: `sc/tracks/009-house/009-house-frame.scd` (progressions, the scale of each bar on its chords, a stem's own
   chords through `col.riffAt`).
+- `lkKeys: (slots: ['2:1', …], start: '2:4', cc: 21, level: \lkLevel, tone: \lkBright)`: the Launchkey keys
+  play one of these columns, `start` first; the Launchkey knob `cc` picks another (its range split evenly over the
+  columns that can play keys). A column can when its column code has `keys`, or when its stem is pitched JSON (no
+  column code, no kit): then a key plays one hit of its first layer at the key's note, with the knobs as they are. The
+  keys go into the column's own strip (orbit, room, echo, trim follow it, also after a swap); its fader does not reach
+  them. `level` and `tone` are state buses: the keys' level (0 = silent) and a low-pass range factor (× 0.25 … 4,
+  neutral at 0.5). `lkNote` then gets only the drum pads. Example: `sc/tracks/017-lsd-fx-2/017-lsd-fx-2-frame.scd`.
+- `fx: { "f:1": "<stem ref>", … }` (in the track file): columns no controller reaches (fader at 0, no patterns). The
+  frame plays their column code's `keys` with `~ce.fxPad(slot, figure, note, vel)`, which returns `(notes, lanes, stem,
+  col)`; an `lkNote` may return such an Event instead of notes. `lkPadToggle: true` in the frame: a tap on a drum pad
+  that is off turns it on (`~ce.lkOn`; the frame's own stem plays what is on, from the next bar), sets its level knob
+  from the tap's velocity (`lkPadVelocity: (knob, from, to)`) and makes it the knobs' target; a tap on a pad that plays
+  turns it off, and a target that stops hands the knobs back to the keys. The two buttons beside the knobs step the
+  target through the keys and the playing pads; a long press on a pad (0.4 s, or Shift + click on the Live page) makes
+  it the target, or the keys again, without turning it on or off; on the Launchkey a short press acts on release. While
+  a pad is the target the Launchkey knobs (CC 21-28) set its own values (`~ce.lkPadValue(note, knob)`, kept until the
+  next load, `lkPadDefaults` until turned, named by `lkPadKnobNames`, or per pad by the frame's optional
+  `lkPadKnobName: { |frame, note, k| }`) instead of the track's knobs. In DAW mode the
+  engine moves the Launchkey's endless knobs to the values of whatever they act on, so a turn continues from there; the
+  Live page shows the target's knob names and values. `lkPadColours` ([dim, bright] palette numbers per pad) light the
+  pads of a Launchkey in DAW mode: pulsing bright when on, steady dim when off, the target pulsing white
+  (`sc/lib/launchkey-mk4.scd`). Example: `sc/tracks/019-lsd-opus/019-lsd-opus-frame.scd` (16 FX: rhythmic, one-shots,
+  soundscapes).
 - Fog, Thin, Tension, Master and Break are the same in every stem track (CC 20, 28, 36, 12, 52; Mode 2 + 48).
   `swing` is how far the off 16ths come late, as a fraction of a 16th.
+- `start`: the state the track starts in, set before the first note (see "Start state" below).
 - A stem track is never overwritten by a swap or the designers: they write a new track file ("Save as").
 
 The 009 pilot added `chordAtK` and `nextChords` to the frame.
+
+### Start state
+`start` holds what the player saved on Pause (sidebar: Save as track), so a track can start where a performance
+stopped: `cc` (knobs and faders by CC, 0..1), `lk` (Launchkey knobs and mod wheel), `press` (a pattern button or Chapter
+pressed that many times), `page` (knobs of pages 2-3 by `"<slot> p<page> k<knob>"`), `mute` and `solo` (slots). Only what
+differs from the track's own defaults is written, and a load applies it before the first note; a script's bar-0 values come
+after it and win. Pause keeps everything as it is, controls included: knobs and page acts used while paused take
+effect at once, and Save as track writes the state at that moment. Stop ends the track; the next Play starts it as its file
+has it. Schema: `sc/stems/track.schema.json`.
 
 ## The 009 pilot
 `sc/tracks/009-house/009-house.track` (catalogue `009-house`) is 009 rebuilt from 14 stems. The monolithic `009-house.scd` it was proven against

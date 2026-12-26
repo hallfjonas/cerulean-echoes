@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Disco strings: stabs, runs onto the one, a swell.",
   "meta": {
+    "displayName": "Disco violin",
+    "displayVersion": "section",
     "role": "pad",
     "genres": [
       "house"
@@ -27,7 +29,7 @@
   },
   "patterns": [
     {
-      "label": "Echo stab"
+      "label": "Delay stab"
     },
     {
       "label": "Run up"
@@ -48,8 +50,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room."
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
     },
     "k3": {
       "label": "Complexity",

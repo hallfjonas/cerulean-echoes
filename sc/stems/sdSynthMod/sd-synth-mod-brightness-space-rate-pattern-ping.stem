@@ -4,8 +4,9 @@
   "parent": "sdSynthMod/sd-synth-mod-brightness-space-rate-pattern-ping-pong.stem",
   "about": "Laser zaps on the left, once per 8-bar phrase.",
   "meta": {
+    "displayName": "Laser zaps",
+    "displayVersion": "ping",
     "role": "fx",
-    "label": "Zaps",
     "genres": [
       "groove-techno"
     ],
@@ -59,8 +60,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "some echo ↔ room and long echo."
+      "label": "Reverb",
+      "about": "some delay ↔ reverb and long delay."
     },
     "k3": {
       "label": "Rate",
@@ -76,7 +77,7 @@
     },
     "b2": {
       "label": "Ping",
-      "about": "zaps every bar, echoing right ↔ left, while held.",
+      "about": "zaps every bar, bouncing right ↔ left, while held.",
       "mode": "hold"
     }
   },

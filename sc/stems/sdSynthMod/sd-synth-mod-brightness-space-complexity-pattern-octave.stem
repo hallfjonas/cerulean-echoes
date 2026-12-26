@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Dark rolling bass, saws through a snapping filter.",
   "meta": {
+    "displayName": "Rolling bass",
+    "displayVersion": "dark",
     "role": "bass",
     "genres": [
       "groove-techno"
@@ -46,8 +48,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room."
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
     },
     "k3": {
       "label": "Complexity",
@@ -55,7 +57,7 @@
     },
     "fader": {
       "label": "Level",
-      "about": "dark rolling bass, follows Jonas' chords."
+      "about": "dark rolling bass, follows the Mode 2 chords."
     },
     "b1": {
       "label": "Pattern",

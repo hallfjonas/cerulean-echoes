@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Pumping sub on the chord root, after the kick.",
   "meta": {
+    "displayName": "Pump sub",
+    "displayVersion": "techno",
     "role": "sub",
     "genres": [
       "groove-techno"
@@ -43,8 +45,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room."
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
     },
     "k3": {
       "label": "Length",
@@ -52,7 +54,7 @@
     },
     "fader": {
       "label": "Level",
-      "about": "pumping sub, follows Jonas' chords."
+      "about": "pumping sub, follows the Mode 2 chords."
     },
     "b1": {
       "label": "Pattern",

@@ -4,8 +4,9 @@
   "parent": null,
   "about": "Slow lead through an \"o\" vowel, with vibrato.",
   "meta": {
+    "displayName": "Vowel lead",
+    "displayVersion": "vibrato",
     "role": "lead",
-    "label": "Lead",
     "genres": [
       "ambient-house"
     ],
@@ -62,12 +63,12 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room."
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
     },
     "k3": {
       "label": "Complexity",
-      "about": "line → + 3rd voice → + octave echo."
+      "about": "line → + 3rd voice → + octave delay."
     },
     "fader": {
       "label": "Level",
@@ -78,8 +79,8 @@
       "about": "next of 8 melodies."
     },
     "b2": {
-      "label": "Echo throw",
-      "about": "long echo on the lead while held.",
+      "label": "Delay throw",
+      "about": "long delay on the lead while held.",
       "mode": "hold"
     }
   }

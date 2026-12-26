@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Stab on the chord root and fifth that vanishes at random.",
   "meta": {
+    "displayName": "Fifth stab",
+    "displayVersion": "vanish",
     "role": "chords",
     "genres": [
       "groove-techno"
@@ -58,8 +60,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room."
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
     },
     "k3": {
       "label": "Vanish",
@@ -74,8 +76,8 @@
       "about": "next of 8 stab figures."
     },
     "b2": {
-      "label": "Echo throw",
-      "about": "long echo on the stab while held.",
+      "label": "Delay throw",
+      "about": "long delay on the stab while held.",
       "mode": "hold"
     }
   },

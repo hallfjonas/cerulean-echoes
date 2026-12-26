@@ -4,6 +4,8 @@
   "parent": null,
   "about": "808 cowbell and Simmons-style synth toms.",
   "meta": {
+    "displayName": "808 cowbell",
+    "displayVersion": "syn toms",
     "role": "perc",
     "genres": [
       "house"
@@ -48,8 +50,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room."
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
     },
     "k3": {
       "label": "Complexity",

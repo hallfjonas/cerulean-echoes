@@ -1,0 +1,76 @@
+{
+  "format": 2,
+  "name": "sd-synth-mod-brightness-space-length-pattern-echo-throw",
+  "parent": null,
+  "about": "Soft synth keys: off-beat chords, also on the Launchkey.",
+  "meta": {
+    "displayName": "Synth keys",
+    "displayVersion": "soft",
+    "role": "keys",
+    "genres": [
+      "house"
+    ],
+    "energy": 3,
+    "tags": [
+      "synth",
+      "keys",
+      "chords",
+      "acid",
+      "launchkey"
+    ],
+    "harmony": "scale"
+  },
+  "sample": {
+    "name": "sdSynthMod"
+  },
+  "pitch": "none",
+  "orbit": 2,
+  "code": "acid-keys.scd",
+  "frame": {
+    "thin": false,
+    "tensionEcho": false
+  },
+  "patterns": [
+    {
+      "label": "Off-beat"
+    },
+    {
+      "label": "Comp"
+    },
+    {
+      "label": "Swell"
+    },
+    {
+      "label": "Keys only"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Brightness",
+      "about": "dull ↔ bright, also on the keys."
+    },
+    "k2": {
+      "label": "Reverb",
+      "about": "close ↔ reverb and delay."
+    },
+    "k3": {
+      "label": "Length",
+      "about": "short stab ↔ long, ringing chord.",
+      "default": 0.35
+    },
+    "fader": {
+      "label": "Level",
+      "about": "the synth keys chords (the mod wheel: the keys)."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "off-beat → comp → swell → keys only."
+    },
+    "b2": {
+      "label": "Delay throw",
+      "about": "long delay on the keys while held.",
+      "mode": "hold"
+    }
+  },
+  "gain": 1.1
+}

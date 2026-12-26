@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Italo-disco arpeggio in 16ths over the chord.",
   "meta": {
+    "displayName": "Italo arp",
+    "displayVersion": "16ths",
     "role": "lead",
     "genres": [
       "house"
@@ -45,8 +47,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room."
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
     },
     "k3": {
       "label": "Length",

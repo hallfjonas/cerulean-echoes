@@ -4,6 +4,8 @@
   "parent": null,
   "about": "A spoken voice looping with the clock.",
   "meta": {
+    "displayName": "Radio voice",
+    "displayVersion": "loop",
     "role": "texture",
     "genres": [
       "ambient"
@@ -41,8 +43,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room."
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
     },
     "k3": {
       "label": "Distortion",

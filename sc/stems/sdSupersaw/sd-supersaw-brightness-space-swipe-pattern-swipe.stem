@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Disco strings: held chord, stabs or octave line, swipes.",
   "meta": {
+    "displayName": "Disco swipes",
+    "displayVersion": "strings",
     "role": "pad",
     "genres": [
       "house"
@@ -46,7 +48,7 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
+      "label": "Reverb",
       "about": "dry ↔ hall."
     },
     "k3": {

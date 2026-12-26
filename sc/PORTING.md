@@ -6,18 +6,18 @@
 |---|---|---|
 | Kern (`lib/`): Busse, MIDI, Latches, Kanalzug, Hall, Echo, Master, Offline-Render | fertig | Live-Pfad mit Dummy-Audiotreiber |
 | Globale Spalte 8: Fog, Thin, Tension, Master, Chapter, Break | fertig | in allen Szenarien |
-| Jojo 1 Kick | fertig | 19 |
-| Jojo 2 Noise Pump, 3 Sub, 5 Clap, 6 Hats/Shaker, 7 Congas | fertig | 62 |
-| Jojo 4 Bass | fertig | 23 |
-| Jonas 1 Harmony | fertig | 12 |
-| Jonas 2 Keys (inkl. Vibraphon/Marimba im Sound-Modus) | fertig | 19 |
-| Jonas 3 Vibraphone | fertig | 15 |
-| Jonas 4 Flute | fertig | 14 |
-| Jonas 5 Brass | fertig | 18 |
-| Jonas 6 Strings | fertig | 17 |
-| Jonas 7 Guitar | fertig | 18 |
+| Mode 1 · Spalte 1 Kick | fertig | 19 |
+| Mode 1 · Spalte 2 Noise Pump, 3 Sub, 5 Clap, 6 Hats/Shaker, 7 Congas | fertig | 62 |
+| Mode 1 · Spalte 4 Bass | fertig | 23 |
+| Mode 2 · Spalte 1 Harmony | fertig | 12 |
+| Mode 2 · Spalte 2 Keys (inkl. Vibraphon/Marimba im Sound-Modus) | fertig | 19 |
+| Mode 2 · Spalte 3 Vibraphone | fertig | 15 |
+| Mode 2 · Spalte 4 Flute | fertig | 14 |
+| Mode 2 · Spalte 5 Brass | fertig | 18 |
+| Mode 2 · Spalte 6 Strings | fertig | 17 |
+| Mode 2 · Spalte 7 Guitar | fertig | 18 |
 | Launchkey MK4 25 (Tasten, Pads, Regler) | fertig | 6 |
-| Jojo 8 Tamb/Ride | im Strudel-Track stumm (Spalte 8 ist dort global): nicht portiert | – |
+| Mode 1 · Spalte 8 Tamb/Ride | im Strudel-Track stumm (Spalte 8 ist dort global): nicht portiert | – |
 | LC-Ansicht (Web-UI) mit Maus/Touch, Brücke | fertig (`ui/`); zeigt die Startwerte der Lab-Spalten, Lift % | – |
 | Cue-Bus, Pegelanzeigen in der UI, Pegelplan (Master-Trim) | offen (Optimierung) | – |
 
@@ -65,7 +65,7 @@ Bekannte Abweichungen, die an der **Referenz** liegen (Strudel in Node, nicht im
 - **Latches** (Pattern-Tasten, Chapter, Akkordfolge): 1:1 der Strudel-`barLatch`; alle werden jedes 16tel abgefragt.
 - **Hall:** Faltung mit der aus superdough gemessenen Impulsantwort (Raumgröße 0,6 / 1,2 / 2,0), ohne Vorverzögerung:
   der Anfang der Impulsantwort mit kleiner FFT, der Rest mit großer (eine FFT-Größe allein käme 20 ms zu spät).
-- **Echo, bewusst anders als Strudel (gegen Artefakte):** In Strudel teilen sich Jonas' Spalten ein Echo (Orbit 3),
+- **Echo, bewusst anders als Strudel (gegen Artefakte):** In Strudel teilen sich die Spalten von Mode 2 ein Echo (Orbit 3),
   dessen Zeit jede Note neu setzt: Spielen zwei Spalten mit verschiedenen Echozeiten, springt sie hin und her
   (Knacken, Echos im falschen Takt). Hier hat jede dieser Spalten ihr eigenes Echo (`ownDelay`). Ändert sich eine
   Echozeit (Echo-Wurf), springt sie nicht: zwei Verzögerungsleitungen, die neue wird in 60 ms eingeblendet.
@@ -104,17 +104,17 @@ Bedienung: `sc/ANLEITUNG-008.md`.
 | Teil | Szenarien | Ergebnis |
 |---|---|---|
 | Global (Fog, Thin, Tension, Master, Chapter, Break) | in allen | – |
-| Jojo 1 Kick, 3 Sub, 7 Percussion | 17 je | dieselben Noten; Null-Test −30 bis −54 dB (ohne Hall) |
-| Jojo 2 Rumble | 17 | dieselben Noten; immer mit Hall (Orbit 3), trocken nachgeprüft: −45 bis −49 dB |
-| Jojo 4 Bassline | 17 | dieselben Noten; −25 bis −32 dB (Filterhüllkurve + Shape, s. u.) |
-| Jojo 5 Clap, 6 Hats | 17 je | dieselben Noten; 44,1-kHz-Samples, s. u. |
-| Jonas 1 Pads, 3 Sequence | 18 / 17 | dieselben Noten; trocken −29 bis −39 dB |
-| Jonas 2 Strings | 21 | dieselben Noten; analog trocken −30 dB, JX-10 (Supersaw) Lautheit ±0,5 dB |
-| Jonas 4 Stab, 5 Answer | 17 / 13 | dieselben Noten; trocken −22 bis −28 dB bzw. −14 bis −25 dB |
-| Jonas 6 Dark Perc, 7 FX / Breath | 13 je | dieselben Noten; Rauschen (nicht nullbar), Lautheit ±0,3 dB |
+| Mode 1 · Spalte 1 Kick, 3 Sub, 7 Percussion | 17 je | dieselben Noten; Null-Test −30 bis −54 dB (ohne Hall) |
+| Mode 1 · Spalte 2 Rumble | 17 | dieselben Noten; immer mit Hall (Orbit 3), trocken nachgeprüft: −45 bis −49 dB |
+| Mode 1 · Spalte 4 Bassline | 17 | dieselben Noten; −25 bis −32 dB (Filterhüllkurve + Shape, s. u.) |
+| Mode 1 · Spalte 5 Clap, 6 Hats | 17 je | dieselben Noten; 44,1-kHz-Samples, s. u. |
+| Mode 2 · Spalte 1 Pads, 3 Sequence | 18 / 17 | dieselben Noten; trocken −29 bis −39 dB |
+| Mode 2 · Spalte 2 Strings | 21 | dieselben Noten; analog trocken −30 dB, JX-10 (Supersaw) Lautheit ±0,5 dB |
+| Mode 2 · Spalte 4 Stab, 5 Answer | 17 / 13 | dieselben Noten; trocken −22 bis −28 dB bzw. −14 bis −25 dB |
+| Mode 2 · Spalte 6 Dark Perc, 7 FX / Breath | 13 je | dieselben Noten; Rauschen (nicht nullbar), Lautheit ±0,3 dB |
 | Launchkey (Tasten, Pads) | 9 | dieselben Noten; Supersaw mit Zufallsphasen, s. u. |
 
-Jojo 8 Ride ist im Strudel-Track aus (Spalte 8 ist global): nicht portiert.
+Mode 1 · Spalte 8 Ride ist im Strudel-Track aus (Spalte 8 ist global): nicht portiert.
 
 **Neue Klänge** (eigene Dateien, damit 009s Stimmen unverändert bleiben; später zusammenlegbar):
 - `sdSynthMod`: sdSynth + FM (`fm`/`fmh`, Modulator-Phase wie 009s FM-Bass), Tonhöhenhüllkurve (`penv`, `pdecay` …,
@@ -135,7 +135,7 @@ Jojo 8 Ride ist im Strudel-Track aus (Spalte 8 ist global): nicht portiert.
 - **Space mit Skalierung** (Strudel `bus`/`dryBus` mit z. B. 0,3 + 0,7 × Space) und Echo-Würfe: State-Busse, die
   die Sprache beim Reglerereignis setzt (`spaceState`, `throwState`); Tension-Echo nur auf `bus()`-Spalten
   (Rumble, Riser, Sequence, Answer), wie in Strudel.
-- **Orbits:** 1 = Raum 1,6 (Drums, Bass, Launchkey-Pads), 2 = Raum 4 (Jonas, Riser, Launchkey-Tasten), 3 = Raum 2,6
+- **Orbits:** 1 = Raum 1,6 (Drums, Bass, Launchkey-Pads), 2 = Raum 4 (Mode 2, Riser, Launchkey-Tasten), 3 = Raum 2,6
   (Rumble), Impulsantworten neu gemessen (`ir/orbit-1.6`, `-2.6`, `-4`). Alle Spalten eines Orbits haben dieselbe
   Echozeit: kein `ownDelay` nötig.
 - **Sequence-Extras:** Strudel erzeugt sie mit `Array.sort` und Zufallsvergleich (Reihenfolge von V8); die Tabelle
@@ -210,7 +210,7 @@ coarse/crush/shape/distort in superdoughs Reihenfolge, alles als Bus: Voice live
 
 ## 008 Launchkey neu (18.11.2026)
 
-Der Strudel-008 hat einen neuen Launchkey: Tasten = Jonas' Keys aus 009 (Regler 2–4 je ein Paar: Piano → Rhodes,
+Der Strudel-008 hat einen neuen Launchkey: Tasten = die Mode-2-Keys aus 009 (Regler 2–4 je ein Paar: Piano → Rhodes,
 B3 → M1, Vibraphon → Marimba, Drittel-Überblendung; Regler 2 steht auf 0,5, bis er gedreht wird), Pads neu (Stimmen,
 Toms, „Braaam“-Drop). Portiert; die Tasten liegen als gemeinsames Stück in `sc/lib/lkkeys.scd` (`~ce.lkKeysNotes`,
 vom Track geladen, für 008 / 009 / 010). Regler auf CC 21–28. Vergleich `scenarios/008-lk.json`: Ereignisse gleich,

@@ -4,6 +4,8 @@
   "parent": "congas727/congas727-brightness-space-complexity-pattern-fill.stem",
   "about": "TR-727 congas and bongos, rolling first, knobs at half.",
   "meta": {
+    "displayName": "727 congas",
+    "displayVersion": "rolling",
     "role": "perc",
     "genres": [
       "house",
@@ -85,8 +87,8 @@
       "default": 0.5
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room.",
+      "label": "Reverb",
+      "about": "dry ↔ reverb.",
       "targets": [
         {
           "param": "space",

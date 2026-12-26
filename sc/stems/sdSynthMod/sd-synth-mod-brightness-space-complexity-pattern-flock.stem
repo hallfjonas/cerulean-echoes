@@ -4,8 +4,9 @@
   "parent": null,
   "about": "Bird chirps on chord tones, up to a dawn chorus.",
   "meta": {
+    "displayName": "Birds",
+    "displayVersion": "dawn",
     "role": "fx",
-    "label": "Birds",
     "genres": [
       "ambient-house"
     ],
@@ -59,8 +60,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room."
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
     },
     "k3": {
       "label": "Complexity",

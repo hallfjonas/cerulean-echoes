@@ -4,6 +4,8 @@
   "parent": null,
   "about": "80s chorus pad; Tension brings it in.",
   "meta": {
+    "displayName": "Chorus pad",
+    "displayVersion": "80s",
     "role": "pad",
     "genres": [
       "house"
@@ -46,7 +48,7 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
+      "label": "Reverb",
       "about": "dry ↔ hall.",
       "default": 0.5
     },
@@ -63,8 +65,8 @@
       "about": "7 → 9 → sus → fifths, at the next bar."
     },
     "b2": {
-      "label": "Echo throw",
-      "about": "long echo on the pad while held.",
+      "label": "Delay throw",
+      "about": "long delay on the pad while held.",
       "mode": "hold"
     }
   }

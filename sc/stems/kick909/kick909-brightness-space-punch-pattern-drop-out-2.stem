@@ -4,6 +4,8 @@
   "parent": "kick909/kick909-brightness-space-punch-pattern-drop-out.stem",
   "about": "Tight 909 kick, four on the floor, body on A1.",
   "meta": {
+    "displayName": "909 kick",
+    "displayVersion": "gap",
     "role": "kick",
     "genres": [
       "house",
@@ -52,8 +54,8 @@
       ]
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room.",
+      "label": "Reverb",
+      "about": "dry ↔ reverb.",
       "param": "space",
       "range": [
         0,

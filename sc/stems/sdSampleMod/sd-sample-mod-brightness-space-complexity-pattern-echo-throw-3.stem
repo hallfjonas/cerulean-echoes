@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Low tom figures: cycles, canon, Euclid, clapping.",
   "meta": {
+    "displayName": "Low toms",
+    "displayVersion": "canon",
     "role": "perc",
     "genres": [
       "ambient"
@@ -52,8 +54,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room."
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
     },
     "k3": {
       "label": "Complexity",
@@ -68,8 +70,8 @@
       "about": "cycles → canon → Euclid → build-up → crossing → clapping."
     },
     "b2": {
-      "label": "Echo throw",
-      "about": "long dotted-8th echo while held.",
+      "label": "Delay throw",
+      "about": "long dotted-8th delay while held.",
       "mode": "hold"
     }
   },

@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Counter blips, a short phrase every second bar.",
   "meta": {
+    "displayName": "Blips",
+    "displayVersion": "phrase",
     "role": "lead",
     "genres": [
       "groove-techno"
@@ -58,8 +60,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room."
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
     },
     "k3": {
       "label": "Complexity",

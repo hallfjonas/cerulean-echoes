@@ -13,10 +13,10 @@ Loop 2, round 1 changes applied (see `feedback.md`). The rows below match the sc
 - References: Yanamaste live set at KHIDI Tbilisi (layering over a long slot), Marie Montexier at Nation of Gondwana
   2025 (hypnotic loop, slow filter moves). The genre section of `docs/reference/listening-list.md` has no notes; the "listen for"
   here is the agent's guess, not heard.
-- Basis: `@ctl` tags of the track. Mode 1 (Jojo): Kick 1 .. Percussion 7 (fader CC 5-11, knobs 13-19 / 21-27 /
-  29-35, buttons 37-43 / 45-51). Mode 2 (Jonas), CC + 48: Pads, Strings, Sequence, Stab, Answer, Dark perc, FX
+- Basis: `@ctl` tags of the track. Mode 1 (Foundation): Kick 1 .. Percussion 7 (fader CC 5-11, knobs 13-19 / 21-27 /
+  29-35, buttons 37-43 / 45-51). Mode 2 (Colour), CC + 48: Pads, Strings, Sequence, Stab, Answer, Dark perc, FX
   (fader 53-59, buttons 85-91 / 93-99). Column 8: Wumms fader 12, Fog 20, Thin 28, Tension 36, Chapter 44, Break 52.
-  Stem Level 0.7 is a placeholder until `npm run audibility` sets real levels. Ride (Jojo column 8) is off in this
+  Stem Level 0.7 is a placeholder until `npm run audibility` sets real levels. Ride (Mode 1 column 8) is off in this
   track and stays unused. A press lands at the next bar, so "press at 64" sounds at bar 65.
 
 ## Sections

@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Random glockenspiel notes and scale runs.",
   "meta": {
+    "displayName": "Glockenspiel",
+    "displayVersion": "runs",
     "role": "lead",
     "genres": [
       "ambient"
@@ -43,8 +45,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room."
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
     },
     "k3": {
       "label": "Complexity",

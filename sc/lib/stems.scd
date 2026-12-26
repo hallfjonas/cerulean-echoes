@@ -18,6 +18,7 @@
 //   start: { |col, ce| }           after the server set-up: latches, own hooks (col.st holds the column's state)
 //   update: { |col, send| }        on every move of a knob, the fader or button 2: set the column's state buses
 //   b1: { |col| }                  button 1 instead of "next pattern at the next bar"
+//   keys: { |col, note, vel| }    a Launchkey key on this column (the frame's lkKeys, stemtrack.scd): its notes
 //   gate: false                    asked at fader 0 too (state that moves every 16th: lifts, look-ahead)
 //   states: (name: start value)    the column's state buses (col.setState, col.stateMapOf)
 //   maps: (name: (ccs: [\k1 …], fn: { |v …| ugen }))   server-side values of the column's controls (col.mapBusOf)
@@ -51,9 +52,10 @@
 };
 
 // The CCs of a slot ('1:4' = Mode 1 column 4, '2:1' = Mode 2 column 1; Mode 2 = CC + 48)
-// A slot 'b:n' (a Stem Designer's backing stem) has CCs above 127 that no controller sends: it plays as it is.
+// A slot 'b:n' (a Stem Designer's backing stem) has CCs above 127 that no controller sends: it plays as it is; so has
+// a slot 'f:n' (a stem track's fx column, which only the Launchkey pads play).
 ~ce.slotCCs = { |self, slot|
-	var s = slot.asString, n = s[2].digit, plus = case { s[0] == $2 } { 48 } { s[0] == $b } { 152 } { 0 };
+	var s = slot.asString, n = s[2].digit, plus = case { s[0] == $2 } { 48 } { s[0] == $b } { 152 } { s[0] == $f } { 200 } { 0 };
 	(k1: 12 + n + plus, k2: 20 + n + plus, k3: 28 + n + plus, fader: 4 + n + plus, b1: 36 + n + plus, b2: 44 + n + plus)
 };
 
@@ -114,6 +116,7 @@
 		boostOn: targets.values.flatten(1).any { |t| t[\param] == \boost },
 		busParams: busParams,
 		pats: stem[\patterns].collect { |p| self.stemPart(p) },
+		pages: self.stemPages(stem),
 		layers: layers,
 		kit: stem[\sample][\kit],
 		register: stem[\register] !? { |r| self.numOf(r).asInteger },
@@ -130,8 +133,11 @@
 		thinOnStrip: { |col| col[\thin] and: { col[\inputs].includes(\thinF).not } },
 		stateName: { |col, param| (col[\stemName] ++ "_" ++ param).asSymbol },
 		rawKnob: { |col, kk| col[\ce].val(col[\ccs][kk]) },
-		// what column code reads: a knob the designer gave another job ("override") reads as its middle position
-		knob: { |col, kk| if(col[\overridden].includes(kk)) { 0.5 } { col.rawKnob(kk) } },
+		// what column code reads: a knob the designer gave another job ("override") reads as its middle position; a knob
+		// with "curve": "exp" and no param reads bowed (squared: slow at first, fast at the top)
+		knob: { |col, kk| if(col[\overridden].includes(kk)) { 0.5 } {
+			var v = col.rawKnob(kk), c = col[\stem][\controls][kk];
+			if(c.notNil and: { c[\param].isNil } and: { c[\curve] == "exp" }) { v.squared } { v } } },
 		held: { |col, kk| col[\ce].held(col[\ccs][kk]) },
 		chordAt: { |col, bar| col[\track].chordAt(bar) },
 		// the chord at 16th k; push: the next bar's chord two 16ths early (the frame's chordAtK, else the bar's chord)
@@ -168,9 +174,9 @@
 			col[\thinArg] = col[\layers][0][\thinArg];
 			col[\colCode] !? { |c| c[\start] !? { |f| f.(col, ce) } };
 		}) },
-		// the MIDI panel shows the pattern of button 1 (Mode 1: jojo:<n>, Mode 2: jonas:<n>)
+		// the MIDI panel shows the pattern of button 1 (Mode 1: foundation:<n>, Mode 2: colour:<n>)
 		showRow: { |col| var s = col[\slot].asString;
-			col[\ce].uiRows[((if(s[0] == $1) { "jojo:" } { "jonas:" }) ++ s[2]).asSymbol] =
+			col[\ce].uiRows[((if(s[0] == $1) { "foundation:" } { "colour:" }) ++ s[2]).asSymbol] =
 				(latch: col[\patLatch], names: col[\pats].collect { |p| p[\label] }) },
 		pressB1: { |col|
 			var l = col[\patLatch], frame = col[\track][\frame] ? ();
@@ -373,13 +379,13 @@
 						n[t[\param]] = if(t[\param] == \pan) { ((n[\pan] ? 0) + v).clip(-1, 1) } { v } } } } } };
 			notes
 		},
-		// the notes of 16th k (asked by the step engine through the stem track's slot)
+		// the notes of 16th k (asked by the step engine through the stem track's slot), through the column's page knobs
 		// every layer: its amount (0: no notes, unless a live amount plays on), hits, chance, voices; the add-on's hits
 		stepNotes: { |col, k|
 			var bar = (k / 16).floor, on, a = col[\addonState], ad = col[\addon], out = List[], p;
 			on = col[\colCode].isNil and: { col.addonOn(bar) };
 			if(on) { a[\since] = a[\since] ? k } { a[\since] = nil };
-			case
+			col[\ce].pageNotes(col, case
 			{ col.gated(bar) or: { on and: { ad[\mute] == true } } } { [] }
 			{ col[\colCode].notNil } { col.overrideNotes(col[\colCode][\notes].(col, k) ? []) }
 			{
@@ -398,7 +404,7 @@
 				};
 				if(on) { ad[\notes] !? { |f| out = out ++ f.(a, col, k) } };
 				out.asArray
-			}
+			}, k)
 		},
 	)
 };

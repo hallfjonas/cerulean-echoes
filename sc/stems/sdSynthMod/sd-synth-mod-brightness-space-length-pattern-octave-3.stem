@@ -4,6 +4,8 @@
   "parent": "sdSynthMod/sd-synth-mod-brightness-space-length-pattern-octave.stem",
   "about": "Disco octave bass with a little less drive from Master.",
   "meta": {
+    "displayName": "Disco bass",
+    "displayVersion": "calm",
     "role": "bass",
     "genres": [
       "house"
@@ -43,8 +45,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room."
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
     },
     "k3": {
       "label": "Length",

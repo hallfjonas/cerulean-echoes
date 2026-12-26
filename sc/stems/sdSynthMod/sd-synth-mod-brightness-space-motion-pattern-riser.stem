@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Rumble: the kick in a dark reverb, with a riser.",
   "meta": {
+    "displayName": "Rumble",
+    "displayVersion": "riser",
     "role": "sub",
     "genres": [
       "groove-techno"
@@ -47,12 +49,12 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room."
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
     },
     "k3": {
       "label": "Motion",
-      "about": "still ↔ the filter breathes and the rumble echoes in 16ths."
+      "about": "still ↔ the filter breathes and the rumble repeats in 16ths."
     },
     "fader": {
       "label": "Level",

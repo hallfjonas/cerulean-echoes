@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Bongos and a conga played by hand (modal skins).",
   "meta": {
+    "displayName": "Hand bongos",
+    "displayVersion": "modal",
     "role": "perc",
     "genres": [
       "groove-techno"
@@ -42,8 +44,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room."
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
     },
     "k3": {
       "label": "Complexity",

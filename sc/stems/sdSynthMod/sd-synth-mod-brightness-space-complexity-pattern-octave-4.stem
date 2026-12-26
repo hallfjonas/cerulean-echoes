@@ -4,8 +4,9 @@
   "parent": null,
   "about": "Soft rolling bass, a triangle with a quiet saw.",
   "meta": {
+    "displayName": "Rolling bass",
+    "displayVersion": "soft",
     "role": "bass",
-    "label": "Bass",
     "genres": [
       "ambient-house"
     ],
@@ -44,8 +45,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room."
+      "label": "Reverb",
+      "about": "dry ↔ reverb."
     },
     "k3": {
       "label": "Complexity",

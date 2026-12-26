@@ -3,13 +3,13 @@
 // No sound server needed: tracks are played into a score in the language (like sc/tools/render.scd, without the
 // audio render).
 // usage: sclang tools/sc-test/run.scd        → one line per check (PASS / FAIL), exit code 0 = all passed
-//        sclang tools/sc-test/run.scd <absolute path of a track .scd or .track> …   → only the per-track checks of these
+//        sclang tools/sc-test/run.scd <absolute path of a track .scd, .track or .instrument> …   → only the per-track checks of these
 //        tracks, no building blocks (npm run verify-sc)
 (
-var root = thisProcess.nowExecutingPath.dirname.dirname.dirname, fails = 0, passes = 0, check, loadCe, faders, play, tracks, missing;
-var only = thisProcess.argv.select { |a| a.endsWith(".scd") or: { a.endsWith(".track") } };
+var root = thisProcess.nowExecutingPath.dirname.dirname.dirname, fails = 0, passes = 0, check, loadCe, faders, play, tracks, missing, instruments;
+var only = thisProcess.argv.select { |a| a.endsWith(".scd") or: { a.endsWith(".track") } or: { a.endsWith(".instrument") } };
 // a hung check must not hang the test run
-SystemClock.sched(240, { "FAIL timeout after 240 s".postln; 1.exit });
+SystemClock.sched(600, { "FAIL timeout after 600 s".postln; 1.exit });
 check = { |name, fn|
 	var ok = false, msg = "";
 	{ ok = fn.value } .try { |err| msg = " (" ++ err.errorString ++ ")" };
@@ -79,6 +79,18 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		ce.midiCC(100, 1, 3); r.add(ce.lkCC[1] == 0);                                   // the mod wheel: same
 		ce.midiCC(1, 1, 3); r.add(ce.lkCC[1] == (1 / 127));
 		r.every(_.value) });
+	check.("faders: jump sets the level on the first move; the setting is jump or pickup; every fader's position is kept", {
+		var ce = loadCe.value.ccBase_(0), r = List[];
+		ce.server = (sendMsg: { });
+		ce.midiPorts[1] = (name: "LCXL3 1", kind: \lc); ce.midiPorts[3] = (name: "Launchkey MK4 25", kind: \launchkey);
+		ce.setFaderMode(\jump);
+		ce.midiCC(64, 5, 1); r.add(ce.val(5) == (64 / 127));                            // no pickup: the level jumps
+		ce.setCC(5, 0.2, { }); ce.midiCC(70, 5, 1); r.add(ce.val(5) == (70 / 127));      // after a web-view move too
+		ce.midiCC(100, 1, 3); r.add(ce.lkCC[1] == 0);                                   // the mod wheel keeps pickup
+		ce.setFaderMode('set-point'); r.add(ce.faderMode == \jump);                    // an unknown mode is refused
+		ce.setFaderMode(\pickup);
+		ce.midiCC(10, 5, 1); r.add(ce.val(5) == (70 / 127));                            // pickup again: far away, nothing
+		r.every(_.value) });
 	check.("Launchkey key pan: spread 0 keeps every key in the middle, 1 pans the keyboard window left to right", {
 		var ce = loadCe.value, r = List[];
 		r.add(ce.lkKeyPan(48) == 0.5); r.add(ce.lkKeyPanArgs(48).isEmpty);
@@ -87,6 +99,29 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		r.add(ce.lkKeyPanArgs(72)[\pan] == 1);
 		r.add(ce.lkKeyPan(24) == 0); r.add(ce.lkKeyPan(48) == 1);   // an octave down: the window moved to 24..48
 		ce.lkCC[28] = 0.5; r.add(ce.lkKeyPan(48) == 0.75);
+		r.every(_.value) });
+	check.("Launchkey pads (lkPadToggle): a tap starts at its velocity and targets the knobs, a long press and two buttons move the target", {
+		var ce = loadCe.value, r = List[], sent, tap;
+		ce.server = (sendMsg: { });
+		ce.midiPorts[3] = (name: "Launchkey MK4 25", kind: \launchkey);
+		ce.track = (lkPadToggle: true, frame: (lkPadVelocity: (knob: 1, from: 0.4, to: 0.8),
+			lkPadDefaults: { |f, n| [0, 0.5, 0, 0, 0, 0, 0.2, 0] }));
+		ce.lkCC[22] = 0.5;
+		tap = { |note, vel| ce.midiNote(note, vel, 9, 3); ce.midiNote(note, 0, 9, 3) };
+		tap.(40, 127); r.add(ce.lkOn[40].notNil); r.add(ce.lkTarget == 40);
+		r.add(ce.lkPadValue(40, 1) == 0.8); r.add(ce.lkPadValue(40, 2) == 0.5);       // velocity sets Level, the rest defaults
+		ce.midiCC(60, 22, 3); r.add(ce.lkPadValue(40, 2) == (60 / 127)); r.add(ce.lkCC[22] == 0.5);  // acts at once, pad's
+		ce.lkDaw[9] = (out: (control: { |o, chan, num, val| if(num == 22) { sent = val } }, noteOn: { }, sysex: { }));
+		ce.lkTargetStep(1); r.add(ce.lkTarget.isNil); ce.lkTargetStep(1); r.add(ce.lkTarget == 40);  // keys and pad 40
+		ce.lkTargetToggle(41); r.add(ce.lkTarget == 41); r.add(ce.lkOn[41].isNil);    // Live page: target only
+		ce.midiNote(40, 100, 9, 3); ce.lkPadHold(40); ce.midiNote(40, 0, 9, 3);
+		r.add(ce.lkTarget == 40); r.add(ce.lkOn[40].notNil);                         // long press: target only
+		ce.lkTargetToggle(41);
+		tap.(40, 100); r.add(ce.lkOn[40].isNil); r.add(ce.lkTarget == 41); // stops 40, the target stays
+		tap.(41, 64); tap.(41, 64);
+		r.add(ce.lkOn[41].isNil); r.add(ce.lkTarget.isNil);                           // on, off: the knobs back to the keys
+		r.add(sent == 64);                                                             // the device's knob follows
+		ce.midiCC(10, 22, 3); r.add(ce.lkCC[22] == (10 / 127));
 		r.every(_.value) });
 	check.("Launchkey pad bank (CC 31-38): neutral at 0, the knobs reach the pad hit", {
 		var ce = loadCe.value, r = List[], m = ce.lkPadMods(0);
@@ -136,9 +171,204 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		(sent.select { |m| m[0] == 2 and: { m[2] == 13 } }.last[3] == 60)   // LC 2 was told 60, on the learned channel
 			and: { (ce.val(13) - (61 / 127)).abs < 1e-6 }               // 1:1, no jump
 			and: { sent.size >= 96 } });                                // the load sync reached all 48 knobs on both
-	check.("Launch Control ports are found by name, DAW ports are not", {
+	check.("Launch Control ports are found by name: MIDI Out to the custom driver, DAW Out to the DAW driver", {
 		var ce = loadCe.value;
-		(ce.midiKindOf("LCXL3 1 MIDI") == \lc) and: { ce.midiKindOf("LCXL3 1 DAW") != \lc } });
+		(ce.midiDriverOf("LCXL3 1 / LCXL3 1 MIDI Out").name == 'lcxl3-custom')
+			and: { ce.midiDriverOf("LCXL3 1 / LCXL3 1 DAW Out").name == 'lcxl3-daw' }
+			and: { ce.midiKindOf("LCXL3 1 / LCXL3 1 DAW Out") == \lc } });
+	// a simulated LC on its DAW port (uid 1): what the engine sends it, and the LC's answer to the enable
+	// (sysex: [\sx, command, target, field, text …], the bytes after the Novation header)
+	~dawLc = { |answer = true, ce, uid = 1|
+		var sent = List[];
+		ce = ce ?? { loadCe.value.ccBase_(0) };
+		ce.dawThrottle = 0; ce.dawSysexGap = 0;
+		ce.server = (sendMsg: { });
+		ce.midiPorts[uid] = (name: "LCXL3 % / DAW Out".format(uid), kind: \lc, driver: 'lcxl3-daw');
+		ce.dawStart(uid, "LCXL3 % / DAW Out".format(uid), (noteOn: { |o, ch, n, v| sent.add([\note, ch, n, v]) },
+			control: { |o, ch, n, v| sent.add([\cc, ch, n, v]) },
+			sysex: { |o, data| sent.add([\sx] ++ data.asArray.drop(6).drop(-1)) }));
+		if(answer) { ce.midiCC(1, 30, uid, 6) };
+		[ce, sent] };
+	~knobSends = { |sent| sent.select { |m| m[0] == \cc and: { m[1] == 15 } } };
+	~sxText = { |m| (m.drop(4).collect(_.asAscii)).join };
+	check.("DAW mode: on connect DAW mode on, Mixer page, device pickup off; the mode report starts it, knobs sent", {
+		var r = ~dawLc.(false), ce = r[0], sent = r[1], first;
+		first = sent.copy;
+		ce.midiCC(100, 13, 1, 15);                                          // before the report: ignored
+		ce.midiCC(1, 30, 1, 6);
+		(first == List[[\note, 15, 12, 127], [\cc, 6, 30, 1], [\cc, 6, 70, 0], [\cc, 6, 113, ce.dawTimeout]])
+			and: { ce.val(13) == 0 } and: { ce.lcDaw[1].state == \on }
+			and: { ~knobSends.(sent.drop(4)).collect(_[2]) == (13..36) } });
+	check.("DAW mode: Page ▼ = Mode 2 (CC + 48, column 8 through its alias), Page ▲ = Mode 1", {
+		var r = ~dawLc.value, ce = r[0], ok;
+		ce.ccAlias[68] = 20;
+		ce.midiCC(127, 107, 1, 0); ce.midiCC(0, 107, 1, 0);
+		ce.midiCC(0, 5, 1, 15);                                              // fader 1 at 0 meets Mode 2 fader 1 (0)
+		ce.midiCC(40, 5, 1, 15); ce.midiCC(127, 37, 1, 0); ce.midiCC(0, 37, 1, 0);
+		ce.midiCC(0, 14, 1, 15); ce.midiCC(10, 14, 1, 15); ce.midiCC(10, 20, 1, 15);
+		ok = (ce.val(53) == (40 / 127)) and: { ce.val(5) == 0 } and: { ce.val(62) == (10 / 127) } and: { ce.val(14) == 0 }
+			and: { ce.val(20) == (10 / 127) } and: { ce.lcDaw[1].mode == 2 };
+		ce.midiCC(127, 106, 1, 0); ce.midiCC(0, 13, 1, 15); ce.midiCC(5, 13, 1, 15);
+		ok and: { ce.lcDaw[1].mode == 1 } and: { ce.val(13) == (5 / 127) } and: { ce.val(61) == 0 } });
+	check.("DAW mode: knob feedback on ch 16 with the device's numbers (Mode 2: − 48), never ch 1", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], m1, m2;
+		sent.clear; ce.setCC(61, 0.5, { }); ce.setCC(14, 1, { }); m1 = sent.copy;
+		ce.midiCC(127, 107, 1, 0);
+		sent.clear; ce.setCC(61, 0.25, { }); ce.setCC(15, 1, { }); m2 = sent.copy;
+		(~knobSends.(m1) == [[\cc, 15, 14, 127]]) and: { ~knobSends.(m2) == [[\cc, 15, 13, 32]] } });
+	check.("DAW mode: a mode switch hands the faders over and sends the knobs their new mode's values", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], resent;
+		ce.setCC(61, 1, { }); ce.setCC(13, 0.5, { });
+		ce.midiCC(0, 5, 1, 15); ce.midiCC(38, 5, 1, 15);                     // Mode 1 fader 1 caught at 38
+		sent.clear; ce.midiCC(127, 107, 1, 0); resent = sent.copy;           // Mode 2
+		ce.midiCC(0, 5, 1, 15); ce.midiCC(38, 5, 1, 15);                     // Mode 2 fader 1 caught at 38 (from 0)
+		ce.midiCC(100, 5, 1, 15);                                            // moved to 100 in Mode 2
+		ce.midiCC(127, 106, 1, 0); ce.midiCC(101, 5, 1, 15);                 // back in Mode 1, the fader sits at 101
+		resent = ~knobSends.(resent);
+		(resent.size == 24) and: { resent[0] == [\cc, 15, 13, 127] }
+			and: { ce.val(53) == (100 / 127) } and: { ce.val(5) == (38 / 127) } });
+	check.("DAW mode: the other buttons reach the UI as named presses and change nothing", {
+		var r = ~dawLc.value, ce = r[0], got = List[], before;
+		ce.uiOn = true; ce.uiSend = { |self ... msg| if(msg[0] == '/ce/press') { got.add(msg.drop(1)) } };
+		before = ce.cc.copy;
+		[103, 102, 65, 66, 118, 116, 104].do { |n| ce.midiCC(127, n, 1, 0); ce.midiCC(0, n, 1, 0) };
+		ce.midiCC(127, 63, 1, 6);
+		(got.collect(_[0]) == ['track-left', 'track-left', 'track-right', 'track-right', 'solo', 'solo', 'mute', 'mute',
+			'record', 'record', 'play', 'play', 'small', 'small', 'shift']) and: { got[0][1] == 1 } and: { got[1][1] == 0 }
+			and: { ce.cc == before } });
+	check.("DAW mode: no mode report → asked again; none → DAW mode off, the custom path plays; leaving switches every LC off", {
+		var r = ~dawLc.(false), ce = r[0], sent = r[1], r2 = ~dawLc.value, ce2 = r2[0], sent2 = r2[1];
+		var asked;
+		ce.dawCheck(1); asked = (sent.last == [\cc, 7, 30, 0]) and: { ce.lcDaw[1].state == \waiting };
+		ce.dawCheck(1, false); ce.midiCC(100, 13, 1, 15);
+		sent2.clear; ce2.dawLeave; ce2.dawLeave;
+		asked and: { ce.lcDaw[1].state == \fallback } and: { sent.last == [\note, 15, 12, 0] } and: { ce.val(13) == 0 }
+			and: { sent2 == List[[\note, 15, 12, 0]] } });
+	check.("DAW mode: a knob LED is as bright as its value (its row's colour by RGB), on every LC", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], ok, rgb = { |k| sent.select { |m| m[0] == \sx and: { m[1] == 1 }
+			and: { m[3] == k } }.collect { |m| m.drop(4) }.last };
+		ce.setCC(14, 1, { }); ce.setCC(21, 0.5, { });
+		ok = (rgb.(14) == [127, 0, 0]) and: { rgb.(21)[0] > 10 } and: { rgb.(21)[0] < 127 } and: { rgb.(29) == [10, 10, 0] };
+		ce.midiCC(0, 15, 1, 15); sent.clear; ce.midiCC(127, 15, 1, 15);   // turned on this LC: no feedback, its LED moves
+		ok and: { rgb.(15) == [127, 0, 0] } });
+	check.("DAW mode: a repaint draws every LC: custom-mode colours, track and mode on the screen, knob positions", {
+		var r1 = ~dawLc.value, ce = r1[0], s1 = r1[1], s2 = ~dawLc.(true, ce, 2)[1], ok;
+		ce.track = (name: "009-House-2"); ce.setCC(13, 1, { });
+		s1.clear; s2.clear; ce.repaint;
+		ok = [s1, s2].every { |sent|
+			var leds = (), texts = sent.select { |m| m[0] == \sx and: { m[1] == 6 } and: { m[2] == 0x35 } }.collect(~sxText);
+			sent.do { |m| if(m[0] == \cc and: { m[1] == 0 }) { leds[m[2]] = m[3] } };
+			(leds[37] == 25) and: { leds[44] == 25 } and: { leds[45] == ce.surfColours[\bottom] } and: { leds[52] == 37 }
+				and: { texts == ["009-house-2", "foundation", ""] } and: { ~knobSends.(sent).size == 24 }
+				and: { ~knobSends.(sent)[0] == [\cc, 15, 13, 127] } };
+		s1.clear; ce.midiCC(127, 107, 1, 0);
+		ok and: { s1.select { |m| m[0] == \sx and: { m[2] == 0x35 } }.collect(~sxText).any { |t| t == "colour" } } });
+	check.("DAW mode: a knob move shows its column, @ctl name + value and the column's button 2, once per change", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], line, name, vals, ok;
+		ce.track = (name: "t", tagLines: ["// @col 16:1 1 Kick", "// @ctl 16:1.k1 Brightness | b",
+			"// @ctl 16:1.b2 Lift | l", "// @ctl 2:1-7.k1 Shine | s", "// @ctl g.k1 Fog | f"]);
+		ce.repaint;
+		line = { |k, f| sent.select { |m| m[0] == \sx and: { m[1] == 6 } and: { m[2] == k } and: { m[3] == f } }
+			.collect(~sxText).last };
+		name = { |k| line.(k, 1).split($ ).drop(-1).join(" ") };
+		ok = (name.(13) == "Brightness") and: { name.(20) == "Fog" } and: { name.(5) == "cc 5" }
+			and: { line.(13, 0) == "Kick" } and: { line.(5, 2) == "b2: Lift" } and: { line.(20, 0) == "Global" }
+			and: { line.(14, 2) == "" } and: { sent.includesEqual([\sx, 4, 13, 0x62]) };
+		sent.clear;
+		ce.midiCC(0, 13, 1, 15); ce.midiCC(64, 13, 1, 15); ce.midiCC(64, 13, 1, 15);
+		vals = sent.select { |m| m[0] == \sx and: { m[1] == 6 } }.collect { |m| [m[2], m[3], ~sxText.(m)] };
+		ok = ok and: { vals == [[13, 1, "Brightness " ++ (ce.val(13) * 127).round.asInteger.asString]] }
+			and: { ce.val(13) > 0 };
+		ce.midiCC(127, 107, 1, 0);
+		ok and: { name.(14) == "Shine" } and: { name.(20) == "Fog" } });
+	check.("DAW mode: Page ▲ / ▼ step through the modes and wrap; mode names from the track's @mode tags", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], ok, st = ce.lcDaw[1];
+		ce.track = (name: "t", tagLines: ["// @mode 16 Mode 1 — Foundation: Groundwork (beat + bass)", "// @mode 2 Mode 2 — Air"]);
+		ce.midiCC(127, 106, 1, 0); ok = st.mode == 2;
+		ce.midiCC(127, 106, 1, 0); ok = ok and: { st.mode == 1 };
+		ce.midiCC(127, 107, 1, 0); ok = ok and: { st.mode == 2 };
+		ok and: { ce.modeName(1) == "groundwork" } and: { ce.modeName(2) == "air" }
+			and: { sent.select { |m| m[0] == \sx and: { m[2] == 0x35 } and: { m[3] == 1 } }.collect(~sxText).last == "air" } });
+	check.("DAW mode: a top button is as bright as its column's fader in the LC's mode", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], rgb = { |i| sent.select { |m| m[0] == \sx and: { m[1] == 1 }
+			and: { m[3] == i } }.collect { |m| m.drop(4) }.last }, ok;
+		ce.setCC(5, 1, { }); ce.setCC(54, 1, { });
+		ok = (rgb.(37) == ce.dawTopRgb) and: { rgb.(38)[1] < 20 };
+		ce.midiCC(127, 107, 1, 0);
+		ok and: { rgb.(38) == ce.dawTopRgb } and: { rgb.(37)[1] < 20 } });
+	check.("DAW mode: a fast move's value text and LED go out once per throttle window, the latest value only", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], n;
+		ce.dawThrottle = 0.05; sent.clear;
+		ce.midiCC(0, 13, 1, 15); 20.do { |i| ce.midiCC(i * 3, 13, 1, 15) };
+		n = sent.select { |m| m[0] == \sx }.size;
+		ce.dawFlush(ce.lcDaw[1]);
+		(n == 0) and: { sent.select { |m| m[0] == \sx and: { m[1] == 6 } }.size == 1 }
+			and: { sent.select { |m| m[0] == \sx and: { m[1] == 1 } }.size == 1 } });
+	check.("DAW mode: Page lit, Play green while playing, Record pulsing while recording", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], last = { |ch, n| sent.select { |m| m[0] == \cc and: { m[2] == n } }
+			.last };
+		ce.transport = (playing: true, recording: true); ce.dawTransportLeds;
+		(last.(0, 106) == [\cc, 0, 106, ce.dawPageColour]) and: { last.(0, 116) == [\cc, 0, 116, ce.dawPlayColours[0]] }
+			and: { last.(0, 118) == [\cc, 2, 118, ce.dawRecColours[0]] }
+			and: { ce.transport = (playing: false, recording: false); ce.dawTransportLeds;
+				last.(0, 118) == [\cc, 0, 118, ce.dawRecColours[1]] }
+			and: { last.(0, 116) == [\cc, 0, 116, ce.dawPlayColours[1]] } });
+	check.("DAW mode: a muted run (lcFeedback false) never switches a device", {
+		var ce = loadCe.value;
+		ce.lcFeedback = false;
+		ce.midiDriverOf("LCXL3 1 / DAW Out").opened(ce, (device: "LCXL3 1", name: "DAW Out", uid: 7));
+		(ce.lcDaw[7].state == \off) and: { ce.lcDaw[7].out.isNil } });
+	~ret = { |sent| sent.select { |m| m == [\cc, 6, 30, 1] }.size };
+	check.("Mode press: a report of another page brings the LC back at once and repaints; its echo is ignored", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], ok;
+		ce.midiPorts[2] = (name: "LCXL3 1 / MIDI Out", kind: \lc, driver: 'lcxl3-custom');
+		sent.clear; ce.midiCC(6, 30, 1, 6);                                  // Mode + top button 1: Custom Mode 1
+		ok = (sent[0] == [\cc, 6, 30, 1]) and: { sent.any { |m| m == [\cc, 0, 37, 25] } }
+			and: { ~knobSends.(sent).size == 24 };
+		ce.midiCC(127, 37, 2, 15);                                           // while away the custom port plays
+		sent.clear; ce.midiCC(1, 30, 1, 6);                                  // the LC's echo of the return
+		ok and: { sent.isEmpty } and: { ce.lcDaw[1].away.isNil } and: { ce.val(37) == 1 } });
+	check.("Mode press: a stream of reports is answered once each, no loop; the wanted page alone sends nothing", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1], ok;
+		sent.clear; 3.do { ce.midiCC(1, 30, 1, 6) };
+		ok = sent.isEmpty;
+		5.do { ce.midiCC(23, 30, 1, 6) }; ce.midiCC(1, 30, 1, 6);
+		ok and: { ~ret.(sent) == 5 } });
+	check.("Mode press: the 2 s scan asks every LC its mode (ch 8 CC 30) and corrects it", {
+		var r = ~dawLc.value, ce = r[0], sent = r[1];
+		sent.clear; ce.driverFor(1).watch(ce, 1);
+		(sent == List[[\cc, 7, 30, 0]]) and: { ce.midiCC(7, 30, 1, 6); ~ret.(sent) == 1 } });
+	check.("Mode press: an LC off its page for a bar shows in the device list and on the other LC's screen", {
+		var r1 = ~dawLc.value, ce = r1[0], s2 = ~dawLc.(true, ce, 2)[1], line3, ok;
+		line3 = { s2.select { |m| m[0] == \sx and: { m[1] == 6 } and: { m[2] == 0x35 } and: { m[3] == 2 } }
+			.collect(~sxText).last };
+		ce.midiCC(6, 30, 1, 6); ce.dawAwayCheck(1, ce.lcDaw[1].away);
+		ok = (line3.value == "lc 1 off page") and: { ce.midiPorts[1].note == "off its page" };
+		s2.clear; ce.repaint;
+		ok = ok and: { line3.value == "lc 1 off page" };
+		ce.midiCC(1, 30, 1, 6);
+		ok and: { line3.value == "" } and: { ce.midiPorts[1].note.isNil } });
+	check.("DAW mode: encoder curve and global channel are asked on start and set once only if they differ", {
+		var r = ~dawLc.(false), ce = r[0], sent = r[1], ok;
+		ce.midiCC(1, 30, 1, 6);
+		ok = sent.includesEqual([\cc, 7, 121, 0]) and: { sent.includesEqual([\cc, 7, 100, 0]) };
+		sent.clear; ce.midiCC(1, 121, 1, 6); ok = ok and: { sent.isEmpty };
+		ce.midiCC(3, 100, 1, 6); ok = ok and: { sent == List[[\cc, 6, 100, 0], [\cc, 7, 100, 0]] };
+		sent.clear; ce.midiCC(3, 100, 1, 6);
+		ok and: { sent.isEmpty } and: { ce.lcDaw[1].setting[100] == \failed } });
+	check.("Device list: an LC once (DAW and MIDI port), with its mode; in its custom mode with the mode it plays", {
+		var r = ~dawLc.value, ce = r[0], got = List[], devs, lc;
+		ce.midiPorts[2] = (name: "LCXL3 1 / MIDI Out", kind: \lc, driver: 'lcxl3-custom');
+		ce.midiPorts[3] = (name: "LCXL3 2 / MIDI Out", kind: \lc, driver: 'lcxl3-custom');
+		ce.midiPorts[4] = (name: "Launchkey MK4 25 / MIDI Out", kind: \launchkey);
+		ce.uiOn = true; ce.uiSend = { |self ... msg| if(msg[0] == '/ce/midi') { got.add(msg[1]) } };
+		ce.midiCC(127, 107, 1, 0);
+		ce.midiCC(10, 61, 3, 0);
+		devs = ce.uiDevices; lc = devs.detect { |d| d.name == "LCXL3 1" };
+		(devs.collect(_.name) == ["LCXL3 1", "LCXL3 2", "Launchkey MK4 25"]) and: { lc.via == "daw" } and: { lc.mode == 2 }
+			and: { lc.modeName == "colour" }
+			and: { devs[1].via == "custom" } and: { devs[1].mode == 2 } and: { devs[2].mode.isNil }
+			and: { got.size == 2 } });
 
 	// --- stems and stem tracks (sc/lib/stems.scd, addons.scd, stemtrack.scd) ---
 	{
@@ -224,6 +454,221 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			lines.do { |l| ("TAG " ++ l).postln };
 			lines.includesEqual("// @ctl 16:4.k3 Length | short ↔ long.")
 				and: { lines.includesEqual("// @ctl g.k1 Fog | clear ↔ muffled (all low-passes down).") } });
+		// --- the LC surface on a stem track (lcxl3-surface.scd, stempages.scd, stemmenu.scd, stemtrack.scd mute / solo) ---
+		// 090 prepared in a score, one or two simulated LCs in DAW mode; sent: what LC 1 got
+		~surf = { |two = false|
+			var ce = loadCe.value, track = ce.loadTrack(demo), r, srv = List[];
+			ce.prepare(ScoreStreamPlayer.new, track); ce.patterns; faders.(ce, [5, 8, 12]);
+			r = ~dawLc.(true, ce);
+			if(two) { ~dawLc.(true, ce, 2) };
+			ce.server = (sendMsg: { |self ...m| srv.add(m) }, latency: 0);
+			ce.swapLoad = { |m, done| done.value };
+			[ce, track, r[1], srv] };
+		~press = { |ce, num, uid = 1| ce.midiCC(127, num, uid, 0); ce.midiCC(0, num, uid, 0) };
+		~hold = { |ce, held, num, uid = 1| ce.midiCC(127, held, uid, 0); ~press.(ce, num, uid); ce.midiCC(0, held, uid, 0) };
+		~shift = { |ce, num, uid = 1| ce.midiCC(127, 63, uid, 6); ~press.(ce, num, uid); ce.midiCC(0, 63, uid, 6) };
+		check.("surface: held Solo/Arm + button 1 solos, held Mute/Select + button 2 mutes, plain buttons stay live; LEDs blue / red", {
+			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], pattern = track.columns['1:1'][\patLatch].pending, ok;
+			ok = sent.includesEqual([\cc, 0, 65, ce.surfColours[\arm]]) and: { sent.includesEqual([\cc, 0, 66, ce.surfColours[\mute]]) };
+			~hold.(ce, 65, 45); ok = ok and: { ce.mixState('1:1')[\pendSolo].not };
+			~hold.(ce, 66, 37); ok = ok and: { track.columns['1:1'][\patLatch].pending == pattern } and: { ce.mixState('1:1')[\pendMute].not };
+			~hold.(ce, 65, 37); ok = ok and: { ce.mixState('1:1')[\pendSolo] };
+			~hold.(ce, 66, 45); ok = ok and: { ce.mixState('1:1')[\pendMute] };
+			~press.(ce, 65); ~press.(ce, 37);
+			ok and: { ce.lcDaw[1].surf.held.isNil } });
+		check.("surface: Shift + button 2 edits a column (it pulses), Track ▶ moves it, button 2 again ends Edit", {
+			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], s = ce.lcDaw[1].surf, ok, pattern;
+			pattern = track.columns['1:1'][\patLatch].pending;
+			sent.clear; ~shift.(ce, 45);
+			ok = (s.context == \edit) and: { s.target == '1:1' } and: { sent.any { |m| m[0] == \cc and: { m[1] == 2 } and: { m[2] == 45 } } }
+				and: { track.columns['1:1'][\patLatch].pending == pattern };
+			~press.(ce, 102); ok = ok and: { s.target == '1:4' };
+			~press.(ce, 102); ok = ok and: { s.target == '1:1' };
+			~shift.(ce, 45);
+			ok and: { s.context == \play } and: { s.target.isNil } and: { track.columns['1:1'][\patLatch].pending == pattern }
+				and: { ~press.(ce, 66); ~press.(ce, 37); track.columns['1:1'][\patLatch].pending != pattern } });
+		check.("surface: Track ◀ ▶ switch Mode 1 / 2 in Play (a stem track); the small button changes nothing", {
+			var x = ~surf.value, ce = x[0];
+			~press.(ce, 104); ~press.(ce, 102);
+			(ce.lcDaw[1].mode == 2) and: { ~press.(ce, 103); ce.lcDaw[1].mode == 1 } and: { ce.lcDaw[1].surf.context == \play } });
+		check.("keyboard LC: keys run the surface on a virtual LC (Track, held Solo + a button, Shift + button 2 = Edit); a real LC stays as it is", {
+			var x = ~surf.value, ce = x[0], st, ok;
+			ce.controlSet(\keyboard);
+			ce.kbdKey('track-right', 1); ce.kbdKey('track-right', 0);
+			st = ce.lcDaw[ce.kbdUid];
+			ok = (st.mode == 2) and: { st.out.isNil } and: { ce.lcDaw[1].mode == 1 };
+			ce.kbdKey('track-left', 1); ce.kbdKey('track-left', 0);
+			ok = ok and: { st.mode == 1 };
+			ce.kbdKey(\solo, 1); ce.kbdButton(37, 127, 1); ce.kbdButton(37, 0, 1); ce.kbdKey(\solo, 0);
+			ok = ok and: { ce.mixState('1:1')[\pendSolo] } and: { st.surf.held.isNil };
+			ce.kbdKey(\shift, 1); ce.kbdButton(45, 127, 1); ce.kbdButton(45, 0, 1); ce.kbdKey(\shift, 0);
+			ok and: { st.surf.context == \edit } and: { st.surf.target == '1:1' } and: { ce.lcDaw[1].mode == 1 } });
+		check.("control: a plugged-in LC drives and the keys do nothing; Keyboard hands the mode over and the LC is ignored; LC hands it back; an unplug changes nothing", {
+			var x = ~surf.value, ce = x[0], lc = ce.lcDaw[1], kb, ok;
+			ce.kbdKey('page-up', 1); ce.kbdKey('page-up', 0);
+			ok = (ce.controlNow == \lc) and: { ce.lcDaw[ce.kbdUid].isNil } and: { lc.mode == 1 };
+			~press.(ce, 106);
+			ok = ok and: { lc.mode == 2 };
+			ce.controlSet(\keyboard);
+			kb = ce.lcDaw[ce.kbdUid];
+			ok = ok and: { ce.controlNow == \keyboard } and: { kb.mode == 2 } and: { lc.screen[1] == "keyboard control" };
+			ce.kbdKey('page-up', 1); ce.kbdKey('page-up', 0);
+			ok = ok and: { kb.mode == 1 };
+			ce.controlSet(\lc);
+			ok = ok and: { ce.controlNow == \lc } and: { lc.mode == 1 } and: { lc.screen[1] != "keyboard control" };
+			ce.midiGone(1);
+			ok = ok and: { ce.controlNow == \lc };
+			ce.controlSet(\keyboard);
+			ok and: { ce.controlNow == \keyboard } and: { ce.controlBy(ce.kbdUid) } });
+		check.("control: the first scan decides once (an LC plugged in: the LC); unplugging it later keeps the LC in control", {
+			var x = ~surf.value, ce = x[0], ok;
+			ok = ce.control.isNil and: { ce.controlNow == \lc };
+			ce.controlDecide;
+			ce.midiGone(1);
+			ok and: { ce.control == \lc } and: { ce.controlNow == \lc } and: { ce.controlBy(ce.kbdUid).not } });
+		check.("edit: the screen shows each knob's name and a value bar; the edited knobs pulse between dark and their brightness", {
+			var x = ~surf.value, ce = x[0], sent = x[2], s = ce.lcDaw[1].surf, ok, lines, led = { |k| sent.select { |m| m[0] == \sx and: { m[1] == 1 }
+				and: { m[3] == k } }.last !? { |m| m.drop(4) } };
+			~shift.(ce, 45);
+			lines = ce.surfEditLines(ce.lcDaw[1]);
+			ok = (lines.size == 3) and: { lines.every { |l| l.size <= 18 and: { l.contains("[") } } } and: { ce.surfBar(0) == "[#--------]" }
+				and: { ce.surfBar(1) == "[========#]" };
+			ce.midiCC(100, 13, 1, 15); ok = ok and: { ce.surfEditLines(ce.lcDaw[1])[0] != lines[0] };
+			sent.clear; ce.surfPulseTick(0); ok = ok and: { led.(13) == [0, 0, 0] };
+			sent.clear; ce.surfPulseTick(ce.surfPulsePeriod / 2);
+			ok = ok and: { led.(13).sum > 0 } and: { led.(21).notNil } and: { led.(29).notNil };
+			~shift.(ce, 45); ok and: { ce.surfPulseTick(0).not } });
+				check.("pages: in Edit Page ▲ pages the target, its knob moves the page knob (strip pan), not the CC", {
+			var x = ~surf.value(true), ce = x[0], before = ce.val(21), ok;
+			~shift.(ce, 45); ~press.(ce, 106);
+			ok = ce.lcDaw[1].surf.pages['1:1'] == 2;
+			~shift.(ce, 45); ok = ok and: { ce.lcDaw[1].surf.context == \play } and: { ce.lcDaw[1].surf.pages['1:1'] == 2 };
+			ce.midiCC(64, 21, 1, 15); ce.midiCC(100, 21, 1, 15);                       // column 1, row 2: Pan
+			ok = ok and: { ce.val(21) == before } and: { ce.pageVal["1:1 p2 k2"] > 0.5 }
+				and: { ce.stateVal[\s1_1_sPan] == ce.pageVal["1:1 p2 k2"] };
+			ce.midiCC(64, 21, 2, 15); ce.midiCC(100, 21, 2, 15);                       // LC 2 is in Play: page 1
+			ok = ok and: { ce.val(21) > before };
+			~shift.(ce, 45); ~press.(ce, 106);                                          // Strip only: back to page 1
+			ok and: { ce.lcDaw[1].surf.pages['1:1'] == 1 } });
+		check.("defaults: knobs start at their defaults, Shift + Track ◀ in Edit resets the page, no default = 0", {
+			var x = ~surf.value, ce = x[0], ok;
+			ok = (ce.pageVal["1:1 p2 k2"] == 0.5) and: { ce.pageVal["1:1 p2 k1"] == 0 } and: { ce.val(13) == 0 }
+				and: { ce.knobStart(x[1], '1:1', 1, 1)[\v] == 0 };
+			~shift.(ce, 45); ~press.(ce, 106);
+			ce.setPage("1:1 p2 k2", 0.9, { }); ce.setPage("1:1 p2 k1", 0.3, { });
+			~shift.(ce, 103);
+			ok and: { ce.pageVal["1:1 p2 k2"] == 0.5 } and: { ce.pageVal["1:1 p2 k1"] == 0 } });
+		check.("defaults: a stem's default is where its knob starts, a reset returns there", {
+			var ce = loadCe.value, track = ce.loadTrack(demo);
+			track.columns['1:4'][\stem][\controls][\k3][\default] = "0.4";
+			ce.pagesLoad(track); ce.prepare(ScoreStreamPlayer.new, track);
+			(track.ccStart[32] == 0.4) and: { ce.setCC(32, 1, { }); ce.resetPage('1:4', 1, { }); ce.val(32) == 0.4 } });
+		check.("track defaults: a slot starts where the track says, a swapped-in stem at its own default", {
+			var ce = loadCe.value, track = ce.loadTrack(demo), told = List[];
+			track.defaults = ('1:4': (length: "0.7", 'p2.pan': "0.25"));
+			ce.pagesLoad(track);
+			ce.status = { |self, label, value| told.add(value) };
+			(track.ccStart[32] == 0.7) and: { ce.pageVal["1:4 p2 k2"] == 0.25 }
+				and: { ce.knobStart(track, '1:1', 1, 3)[\from] == \stem }
+				and: { ce.prepare(ScoreStreamPlayer.new, track); ce.resetPage('1:4', 2, { }); told.includesEqual("page 2 to track default") }
+				and: { track.columns['1:4'][\stem][\ref] = "other.stem"; ce.knobStart(track, '1:4', 1, 3)[\v] == 0 } });
+		check.("pages: a Rhythm page knob thins the column's hits, a scale knob multiplies a note parameter", {
+			var x = ~surf.value, ce = x[0], col = x[1].columns['1:4'], all, few, def = ce.loadSound(\sdSample).def;
+			col[\pages] = ce.stemPages((pages: ["strip", "rhythm"]));
+			all = (0..63).collect { |k| col.stepNotes(k).size }.sum;
+			ce.pageVal["1:4 p3 k1"] = 0.3;
+			few = (0..63).collect { |k| col.stepNotes(k).size }.sum;
+			col[\pages] = ce.stemPages((pages: ["filter"]));
+			def.add; ce.pageVal["1:4 p2 k1"] = 1;
+			(few < all) and: { few > 0 } and: { ce.pageNotes(col, [(instrument: def.name, cutMul: 1.5)], 0)[0][\cutMul] == 6 } });
+		check.("mute: lands on the bar (strip at 0), the fader keeps its value, a second press before the bar cancels", {
+			var x = ~surf.value, ce = x[0], track = x[1], mute = { |k| track.slotStep('1:1', k).select { |n| n[\msg].notNil }
+				.select { |n| n[\msg][2] == \mute }.collect { |n| n[\msg][3] } }, ok, fader = ce.val(5);
+			mute.(0);
+			ce.mute('1:1'); ok = mute.(4).isEmpty and: { ce.mixState('1:1')[\pendMute] };
+			ok = ok and: { mute.(16) == [0] } and: { ce.val(5) == fader } and: { ce.mixState('1:1')[\muted] };
+			ce.mute('1:1'); ce.mute('1:1');
+			ok = ok and: { mute.(32).isEmpty };
+			ce.mute('1:1'); ok and: { mute.(48) == [1] } });
+		check.("solo: the columns not soloed go silent at the bar; several solos add up; a load clears them", {
+			var x = ~surf.value, ce = x[0], track = x[1], gain = { |slot, k| track.slotStep(slot, k).select { |n| n[\msg].notNil }
+				.select { |n| n[\msg][2] == \mute }.collect { |n| n[\msg][3] } }, ok;
+			gain.('1:1', 0); gain.('1:4', 0);
+			ce.solo('1:4');
+			ok = (gain.('1:1', 16) == [0]) and: { gain.('1:4', 16).isEmpty };
+			ce.solo('1:1');
+			ok = ok and: { gain.('1:1', 32) == [1] };
+			ok and: { ce.loadTrack(demo)[\mix][\soloed].isEmpty } });
+		check.("mute / solo from the LC: held Mute/Select + button 2 mutes, held Solo/Arm + button 1 solos, flashing until the bar", {
+			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], pattern = track.columns['1:4'][\patLatch].pending;
+			sent.clear; ~hold.(ce, 66, 45); ~hold.(ce, 65, 40);
+			ce.mixState('1:1')[\pendMute] and: { ce.mixState('1:4')[\pendSolo] }
+				and: { track.columns['1:4'][\patLatch].pending == pattern }
+				and: { sent.includesEqual([\cc, 1, 45, ce.surfColours[\muted][0]]) }
+				and: { track.slotStep('1:1', 0); track.slotStep('1:1', 16); ce.mixState('1:1')[\silent] } });
+		check.("solo: every column's top button shows it at the bar (soloed yellow, the others dark), no fader move needed", {
+			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], top = { |i| sent.select { |m| m[0] == \sx and: { m[1] == 1 }
+				and: { m[3] == i } }.last !? { |m| m.drop(4) } };
+			track.slotStep('1:1', 0); ce.solo('1:4'); sent.clear;
+			track.slotStep('1:1', 16);
+			(top.(40) == ce.surfColours[\soloed][1]) and: { top.(37) == [0, 0, 0] } });
+		check.("menu: Shift + button 1 arms a column, the menu on the screen, button 2 cancels (nothing changes)", {
+			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], s = ce.lcDaw[1].surf, ok, text;
+			sent.clear; ~shift.(ce, 37);
+			text = sent.select { |m| m[0] == \sx and: { m[1] == 6 } and: { m[2] == 0x35 } }.collect(~sxText);
+			ok = (s.context == \browse) and: { s.armed == '1:1' } and: { text.notEmpty }
+				and: { s.menu.cands.every { |e| ce.lowRoles.includes(e.role) } };
+			~press.(ce, 107); ~press.(ce, 102);
+			~press.(ce, 45);
+			ok = ok and: { s.context == \play } and: { track.pending['1:1'].isNil };
+			~shift.(ce, 37); ~press.(ce, 37);                                           // keep: no change
+			ok = ok and: { s.context == \play } and: { track.pending['1:1'].isNil };
+			~shift.(ce, 37); ~press.(ce, 65);                                           // a tap of Solo/Arm leaves
+			ok and: { s.context == \play } and: { track.pending['1:1'].isNil } });
+		check.("menu: only stems the track's frame plays are offered", {
+			var x = ~surf.value, ce = x[0], menu = ce.menuOpen('1:4', 1);
+			menu.cands.every { |e| e.ref == menu.now.ref or: { ce.stemMisfits[e.ref.asSymbol].isNil } } });
+		check.("menu: the armed column's knobs scroll Category, Stem, Version; confirm swaps at the next bar", {
+			var x = ~surf.value, ce = x[0], track = x[1], sent = x[2], s = ce.lcDaw[1].surf, was = track.slots['1:1'], ok, ref, lines;
+			~shift.(ce, 37);
+			lines = ce.menuLines(s.menu);
+			ok = lines[0].beginsWith("kick") and: { lines[2].contains("now") } and: { ce.menuChoice(s.menu).isNil };
+			ce.midiCC(64, 29, 1, 15); ce.midiCC(127, 29, 1, 15);                    // knob 3: the last version
+			ref = ce.menuChoice(s.menu);
+			ok = ok and: { ref.notNil } and: { ref != was } and: { ce.val(29) == 0 };
+			sent.clear; ce.midiCC(64, 13, 1, 15); ce.midiCC(0, 13, 1, 15);           // knob 1: the first category
+			ok = ok and: { s.menu.sel[0] == 0 } and: { ~knobSends.(sent).any { |m| m[2] == 21 } };   // knob 2 follows
+			ce.menuGo(s.menu, s.menu.cands.detect { |e| e.ref == ref });
+			~press.(ce, 37);
+			ok = ok and: { track.pending['1:1'].notNil } and: { track.slots['1:1'] == was };
+			track.slotStep('1:1', 16);
+			ok and: { track.slots['1:1'] == ref } and: { track.undo['1:1'] == was } });
+		check.("menu: after a swap the category back (first) holds the stem before it; Track ◀ ▶ step categories", {
+			var x = ~surf.value, ce = x[0], track = x[1], s = ce.lcDaw[1].surf, was = track.slots['1:1'], other, ok;
+			~shift.(ce, 37);
+			other = s.menu.cands.detect { |e| e.ref != was and: { ce.menuFits(s.menu, e.ref) } }.ref;
+			ce.menuSwap('1:1', other); ~press.(ce, 45); track.slotStep('1:1', 16);
+			~shift.(ce, 37);
+			ok = (s.menu.cats[0] == \back) and: { s.menu.sel[0] == 1 };
+			~press.(ce, 103);
+			ok and: { ce.menuLines(s.menu)[0] == ("back 1/%".format(s.menu.cats.size)) } and: { ce.menuChoice(s.menu) == was }
+				and: { ~press.(ce, 37); track.slotStep('1:1', 32); track.slots['1:1'] == was } });
+		check.("surface: two LCs have their own context; arming the other LC's armed slot moves the arm", {
+			var x = ~surf.value(true), ce = x[0];
+			~shift.(ce, 37, 1); ~shift.(ce, 48, 2);
+			(ce.lcDaw[1].surf.context == \browse) and: { ce.lcDaw[2].surf.context == \edit }
+				and: { ~shift.(ce, 37, 2); ce.lcDaw[1].surf.context == \play } and: { ce.lcDaw[1].surf.note.contains("armed") }
+				and: { ce.lcDaw[2].surf.armed == '1:1' } });
+		check.("surface: on a hand-written track, or a track that opts out, Page ▲ / ▼ switch the mode (phase 1)", {
+			var r = ~dawLc.value, ce = r[0], x = ~surf.value, ce2 = x[0];
+			~press.(ce, 106);
+			x[1].surface = false; ~press.(ce2, 106); ~press.(ce2, 45);
+			(ce.lcDaw[1].mode == 2) and: { ce2.lcDaw[1].mode == 2 } and: { ce2.lcDaw[1].surf.context == \play } });
+		check.("knob colours: K1-K5 give every knob a colour, K5 pulses on the default", {
+			var x = ~surf.value, ce = x[0], st = ce.lcDaw[1];
+			[\k1, \k2, \k3, \k4, \k5].every { |k| ce.knobColours = k;
+				(13..36).every { |n| var l = ce.knobLook(st, n, 64); l[\rgb].size == 3 } }
+				and: { ce.knobColours = \k5; ce.knobLook(st, 13, 0)[\pulse].notNil and: { ce.knobLook(st, 13, 90)[\pulse].isNil } } });
 		// the 009 pilot: 14 stems, 13 of them column code (sc/stems/*/*.scd), the frame's harmony
 		{
 			var house = root +/+ "sc/tracks/009-house/009-house.track";
@@ -288,12 +733,24 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				ce.prepare(ScoreStreamPlayer.new, track);
 				(track.slots['1:4'] == bassRef) and: { ce.swapProblem('1:4', ce.loadTrack(house).slots['1:4']).notNil }
 					and: { ce.swapProblem('1:1', "kick909/kick909-brightness-space-punch-pattern-drop-out.stem").isNil } });
+			check.("stem track lkKeys: keys play a pitched JSON column at the key's note, a knob picks the column", {
+				var ce, track, slots, notes;
+				play.(house, 1);
+				ce = ~lastCe; track = ce.track;
+				slots = ce.stemSlots.select { |s| var c = track.columns[s];
+					c.notNil and: { c[\colCode].isNil } and: { c[\pitch] != \none } and: { c[\kit].isNil } };
+				track.lkKeys = (slots: slots.keep(2), start: slots[0], cc: 21);
+				track.lkKeysSlot = slots[0];
+				notes = ce.lkColumnNotes(64, 0.8);
+				ce.setLkCC(21, 1, {});
+				(slots.size >= 2) and: { notes.notEmpty } and: { notes.every { |n| n[\midi] == 64 } }
+					and: { track.lkKeysSlot == slots[1] } });
 		}.value;
 	}.value;
 	};
 
 	// --- every live track (or only the tracks named on the command line) ---
-	tracks = if(only.notEmpty) { only } {
+	tracks = if(only.notEmpty) { only.reject { |f| f.endsWith(".instrument") } } {
 		((root +/+ "sc/tracks/*/*.scd").pathMatch ++ (root +/+ "sc/tracks/*/*.track").pathMatch).sort
 			.select { |f| f.basename.splitext[0] == f.dirname.basename and: { ["090", "091"].indexOfEqual(f.basename.keep(3)).isNil } } };
 	if(only.isEmpty) { check.("SC live tracks found", { tracks.size >= 4 }) };
@@ -303,15 +760,37 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		check.("% loads and plays notes with the faders up".format(name), {
 			log = play.(file, 4); log.size > 0 });
 		// the Launchkey's knob 1 sends CC 21 (its default): it must reach the track (brightness of the keys)
+		// (on a stem track whose keys play a column, lkKeys, the knob picks that column)
 		check.("% Launchkey knob 1 (CC 21) reaches the track".format(name), {
-			var ce = ~lastCe; ce.setLkCC(21, 0.7, {}); ce.stateVal[\lkBright] == 0.7 });
+			var ce = ~lastCe, keys = ce.track[\lkKeys];
+			ce.setLkCC(21, 0.7, {});
+			case
+			{ keys.notNil and: { keys[\cc] == 21 } } { ce.lkColumnChoices.includes(ce.track[\lkKeysSlot]) }
+			// knobs on the active stem (lkKnobNames, 019-lsd-opus-lp): knob 1 is its level, the column the keys play
+			{ ce.track[\lkKnobNames].notNil } { (ce.val(ce.track.columns[ce.track[\lkKeysSlot]][\ccs][\fader]) - 0.7).abs < 1e-6 }
+			{ ce.stateVal[\lkBright] == 0.7 } });
+		if((~lastCe !? { |c| c.track !? { |t| t[\lkKeys] } }).notNil) {
+			check.("% Launchkey keys play the chosen column into its strip, silent at level 0".format(name), {
+				var ce = ~lastCe, t = ce.track, lv = t[\lkKeys][\level], was = ce.stateVal[lv], r, silent;
+				ce.setState(lv, 0.8, {});
+				r = ce.lkRoute(60, 0.8, 0);
+				ce.setState(lv, 0, {});
+				silent = ce.lkRoute(60, 0.8, 0)[\notes].isEmpty;
+				ce.setState(lv, was, {});
+				r[\notes].notEmpty and: { r[\lanes] === ce.stemBus[t[\columns][t[\lkKeysSlot]][\stemName]] } and: { silent } });
+			check.("% Launchkey keys: every column the knob can pick plays notes".format(name), {
+				var ce = ~lastCe, t = ce.track, was = t[\lkKeysSlot], ok;
+				ok = ce.lkColumnChoices.every { |s| t[\lkKeysSlot] = s; ce.lkColumnNotes(60, 0.8).notEmpty };
+				t[\lkKeysSlot] = was;
+				ok });
+		};
 		check.("% key pan (CC 28) starts at its maximum".format(name), { ~lastCe.lkCC[28] == 1 });
 		// the pad bank and the key pan at full: the pads still play, every key is panned
 		check.("% pad bank knobs (CC 31-38) and key pan (CC 28) turned up still play pads and keys".format(name), {
 			var ce = ~lastCe, f = ce.track[\lkNote], pads, keys;
 			f.isNil or: {
 				(31..38).do { |n| ce.setLkCC(n, 1, { }) }; ce.setLkCC(28, 1, { });
-				pads = f.(ce, 36, 1, 9); keys = f.(ce, 60, 1, 0);
+				pads = f.(ce, 36, 1, 9); keys = ce.lkRoute(60, 1, 0)[\notes];
 				(31..38).do { |n| ce.setLkCC(n, 0, { }) }; ce.setLkCC(28, 0, { });
 				pads.notEmpty and: { keys.every { |n| n[\pan].notNil and: { n[\pan] >= 0 } } } } });
 		check.("% every sample file it loads exists".format(name), {
@@ -330,6 +809,187 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			var pos = line.split($ )[2].split($.)[0].split($:), cc = 36 + pos[1].asInteger + (if(pos[0] == "2") { 48 } { 0 });
 			pressed = play.(file, 4, [[1.5, cc]]);
 			(~sig.(log, 8) != ~sig.(pressed, 8)) and: { ~sig.(log, 0).keep(~sig.(log, 0).count { |s| s.split($ )[0].asFloat < 6 }) == ~sig.(pressed, 0).keep(~sig.(pressed, 0).count { |s| s.split($ )[0].asFloat < 6 }) } });
+		// a stem track whose Launchpad plays its stems and whose Launchkey knobs follow the active one (019-lsd-opus-lp):
+		// row 1 of a column unmutes its stem at the next bar and makes it active (keys, knob names, knob 1 = its fader,
+		// knob 2 = its k1); a row below picks its pattern at the next bar; a press takes the knobs back from a drum pad;
+		// the lights and the view's names are there
+		if((~lastCe !? { |c| c.track !? { |t| t[\lkKnobNames] !? { t[\lpPress] } } }).notNil) {
+			check.("% Launchpad starts a stem at the next bar, picks patterns; Launchkey knobs on the active stem".format(name), {
+				var ce = loadCe.value, t = ce.loadTrack(file), send = { |m| }, steps = List[], slot, col, l, names, leds;
+				var tap = { |row, c| ce.lpIn(\note, ce.lpNote(row, c), 100); ce.lpIn(\note, ce.lpNote(row, c), 0) };
+				ce.prepare(ScoreStreamPlayer.new, t); ce.patterns; t[\start] !? { |st| ce.applyStart(st, send) }; ce.tickLatches(0);
+				slot = '2:2'; col = t.columns[slot];
+				steps.add(t.mix.muted.includes(slot));
+				// the keys follow the active stem when it can play keys (lkColumnPlayable), else they stay where they were
+				tap.(1, 2); steps.add(t.mix.muted.includes(slot)); steps.add(t.mix.pend.includes("mute 2:2"));
+				steps.add(t[\lkKeysSlot] == if(ce.lkColumnPlayable(col)) { slot } { '2:5' });
+				steps.add(t[\lkKnobNames].(t)[0][0] == col[\stem][\controls][\fader][\label].asString);
+				steps.add(t[\lkKnobNames].(t)[1][0] == col[\stem][\controls][\k1][\label].asString);
+				ce.setLkCC(22, 0.6, send); steps.add((ce.val(col[\ccs][\k1]) - 0.6).abs < 1e-6);
+				ce.setLkCC(21, 0.4, send); steps.add((ce.val(col[\ccs][\fader]) - 0.4).abs < 1e-6);
+				ce.mixBar(t, slot, 1); steps.add(t.mix.muted.includes(slot).not);
+				leds = t[\lpLeds].(t); steps.add(leds[ce.lpNote(1, 2)].notNil); steps.add(leds[ce.lpNote(1, 1)].notNil);
+				l = col[\patLatch]; names = col[\pats];
+				if(names.size > 1) { tap.(3, 2); steps.add(l.pending == 1); steps.add(l.now == 0);
+					ce.tickLatches(2); steps.add(l.now == 1) };
+				tap.(1, 4); steps.add(t[\lkKeysSlot] == if(ce.lkColumnPlayable(t.columns['2:4'])) { '2:4' } { '2:5' });
+				tap.(1, 3); steps.add(ce.lkCC[22] == ce.val(t.columns['2:3'][\ccs][\k1]));
+				// a drum pad that has the knobs gives them back to the active stem on a Launchpad press
+				ce.lkTarget = 36; tap.(2, 3); steps.add(ce.lkTarget.isNil);
+				ce.setLkCC(22, 0.3, send); steps.add((ce.val(t.columns['2:3'][\ccs][\k1]) - 0.3).abs < 1e-6);
+				steps.add(t[\lpView].(t)[\columns][1][\variants].size >= 2);
+				steps.every(_.value) or: { "  steps: %".format(steps).postln; false } });
+		};
+	};
+
+	// --- every instrument (sc/tracks/<id>/<id>.instrument, sc/lib/instrument.scd; or only those named) ---
+	instruments = if(only.notEmpty) { only.select { |f| f.endsWith(".instrument") } } {
+		(root +/+ "sc/tracks/*/*.instrument").pathMatch.sort };
+	instruments.do { |file|
+		var name = file.basename.splitext[0], log;
+		check.("% loads and plays notes".format(name), { log = play.(file, 4); log.size > 0 });
+		check.("% every sample file it loads exists".format(name), {
+			var m = missing.(~lastCe); if(m.notEmpty) { ("  missing: " ++ m.join(", ")).postln }; m.isEmpty });
+		// a tap on the (virtual) Launchpad toggles: a stem variant's mute or a pad voice switches at once; one that is off
+		// turns on and becomes its column's active sound; one that plays turns off with one tap, active or not, and the
+		// column's active sound stays where it was (an active one that stops stays active); a press held past
+		// lpHoldSeconds switches nothing (it makes the variant its column's active sound); every variant is lit, rows 7-8
+		// of columns 1-7 and row 7 of column 8 are dark
+		check.("% Launchpad: a tap toggles a variant at once, a long press does not, every variant is lit".format(name), {
+			var ce = ~lastCe, t = ce.track, cols = t.inst.columns, at = { |test| var pos;
+				cols.do { |c, ci| c[\variants].do { |v, ri| if(pos.isNil and: { test.(v) }) { pos = [ri + 1, ci + 1] } } }; pos };
+			var slotPos = at.({ |v| v[\slot].notNil and: { t.columns[v[\slot]].notNil } }), padPos = at.({ |v| v[\pad].notNil });
+			var tap = { |pos| ce.lpIn(\note, ce.lpNote(*pos), 100); ce.lpIn(\note, ce.lpNote(*pos), 0) };
+			var flipped = { |pos, fn| var v = ce.instVariant(*pos), was = ce.instOn(v); fn.value; ce.instOn(v) != was };
+			var held, leds = ce.instLeds, lit = cols.every { |c, ci| c[\variants].every { |v, ri| leds[ce.lpNote(ri + 1, ci + 1)].notNil } };
+			var dark = (1..7).every { |col| leds[ce.lpNote(7, col)].isNil and: { leds[ce.lpNote(8, col)].isNil } }
+				and: { leds[ce.lpNote(7, 8)].isNil };
+			var slotOk = slotPos.isNil or: { flipped.(slotPos, { tap.(slotPos) })
+				and: { t.mix.pend.includes("mute " ++ ce.instVariant(*slotPos)[\slot]).not } };
+			var padOk = padPos.isNil or: { flipped.(padPos, { tap.(padPos) })
+				and: { ce.instOn(ce.instVariant(*padPos)) } and: { ce.instLast(cols[padPos[1] - 1]) === ce.instVariant(*padPos) } };
+			// another variant of a column (the pad voice's, else the stem's): on and active by a tap; the first one, playing
+			// but no longer active, off with one tap (the active sound stays); the active one off with one tap (it stays active)
+			var pos = padPos ? slotPos, c = pos !? { cols[pos[1] - 1] }, first = pos !? { ce.instVariant(*pos) };
+			var other = c !? { c[\variants].detect { |x| x !== first } }, otherPos = other !? { [c[\variants].indexOf(other) + 1, pos[1]] };
+			var oneTap = otherPos.isNil or: {
+				if(ce.instOn(first).not) { tap.(pos) };
+				if(ce.instOn(other)) { tap.(otherPos) };
+				tap.(otherPos);
+				(ce.instOn(other) and: { ce.instLast(c) === other } and: { ce.instOn(first) }
+					and: { flipped.(pos, { tap.(pos) }) } and: { ce.instOn(first).not } and: { ce.instLast(c) === other }
+					and: { flipped.(otherPos, { tap.(otherPos) }) } and: { ce.instOn(other).not } and: { ce.instLast(c) === other }) };
+			ce.lpHoldSeconds = -1; held = padPos.isNil or: { flipped.(padPos, { tap.(padPos) }).not
+				and: { ce.instLast(cols[padPos[1] - 1]) === ce.instVariant(*padPos) } };
+			slotOk and: { padOk } and: { oneTap } and: { held } and: { lit } and: { dark } and: { slotPos.notNil or: { padPos.notNil } } });
+		// the Launch Control plays the instrument: its stems sit off the LC's numbers; a column's knobs, fader and buttons
+		// reach its active sound (the variant pressed last, else the first) and nothing else; every sound starts at level
+		// 0; another active sound: the column's CCs show its values, the first keeps its own; the fader has pickup against
+		// the active sound's level; a pad voice: fader = its Level, knob 1 = its own first knob (its knob 2: Rate or Tone,
+		// named so on the view); held Mute/Select + button 2
+		// mutes the column, held Solo/Arm + button 1 solos it (at the next bar), nothing else; impulse toggles
+		check.("% LC: a column plays its active sound's own controls; level with pickup, mute, solo, impulse".format(name), {
+			var ce = loadCe.value, t = ce.loadTrack(file), send = { |m| }, c, v, w, p, n, pn, cc, ccw, col, pressed = 0, steps = List[];
+			var near = { |a, b| (a - b).abs < 1e-6 }, press = { |x| ce.setCC(x, 1, send); ce.setCC(x, 0, send) };
+			var focus = { |x| ce.lpIn(\focus, ce.lpNote(t.inst.columns[x[\ci]][\variants].indexOf(x) + 1, x[\ci] + 1), 127) };
+			var stems = { |x| x[\variants].select { |y| y[\slot].notNil and: { t.columns[y[\slot]].notNil } } };
+			ce.prepare(ScoreStreamPlayer.new, t); ce.patterns;
+			c = t.inst.columns.detect { |x| stems.(x).size >= 2 };
+			v = stems.(c)[0]; w = stems.(c)[1]; n = c[\n]; cc = ce.slotCCs(v[\slot]); ccw = ce.slotCCs(w[\slot]);
+			col = t.columns[v[\slot]];
+			col[\pressB1] = { |self| pressed = pressed + 1 };
+			steps.add(cc[\fader] > 255);
+			steps.add(t.inst.columns.every { |x| x[\variants].every { |y| y[\level] == 0 } });
+			steps.add(near.(ce.val(cc[\fader]), 0)); steps.add(near.(ce.val(ccw[\fader]), 0));
+			focus.(v); steps.add(ce.instLast(c) === v);
+			ce.setCC(4 + n, 0.6, send); steps.add(near.(ce.val(cc[\fader]), 0.6 * v[\gain])); steps.add(near.(ce.val(ccw[\fader]), 0));
+			ce.setCC(12 + n, 0.7, send); steps.add(near.(ce.val(cc[\k1]), 0.7));
+			ce.setCC(28 + n, 0.3, send); steps.add(near.(ce.val(cc[\k3]), 0.3)); steps.add(near.(ce.val(ccw[\k3]), 0));
+			steps.add(ce.instUi[\names][12 + n] == ce.instOwnName(v, 1)); steps.add(ce.instUi[\names][4 + n] == "Level");
+			press.(36 + n); steps.add(pressed == 1);
+			ce.setCC(44 + n, 1, send); steps.add(ce.held(cc[\b2])); steps.add(ce.instUi[\on][44 + n] == true);
+			ce.setCC(44 + n, 0, send); steps.add(ce.held(cc[\b2]).not);
+			focus.(w); steps.add(ce.instLast(c) === w);
+			steps.add(near.(ce.val(12 + n), ce.val(ccw[\k1]))); steps.add(near.(ce.val(4 + n), 0));
+			ce.setCC(12 + n, 0.2, send); steps.add(near.(ce.val(ccw[\k1]), 0.2)); steps.add(near.(ce.val(cc[\k1]), 0.7));
+			steps.add(near.(ce.val(cc[\fader]), 0.6 * v[\gain]));
+			ce.faderMove(\dev, 4 + n, 0.9); steps.add(near.(ce.val(ccw[\fader]), 0));
+			ce.faderMove(\dev, 4 + n, 0); ce.faderMove(\dev, 4 + n, 0.5); steps.add(near.(ce.val(ccw[\fader]), 0.5 * w[\gain]));
+			focus.(v); steps.add(near.(ce.val(4 + n), 0.6)); steps.add(near.(ce.val(12 + n), 0.7));
+			steps.add(near.(ce.val(ccw[\fader]), 0.5 * w[\gain]));
+			p = t.inst.columns.collect { |x| x[\variants] }.flatten.detect { |y| y[\pad].notNil };
+			p !? { pn = p[\ci] + 1; focus.(p);
+				ce.setCC(4 + pn, 0.8, send); steps.add(near.(ce.lkPadValue(p[\pad], 1), 0.8));
+				ce.setCC(12 + pn, 0.4, send); steps.add(near.(ce.lkPadValue(p[\pad], 2), 0.4));
+				steps.add(ce.instUi[\names][12 + pn] == ce.lkPadKnobName(p[\pad], 2));
+				steps.add((1..3).every { |k| ce.instUi[\names][ce.instKnobCC(pn, k)].notEmpty }) };
+			ce.kbdKey(\mute, 1); ce.kbdButton(44 + n, 127, 1); ce.kbdButton(44 + n, 0, 1); ce.kbdButton(36 + n, 127, 1);
+			ce.kbdButton(36 + n, 0, 1); ce.kbdKey(\mute, 0);
+			steps.add(c[\muteL].pending == 1); steps.add(pressed == 1);
+			ce.kbdKey(\solo, 1); ce.kbdButton(36 + n, 127, 1); ce.kbdButton(36 + n, 0, 1); ce.kbdKey(\solo, 0);
+			steps.add(c[\soloL].pending == 1); steps.add(pressed == 1);
+			ce.tickLatches(1000); steps.add(near.(ce.val(cc[\fader]), 0)); steps.add(ce.instMix[\mix][\soloed] == ["1:" ++ n]);
+			ce.lpIn(\cc, ce.lpCC(\top, 1), 127); ce.lpIn(\cc, ce.lpCC(\top, 1), 0); steps.add(ce.instLeds[ce.lpCC(\top, 1)].notNil);
+			ce.lpIn(\cc, ce.lpCC(\top, 1), 127); ce.lpIn(\cc, ce.lpCC(\top, 1), 0); steps.add(ce.instLeds[ce.lpCC(\top, 1)].isNil);
+			steps.every(_.value) or: { "  steps: %".format(steps).postln; false } });
+		// Launchpad column 8 and the side buttons (a frame with lpPad8, 030's): mood / home at the next bar (Chapter steps
+		// the same moods), a chord pad moves the root at the next bar and stays, the lit one again goes back to chord 1;
+		// every mood (the 5-step one too) gives scale notes for any degree; build raises Tension (its own CC, the knob
+		// untouched) and the release brings it back; echo throw and fog sweep likewise (column 8: knobs Tension 20, Echo
+		// 28, fader Fog 12)
+		if(~lastCe.track[\frame][\lpPad8].notNil) {
+			check.("% Launchpad column 8: mood, home and Chapter switch at the next bar".format(name), {
+				var ce = loadCe.value, t = ce.loadTrack(file), send = { |m| }, steps = List[], n = ce.readJSON(file)[\chapters].size;
+				var tap = { |row| ce.lpIn(\note, ce.lpNote(row, 8), 100); ce.lpIn(\note, ce.lpNote(row, 8), 0) };
+				ce.prepare(ScoreStreamPlayer.new, t); ce.patterns; ce.tickLatches(0);
+				steps.add(t.chapter.now == 0); steps.add(n == 6);
+				tap.(1); steps.add(t.chapter.now == 0); steps.add(t.chapter.pending == 1);
+				steps.add(ce.instLeds[ce.lpNote(1, 8)][1] == 1);
+				ce.tickLatches(1); steps.add(t.chapter.now == 1); steps.add(ce.instLeds[ce.lpNote(1, 8)][1] == 0);
+				tap.(1); tap.(1); ce.tickLatches(2); steps.add(t.chapter.now == 3);
+				tap.(2); steps.add(t.chapter.now == 3); ce.tickLatches(3); steps.add(t.chapter.now == 0);
+				ce.setCC(44, 1, send); ce.setCC(44, 0, send); ce.tickLatches(4); steps.add(t.chapter.now == 1);
+				(n - 1).do { tap.(1) }; ce.tickLatches(5); steps.add(t.chapter.now == 0);
+				steps.every(_.value) or: { "  steps: %".format(steps).postln; false } });
+			check.("% Launchpad chord pads: the root moves at the next bar and stays; the lit pad again: chord 1".format(name), {
+				var ce = loadCe.value, t = ce.loadTrack(file), steps = List[], fr;
+				var tap = { |row| ce.lpIn(\note, ce.lpNote(row, 8), 100); ce.lpIn(\note, ce.lpNote(row, 8), 0) };
+				ce.prepare(ScoreStreamPlayer.new, t); ce.patterns; fr = t[\frame]; ce.tickLatches(0);
+				steps.add(fr.rootAt(t, 0) == 0);
+				tap.(4); steps.add(fr.rootAt(t, 0) == 0); steps.add(ce.instLeds[ce.lpNote(4, 8)][1] == 1);
+				steps.add(fr.rootAt(t, 1) == 3); steps.add(fr.rootAt(t, 9) == 3);
+				steps.add(ce.instLeds[ce.lpNote(4, 8)] == [ce.instColours[7][1], 0]);
+				tap.(6); steps.add(fr.rootAt(t, 9) == 3); steps.add(fr.rootAt(t, 10) == -2);
+				tap.(6); steps.add(fr.rootAt(t, 10) == -2); steps.add(fr.rootAt(t, 11) == 0); steps.add(t.chordL.now == 1);
+				steps.add((3..6).every { |r| ce.instLeds[ce.lpNote(r, 8)][0] == ce.instColours[7][0] });
+				steps.every(_.value) or: { "  steps: %".format(steps).postln; false } });
+			check.("% every mood gives scale notes for any degree; the 5-step mood plays".format(name), {
+				var moods = ~lastCe.readJSON(file)[\chapters], bare = moods.indexOfEqual("Bare"), log, fr, ok;
+				log = play.(file, 4, [[0, { var t = ~lastCe.track; t.chapter.pending = bare; t.chordL.pending = 4 }]]);
+				fr = ~lastCe.track[\frame];
+				ok = moods.size.collect { |m| (-12..24).collect { |d| fr.degMidi(d, 3, m) } }.every { |ns| ns.every(_.isNumber) };
+				ok = ok and: { (-12..24).every { |d|
+					[0, 3, 5, 7, 10].includesEqual((fr.degMidi(d, 3, bare) - fr.degMidi(0, 3, bare)).round.asInteger % 12) } };
+				ok and: { ~lastCe.track.chapter.now == bare } and: { log.size > 0 }
+					and: { (~lastCe.track.columns.values ++ ~lastCe.track.backing.values).every { |c| c[\failed].isNil } } });
+			check.("% build raises Tension to full and the release brings it back; echo throw and fog sweep".format(name), {
+				var ce = loadCe.value, t = ce.loadTrack(file), send = { |m| }, steps = List[], k = 0, fr, g = t[\global], mid;
+				var near = { |a, b| (a - b).abs < 1e-6 }, run = { |n| n.do { fr.instStep(t, k); k = k + 1 } };
+				ce.prepare(ScoreStreamPlayer.new, t); ce.patterns; fr = t[\frame];
+				steps.add(g[\tension] != 20);
+				ce.setCC(20, 0.3, send); steps.add(near.(ce.val(g[\tension]), 0.3));
+				ce.lpIn(\note, ce.lpNote(8, 8), 100); steps.add(ce.instLeds[ce.lpNote(8, 8)][0] == ce.instColours[7][1]);
+				run.(64); mid = ce.val(g[\tension]); steps.add(mid > 0.4 and: { mid < 0.9 });
+				run.(70); steps.add(near.(ce.val(g[\tension]), 1)); steps.add(near.(ce.val(20), 0.3));
+				ce.lpIn(\note, ce.lpNote(8, 8), 0); run.(20); steps.add(near.(ce.val(g[\tension]), 0.3));
+				ce.setCC(20, 0.6, send); steps.add(near.(ce.val(g[\tension]), 0.6));
+				ce.setCC(28, 0.2, send); ce.lpIn(\cc, ce.lpCC(\side, 1), 127); steps.add(near.(ce.val(g[\delay]), 1));
+				ce.lpIn(\cc, ce.lpCC(\side, 1), 0); steps.add(near.(ce.val(g[\delay]), 0.2));
+				ce.setCC(12, 0.1, send); ce.lpIn(\cc, ce.lpCC(\side, 2), 127); run.(1); steps.add(ce.val(g[\fog]) > 0.1);
+				run.(10); steps.add(near.(ce.val(g[\fog]), 1));
+				ce.lpIn(\cc, ce.lpCC(\side, 2), 0); run.(10); steps.add(near.(ce.val(g[\fog]), 0.1)); steps.add(near.(ce.val(12), 0.1));
+				steps.every(_.value) or: { "  steps: %".format(steps).postln; false } });
+		};
 	};
 
 	"% passed, % failed".format(passes, fails).postln;

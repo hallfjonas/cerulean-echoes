@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Held chords: JX-10 strings ↔ soft Hammond B3.",
   "meta": {
+    "displayName": "Held chords",
+    "displayVersion": "JX / B3",
     "role": "chords",
     "genres": [
       "house"
@@ -85,8 +87,8 @@
       ]
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room.",
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb.",
       "targets": [
         {
           "param": "room",
@@ -150,8 +152,8 @@
       "about": "next of 10 (at the next 8 bars)."
     },
     "b2": {
-      "label": "Echo throw",
-      "about": "long echo while held.",
+      "label": "Delay throw",
+      "about": "long delay while held.",
       "addon": "echoThrow",
       "mode": "hold",
       "args": {

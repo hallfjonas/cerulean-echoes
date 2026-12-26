@@ -2,8 +2,10 @@
   "format": 2,
   "name": "sd-synth-mod-brightness-space-rate-pattern-burst-2",
   "parent": "sdSynthMod/sd-synth-mod-brightness-space-rate-pattern-burst.stem",
-  "about": "Rare short high one-shots with their own echo.",
+  "about": "Rare short high one-shots with their own delay.",
   "meta": {
+    "displayName": "Accents",
+    "displayVersion": "echo",
     "role": "fx",
     "genres": [
       "groove-techno"
@@ -60,8 +62,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "some echo ↔ room and long echo."
+      "label": "Reverb",
+      "about": "some delay ↔ reverb and long delay."
     },
     "k3": {
       "label": "Rate",
@@ -69,7 +71,7 @@
     },
     "fader": {
       "label": "Level",
-      "about": "rare high accents with their own echo."
+      "about": "rare high accents with their own delay."
     },
     "b1": {
       "label": "Pattern",

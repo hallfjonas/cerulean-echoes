@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Dark fast percussion: FM claves, shaker, metal.",
   "meta": {
+    "displayName": "Dark perc",
+    "displayVersion": "claves",
     "role": "perc",
     "genres": [
       "groove-techno"
@@ -62,8 +64,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room."
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
     },
     "k3": {
       "label": "Complexity",

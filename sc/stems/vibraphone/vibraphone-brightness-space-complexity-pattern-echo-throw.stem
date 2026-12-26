@@ -4,6 +4,8 @@
   "parent": null,
   "about": "Vibraphone phrases on the chord, growing.",
   "meta": {
+    "displayName": "Vibraphone",
+    "displayVersion": "growing",
     "role": "lead",
     "genres": [
       "house"
@@ -32,7 +34,7 @@
       "label": "Tresillo"
     },
     {
-      "label": "Call echo"
+      "label": "Call delay"
     }
   ],
   "controls": {
@@ -41,8 +43,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room."
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb."
     },
     "k3": {
       "label": "Complexity",
@@ -54,11 +56,11 @@
     },
     "b1": {
       "label": "Pattern",
-      "about": "off-beat → tresillo → call echo."
+      "about": "off-beat → tresillo → call delay."
     },
     "b2": {
-      "label": "Echo throw",
-      "about": "long echo while held.",
+      "label": "Delay throw",
+      "about": "long delay while held.",
       "mode": "hold"
     }
   }
