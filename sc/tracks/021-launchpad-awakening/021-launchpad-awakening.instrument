@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "021-launchpad-awakening",
-  "about": "Launchpad X: Seq, Mod, Freeze; Launchkey knobs on focus.",
+  "about": "Launchpad X: step grid, stored patterns, Mod.",
   "lkFollow": true,
   "tempo": 134,
   "swing": 0,
@@ -26,7 +26,9 @@
   },
   "columnMix": true,
   "performanceLayout": true,
-  "drumBank": ["1:1", "1:7", "1:6", "b:3", "1:5", "b:4", "f:1", "f:3"],
+  "seqGrid": true,
+  "fillSlot": "b:4",
+  "drumBank": ["1:1", "1:6", "s:1", "s:2", "b:3", "1:5", "s:3", "f:1"],
   "frame": "021-launchpad-awakening-frame.scd",
   "chapters": [
     "Dark",
@@ -41,8 +43,8 @@
     "1:2": "sdSynthMod/sd-synth-mod-filter-decay-motion-pattern-riser-2.stem",
     "1:3": "sdSynthMod/sd-synth-mod-drive-sweep-pump-pattern-octave.stem",
     "1:4": "sdSynthMod/sd-synth-mod-density-variation-cutoff-pattern-freeze.stem",
-    "1:5": "congas727/congas727-bongos-space-complexity-pattern-fill.stem",
-    "1:6": "clap909/clap909-density-variation-hats-pattern-freeze.stem",
+    "1:5": "congas727/congas727-brightness-space-blend-pattern-hold-low.stem",
+    "1:6": "clap909/clap909-brightness-space-tune-pattern-hold-closed.stem",
     "2:1": "sdSynthMod/sd-synth-mod-brightness-space-pump-chords-colour-pad-synth-louder.stem",
     "2:2": "sdSupersawWide/sd-supersaw-wide-swell-width-release-pattern-echo-throw-2.stem",
     "2:3": "sdSynthMod/sd-synth-mod-brightness-space-vanish-pattern-echo-throw-stab-synth.stem",
@@ -55,12 +57,15 @@
   "backing": {
     "b:1": "sdNoise/sd-noise-brightness-space-sea-wind-pattern-riser.stem",
     "b:2": "sdNoise/sd-noise-brightness-space-length-pattern-swirl.stem",
-    "b:3": "clap909/clap909-clap-space-complexity-pattern-roll.stem",
+    "b:3": "clap909/clap909-brightness-space-clap-pattern-roll-wheel.stem",
     "b:4": "sdSampleMod/sd-sample-mod-brightness-space-complexity-pattern-echo-throw-4.stem",
     "b:5": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave.stem",
     "b:6": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-3.stem",
     "b:7": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-grooves.stem",
-    "b:8": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-7.stem"
+    "b:8": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-7.stem",
+    "s:1": "clap909/clap909-brightness-space-tune-pattern-hold-open.stem",
+    "s:2": "clap909/clap909-brightness-space-tune-pattern-hold-shaker.stem",
+    "s:3": "congas727/congas727-brightness-space-blend-pattern-hold-mid.stem"
   },
   "fx": {
     "f:1": "sdSampleMod/sd-sample-mod-brightness-space-weight-pattern-rewind-2.stem",
@@ -73,7 +78,7 @@
     "f:8": "sdSynthMod/sd-synth-mod-brightness-space-length-pattern-octave-2.stem"
   },
   "start": {
-    "unmute": ["1:1", "1:6", "1:4", "1:7", "1:2", "1:3"],
+    "unmute": ["1:1", "1:6", "s:1", "s:2", "1:4", "1:2", "1:3"],
     "cc": {
       "183": 0.35,
       "401": 0.5,
@@ -85,26 +90,29 @@
   },
   "columns": [
     { "name": "low", "knobs": [
-      { "wheel": ["1:1", "1:7"], "label": "Kicks", "start": 0.3333333 },
+      { "blend": "1:1", "label": "Kicks", "start": 0 },
       { "slot": "1:2", "key": "volume", "label": "Ghost", "start": 0 },
       { "slot": "1:3", "key": "volume", "label": "Sub", "start": 0 } ],
-      "buttons": { "b1": ["1:2"], "b2": [ { "slot": "1:3", "key": "b1" }, { "slot": "2:7", "key": "b1" } ] }, "variants": [
-      { "name": "kick", "slot": "1:1", "kickActivity": true, "edit": { "tone": "k1", "space": "k2" } },
-      { "name": "909 kick", "slot": "1:7" },
-      { "name": "ghost", "slot": "1:2" },
+      "buttons": { "b1": "double", "b2": "mute" }, "variants": [
+      { "name": "kick", "slot": "1:1", "twin": "1:7", "seqProfile": "kick", "kickActivity": true,
+        "edit": { "tone": "k1", "space": "k2" } },
+      { "name": "ghost", "slot": "1:2", "seqProfile": "ghost" },
       { "name": "sub", "slot": "1:3" },
       { "name": "pump sub", "slot": "2:7" } ] },
-    { "name": "tops", "knobs": [
-      { "slot": "1:6", "key": "k3" }, { "slot": "1:5", "key": "k1" }, { "slot": "b:3", "key": "k1" } ],
-      "buttons": { "b1": ["1:6", "1:5", "b:3"] }, "variants": [
-      { "name": "seq hats", "slot": "1:6", "freeze": true, "shape": true, "seqProfile": "hat",
-        "edit": { "tone": "k3", "density": "k1", "variation": "k2" } },
-      { "name": "909 clap", "slot": "b:3", "edit": { "tone": "k1", "space": "k2", "variation": "k3" } },
-      { "name": "bongos", "slot": "1:5", "edit": { "tone": "k1", "space": "k2", "variation": "k3" } },
-      { "name": "swung 16ths", "slot": "b:4", "db": -10 } ] },
+    { "name": "tops", "knobs": [ { "all": "brightness" }, { "all": "space" }, { "all": "complexity", "seq": false } ],
+      "buttons": { "b1": "fill", "b2": "mute" }, "variants": [
+      { "name": "closed hat", "slot": "1:6", "seqProfile": "hat", "edit": { "tone": "k1", "space": "k2" } },
+      { "name": "open hat", "slot": "s:1", "seqProfile": "openHat", "edit": { "tone": "k1", "space": "k2" } },
+      { "name": "shaker", "slot": "s:2", "seqProfile": "shaker", "edit": { "tone": "k1", "space": "k2" } },
+      { "name": "909 clap", "slot": "b:3", "complexity": true,
+        "edit": { "tone": "k1", "space": "k2", "variation": "k3" } },
+      { "name": "low perc", "slot": "1:5", "seqProfile": "percLow",
+        "edit": { "tone": "k1", "space": "k2", "variation": "k3" } },
+      { "name": "mid perc", "slot": "s:3", "seqProfile": "percMid",
+        "edit": { "tone": "k1", "space": "k2", "variation": "k3" } } ] },
     { "name": "bass", "knobs": [ { "all": "brightness" }, { "all": "complexity" }, { "all": "variation" } ],
       "variants": [
-      { "name": "seq bass", "slot": "1:4", "freeze": true, "seqProfile": "bass",
+      { "name": "seq bass", "slot": "1:4", "seqProfile": "bass",
         "edit": { "tone": "k3", "density": "k1", "variation": "k2" } },
       { "name": "rolling bass", "slot": "b:5" },
       { "name": "sparse bass", "slot": "b:6" },

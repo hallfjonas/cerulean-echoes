@@ -40,6 +40,10 @@
 		self.patchParams[activity] = (key: \activity, start: 0.5, apply: { self.drumFeedback });
 		self.patchValues[activity] = 0.5
 	};
+	if(v[\complexity]) { var cx = self.patchParamId(self.instVariantId(v), \complexity);
+		self.patchParams[cx] = (key: \complexity, start: 0.35, apply: { });
+		self.patchValues[cx] = 0.35
+	};
 	if(v[\fill]) { var fill = self.instFillId(v);
 		self.patchParams[fill] = (key: \complexity, start: 0, apply: { });
 		self.patchValues[fill] = 0
@@ -73,6 +77,9 @@
 	case
 	{ key == \volume } { (param: self.instVolumeId(v)) }
 	{ key == \cycle and: { stem.notNil and: { profile.notNil } } } { (cycle: stem) }
+	// a sequenced kick keeps its Activity (the pickups); its Pulses are the sequencer's
+	{ key == \activity and: { v[\kickActivity] and: { self.track[\seqGrid] == true } } } {
+		(param: self.patchParamId(self.instVariantId(v), \activity), label: "Activity") }
 	{ profile.notNil and: { self.performSeqEditKeys.includes(key) } and: {
 		[\gateLength, \pitch].includes(key).not or: { profile == \bass } } } {
 		(seq: stem, key: key) }
@@ -123,7 +130,10 @@
 ~ce.instControlValue = { |self, ctl| case
 	{ ctl[\param].notNil } { self.patchValues[ctl[\param]] }
 	{ ctl[\cycle].notNil } { var state = self.performSeqState(ctl[\cycle]);
-		(state[\wantedVariant] ? state[\variant] ? 0) / 3 }
+		var place = state[\wantedVariant] ? state[\variant] ? 0;
+		// a bank: the knob goes through the places that hold a pattern
+		if(state[\bank] == true) { var used = self.seqBankUsed(ctl[\cycle]);
+			(used.indexOf(place) ? 0) / (used.size - 1).max(1) } { place / 3 } }
 	{ ctl[\seq].notNil } { self.performSeqEditValue(ctl[\seq], ctl[\key]) }
 	{ ctl[\trim].notNil } { ctl[\trim][\level] }
 	{ ctl[\pad].notNil } { self.lkPadValue(ctl[\pad], ctl[\knob]) }
@@ -136,7 +146,8 @@
 		};
 		self.setPatchParam(ctl[\param], value, send)
 	}
-	{ ctl[\cycle].notNil } { self.performSeqSelectVariation(ctl[\cycle], (value * 3).round.asInteger); self.lpRepaint }
+	{ ctl[\cycle].notNil } { var used = if(self.performSeqState(ctl[\cycle])[\bank] == true) { self.seqBankUsed(ctl[\cycle]) } ?? { (0..3) };
+		self.performSeqSelectVariation(ctl[\cycle], used[(value * (used.size - 1)).round.asInteger]); self.lpRepaint }
 	{ ctl[\seq].notNil } { self.performSeqEdit(ctl[\seq], ctl[\key], value); self.lpRepaint; self.drumFeedback }
 	{ ctl[\trim].notNil } { var v = ctl[\trim]; v[\level] = value; self.instLevels(self.track.inst.columns[v[\ci]], send) }
 	{ ctl[\pad].notNil } { self.setLkPadValue(ctl[\pad], ctl[\knob], value, send) }
@@ -165,7 +176,8 @@
 		v[\pad] !? { |pad| self.lkPadSet[pad] = (self.lkPadSet[pad] ? ()).put(1, 0.8) }
 	};
 	c[\controls] = c[\knobBind] !? { |bind| bind.collect { |b|
-		if(b[\all].notNil) { c[\variants].collect { |v| self.instSharedControl(v, b[\all].asSymbol) }.reject(_.isNil) } {
+		if(b[\all].notNil) { c[\variants].reject { |v| b[\seq].asString == "false" and: { v[\seqProfile].notNil } }
+			.collect { |v| self.instSharedControl(v, b[\all].asSymbol) }.reject(_.isNil) } {
 			[self.instBoundControl(c, b)] } } }
 		?? { self.instEditRows[0].collect { |key| c[\variants].collect { |v| self.instControlOf(v, key) }.reject(_.isNil) } };
 	c[\knobs] = c[\controls].collect { |controls| controls.first !? { |ctl| self.instControlValue(ctl) } ? 0 }
@@ -175,6 +187,7 @@
 ~ce.instSharedControl = { |self, v, job| case
 	{ job == \brightness } { self.instControlOf(v, \tone) }
 	{ job == \complexity and: { v[\fill] } } { (param: self.instFillId(v)) }
+	{ job == \complexity and: { v[\complexity] } } { (param: self.patchParamId(self.instVariantId(v), \complexity)) }
 	{ job == \complexity and: { v[\seqProfile].notNil } } { self.instControlOf(v, \density) }
 	{ self.instControlOf(v, job) } };
 // The control of one entry of a column's "knobs" (the instrument file): a wheel of variants, a variant's Volume, or a
@@ -183,6 +196,7 @@
 	case
 	{ b[\wheel].notNil } { (param: self.patchParamId("column." ++ c[\n], \wheel), label: b[\label] ? "Wheel", endless: true) }
 	{ b[\echo].notNil } { (param: self.patchParamId("column." ++ c[\n], \echo), label: b[\label] ? "Echo") }
+	{ b[\blend].notNil } { (param: self.patchParamId("column." ++ c[\n], \blend), label: b[\label] ? "Blend") }
 	{ key == \volume } { (param: self.instVolumeId(self.track.inst.bySlot[slot]), label: b[\label] ? "Volume") }
 	{ (cc: self.slotCCs(slot)[key], label: self.instStem(self.track.inst.bySlot[slot])[\stem][\controls][key][\label]) } };
 // A column's echo: every sound's strip sends into its orbit's echo, x = 0 none ... 1 full, at once also on sounding notes.
@@ -199,6 +213,11 @@
 		var set = { |x| self.wheelLevels(x, slots.size + 1).do { |lv, k| variants[k][\wheel] = lv } };
 		start = start ? 0; set.(start);
 		self.patchParams[id] = (key: \wheel, start: start, apply: { |x, send| set.(x); self.instLevels(c, send) }) };
+	// a sound and its twin: 0 = the sound, the middle = both in full, 1 = the twin
+	b[\blend] !? { |slot| var v = self.track.inst.bySlot[slot.asSymbol];
+		var set = { |x| v[\wheel] = ((1 - x) * 2).min(1); v[\twinWheel] = (x * 2).min(1) };
+		start = start ? 0; set.(start);
+		self.patchParams[id] = (key: \blend, start: start, apply: { |x, send| set.(x); self.instLevels(c, send) }) };
 	b[\echo] !? { start = start ? 0;
 		self.patchParams[id] = (key: \echo, start: start, apply: { |x, send| self.instEcho(c, x, send) }) };
 	if(start.notNil and: { id.notNil }) {

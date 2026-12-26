@@ -1,11 +1,11 @@
 {
   "format": 2,
-  "name": "clap909-density-variation-hats-pattern-freeze",
+  "name": "clap909-brightness-space-tune-pattern-hold-shaker",
   "parent": "clap909/clap909-density-variation-tone-pattern-freeze.stem",
-  "about": "Sequenced hats; a wheel blends closed, open, shaker.",
+  "about": "Sequenced 727 shaker.",
   "meta": {
-    "displayName": "Seq hats",
-    "displayVersion": "wheel",
+    "displayName": "Shaker",
+    "displayVersion": "seq",
     "role": "hats",
     "genres": [
       "groove-techno",
@@ -14,11 +14,9 @@
     "energy": 3,
     "tags": [
       "909",
-      "727",
       "hats",
-      "shaker",
       "sequencer",
-      "wheel"
+      "shaker"
     ],
     "harmony": "none"
   },
@@ -33,7 +31,7 @@
   },
   "pitch": "none",
   "orbit": 1,
-  "code": "rehearsal-hats-wheel.scd",
+  "code": "hat-seq.scd",
   "frame": {
     "break": "stay",
     "swing": false,
@@ -55,9 +53,9 @@
   ],
   "controls": {
     "k1": {
-      "label": "Density",
-      "about": "Offbeats, the straight groove, then ghost hits.",
-      "param": "density",
+      "label": "Brightness",
+      "about": "dull ↔ bright.",
+      "param": "bright",
       "range": [
         0,
         1
@@ -65,37 +63,36 @@
       "default": 0.5
     },
     "k2": {
-      "label": "Variation",
-      "about": "Repeat or vary accents and timing per bar.",
-      "param": "variation",
+      "label": "Reverb",
+      "about": "dry ↔ reverb.",
+      "param": "space",
       "range": [
         0,
         1
       ],
-      "default": 0
+      "default": 0.2
     },
     "k3": {
-      "label": "Hats",
-      "about": "closed → open → shaker, always a blend of all.",
-      "param": "amp",
+      "label": "Tune",
+      "about": "lower ↔ higher.",
+      "param": "rate",
       "range": [
         0,
         1
       ],
-      "default": 0,
-      "endless": true
+      "default": 0.5
     },
     "fader": {
       "label": "Level",
-      "about": "Hats and shaker together."
+      "about": "Shaker."
     },
     "b1": {
       "label": "Pattern",
       "about": "straight → groove → sparse → off-beat."
     },
     "b2": {
-      "label": "Freeze",
-      "about": "Freeze or release at the next bar.",
+      "label": "Hold",
+      "about": "no job: the sequencer keeps the rhythm.",
       "mode": "hold"
     }
   }

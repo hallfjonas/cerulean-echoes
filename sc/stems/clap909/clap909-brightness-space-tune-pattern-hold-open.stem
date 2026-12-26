@@ -1,38 +1,41 @@
 {
   "format": 2,
-  "name": "clap909-clap-space-complexity-pattern-roll",
-  "parent": "clap909/clap909-brightness-space-complexity-pattern-roll.stem",
-  "about": "A wheel of clap, snare and rim, a rhythm each.",
+  "name": "clap909-brightness-space-tune-pattern-hold-open",
+  "parent": "clap909/clap909-density-variation-tone-pattern-freeze.stem",
+  "about": "Sequenced open 909 hat.",
   "meta": {
-    "displayName": "909 clap",
-    "displayVersion": "wheel",
-    "role": "clap",
+    "displayName": "Open hat",
+    "displayVersion": "seq",
+    "role": "hats",
     "genres": [
       "groove-techno",
-      "techno",
-      "house"
+      "techno"
     ],
     "energy": 3,
     "tags": [
       "909",
-      "clap",
-      "snare",
-      "rim",
-      "wheel"
+      "hats",
+      "sequencer",
+      "open"
     ],
     "harmony": "none"
   },
   "sample": {
-    "name": "clap909"
+    "name": "clap909",
+    "kit": {
+      "hat": "tr909/hh-00.wav",
+      "open": "tr909/oh-00.wav",
+      "shake": "tr727/sh-01.wav",
+      "shakeUp": "tr727/sh-00.wav"
+    }
   },
-  "gain": 1,
   "pitch": "none",
   "orbit": 1,
-  "code": "clap-wheel.scd",
+  "code": "hat-seq.scd",
   "frame": {
     "break": "stay",
     "swing": false,
-    "tensionFilter": false
+    "thin": false
   },
   "patterns": [
     {
@@ -50,15 +53,14 @@
   ],
   "controls": {
     "k1": {
-      "label": "Clap",
-      "about": "clap → snare → rim, always a blend of all.",
-      "param": "amp",
+      "label": "Brightness",
+      "about": "dull ↔ bright.",
+      "param": "bright",
       "range": [
         0,
         1
       ],
-      "default": 0,
-      "endless": true
+      "default": 0.5
     },
     "k2": {
       "label": "Reverb",
@@ -71,21 +73,26 @@
       "default": 0.2
     },
     "k3": {
-      "label": "Complexity",
-      "about": "main hits → ghosts → more → snare rolls.",
-      "default": 0.35
+      "label": "Tune",
+      "about": "lower ↔ higher.",
+      "param": "rate",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.5
     },
     "fader": {
       "label": "Level",
-      "about": "clap, snare and rim together."
+      "about": "Open hat."
     },
     "b1": {
       "label": "Pattern",
       "about": "straight → groove → sparse → off-beat."
     },
     "b2": {
-      "label": "Roll",
-      "about": "snare roll while held.",
+      "label": "Hold",
+      "about": "no job: the sequencer keeps the rhythm.",
       "mode": "hold"
     }
   }

@@ -9,9 +9,12 @@ strip: (roomR: \room),
 start: { |col, ce| ce.bassStart(col) },
 update: { |col, send| col.setState(\room, 0.9 * 0.5 * col[\ce].bassSynth(col[\track])[\space], send) },
 notes: { |col, k|
-	var ce = col[\ce], kit = ce.kitOf(col), tr = col[\track], b = (k / 16).floor, step = if(col.held(\b1)) { 2 } { 4 };
+	var ce = col[\ce], kit = ce.kitOf(col), tr = col[\track], b = (k / 16).floor;
+	// 021: the sequencer's hits (seqHits) say where the kick plays; its double time is the column's button
+	var seq = col[\seqHits] !? { |f| f.(k) };
+	var step = if(col.held(\b1) or: { tr[\seqGrid] == true and: { tr.inst[\double] == true } }) { 2 } { 4 };
 	var j, p, w, gw, lp, tn, dec, sweep, br, adsr = kit[\adsr];
-	var anchor = k % step == 0;
+	var anchor = if(seq.isNil) { k % step == 0 } { seq.notEmpty };
 	var activity = if(tr[\performanceLayout] == true) { ce.patchValue(("slot." ++ col[\slot]).asSymbol, \activity) } ? 0.5;
 	// In the performance instrument, Activity adds quiet pickups before beats 3 and 1.
 	var pickup = (k % 16 == 7 and: { activity >= 0.65 }) or: { k % 16 == 15 and: { activity >= 0.85 } };
@@ -20,6 +23,7 @@ notes: { |col, k|
 		j = ce.bassSynth(tr); p = j[\punch]; tn = ce.bassTune(tr);
 		dec = 2 ** ((j[\decay] - 0.5) * 2); sweep = 2 * j[\sweep]; br = 2 ** ((j[\brightness] - 0.5) * 2);
 		w = ce.wumms(tr); gw = 0.85 * kit[\dB].(1.5 * w) * kit[\dB].(3 * j[\pump]);
+		if(seq.notNil and: { anchor }) { gw = gw * seq[0][\vel] };
 		if(anchor.not) { gw = gw * 0.4; dec = dec * 0.65 };
 		lp = (lpOn: 1, bright: 0, lo: 600, hi: 600, tone: kit[\tone], hold: if(anchor) { step } { 1 },
 			cutMul: (2 ** ((j[\filter] - 0.5) * 6)) * (1 - (0.6 * j[\motion] * ce.sine(b / 2))) * br.sqrt,

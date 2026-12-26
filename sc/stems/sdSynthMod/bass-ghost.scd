@@ -12,10 +12,15 @@ update: { |col, send| var j = col[\ce].bassSynth(col[\track]), s = 0.35 + (0.45 
 notes: { |col, k|
 	var ce = col[\ce], st = col[\st], kit = ce.kitOf(col), tr = col[\track], b = (k / 16).floor, t = k / 16, out = List[];
 	var j, w, gw, lp, r, tn, pos = k % 4, adsr = kit[\adsr], hits = [[], [3], [2, 3], [2]];
+	// 021: the sequencer says where; in double time nothing lands on an added kick
+	var seq = col[\seqHits] !? { |f| f.(k) };
+	var here = if(seq.isNil) { hits[col[\patLatch].atBar(b)].includes(pos) } {
+		seq.notEmpty and: { (tr.inst[\double] == true and: { pos == 2 }).not } };
 	if(col.held(\b2)) { st[\riserStart] = st[\riserStart] ? t.floor } { st[\riserStart] = nil };
-	if(tr.breakAt(b).not and: { hits[col[\patLatch].atBar(b)].includes(pos) }) {
+	if(tr.breakAt(b).not and: { here }) {
 		j = ce.bassSynth(tr); tn = ce.bassTune(tr); w = ce.sine(b / 2);
 		gw = 0.67 * kit[\dB].(3 * ce.wumms(tr)) * (1 - (j[\pump] * [1, 0.6, 0.3, 0][pos]));
+		if(seq.notNil) { gw = gw * seq[0][\vel] };
 		lp = (lpOn: 1, bright: 0, lo: 100, hi: 100, tone: kit[\tone], lane: \pump,
 			cutMul: (2 ** ((j[\filter] - 0.5) * 6)) * (1 - (0.6 * j[\motion] * w)),
 			shape: 0.7 * j[\drive]);

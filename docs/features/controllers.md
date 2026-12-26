@@ -79,31 +79,38 @@ you move something. Every control sends a number from 0 to 127.
   `sc/lib/launchpad-x.scd`); a stem track's frame can bring them (`sc/lib/stemtrack.scd`). The instrument
   (`sc/lib/instrument.scd`) is the main way to play it; what every Launchpad track shares is in `sc/lib/lp-grid.scd`.
 - The round top buttons mean the same in every track that uses them: 1 impulse, 2 freeze, 3 mod (the LFO bank),
-  4 seq (16 steps on rows 7 and 8), 5 shift (hold), 6 capture (in seq). The view shows only the ones a track uses.
-- `021-launchpad-awakening`: the Launchpad track. It plays like `030-sequencer-rehearsal` (stems as variants, seq,
-  mod, freeze, the LFO bank) and the Launchkey knobs 1 to 7 follow the sound you tapped or selected last on the
-  Launchpad (its three knobs, then its page knobs), as `019-lsd-opus-lp` did for its stems. A drum pad that has the
-  knobs keeps them. An instrument turns this on with `"lkFollow": true`.
-- The LC knobs of 021's low column: Kicks, a wheel that is quiet at the top and crossfades the kick and the 909 kick;
-  Ghost (the dark kicks between the beats) and Sub, their volumes (0 at the start, the middle is their normal level).
-  All four pads are on at the start. Button 1 picks the 16ths of each beat the ghosts land on: off (the start), 4, 3+4,
-  3; the kicks always stay four on the floor. Button 2 steps the sub's pattern (pump, fifth, syncopated;
-  the pump sub's too). On the tops, button 1 cycles hats,
-  bongos and clap together: straight, groove (the hats and shaker play 019-lsd-opus's Groove), sparse, off-beat. In column 8, Fog is on knob 3 and Thin on the fader (030 has them the other way round).
+  4 seq (the pattern knobs; 16 steps on rows 7 and 8), 5 shift (hold), 6 capture. An instrument with a permanent step
+  grid (021) uses 1 and 2 for the previous / next pattern instead. The view shows only the ones a track uses.
+- `021-launchpad-awakening`: the Launchpad track. It plays like `030-sequencer-rehearsal` (stems as variants, mod, the
+  LFO bank) and the Launchkey knobs 1 to 7 follow the sound you tapped or selected last on the Launchpad (its three
+  knobs, then its page knobs), as `019-lsd-opus-lp` did for its stems. A drum pad that has the knobs keeps them. An
+  instrument turns this on with `"lkFollow": true`.
+- 021's **step grid** (`"seqGrid": true`): rows 7 and 8 always show the 16 steps of the pad tapped last, with a running
+  light. Shift + tap picks a pad without switching it. Kick, ghost, closed hat, open hat, shaker, low perc, mid perc
+  and the seq bass are sequenced: tap a step to add or remove it (heard from the next 16th). Any other pad shows what
+  it last played. Top buttons 1 / 2 (▲ / ▼) step the pad's patterns at the next bar; for the subs and the clap they step
+  the patterns of their stem.
+- **Your own patterns:** every sequenced pad has 16 places. Edit a pattern (steps, or with Seq on the LC's pattern
+  knobs), then Capture stores it in the next empty place; it flashes while there is something to store. Holding Capture
+  drops the edit; Shift + Capture overwrites one of your own patterns, never the track's. They are written to
+  `021-launchpad-awakening-patterns.json` beside the instrument file (commit it to keep them).
+- 021's low column: one kick pad for both kicks (LC knob 1 mixes kick ↔ 909 kick, never silent), ghost, sub, pump sub.
+  Knobs 2 and 3: ghost and sub volume. Button 1 held: a kick on every 8th. Button 2 held: mute. Ghost patterns: off
+  (the start), 4, 3+4, 3.
+- 021's tops column: closed hat, open hat, shaker, clap, low perc, mid perc (clap and percussion off at the start).
+  Knobs 1 to 3: Brightness and Space for every sound, Complexity for the clap. Button 1 held: swung 16ths on top.
+  Button 2 held: mute. The percussion's blend (tumbao, talk, full) and the clap's (clap, snare, rim) are on the held
+  pad and on Launchkey knob 3.
+- In column 8, Fog is on knob 3 and Thin on the fader (030 has them the other way round); Home returns to the start
+  mood and chord 1; build is the bottom round button. All of these still switch at the next bar.
 - The LC knobs of 021's bass, melody and harmony columns: Brightness on knob 1, Complexity on knob 2, for every sound of
   the column by the same turn; knob 3 is Echo on melody and harmony, and on bass the seq
   bass's Variation (the notes stay, their loudness and timing move a little from bar to bar). A sound without a Complexity of
   its own (FM bass, acid 303, italo arp, the pads, strings and stabs) gets one from the instrument (`"fill": true`): its
   last hit comes back, softer and short, on more and more 16ths, and full 16ths add an octave. The drone and shimmer pads
   have Brightness only.
-- The LC knobs of 021's tops column are three **wheels**, after 020's Hats knob: they go round without an end, and the
-  sounds sit around them. Each has three blends each, a third of a turn apart, that fade into each other and
-  are never silent; the pad, its Volume (hold the pad) and the column fader set how loud they are. Hats: closed hat,
-  open hat, shaker, each in front with the other two softer. Bongos: the same congas and bongos from calm to busy
-  (tumbao, talk, full). Clap: the clap on 2 and 4, a snare backbeat with ghost notes, a syncopated rim shot. The
-  pads of Bongos and Clap are off at the start. Shape (row 8) and a held pad borrow the knobs as before; the hats'
-  Density and Variation are on the held pad and on the Launchkey knobs. An instrument's column names its knobs with
-  `"knobs"` (`sc/lib/instrument.scd`); a stem's knob goes round with `"endless": true` (`docs/features/stems.md`).
+  An instrument's column names its knobs with `"knobs"` (`sc/lib/instrument.scd`); a stem's knob goes round with
+  `"endless": true` (`docs/features/stems.md`).
 - Auto-perform and takes play and record the Launchpad too (`lp` steps,
   `tools/trajectory/perform/script-format-v2.md`).
 - Such a track's Live page shows one LC page and the Launchpad side by side, the Launchpad square and as high as the

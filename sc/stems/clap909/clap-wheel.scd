@@ -1,10 +1,10 @@
-// The clap wheel of 021, after the claps, ghosts and snares of 020's tops (tops-grve.scd). Knob 1 (Clap) goes round three
+// The clap wheel of 021, after the claps, ghosts and snares of 020's tops (tops-grve.scd). Knob 3 (Clap) goes round three
 // corners, a third of a turn apart and never silent (the pad, its Volume and the column fader set the level). Each has its
 // own sound in front with its own rhythm, the other two softer (mix, below), straight lines between: the 909 clap on 2
 // and 4; the 909 snare, a backbeat with ghost notes; the rim shot, syncopated. Button 1, for all three: Straight; Groove
-// (late ghosts, the snare's second hit early); Sparse; Off-beat (the rim between the beats). Knob 3 (Complexity) in
+// (late ghosts, the snare's second hit early); Sparse; Off-beat (the rim between the beats). Complexity (021's column knob) in
 // four steps: the main hits; with ghosts; more of them; and, every fourth bar, a snare roll rising over the last beat.
-// Button 2 held: a snare roll. Tension from the middle up: a snare roll that thickens.
+// Button 2 held: a snare roll. Knob 1: dull ↔ bright. Tension from the middle up: a snare roll that thickens.
 // A figure is 16 steps, a digit the loudness (9 = full), "." a rest.
 (
 // the levels of clap, snare and rim at each corner
@@ -29,10 +29,12 @@ var sounds = [["tr909/cp-00.wav", "RolandTR909_cp:0", 0.85, 0.48], ["tr909/sd-00
 strip: (space: \k2),
 notes: { |col, k|
 	var ce = col[\ce], kit = ce.kitOf(col), b = (k / 16).floor, s = (k % 16).asInteger, out = List[];
-	var v = col[\patLatch].atBar(b), cx = (col.knob(\k3) * 3).round.asInteger, tension = ce.val(col[\track].global.tension) ? 0;
-	var levels = ce.wheelMix(col.knob(\k1), mix);
+	var v = col[\patLatch].atBar(b), tension = ce.val(col[\track].global.tension) ? 0;
+	var levels = ce.wheelMix(col.knob(\k3), mix), tone = 2 ** ((col.knob(\k1) - 0.5) * 2);
+	// 021's column knob Complexity (the instrument's own parameter); elsewhere the default
+	var cx = ((ce.patchValue(("slot." ++ col[\slot]).asSymbol, \complexity) ? 0.35) * 3).round.asInteger;
 	var hit = { |i, g, at = 0| var x = sounds[i];
-		out.add(kit[\smp].(x[0], x[1], g, (lpOn: 1, bright: 0.5, lo: 3500, hi: 14000, tone: kit[\fog], hp: 300,
+		out.add(kit[\smp].(x[0], x[1], g, (lpOn: 1, bright: (0.5 * tone).min(1), lo: 3500 * tone, hi: 14000, tone: kit[\fog], hp: 300 * tone,
 			pan: x[3], at: at), \clap909)) };
 	figs.do { |f, i| var c = f[v][cx.min(2)][s];
 		// a soft hit on an odd 16th comes late
