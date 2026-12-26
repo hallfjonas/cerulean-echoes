@@ -23,6 +23,7 @@
 //                    pages only
 //   GET /log, POST /log   the event log of this player session (event-log.mjs): server, SuperCollider and page
 //                    events, also in a JSONL file ($TMPDIR/cerulean-echoes/); own host only
+//   CE_LAN=1         also answers other devices in the network (an iPad), behind a printed key (lan-access.mjs)
 import http from 'http'
 import fs from 'fs'
 import path from 'path'
@@ -43,13 +44,13 @@ import { createStemSwap } from './stem-swap.mjs'
 import { createStemFit } from './stem-fit.mjs'
 import { identityLabel, readIdentity, runningIdentity } from './identity.mjs'
 import { createEventLog } from './event-log.mjs'
+import { createLanAccess } from './lan-access.mjs'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
 const port = Number(process.argv[2] ?? 8766)
 const PERFORM = path.join(root, 'perform')
-const LOCAL_HOSTS = [`localhost:${port}`, `127.0.0.1:${port}`]
-const fromOwnPage = request => LOCAL_HOSTS.includes(request.headers.host) &&
-  (!request.headers.origin || LOCAL_HOSTS.some(host => request.headers.origin === 'http://' + host))
+const lan = createLanAccess({ port })
+const { fromOwnPage } = lan
 const TYPES = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css',
   '.wav': 'audio/wav', '.jsonl': 'application/x-ndjson' }
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -81,6 +82,7 @@ const identity = readIdentity({ repo, port })
 const server = http.createServer((request, response) => {
   const url = new URL(request.url, `http://${request.headers.host}`)
   logRequest(request, response, url)
+  if (lan.refuse(request, response, url)) return
   if (url.pathname === '/identity') {
     return response.writeHead(200, { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
       .end(JSON.stringify({ ...identity, scPorts: sc.ports, eventLog: events.file }))
@@ -148,8 +150,9 @@ const server = http.createServer((request, response) => {
   response.writeHead(200, { ...CORS, 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream',
     'Cache-Control': 'no-store' })
   fs.createReadStream(file).pipe(response)
-}).listen(port, '127.0.0.1', () => {
+}).listen(port, lan.bind, () => {
   console.log(`player: http://localhost:${port} (${identityLabel(identity)}, ${repo}, event log: ${events.file})`)
+  for (const address of lan.urls()) console.log(`on the iPad (same network): ${address}`)
   events.log('server', 'start', { ...identity, node: process.version })
 })
 server.on('error', async error => {

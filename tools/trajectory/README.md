@@ -32,6 +32,19 @@ size: both LC pages and the Launchkey row with every control's name and value (t
 Designer.
 The server only answers to its own pages (Origin and Host are checked on the routes that run something).
 
+### On an iPad
+
+The iPad is a touch surface for the player on the Mac: the sound and the controllers stay on the Mac.
+
+```bash
+cd tools && CE_LAN=1 node trajectory/server.mjs
+```
+
+It prints an address with a key (`on the iPad (same network): http://…:8766/?key=…`). Open it in Safari on the iPad, in
+landscape; the key is new on every start. Without `CE_LAN=1` the player answers only on this machine. From the network,
+quitting the player and changing the recordings folder are refused (`lan-access.mjs`). The connection is plain HTTP, so
+use it only in a network you trust. Not yet: portrait (the Launchpad view overlaps), a start from Cerulean Echoes.app.
+
 1. Pick a track in the sidebar: **Live** holds the live tracks.
    SuperCollider tracks (`sc/tracks/`, listed under their plain id) play through SC: the server starts `sclang sc/engine.scd` on the first SC load (a few seconds) and
    ends it with itself; the Live and Labs pages show SC's LC view (`sc/ui/index.html` at `/sc/`); the controllers go straight to
