@@ -1,6 +1,6 @@
 // Frame of 021 (021-launchpad-awakening.instrument): the 030 texture machine's frame with Fog and Thin swapped on
-// column 8 (Fog on knob 3, Thin on the fader); Home goes to the start mood (Tight) and chord 1; build sits on the bottom
-// round button, because the step grid takes rows 7 and 8. Everything else is 030's; the control texts are 021's own.
+// column 8 (Fog on knob 3, Thin on the fader); Home goes to the start mood (Tight) and chord 1; build sits on top button
+// 6 (Note), because the step grid takes rows 7 and 8. Everything else is 030's; the control texts are 021's own.
 // @mode 16 Mode 1 — Layers
 // @col 16:1 1 low
 // @col 16:2 2 tops
@@ -64,8 +64,7 @@ var frame;
 frame = (thisProcess.nowExecutingPath.dirname +/+ "../030-texture-machine/030-texture-machine-frame.scd").load;
 ~ce.fogOnKnob = nil;
 frame[\homeMood] = 1;
-frame[\sideBuild] = true;
-frame[\lpLabels] = (pads: ["mood", "home", "3", "4", "5", "6", "", ""], side: ["echo", "fog", "", "", "", "", "", "build"]);
-frame[\textureSideLabels] = frame[\textureSideLabels] !? { |names| { |f, track| names.value(f, track).copy.put(7, "build") } };
+frame[\topBuild] = true;
+frame[\lpLabels] = (pads: ["mood", "home", "3", "4", "5", "6", "", ""], side: ["echo", "fog", "", "", "", "", "", ""]);
 frame
 )

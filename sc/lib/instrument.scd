@@ -6,6 +6,7 @@
 //            (pad: the Launchkey pad note whose voice it plays, the frame's padNotes); on: true = it plays from the
 //            start; db: its gain in dB (the mix: a stem's fader is its level × this gain, a pad voice's notes are
 //            multiplied by it through the frame, ~ce.instPadGain)
+//            twin: a second stem of the same sound (021's 909 kick), twinDb: its gain (default db)
 //   a column's knobs (optional, with performanceLayout): what its LC knobs 1-3 turn instead of Density / Variation /
 //            Tone for the whole column; three entries, each one of (021's low and tops columns):
 //              (slot, key: k1 | k2 | k3)             that stem's knob, under its own name
@@ -13,6 +14,7 @@
 //              (wheel: [slots], label, start)        an endless knob that crossfades the variants' levels, off at 0
 //              (all: brightness | complexity | …)    that job of every sound in the column that has it, by the same turn
 //              (echo: true, label)                   the echo send of every sound in the column
+//              (none: true)                          no job
 //   a variant's fill: true: a Complexity for a sound without its own (instrument-edit.scd, instFill)
 //   a column's buttons (optional): (b1: [slots], b2: [slots]): the stems a button presses together, instead of the
 //            active sound's; the view shows the first one's pattern and name. An entry (slot, key: b1) presses that
@@ -73,7 +75,7 @@
 				v[\on] == true or: { v[\slot].notNil and: { unmute.includesEqual(v[\slot]) } }
 			};
 			(name: v[\name] ? "", ci: ci, slot: v[\slot] !? { |s| s.asSymbol }, pad: v[\pad] !? { |p| p.asInteger },
-				on: on, playing: on, level: 0, gain: (v[\db] ? 0).asFloat.dbamp,
+				on: on, playing: on, level: 0, gain: (v[\db] ? 0).asFloat.dbamp, twinGain: (v[\twinDb] ? v[\db] ? 0).asFloat.dbamp,
 				freeze: v[\freeze].asString == "true", shape: v[\shape].asString == "true", edit: v[\edit],
 				seqProfile: v[\seqProfile] !? (_.asSymbol), twin: v[\twin] !? (_.asSymbol),
 				complexity: v[\complexity].asString == "true",
@@ -107,6 +109,9 @@
 			}
 		} } } };
 	(5..36).do { |c| track.ccStart[c] = 0 };
+	// the backing and fx stems' knobs start at their stem's defaults, as the slot stems' do (pagesLoad); in 030 they start at 0
+	if(track[\seqGrid]) { track.backing.do { |col| [\k1, \k2, \k3].do { |key|
+		track.ccStart[col[\ccs][key]] = self.numOf(col[\stem][\controls][key][\default] ? 0) } } };
 	(track[\frame][\ccStart] ? ()).keysValuesDo { |c, v| track.ccStart[c.asInteger] = v };
 	if(track[\texturePatch]) {
 		track.maps.putAll(track[\frame][\textureMaps] ? ());
@@ -176,19 +181,24 @@
 				s.lpRepaint; s.drumFeedback } } } };
 	// the virtual Launchpad's right-click: active, nothing switched
 	track[\lpFocus] = { |t, row, col| if(row <= 6 and: { col <= 7 }) {
-		ce.instVariant(row, col) !? { |v| case
+		ce.instVariant(row, col) !? { |v|
+			if(t[\seqGrid]) { ce.instSetTarget(v) };
+			case
 			{ ce.instSeqMode } { ce.instSeqFocus(t, v) }
 			{ t[\performanceLayout] and: { ce.instBankMode.not } } { ce.instPerformanceFocus(t, row, col, v) }
 			{ ce.instSelect(v) } }
 	} };
 	// The instrument's performance edge. The focused phrase owns Freeze; Mod toggles the patch panel.
 	track[\lpButton] = { |t, where, n, down| case
+		{ where == \side and: { t[\seqGrid] and: { ce.instGridSide(n, down) } } } { }
 		{ where == \side } { t[\frame][\lpSide] !? { |f| f.(t[\frame], t, n, down) } }
 		{ n == 5 and: { t[\performanceLayout] } } {
 			t.inst[\shift] = down;
-			t.inst[\editing] !? { |p| ce.instEditRefresh(p[\columns]) }
+			t.inst[\editing] !? { |p| ce.instEditRefresh(p[\columns]) };
+			// the side buttons' other jobs
+			if(t[\seqGrid]) { ce.lpRepaint }
 		}
-		{ t[\seqGrid] and: { n == 6 } } { ce.instGridCapture(down) }
+		{ t[\seqGrid] and: { n == 6 } } { if(t[\frame][\topBuild] == true) { t[\frame].instHold(t, \tension, down) } }
 		{ t[\seqGrid] and: { n <= 2 } } { if(down) { ce.instGridPattern([1, -1][n - 1]) } }
 		{ n == 6 and: { down and: { ce.instSeqMode } } } {
 			ce.instSeqCapture
@@ -220,8 +230,10 @@
 			{ i <= 2 and: { t[\seqGrid] } } { if(i == 1) { "next" } { "prev" } }
 			{ i <= 2 } { if(t.livePatches.notEmpty) { name } { ["dice", ""][i - 1] } }
 			{ i <= 4 } { if(t[\performanceLayout]) { name } { "" } }
-			{ i == 5 } { if(ce.instSeqMode or: { t[\seqGrid] and: { ce.instTarget.notNil } and: { ce.instTarget[\seqProfile].notNil } }) { name } { "" } }
+			{ i == 5 and: { t[\seqGrid] } } { if(t[\frame][\topBuild] == true) { "build" } { "" } }
+			{ i == 5 } { if(ce.instSeqMode) { name } { "" } }
 			{ name } };
+		if(t[\seqGrid]) { side = side.collect { |label, i| if(ce.instGridSideOwn(i + 1)) { ce.instGridSides[i + 1] } { label } } };
 		(name: t.name, columns: cols.collect { |c, ci| (name: c[\name], variants: if(ci == 7 and: { lb[\pads].notNil }) { lb[\pads] } {
 			c[\variants].collect { |v| v[\name] } }, editable: c[\variants].collect { |v| ce.instEditable(t, v) }) },
 			rows: "" ! 8, top: top, side: side, bank: ce.bankView, mod: if(t.livePatches.notEmpty) { t.inst.top[2] },
@@ -249,6 +261,8 @@
 		applyStart.value(s, st, send);
 		if(s.instGlobalCCs.notNil) { s.instEditRefresh([8]) };
 		if(track[\performanceLayout]) { s.instRestorePerformance(st[\instrument], send) };
+		// a start's CCs end at 1, a sound's level × its gain (db) may be higher
+		track.inst.columns.do { |c| s.instLevels(c, send) };
 		s.instShowAll; s.lpRepaint
 	};
 	self.mixUi = { |s, m| s.instMix };
@@ -338,7 +352,7 @@
 		{ t.backing[v[\slot]].notNil } { self.setCC(self.slotCCs(v[\slot])[\fader], if(v[\playing]) { lv * v[\gain] } { 0 }, send) }
 		{ self.setCC(self.slotCCs(v[\slot])[\fader], lv * v[\gain], send) };
 		v[\twin] !? { |slot| self.setCC(self.slotCCs(slot)[\fader],
-			v[\level] * (v[\twinWheel] ? 1) * columnLevel * heard * v[\gain], send) } } };
+			v[\level] * (v[\twinWheel] ? 1) * columnLevel * heard * v[\twinGain], send) } } };
 // a pad voice's gain (its variant's db; the frame's padNotes multiplies its notes by it), 1 without a variant
 ~ce.instPadGain = { |self, note| self.track !? { |t| t[\inst] !? { |i| i.byPad[note] !? { |v|
 	if(t[\columnMix]) { var c = i.columns[v[\ci]]; v[\gain] * v[\level] * c[\level] * self.instHeard(c).binaryValue }
@@ -377,7 +391,7 @@
 		\fill, { c[\filling] = down });
 	if(fill.notNil and: { c[\variants].any { |v| v[\seqProfile] == \hat } }) {
 		self.setCC(self.slotCCs(fill)[\fader],
-			if(c[\filling] == true and: { self.instHeard(c) }) { -10.dbamp * (c[\level] ? 1) } { 0 }, send) };
+			if(c[\filling] == true and: { self.instHeard(c) }) { -22.dbamp * (c[\level] ? 1) } { 0 }, send) };
 	self.lpRepaint; self.uiPush
 };
 // a button (b1 / b2): its press and its release go to the slot CCs of the sounds it pressed (a stem
@@ -513,13 +527,18 @@
 	}
 };
 ~ce.instToggleSeq = { |self, t|
-	var edit = t.inst[\editing], variant = (edit !? { edit[\variant] }) ? t.inst[\focused];
-	if(self.instSeqMode) {
+	// with a step grid, Seq always opens the pad whose steps the grid shows
+	var edit = t.inst[\editing], variant = if(t[\seqGrid]) { self.instTarget } { (edit !? { edit[\variant] }) ? t.inst[\focused] };
+	case
+	{ self.instSeqMode } {
 		t.inst.top[3] = false;
 		t.inst.removeAt(\editing);
-		t.inst.removeAt(\seqOrigin) !? { |p| if(p[\sticky] == true) { t.inst[\editing] = p } };
+		t.inst.removeAt(\seqOrigin) !? { |p| if(p[\sticky] == true and: { t[\seqGrid] != true or: { p[\variant] === variant } }) {
+			t.inst[\editing] = p } };
 		self.instEditRefresh((1..8))
-	} {
+	}
+	{ t[\seqGrid] and: { variant.isNil or: { variant[\seqProfile].isNil } } } { self.status(variant !? { |v| v[\name] } ? "", "no sequencer") }
+	{
 		if(variant.isNil or: { variant[\seqProfile].isNil }) {
 			variant = t.inst[\seqTarget] ? t.inst.columns.collect { |c| c[\variants] }.flatten.detect { |v| v[\seqProfile].notNil }
 		};

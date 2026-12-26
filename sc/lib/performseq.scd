@@ -135,7 +135,7 @@
 	state[\variants]
 };
 ~ce.performSeqDraft = { |self, col| var state = self.performSeqState(col);
-	self.performSeqVariants(col)[state[\wantedVariant] ? state[\variant] ? 0]
+	state[\draft] ?? { self.performSeqVariants(col)[state[\browsing] ? state[\wantedVariant] ? state[\variant] ? 0] }
 };
 ~ce.performSeqActivity = { |self, col, recipe|
 	recipe[\controls][\activity] ?? { if(recipe[\fixed] == true) { 0.5 } {
@@ -154,8 +154,10 @@
 	{ controls[key] ? self.performSeqEditDefaults[key] }
 };
 ~ce.performSeqEdit = { |self, col, key, value|
-	self.performSeqDraft(col)[\controls][key] = value;
-	self.performSeqState(col)[\redo] = true
+	// a banked column: heard once it is applied (seqbank.scd)
+	if(self.performSeqState(col)[\bank] == true) { self.seqBankEdit(col, { |recipe| recipe[\controls][key] = value }) } {
+		self.performSeqDraft(col)[\controls][key] = value;
+		self.performSeqState(col)[\redo] = true }
 };
 ~ce.performSeqRecipeCopy = { |self, recipe|
 	recipe.copy.put(\controls, recipe[\controls].copy).put(\steps, recipe[\steps].copy)
@@ -228,9 +230,16 @@
 	self.performSeqRender(col, profile, state[\bar] ? 0, self.performSeqDraft(col), true)
 };
 ~ce.performSeqStep = { |self, col, profile, step|
-	var steps = self.performSeqDraft(col)[\steps], next = self.performSeqPreview(col, profile)[step].isEmpty.binaryValue;
-	steps[step.asSymbol] = next;
-	self.performSeqState(col)[\redo] = true
+	var next = self.performSeqPreview(col, profile)[step].isEmpty.binaryValue, key = step.asSymbol;
+	if(self.performSeqState(col)[\bank] == true) {
+		self.seqBankEdit(col, { |recipe|
+			// a step tapped back to what the pattern plays by itself is no edit
+			recipe[\steps].removeAt(key);
+			if(self.performSeqRender(col, profile, self.performSeqState(col)[\bar] ? 0, recipe, true)[step].notEmpty.binaryValue != next) {
+				recipe[\steps][key] = next } })
+	} {
+		self.performSeqDraft(col)[\steps][key] = next;
+		self.performSeqState(col)[\redo] = true }
 };
 ~ce.performSeqRestore = { |self, col, saved|
 	var variants = self.performSeqVariants(col), state = self.performSeqState(col);

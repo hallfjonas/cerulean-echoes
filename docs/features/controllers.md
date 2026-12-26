@@ -79,30 +79,51 @@ you move something. Every control sends a number from 0 to 127.
   `sc/lib/launchpad-x.scd`); a stem track's frame can bring them (`sc/lib/stemtrack.scd`). The instrument
   (`sc/lib/instrument.scd`) is the main way to play it; what every Launchpad track shares is in `sc/lib/lp-grid.scd`.
 - The round top buttons mean the same in every track that uses them: 1 impulse, 2 freeze, 3 mod (the LFO bank),
-  4 seq (the pattern knobs; 16 steps on rows 7 and 8), 5 shift (hold), 6 capture. An instrument with a permanent step
-  grid (021) uses 1 and 2 for the previous / next pattern instead. The view shows only the ones a track uses.
+  4 seq (the pattern knobs; 16 steps on rows 7 and 8), 5 shift (hold), 6 capture. What is printed
+  on a Launchpad X, left to right: ▲ ▼ ◀ ▶ Session Note Custom Capture MIDI, so shift is **Session** and capture is
+  **Note**; Custom and Capture MIDI have no job. An instrument with a permanent step
+  grid (021) uses 1 and 2 for the previous / next pattern instead, and 6 (Note) for build. The view shows only the ones a track uses.
 - `021-launchpad-awakening`: the Launchpad track. It plays like `030-sequencer-rehearsal` (stems as variants, mod, the
   LFO bank) and the Launchkey knobs 1 to 7 follow the sound you tapped or selected last on the Launchpad (its three
   knobs, then its page knobs), as `019-lsd-opus-lp` did for its stems. A drum pad that has the knobs keeps them. An
   instrument turns this on with `"lkFollow": true`.
 - 021's **step grid** (`"seqGrid": true`): rows 7 and 8 always show the 16 steps of the pad tapped last, with a running
-  light. Shift + tap picks a pad without switching it. Kick, ghost, closed hat, open hat, shaker, low perc, mid perc
-  and the seq bass are sequenced: tap a step to add or remove it (heard from the next 16th). Any other pad shows what
-  it last played. Top buttons 1 / 2 (▲ / ▼) step the pad's patterns at the next bar; for the subs and the clap they step
-  the patterns of their stem.
-- **Your own patterns:** every sequenced pad has 16 places. Edit a pattern (steps, or with Seq on the LC's pattern
-  knobs), then Capture stores it in the next empty place; it flashes while there is something to store. Holding Capture
-  drops the edit; Shift + Capture overwrites one of your own patterns, never the track's. They are written to
+  light. Shift + tap picks a pad without switching it. Kick, ghost, closed hat, open hat, shaker, low perc, mid perc,
+  sub and the seq bass are sequenced: tap a step to add or remove it. Any other pad shows what
+  it last played. Seq opens the pattern knobs of the pad on the grid; while it is on, a pad without a sequencer only plays
+  and the grid stays. Top buttons 1 / 2 (▲ / ▼), and Cycle on the LC
+  with Seq on, show the pad's other patterns. For the pump sub and the clap they step the patterns of their stem, shown
+  by name in the status line.
+- **Nothing on the grid plays before you send it.** Another pattern, a tapped step and a turned pattern knob only change
+  the grid; the old pattern plays on. This is an *active change*: its pad pulses, and it stays active while you work on
+  other pads, until you send or cancel it. The pad on the grid is white. The buttons on the right:
+
+  | Button (printed) | Job | Light |
+  |---|---|---|
+  | Send A | sends the change of the pad on the grid: it plays from the next bar | pulses: something to send |
+  | Send B | sends every active change, all from the same bar | pulses: any pad has one |
+  | Stop Clip | cancels the change of the pad on the grid (Shift + tap picks a pad without switching it); held with nothing to cancel, it drops an edit that plays but is not stored | bright: something to cancel |
+  | Record Arm | stores what the grid shows as a new pattern of that pad, sent or not | flashes: something to store |
+
+- The same buttons with Shift (Session) held keep their older jobs: Send A couple, Send B dove LFO, Stop Clip pan.
+- **Your own patterns:** every sequenced pad has 16 places; Record Arm fills the next empty one. Storing never changes what
+  you hear. Only storing keeps an edit: sending another pattern drops it at the bar line. Shift + Record Arm overwrites
+  one of your own patterns, never the track's. They are written to
   `021-launchpad-awakening-patterns.json` beside the instrument file (commit it to keep them).
 - 021's low column: one kick pad for both kicks (LC knob 1 mixes kick ↔ 909 kick, never silent), ghost, sub, pump sub.
-  Knobs 2 and 3: ghost and sub volume. Button 1 held: a kick on every 8th. Button 2 held: mute. Ghost patterns: off
-  (the start), 4, 3+4, 3.
+  It starts at 40 %. Knobs 2 and 3 are the volumes of ghost and sub, 80 % at the start; both pads start off. While a sub
+  plays, the kicks are short: their long tail and the sub are different notes and would flutter against each other. Button 1 held: a kick on
+  every 8th. Button 2 held: mute. Ghost patterns: 4 (the start), 3+4, 3, off. Sub patterns: straight, fifth on beat 4,
+  third on beat 4, syncopated.
+- 021's levels: every pad's `db` in the instrument file sets it against the kick, measured alone at its default knobs
+  with the column fader up (loudest 0.4 s, in LU below the kick): subs 3, bass 4 to 5, melody, clap and percussion 5 to
+  7, hats 8 to 9, harmony 6 to 9, events 9 to 10, atmosphere 9 to 12 (the riser 5).
 - 021's tops column: closed hat, open hat, shaker, clap, low perc, mid perc (clap and percussion off at the start).
   Knobs 1 to 3: Brightness and Space for every sound, Complexity for the clap. Button 1 held: swung 16ths on top.
   Button 2 held: mute. The percussion's blend (tumbao, talk, full) and the clap's (clap, snare, rim) are on the held
   pad and on Launchkey knob 3.
 - In column 8, Fog is on knob 3 and Thin on the fader (030 has them the other way round); Home returns to the start
-  mood and chord 1; build is the bottom round button. All of these still switch at the next bar.
+  mood and chord 1; build is top button 6 (Note). All of these still switch at the next bar.
 - The LC knobs of 021's bass, melody and harmony columns: Brightness on knob 1, Complexity on knob 2, for every sound of
   the column by the same turn; knob 3 is Echo on melody and harmony, and on bass the seq
   bass's Variation (the notes stay, their loudness and timing move a little from bar to bar). A sound without a Complexity of
