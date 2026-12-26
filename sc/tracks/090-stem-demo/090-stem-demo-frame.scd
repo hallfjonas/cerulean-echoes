@@ -4,7 +4,7 @@
 // @col 2:8 8 Global
 // @ctl g.k1 Fog | clear ↔ muffled (all low-passes down).
 // @ctl g.k2 Thin | full ↔ thin (all high-passes up).
-// @ctl g.k3 Tension | build-up: echo, reverb, open filters.
+// @ctl g.k3 Tension | build-up: delay, reverb, open filters.
 // @ctl g.fader Master | volume of everything.
 // @ctl g.b1 Chapter | Vamp (Am9) ↔ Progression (Am9 D9).
 // @ctl g.b2 Break | 1st: kick and bass out. 2nd: back on the one.

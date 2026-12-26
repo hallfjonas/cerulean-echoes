@@ -5,14 +5,18 @@
 // The controllers never go through here: MIDI goes straight to SC, so a crash of Node or the browser stops neither
 // the music nor the controllers.
 //   GET  /sc/         the LC view of the SC track (sc/ui/index.html), shown in the player's MIDI panel
+//   GET  /sc/instrument  the view of an instrument (sc/ui/instrument.html: its columns on a virtual Launchpad X)
 //   GET  /sc/events   live state: layout, ccs, cc, state, beat, midi, lk, lkcc, lknote, pages, page, surface,
 //                     act, spectrum (48 bands 0..1), plus host
 //                     ({ running, ready, track, error }); for the set view: sethistory (every set sample of this server
 //                     session, sent once on connect) and setsample (each new one, every 10 s; see setSample below)
 //                     and notes: [[stem, instrument, Hz, pan, level, seconds, room], …] per 25 ms (the sounding notes, for the visuals)
 //                     and stemerror: [slot, stem, error] when a column's code fails and the column goes quiet
+//                     and lp: { name, columns, rows, top, lit: { number: [colour, channel] } } an instrument's Launchpad
 //   POST /sc/cc       [[cc, value], …] a click in the LC view, the same as a MIDI message   (own pages only)
 //   POST /sc/lk       { cc: [[num, value]] } or { note: [note, velocity, chan] }             (own pages only)
+//   POST /sc/lp       { note: [number, velocity] } or { cc: [number, value] }: the virtual Launchpad X, the numbers and
+//                     values of its Programmer mode (velocity 0 = released; sc/lib/launchpad-x.scd)  (own pages only)
 //   POST /sc/load     { id, cc?, lk?, press?, page?, mute?, solo? } start the track (SC is started first if needed)
 //                     → { track } (own pages only); cc / lk: [[number, value]], page: [[id, value]], mute / solo:
 //                     [slot] set before the first note (an auto-perform script's bar 0), press: [[cc, count]] buttons
@@ -154,6 +158,17 @@ export const actArgs = ({ kind, args = [] }) => {
   if (!shape || args.length !== shape.length) throw new Error(`act '${kind}': ${Object.keys(shapes).join(', ')}`)
   return [kind, ...args.map((a, i) => shape[i] === 's' ? String(a) : shape[i] === 'i' ? { i: a | 0 } : { f: clamp01(a) })]
 }
+// /sc/lp body as OSC arguments: a pad (note) or round button (cc) of the virtual Launchpad X by its Programmer-mode
+// number (pads 11-88, buttons 19-99) and its velocity / value 0-127 (sc/lib/launchpad-x.scd)
+export const lpArgs = body => {
+  // focus: the virtual Launchpad's right-click on a pad (edit focus), [note, 127]
+  const kind = body?.note ? 'note' : body?.cc ? 'cc' : body?.focus ? 'focus' : null
+  const [num, value] = (kind && body[kind]) ?? []
+  if (!kind || !Number.isInteger(num) || num < 11 || num > 99 || !Number.isFinite(value)) {
+    throw new Error("lp: { note: [11-88, 0-127] }, { cc: [19-99, 0-127] } or { focus: [11-88, 127] }")
+  }
+  return [kind, [{ i: num }, { i: Math.max(0, Math.min(127, Math.round(value))) }]]
+}
 const round = (v, digits) => Math.round(v * 10 ** digits) / 10 ** digits
 // a set sample from SC's /ce/setsample (sc/lib/ui.scd uiSetFrame) as the pages get it: t = when it came (ms since
 // 1970), e = energy in dB (loudness power, floor -70), p = punch 0..1, x = tension 0..1, s = 64 bands 0..1 (20 Hz-20 kHz)
@@ -172,11 +187,12 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   onLoaded = () => {}, events = { log() {} } }) => {
   const engineFile = path.join(repo, 'sc', 'engine.scd')
   const viewFile = path.join(repo, 'sc', 'ui', 'index.html')
+  const instrumentFile = path.join(repo, 'sc', 'ui', 'instrument.html')
   let oscPort = OSC_PORT, serverPort = SERVER_PORT
   let logFile = path.join(os.tmpdir(), `cerulean-sc-engine-${oscPort}.log`)
   let sc = { address: '127.0.0.1', port: 57120 }   // learnt from SC's first message
   let child = null, bound = false, bindError = null
-  const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null, pages: null, surface: null }
+  const state = { layout: null, ccs: null, state: null, beat: null, midi: null, lk: null, pages: null, surface: null, lp: null }
   const host = { running: false, ready: false, track: null, paused: false, snapshot: false, snapshotSame: false, error: null, device: process.env.CE_SC_OUT_DEVICE ?? '', switching: false,
     mic: '', micGain: MIC_GAIN_DEFAULT }
   let lastMidi = null
@@ -270,6 +286,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       case '/ce/phys': broadcast('phys', [String(m.args[0]), m.args[1]]); break
       case '/ce/lkcc': (state.lk ??= {})[m.args[0]] = m.args[1]; broadcast('lkcc', [m.args[0], m.args[1]]); break
       case '/ce/lknote': broadcast('lknote', [m.args[0], m.args[1]]); break
+      case '/ce/lp': state.lp = json(); broadcast('lp', state.lp); break
       case '/ce/press': broadcast('press', [String(m.args[0]), m.args[1]]); break
       case '/ce/level': broadcast('level', Math.round(m.args[0] * 1000) / 1000); break
       case '/ce/miclevel': broadcast('miclevel', Math.round(m.args[0] * 1000) / 1000); break
@@ -347,6 +364,8 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     await start()
     const loaded = waitFor(m => m.address === '/ce/loaded' || m.address === '/ce/error', LOAD_TIMEOUT, 'answer to the load')
     loadedId = id
+    state.lp = null   // an instrument sends its Launchpad again while it loads; another track has none
+    broadcast('lp', null)   // the Live page drops a Launchpad panel the last track had
     toSc('/ce/load', ...loadArgs(file, slots, init))
     const answer = await loaded
     if (answer.address === '/ce/error') throw new Error('SuperCollider: ' + answer.args[0])
@@ -478,10 +497,14 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
       return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
         .end(fs.readFileSync(viewFile))
     }
+    if (request.method === 'GET' && route === '/instrument') {
+      return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
+        .end(fs.readFileSync(instrumentFile))
+    }
     if (request.method === 'GET' && route === '/events') {
       response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' })
       response.write('retry: 1000\n\n')
-      for (const k of ['layout', 'ccs', 'state', 'beat', 'midi', 'lk', 'pages', 'surface', 'control']) if (state[k]) send(response, k, state[k])
+      for (const k of ['layout', 'ccs', 'state', 'beat', 'midi', 'lk', 'pages', 'surface', 'control', 'lp']) if (state[k]) send(response, k, state[k])
       send(response, 'sc', host.ready)
       send(response, 'host', host)
       send(response, 'sethistory', setHistory)
@@ -521,6 +544,11 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
         const b = JSON.parse(body)
         for (const [n, v] of b.cc ?? []) { toSc('/ce/lkcc', { i: n | 0 }, { f: clamp01(v) }); settle('/ce/lkcc', n | 0, clamp01(v)) }
         if (b.note) toSc('/ce/lknote', { i: b.note[0] | 0 }, { i: b.note[1] | 0 }, { i: b.note[2] | 0 })
+        return response.writeHead(204).end()
+      }
+      if (route === '/lp') {
+        const [kind, args] = lpArgs(JSON.parse(body))
+        toSc('/ce/lp', kind, ...args)
         return response.writeHead(204).end()
       }
       if (route === '/act') {

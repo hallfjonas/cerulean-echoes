@@ -30,7 +30,7 @@
   ],
   "controls": {
     "k1": { "label": "Pan", "about": "dull ↔ bright.", "param": "pan", "range": [-1, 1], "default": 0.5, "override": true },
-    "k2": { "label": "Space", "about": "dry ↔ echo + room." },
+    "k2": { "label": "Reverb", "about": "dry ↔ delay + reverb." },
     "k3": { "label": "Complexity", "about": "core → + pickups → + extra hits." },
     "fader": { "label": "Level", "about": "brass section." },
     "b1": { "label": "Pattern", "about": "9 figures, the sparse ones last." },

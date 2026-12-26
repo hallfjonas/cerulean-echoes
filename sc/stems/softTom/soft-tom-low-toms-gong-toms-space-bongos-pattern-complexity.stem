@@ -57,7 +57,7 @@
     },
     "k2": {
       "label": "Gong toms",
-      "about": "metal gongs in echo and room: out ↔ full.",
+      "about": "metal gongs in delay and reverb: out ↔ full.",
       "param": "amp",
       "range": [
         0,
