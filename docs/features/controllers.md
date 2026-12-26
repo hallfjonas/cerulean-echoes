@@ -105,6 +105,8 @@ you move something. Every control sends a number from 0 to 127.
   | Stop Clip | cancels the change of the pad on the grid (Shift + tap picks a pad without switching it); held with nothing to cancel, it drops an edit that plays but is not stored | bright: something to cancel |
   | Record Arm | stores what the grid shows as a new pattern of that pad, sent or not | flashes: something to store |
 
+- With **Pattern feedback** open in the player, the six pads of one column are six patterns of one sound to compare: tap one
+  to play it from the next bar ([Pattern feedback](pattern-feedback.md)).
 - The same buttons with Shift (Session) held keep their older jobs: Send A couple, Send B dove LFO, Stop Clip pan.
 - **Your own patterns:** every sequenced pad has 16 places; Record Arm fills the next empty one. Storing never changes what
   you hear. Only storing keeps an edit: sending another pattern drops it at the bar line. Shift + Record Arm overwrites

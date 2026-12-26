@@ -206,6 +206,7 @@
     <select id="track" data-pages="live labs/samples labs/stems"></select>
   </section>
   <section id="autoPerform" data-pages="live"></section>
+  <section id="feedbackSection" data-pages="live" hidden><button id="feedbackOpen" type="button" aria-expanded="false">Pattern feedback</button></section>
   <section id="transportSection" data-pages="live labs/samples labs/stems">
     <div class="row">
       <button id="play" class="icon transport" title="Play" aria-label="Play" data-pages="live labs/samples labs/stems"></button>
@@ -334,6 +335,7 @@ import { recordAction, recordButtonState } from './record-arm.mjs'
 import { createSelection, columnSelection } from './selection.mjs'
 import { mountStemDrawer } from './stem-drawer.mjs'
 import { mountKnobEditor } from './knob-editor.mjs'
+import { mountPatternFeedback } from './pattern-feedback-ui.mjs'
 import { mountSampleLab } from './sample-lab-ui.mjs'
 import { mountStemLab } from './stem-lab-ui.mjs'
 import { mountSpaceLab } from './space-lab-ui.mjs'
@@ -356,8 +358,12 @@ createScSource({ onLine: smoother.push, onStatus: text => { scVisuals = text } }
 const scTap = createScTap({ onBatch: batch => recorder.addEvents(batch) })
 // the LC surface's moves as SC echoes them (/ce/act: page knobs, mutes, solos, resets, swaps) reach the take
 const actListeners = new Set()
+// six patterns of a sound, generated or drawn, on its Launchpad column, to be ranked
+const patternFeedback = mountPatternFeedback({ button: $('feedbackOpen'), section: $('feedbackSection'),
+  onOpen: () => { selection.clear(); knobEditor.close() } })
 const engine = createScEngine({ onEvent: (type, data) => {
   if (type === 'stemerror') toast(`Slot ${data[0]} (${data[1]}) is silent: ${data[2]}`, { kind: 'error' })
+  else if (type === 'lp') patternFeedback.onLp(data)
   else if (type === 'act') for (const listener of actListeners) listener(surfaceMessage(data))
   else scTap.push(type, data)
 } })
@@ -378,6 +384,7 @@ const showScripts = () => {
   autoPerform.setScripts(catalogue.find(entry => entry.id === $('track').value)?.scripts ?? [])
   sampleLab.show(entryOf($('track').value))
   stemLab.show(entryOf($('track').value))
+  patternFeedback.show(entryOf($('track').value))
 }
 let page = parseHash(location.hash)
 const picks = {}
@@ -408,8 +415,8 @@ const tracksLab = mountTracksLab({ section: $('tracksLab'), stage: $('tracksStag
 // stem tracks: a click on a column's name in the SC panel selects the column; the stem drawer acts on it
 const selection = createSelection()
 mountStemDrawer({ selection, onSaved: () => loadCatalogue() })
-const knobEditor = mountKnobEditor({ onOpen: () => selection.clear() })
-selection.on('column', item => { if (item) knobEditor.close() })
+const knobEditor = mountKnobEditor({ onOpen: () => { selection.clear(); patternFeedback.close() } })
+selection.on('column', item => { if (item) { knobEditor.close(); patternFeedback.close() } })
 let playingId = null
 const isLab = id => entryOf(id)?.lab === 'stems'
 const sendPick = () => $('scPanel').contentWindow?.postMessage({ pickColumns:

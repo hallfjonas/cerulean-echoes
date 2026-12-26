@@ -28,6 +28,11 @@ const LIVE = [
     'White = off, steady red = on and waiting for Play, pulsing = recording. Stop leaves it on; click it again to switch off.',
     'Auto-perform with Record on records from Start to the end of the script plus 4 s.',
     'Stop or another track ends a recording. Recordings stay out of git.'] },
+  { heading: 'Pattern feedback', text: ['Tracks with a step grid (021): press Play, then Pattern feedback in the sidebar.',
+    'Pick a column and a sound, set energy, groove and mood, write an instruction if you like, and press Generate 6: Claude writes six '
+    + 'patterns onto the six pads of that column.', 'Tap a pad to hear its pattern from the next bar. Click the rank boxes best first, add notes, Save round.',
+    'Compete puts six of the better ranked ones against each other; every ranking moves the scores.',
+    'Closing the drawer gives the pads back. Record Arm on the Launchpad keeps a pattern of a sequenced sound.'] },
   { heading: 'Stem swap', text: ['Stem tracks only: click a column\'s name in the Live panel.',
     'The drawer lists the library stems of that column\'s role; filter by role (any shows every role), genre, energy and tag.',
     'Pick one: it plays from the next bar, the other columns play on. A stem that needs another mixer strip loads '

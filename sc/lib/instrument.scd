@@ -104,6 +104,8 @@
 	// pattern suggestions (suggest.scd)
 	if(track[\seqGrid]) { json[\suggest] !? { |s| track[\suggest] = (energy: (s[\energy] ? 5).asString.asFloat,
 		sounds: (s[\sounds] ? []).collect(_.asSymbol)) } };
+	// the sounds whose patterns can be compared (feedback.scd)
+	if(track[\seqGrid]) { json[\feedback] !? { |sounds| track[\feedback] = sounds.keys.collect(_.asSymbol); track[\moods] = json[\chapters] } };
 	if(track[\performanceLayout]) { track[\drumSlots] = (json[\drumBank] ? []).keep(8).collect(_.asSymbol) };
 	cols = (json[\columns] ? []).keep(8).collect(column);
 	if(cols.size < 8) { cols = cols ++ (cols.size..7).collect { |ci| column.((), ci) } };
@@ -146,6 +148,7 @@
 	build = track[\build];
 	track[\build] = { |t, ce2| build.(t, ce2); ce.instBuild(t); if(t[\seqGrid]) { ce.instGridBuild(t) }; ce2.lpRepaint };
 	track[\lpPress] = { |t, row, col, vel| case
+		{ t[\seqGrid] and: { ce.feedbackIsPad(row, col) } } { ce.feedbackTap(row - 1) }
 		{ t[\seqGrid] and: { ce.instBankMode.not } and: { row >= 7 } } { ce.instGridStep((row - 7) * 8 + col - 1) }
 		{ ce.instSeqMode and: { row >= 7 } } { ce.instSeqStep((row - 7) * 8 + col - 1) }
 		{ ce.instBankMode and: { col <= 7 and: { row >= 7 } } } { ce.instBankPad(row, col) }
@@ -193,7 +196,7 @@
 					s.instShow(c); s.instLcNames(c[\n]) };
 				s.lpRepaint; s.drumFeedback } } } };
 	// the virtual Launchpad's right-click: active, nothing switched
-	track[\lpFocus] = { |t, row, col| if(row <= 6 and: { col <= 7 }) {
+	track[\lpFocus] = { |t, row, col| if(row <= 6 and: { col <= 7 } and: { ce.feedbackIsPad(row, col).not }) {
 		ce.instVariant(row, col) !? { |v|
 			if(t[\seqGrid]) { ce.instSetTarget(v) };
 			case
@@ -250,9 +253,10 @@
 			{ name } };
 		if(t[\seqGrid]) { side = side.collect { |label, i| if(ce.instGridSideOwn(i + 1)) { ce.instGridSides[i + 1] } { label } } };
 		(name: t.name, columns: cols.collect { |c, ci| (name: c[\name], title: if(ci == 7) { t.inst[\setsOf] !? { |open| open[\name] } }, variants: case { ci == 7 and: { t.inst[\setsOf].notNil } } { t.inst[\setsOf][\sets].collect { |set| set[\name] }.extend(8, "") }
-			{ ci == 7 and: { lb[\pads].notNil } } { lb[\pads] } {
+			{ ci == 7 and: { lb[\pads].notNil } } { lb[\pads] }
+			{ t.inst[\feedback].notNil and: { t.inst[\feedback][\col] == (ci + 1) } } { t.inst[\feedback][\names] } {
 			c[\variants].collect { |v| v[\name] } }, editable: c[\variants].collect { |v| ce.instEditable(t, v) }) },
-			rows: "" ! 8, top: top, side: side, bank: ce.bankView, mod: if(t.livePatches.notEmpty) { t.inst.top[2] },
+			rows: "" ! 8, top: top, side: side, feedback: ce.feedbackView, bank: ce.bankView, mod: if(t.livePatches.notEmpty) { t.inst.top[2] },
 			seq: case { t[\seqGrid] and: { ce.instBankMode.not } and: { ce.instTarget.notNil } } { ce.instGridView } { ce.instSeqMode } { ce.instSeqView },
 			freeze: cols.collect { |c| (self.instFreezeState(c) ? "").asString },
 			shape: cols.collect { |c| (self.instShapeState(c) ? "").asString },
@@ -717,7 +721,7 @@
 		} }
 	} };
 	(rows: rows, names: names, labels: labels, on: on, endless: (13..36).select { |cc| self.isEndless(cc) }, unavailable: unavailable.asArray,
-		inst: (last: t.inst.columns.collect { |c| self.instLast(c) !? { |v| c[\variants].indexOf(v) + 1 } ? 0 },
+		inst: (last: t.inst.columns.collect { |c| if(t.inst[\feedback] !? { |fb| fb[\col] == c[\n] } ? false) { self.feedbackPad(t.inst[\feedback], false) !? { |i| i + 1 } ? 0 } { self.instLast(c) !? { |v| c[\variants].indexOf(v) + 1 } ? 0 } },
 			shape: t.inst.columns.collect { |c|
 				self.instColumnShape(c) !? { |stem| self.performSeqShapeValues(stem) } ? [] },
 			edit: t.inst[\editing] !? { |p| (note: p[\note], name: p[\variant][\name], columns: p[\columns],

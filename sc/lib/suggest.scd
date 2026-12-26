@@ -90,7 +90,8 @@
 // the name of the shown pattern if it came from a column's set and sits behind the bank's places
 ~ce.seqBankSet = { |self, col| self.performSeqState(col)[\stored][self.seqBankPlace(col)] !? { |p| p[\setName] } };
 ~ce.seqBankLabel = { |self, place, col| var set = col !? { self.performSeqState(col)[\stored][place] !? { |p| p[\setName] } };
-	case { place < self.seqBankPlaces } { "pattern %".format(place + 1) } { set.notNil } { "column pattern" } {
+	case { place < self.seqBankPlaces } { "pattern %".format(place + 1) }
+	{ self.isFeedbackPlace(place) } { "take %".format((place - self.feedbackFirst) % self.feedbackCount + 1) } { set.notNil } { "column pattern" } {
 	"suggestion %".format((place - self.seqBankPlaces) % self.suggestCount + 1) } };
 // the latest suggestions' places: 16-19 or 20-23
 ~ce.suggestPlaces = { |self, col| var state = self.performSeqState(col), first = state[\suggestFirst] ? self.seqBankPlaces;

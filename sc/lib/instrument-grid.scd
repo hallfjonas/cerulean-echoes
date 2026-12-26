@@ -63,6 +63,9 @@
 		t.inst[\step] = (k % 16).asInteger;
 		if((k % 16) == 0) { self.instSeqVariants.do { |v|
 			self.performSeqHits(self.instStem(v), k, v[\seqProfile]) } };
+		// the compared pads show which one took over
+		if((k % 16) == 0 and: { self.feedbackOpen.notNil }) {
+			SystemClock.sched(self.server !? { self.server.latency } ? 0.2, { if(self.track === t) { self.lpRepaint }; nil }) };
 		if(self.lcFeedback != false) {
 			SystemClock.sched(self.server !? { self.server.latency } ? 0.2, { if(self.track === t) { self.lpPaint }; nil }) } }
 };
@@ -106,9 +109,10 @@
 		self.seqBankStep(stem, dir);
 		shown.(self.seqBankLabel(self.seqBankPlace(stem), stem)) }
 	{ stem.notNil and: { stem[\patLatch].notNil } } {
-		count = stem[\stem][\patterns].size;
+		// without the ones compared (feedback.scd)
+		count = v[\feedbackFrom] ?? { stem[\stem][\patterns].size };
 		if(count > 1) {
-			var queued = stem[\patLatch].pending, i = ((v[\browsing] ? queued) + dir) % count;
+			var queued = stem[\patLatch].pending, i = ((v[\browsing] ? queued).min(count - 1) + dir) % count;
 			v[\browsing] = if(i != queued) { i };
 			shown.(stem[\stem][\patterns][i][\label]) } };
 	if(self.instSeqMode) { self.instEditRefresh((1..8)) } { self.lpRepaint };
@@ -152,11 +156,11 @@
 ~ce.instGridView = { |self|
 	var v = self.instTarget, stem = self.instStem(v), seq = v[\seqProfile].notNil;
 	var used = if(seq) { self.seqBankUsed(stem) } { [0] }, place = if(seq) { self.performSeqState(stem)[\variant] } { 0 };
-	(grid: true, name: v[\name], col: v[\ci] + 1, row: self.track.inst.columns[v[\ci]][\variants].indexOf(v) + 1,
+	(grid: true, name: v[\name], col: v[\ci] + 1, row: self.feedbackRow(v) ?? { self.track.inst.columns[v[\ci]][\variants].indexOf(v) + 1 },
 		editable: seq, dirty: seq and: { self.seqBankStorable(stem) },
 		variation: place, pending: if(seq) { self.performSeqState(stem)[\wantedVariant] },
 		apply: self.instGridPending, browsing: if(seq) { self.performSeqState(stem)[\browsing] },
-		variations: (0..(self.seqBankPlaces + (2 * self.suggestCount) - 1)).collect { |i| self.seqBankLabel(i, if(seq) { stem }) },
+		variations: (0..(self.feedbackFirst + (2 * self.feedbackCount) - 1)).collect { |i| self.seqBankLabel(i, if(seq) { stem }) },
 		steps: self.instGridSteps)
 };
 // rows 7 and 8 (pulsing: not what plays), the pads with an active change (pulsing), the target's pad (white), the pattern
@@ -184,6 +188,7 @@
 	if(self.instSuggests(v)) {
 		leds[self.lpCC(\top, 7)] = [self.instColours[7][self.seqBankSuggested(self.instStem(v)).binaryValue], 0] };
 	self.instSetLeds(leds);
+	self.feedbackLeds(leds);
 	leds
 };
 )

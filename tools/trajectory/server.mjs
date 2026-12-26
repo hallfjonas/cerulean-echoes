@@ -17,6 +17,7 @@
 //   /lab/stems/…     Stem Designer projects: save, save as, add, replace, remove, promote, knob (see stem-lab.mjs)
 //   /lab/space/…     Space Analyzer: stem tracks, one stem rendered alone and measured per band and time cell (see space-lab.mjs)
 //   /lab/tracks/…    Tracks lab: live tracks with their performances, a track's tempo and controls (perform-lab.mjs)
+//   /feedback/…      pattern feedback: six patterns of a sound from Claude or from the history, ranked (pattern-feedback.mjs)
 //   GET /sound-params?sample=<name>, GET /knobs   the parameters a knob can drive on that sound, the knob presets
 //   GET /identity    which player this is: version, git branch and commit, folder, pid, port, SC ports (identity.mjs)
 //   POST /quit       end this player and its SuperCollider (the launcher, when another app copy takes the port); own
@@ -41,6 +42,7 @@ import { stemIndex } from '../stems/stem-index.mjs'
 import { knobPresets, soundParams } from '../stems/knob.mjs'
 import { createStemSwap } from './stem-swap.mjs'
 import { createStemFit } from './stem-fit.mjs'
+import { createPatternFeedback } from './pattern-feedback.mjs'
 import { identityLabel, readIdentity, runningIdentity } from './identity.mjs'
 import { createEventLog } from './event-log.mjs'
 
@@ -74,6 +76,7 @@ const sc = createScLink({ repo, events, onSave: values => sampleLab.onSave(value
   resolveTrack: id => { const entry = find(id); return entry?.engine === 'sc' ? entry.path : null },
   onLoaded: (id, slots) => { swaps.loaded(id, slots); fits.fitOf(id).catch(() => {}) } })
 const swaps = createStemSwap({ repo, find, sc })
+const patternFeedback = createPatternFeedback({ find, getSc: () => sc, events })
 const fits = createStemFit({ repo, find, sclang: findSclang() })
 useScLink(sc)
 const identity = readIdentity({ repo, port })
@@ -112,6 +115,7 @@ const server = http.createServer((request, response) => {
   }
   if (url.pathname === '/sc' || url.pathname.startsWith('/sc/')) return sc.handle(request, response, url, fromOwnPage)
   if (['/swap', '/swap/revert', '/track/save-as'].includes(url.pathname)) return swaps.handle(request, response, url, fromOwnPage)
+  if (url.pathname.startsWith('/feedback/')) return patternFeedback.handle(request, response, url, fromOwnPage)
   if (url.pathname.startsWith('/lab/sample/')) return sampleLab.handle(request, response, url, fromOwnPage)
   if (url.pathname.startsWith('/lab/stems/')) return stemLab.handle(request, response, url, fromOwnPage)
   if (url.pathname.startsWith('/lab/space/')) return spaceLab.handle(request, response, url, fromOwnPage)

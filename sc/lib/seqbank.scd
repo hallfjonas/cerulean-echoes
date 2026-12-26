@@ -135,8 +135,8 @@
 };
 // show the next (dir 1) or previous (-1) pattern; from a suggestion, the next suggestion
 ~ce.seqBankStep = { |self, col, dir|
-	var used = if(self.seqBankSuggested(col) and: { self.seqBankSet(col).isNil }) { self.suggestPlaces(col) } { self.seqBankUsed(col) };
-	// from a set's pattern: on from the stored one the sound came from
+	var used = if(self.seqBankSuggested(col) and: { self.seqBankSet(col).isNil } and: { self.isFeedbackPlace(self.seqBankPlace(col)).not }) { self.suggestPlaces(col) } { self.seqBankUsed(col) };
+	// from a set's pattern or a compared one (feedback.scd): on from the stored one the sound came from
 	var now = used.indexOf(self.seqBankPlace(col)) ?? { used.indexOf(self.performSeqState(col)[\suggestHome]) } ? 0;
 	self.seqBankBrowse(col, used.wrapAt(now + dir))
 };

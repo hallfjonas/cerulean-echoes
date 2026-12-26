@@ -8,6 +8,7 @@ related. New here? Start with [getting started](../getting-started.md).
 - [Live tracks](live-tracks.md) - the SuperCollider tracks you play with the controllers
 - [Texture machine](texture-machine.md) - eight layers with variants, played on a Launchpad grid (on screen or a Launchpad X)
 - [Controllers](controllers.md) - the Launch Control XL 3 and the Launchkey, and what the knobs mean
+- [Pattern feedback](pattern-feedback.md) - Claude writes six patterns for a sound, you rank them on the Launchpad, it learns
 - [Auto-perform](auto-perform.md) - a script plays a track without hardware
 - [Bindings](bindings.md) - a Fade or an LFO latched onto a control, from the LC, a track file or a script
 - [Macros](macros.md) - a move of the whole track on one press (drop, build-up, breakdown), from a bank on the LC or a script

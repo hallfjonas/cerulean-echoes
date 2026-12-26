@@ -11,7 +11,7 @@ update: { |col, send| var s = 0.3 + (0.7 * col[\ce].synthKnobs(col[\track], "lea
 notes: { |col, k|
 	var ce = col[\ce], st = col[\st], kit = ce.kitOf(col), tr = col[\track], fr = tr[\frame], b = (k / 16).floor, t = k / 16, s16 = k % 16;
 	var j = ce.synthKnobs(tr, "lead-synth"), rg = j[\complexity], r = ce.rand(t), mood = tr.chapterAt(b), root = fr.rootAt(tr, b);
-	var v = ([0, 2, 4, 6] ++ (8..15))[col[\patLatch].atBar(b)], l, d, degs = List[];
+	var v = ([0, 2, 4, 6] ++ (8..40))[col[\patLatch].atBar(b)], l, d, degs = List[];
 	st[\seqs] = st[\seqs] ?? { (["0 ~ 0 4 ~", "0 ~ 6 ~ 4 ~ 0", "0 4 ~", "0 ~ ~ 2 ~ 4 ~", "4 ~ 0 ~ 0", "0 ~ 3 ~ 0 4 ~", "6 ~ 4 ~ ~", "0 0 ~ 4 ~ 2 ~"] ++ col.ownLines.collect(_[0])).collect(kit[\line]) };
 	st[\extras] = st[\extras] ?? { [
 		[[0.12, 0, 11], [0.245, 0, 4], [0.37, 2, 9], [0.495, 6, 15], [0.62, -3, 3], [0.745, -3, 2], [0.87, -7, 1], [0.995, 11, 5]],
