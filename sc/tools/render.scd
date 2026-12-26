@@ -1,7 +1,8 @@
 // Offline render of a track (or some of its stems) for a scenario, with an event log for the comparison.
 // usage: sclang render.scd <track.scd|track.track> <scenario.json> <out-prefix> [stem,stem,…]
 //   scenario (same file as for tools/sc-port/strudel-run.mjs): { "bpm": 124, "cycles": 8, "cc": { "5": 1 },
-//     "events": [ { "t": 2.5, "cc": 37, "v": 1 } ] }   — t in bars (cycles), cc values 0..1
+//     "events": [ { "t": 2.5, "cc": 37, "v": 1 } ] }   — t in bars (cycles), cc values 0..1; optional "safety": 0,
+//     "reverb": "jp", "reverbGain": -3 (the track's reverb option, setup.scd)
 // Writes <out-prefix>.wav (48 kHz float stereo, the master without trim and limiter) and <out-prefix>.events.json.
 (
 // any error ends sclang (otherwise a failed render would wait forever)
@@ -9,7 +10,7 @@ OSCFunc.trace(false);
 {
 var args = thisProcess.argv, here = thisProcess.nowExecutingPath.dirname;
 var trackFile = args[0], scen = File.readAllString(args[1]).parseJSON, prefix = args[2], only = args[3];
-var ce, track, server, msgs, bps, cycles, ctl, ctlPat, score, json, f, num, isLk, ccOf;
+var ce, track, server, msgs, bps, cycles, ctl, ctlPat, score, json, f, num, isLk, ccOf, t0;
 num = { |x| if(x.isString) { x.asFloat } { x } };
 isLk = { |k| k.asString.beginsWith("lk") };
 ccOf = { |k| if(isLk.(k)) { k.asString } { k.asInteger } };   // "lk31" stays a string: a Launchkey control
@@ -25,10 +26,15 @@ track = case
 { trackFile.endsWith(".stemlab.json") } { (here.dirname +/+ "lib/stemlab.scd").load; ce.stemLabProject(trackFile) }
 { ce.loadTrack(trackFile) };
 if(only.notNil) { var names = only.split($,).collect(_.asSymbol); track.stems = track.stems.select { |s| names.includes(s.name) } };
+// scenario "reverb": "ir" | "jp" | "nh" and "reverbGain" (dB) instead of the track's own (setup.scd, an A/B)
+scen["reverb"] !? { |r| track[\reverb] = r };
+// reverbGain: a number, or { "<orbit>": dB } (a per-room match)
+scen["reverbGain"] !? { |g| track[\reverbGain] = if(g.isKindOf(Dictionary)) { g } { num.(g) } };
 server = ScoreStreamPlayer.new;
 bps = num.(scen["bpm"] ? track.bpm) / 60;
 cycles = num.(scen["cycles"] ? 8);
 msgs = ce.prepare(server, track);
+"reverb: %".format(ce.reverb).postln;
 // CCs: numbers = the LC layout; "lk31" = a Launchkey control (its own, ~ce.lkCC)
 (scen["cc"] ? ()).keysValuesDo { |k, v| var c = k.asInteger;
 	if(isLk.(k)) { ce.lkCC[k.asString.drop(2).asInteger] = num.(v) } {
@@ -81,11 +87,14 @@ f.close;
 // CE_NO_AUDIO=1: the event log only, no audio render
 if("CE_NO_AUDIO".getenv.notNil) { "rendered % (events only)".format(prefix).postln; 0.exit };
 // the command file next to the output (recordNRT's default temp name is the same in every sclang process: two
-// renders at once would overwrite each other's); kept with env CE_OSC=1, for debugging
+// renders at once would overwrite each other's); kept with env CE_OSC=1, for debugging. "nrt seconds": the wall time of
+// the audio render (scsynth alone, one core, as fast as it can), a CPU measure for an A/B
+t0 = Main.elapsedTime;
 score.recordNRT(prefix ++ ".nrt.osc", prefix ++ ".wav", sampleRate: 48000, headerFormat: "WAV", sampleFormat: "float",
 	options: ServerOptions.new.numOutputBusChannels_(2).sampleRate_(48000).memSize_(65536).numWireBufs_(256),
 	duration: cycles * 4 / bps + 2, action: {
 		if("CE_OSC".getenv.isNil) { File.delete(prefix ++ ".nrt.osc") };
+		"nrt seconds %".format((Main.elapsedTime - t0).round(0.001)).postln;
 		"rendered %".format(prefix).postln; 0.exit });
 }.try { |err| err.reportError; "RENDER ERROR".postln; 1.exit };
 )
