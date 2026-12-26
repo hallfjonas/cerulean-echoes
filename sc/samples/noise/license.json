@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "checked": "2026-12-19",
+  "license": "unknown",
+  "source": "tools/sc-port/noise-buffers.py (in git history)",
+  "author": "generated in this repository, modelled on the superdough noise buffers",
+  "attribution": "",
+  "verified": false,
+  "notes": "Pink, white and brown noise buffers written by a repository script. Whether superdough terms apply to the buffers is not established."
+}

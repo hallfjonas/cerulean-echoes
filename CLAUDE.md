@@ -96,6 +96,7 @@ Tools (run in `tools/`):
   perform scripts valid, the track loads and plays headless in `sclang`; stems and Sample Designer projects too; no
   args = every changed SC track). Scripts alone: `node trajectory/check-perform.mjs [<track file>]`.
 - Outline a long track before reading it: `npm run track-map -- <track.scd>`, then `sed -n` ranges
+- Licence inventory (`license.json` per sample folder, `docs/features/samples-and-sounds.md`): `npm run check-licenses` (warns only)
 - Stem library (`sc/stems/`, `docs/features/stems.md`): `npm run check-stems [-- <file…>]`, `npm run stems` (list,
   filter, used-by); designers from the terminal: `npm run sample-lab`, `npm run stem-lab`
 - Offline render: `sclang sc/tools/render.scd <track.scd|.track> <scenario.json> <out-prefix>`; scenarios,
