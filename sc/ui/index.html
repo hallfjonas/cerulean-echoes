@@ -35,10 +35,11 @@ body{display:flex;align-items:center;justify-content:center;color:var(--text);fo
      --low), the rest to the faders. Text and knobs keep their size. */
   --free:max(0px, calc(94vh - var(--H) * var(--px)));
   --low:min(calc(var(--free) * .5), calc(110 * var(--px)));
-  --fs-name:clamp(13px, calc(20 * var(--px)), 32px);
-  --fs-btn:clamp(11px, calc(18 * var(--px)), 28px);
-  --fs-lab:clamp(11px, calc(16 * var(--px)), 24px);
-  --fs-knob:clamp(11px, calc(14 * var(--px)), 21px)}
+  --fsz:1;
+  --fs-name:calc(clamp(13px, calc(20 * var(--px)), 32px) * var(--fsz));
+  --fs-btn:calc(clamp(11px, calc(18 * var(--px)), 28px) * var(--fsz));
+  --fs-lab:calc(clamp(11px, calc(16 * var(--px)), 24px) * var(--fsz));
+  --fs-knob:calc(clamp(11px, calc(14 * var(--px)), 21px) * var(--fsz))}
 .wait{font-size:var(--fs-lab);color:var(--accent)}
 .board{width:96vw;height:calc(var(--H) * var(--px) + var(--free));display:flex;flex-direction:column;gap:calc(14 * var(--px))}
 /* the bottom row's height is the board's leftover, never its content's: the canvases' buffers (sized to their box) would
@@ -46,6 +47,7 @@ body{display:flex;align-items:center;justify-content:center;color:var(--text);fo
 .board>.pair+.pair{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(20 * var(--px))}
 .pair>section{min-width:0;display:flex;flex-direction:column}
+.one-lc .pair>section.pg-colour{display:none}
 .lab{display:flex;gap:.6em;font-size:var(--fs-lab);color:var(--off);margin:0 calc(12 * var(--px)) calc(8 * var(--px));
   white-space:nowrap;overflow:hidden;text-transform:lowercase}
 .lab .hint{margin-left:auto;overflow:hidden;text-overflow:ellipsis;opacity:.6}
@@ -110,6 +112,10 @@ body.stemlab .cl:not(.global) .kw .kl:hover{color:var(--accent)}@keyframes blink
 /* one corner radius for the whole Launchkey: 3 units */
 .pad{width:100%;height:100%;border:0;background:var(--padF);box-shadow:inset 0 0 0 1px var(--padLine);border-radius:calc(3 * var(--px));cursor:pointer}
 .pad.on{background:var(--hit);box-shadow:none}
+/* the knob groups (a frame's lkGroups): bass red, leads yellow, structure blue, voice green, as on the Launchkey's pads */
+.pad[data-g="0"]{--gc:#E24B4A}.pad[data-g="1"]{--gc:#EFB82F}.pad[data-g="2"]{--gc:#4A8FE2}.pad[data-g="3"]{--gc:#4CB963}
+.pad[data-g]{background:color-mix(in srgb,var(--gc) 24%,var(--padF));color:var(--text)}
+.pad[data-g].on{background:var(--gc);color:#0b0b0b}
 /* a pad's name (the track's lkPadNames) on the pad itself */
 .pad{display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:var(--fs-knob);line-height:1.1;
   color:var(--off);text-align:center;padding:0 calc(2 * var(--px));pointer-events:auto;user-select:none}
@@ -142,6 +148,10 @@ body.stemlab .cl:not(.global) .kw .kl:hover{color:var(--accent)}@keyframes blink
 .keys i.blk{height:60%;width:calc(100% / 15 * .58);background:var(--keyB);z-index:2;border-radius:0 0 calc(3 * var(--px)) calc(3 * var(--px))}
 .keys i.on{background:var(--hit);box-shadow:none}.keys i.wht.on{color:var(--bg)}
 body.no-lk .lkbox{visibility:hidden}
+/* keys off (the player's "Launchkey keys" setting, the default): only the knobs and the pads, the pads fill the box */
+body.nokeys .lk{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;grid-template-areas:"knobs" "pads"}
+body.nokeys .lkpads{grid-template-rows:repeat(2,minmax(calc(30 * var(--px)),1fr))}
+body.nokeys .oct,body.nokeys .wheel,body.nokeys .keys,body.nokeys .lkbox .hint{display:none}
 /* under Mode 2: the spectrum and, right of it, the set view (300 units wide)
    (it ends level with the Launchkey box); both boxes the same height, nothing moves when the set view switches */
 .duo{flex:1;display:grid;grid-template-columns:minmax(0,1fr) calc(300 * var(--px));gap:calc(28 * var(--px));min-height:0}
@@ -164,6 +174,12 @@ body.no-lk .lkbox{visibility:hidden}
 body.nonames .lab>span:first-child,body.nonames .duo .lab,body.nonames .lkbox .hint{visibility:hidden}
 /* names off: the knob labels that are the same in every stem column (row 1 Brightness, row 2 Reverb) go too */
 body.nonames .kl.same{visibility:hidden}
+/* plots off (the player's "Spectrum and energy plots" setting, the default): the Launchkey fills the bottom row, one LC the
+   top row, the status line stays under them */
+body.noplots .board>.pair+.pair{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+body.noplots.one-lc .board>.pair:first-child{grid-template-columns:minmax(0,1fr)}
+body.noplots .duo{display:block}
+body.noplots .duo>div:last-child,body.noplots .duo>div:first-child>.lab:not(.beatline),body.noplots .duo .spec{display:none}
 /* the bottom row ends on one line: the Launchkey box stretches with the spectrum and the set view */
 .lkbox .pn.lk{flex:1}
 /* the status line under the spectrum (user, 2026-11-22, variant V1): 8 bar marks stretched to the spectrum's width,
@@ -182,7 +198,7 @@ body.nonames .duo .lab.beatline,body.nonames .lab.beatline>span{visibility:visib
 body.pick .name[data-col]{cursor:pointer;text-decoration:underline dotted}
 /* stem tracks (lcxl3-surface.scd): a column on page 2-3, the edited / armed column, mutes and solos, as on the LC */
 .name[data-pg]::after{content:' p' attr(data-pg);color:var(--accent)}
-.kw.paged .kl{color:var(--accent)}.kw.unused{opacity:.3}
+.kw.paged .kl,.kw.critical .kl{color:var(--accent)}.kw.unused{opacity:.3}
 .name.edit{outline:1px solid var(--accent);animation:blink 1.2s infinite}.name.armed{outline:1px solid #2c2;animation:blink 1.2s infinite}
 .cl.silent .kw,.cl.silent .fader{opacity:.4}.cl.muted .b2{color:#e33}.cl.soloed .b1{color:#e8c400}
 body.shape-on{height:calc(100% - 230px);--px:min(calc(96vw / var(--W)), calc((94vh - 230px) / var(--H)));
@@ -230,7 +246,7 @@ body.lpview .duo{grid-template-columns:minmax(0,1fr) var(--setw, calc(300 * var(
 body.lpview .setdots{display:none}
 </style>
 </head>
-<body>
+<body class="noplots nokeys">
 <div id=lc><div class=wait>Waiting for the bridge …</div></div>
 <div id=keys hidden></div>
 <div id=shape><div class=numbers></div><div class=plots></div></div>
@@ -267,6 +283,11 @@ addEventListener('message', e => {
   if (typeof e.data?.lcFrame === 'boolean') document.body.classList.toggle('noframe', !e.data.lcFrame)
   // the player's "Section names" setting (key N): the names above the panels (mode 1 · foundation, launchkey, spectrum …)
   if (typeof e.data?.panelNames === 'boolean') document.body.classList.toggle('nonames', !e.data.panelNames)
+  // the player's "Spectrum and energy plots" setting: off, the controllers fill the page
+  if (typeof e.data?.showPlots === 'boolean') document.body.classList.toggle('noplots', !e.data.showPlots)
+  // the player's "Launchkey keys" and "Font size" settings
+  if (typeof e.data?.showKeys === 'boolean') { document.body.classList.toggle('nokeys', !e.data.showKeys); requestAnimationFrame(layoutKeys) }
+  if (typeof e.data?.fontScale === 'number') document.body.style.setProperty('--fsz', e.data.fontScale)
   // a stem track in the player: a click on a column's name selects that column (the player opens the stem drawer)
   // a key the player got while it had the focus (the arrows, Shift, [ ])
   if (e.data?.lcKey) onLcKey({ ...e.data.lcKey, preventDefault() {} }, e.data.lcKey.down)
@@ -283,10 +304,20 @@ const arc = (a0, a1) => { const [x0, y0] = polar(12, 9, a0), [x1, y1] = polar(12
 const knobSvg = () => retro()
   ? '<svg class=knob viewBox="0 0 26 26" aria-hidden="true"><circle class=kb-disc cx=13 cy=13 r=12 /><line class=kb-ptr x1=13 y1=13 x2=13 y2=13 /></svg>'
   : '<svg class=knob viewBox="0 0 24 24" aria-hidden="true"><path class=kb-track d="' + arc(135, 405) + '"/><path class=kb-val d=""/></svg>'
-const setKnob = (el, v) => {
+const RING = 'M12 3A9 9 0 1 1 12 21A9 9 0 1 1 12 3'
+// an endless knob (state.endless) is a full ring with a marker: 0 and 127 are the same point at the top
+const setKnob = (el, v, endless = false) => {
   v = Math.min(1, Math.max(0, +v || 0))
-  if (el._v === v) return
-  el._v = v
+  if (el._v === v && el._e === endless) return
+  el._v = v; el._e = endless
+  if (endless) {
+    const a = -90 + 360 * v, tr = el.querySelector('.kb-track'), mk = el.querySelector('.kb-val'), ptr = el.querySelector('.kb-ptr')
+    if (tr) tr.setAttribute('d', RING)
+    if (mk) mk.setAttribute('d', arc(a - 14, a + 14))
+    if (ptr) { const [x1, y1] = polar(13, 4, a), [x2, y2] = polar(13, 10, a); ptr.setAttribute('x1', x1); ptr.setAttribute('y1', y1); ptr.setAttribute('x2', x2); ptr.setAttribute('y2', y2) }
+    return
+  }
+  const tr0 = el.querySelector('.kb-track'); if (tr0) tr0.setAttribute('d', arc(135, 405))
   const a = 135 + 270 * v, val = el.querySelector('.kb-val'), ptr = el.querySelector('.kb-ptr')
   if (val) val.setAttribute('d', v > 0.001 ? arc(135, a) : '')
   if (ptr) { const [x1, y1] = polar(13, 4, a), [x2, y2] = polar(13, 10, a); ptr.setAttribute('x1', x1); ptr.setAttribute('y1', y1); ptr.setAttribute('x2', x2); ptr.setAttribute('y2', y2) }
@@ -442,7 +473,8 @@ const lkHtml = () => {
   const tag = key => (tags()['lk.' + key] ?? key).split(' | ')
   const knob = ([key, n]) => { const [name, desc] = tag(key)
     return '<div class="kw r3 ctl" data-lk="' + n + '" data-kn="' + (n - 20) + '" title="' + esc(name + (desc ? ': ' + desc : '')) + '">' + knobSvg() + '<span class=kl>' + esc(name) + '</span></div>' }
-  const pad = n => '<div class=pad data-pad="' + n + '" title="' + esc(padName(n)) + ' (note ' + n + ')">' +
+  const groupOf = n => S.layout?.lkGroups?.findIndex(g => g.notes.includes(n)) ?? -1
+  const pad = n => '<div class=pad data-pad="' + n + '"' + (groupOf(n) >= 0 ? ' data-g="' + groupOf(n) + '"' : '') + ' title="' + esc(padName(n)) + ' (note ' + n + ')">' +
     (S.layout?.lkPads?.[n - 36] ? '<span>' + esc(padName(n)) + '</span>' : '') + '</div>'
   // a two-octave keyboard from C (the window always starts on a C): 15 white keys, the black keys shorter, between them
   const WHITE = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24], w = 100 / 15
@@ -571,7 +603,7 @@ const build = () => {
     Object.keys(tags()).some(k => k.startsWith(PREFIX[page] + ':'))))
   // with a Launchpad the panels are named by their job: the LC by its mode's name ('mode 1 · drum machine' → 'drum machine')
   const panelLabel = page => lpMode() ? modeLabel(page).replace(/^mode \d+ · /, '') : modeLabel(page)
-  const panels = pages.map(page => '<section><p class=lab><span>' + esc(panelLabel(page)) + '</span><span class=devs data-page=' + page + '></span>' + (page === pages.at(-1) ? '<span class=devwarn id=ports></span>' : '') + '</p><div class="pn page" data-page=' + page + '><div class=gr>' +
+  const panels = pages.map(page => '<section class=pg-' + page + '><p class=lab><span>' + esc(panelLabel(page)) + '</span><span class=devs data-page=' + page + '></span>' + (page === pages.at(-1) ? '<span class=devwarn id=ports></span>' : '') + '</p><div class="pn page" data-page=' + page + '><div class=gr>' +
     cols.map(n => { const glob = n >= globalFrom(), name = glob ? (n === globalFrom() ? 'Global' : '\u00a0')
         : (tags()[PREFIX[page] + ':' + n] ?? '').replace(/^\d+\s*/, '')
       // one "Global" label, centred over every global column (7 and 8 when column 7 is global too)
@@ -654,16 +686,19 @@ const attach = (c, kind) => {
   } else {
     let y0 = 0, v0 = 0
     // a knob on page 2-3 (pageKnobOf) moves that page's knob; an unused one does nothing
-    const value = () => { const pk = pageKnobOf(c); return pk ? S.pages[pk.id] ?? 0 : shownOf(c.cc) }
-    const set = v => { const pk = pageKnobOf(c); if (!pk) send(c.cc, v); else if (pk.name) sendPage(pk.id, v) }
+    const value = () => { const pk = pageKnobOf(c); return pk ? S.pages[pk.id] ?? 0 : shownOf(critOf(c.cc)) }
+    const endless = () => !pageKnobOf(c) && !!S.state?.endless?.includes(critOf(c.cc))
+    // an endless knob goes round (127 steps, 127 is 0); any other stops at its ends
+    const fit = v => endless() ? ((Math.round(v * 127) % 127) + 127) % 127 / 127 : Math.min(1, Math.max(0, v))
+    const set = v => { const pk = pageKnobOf(c); if (!pk) send(critOf(c.cc), fit(v)); else if (pk.name) sendPage(pk.id, Math.min(1, Math.max(0, v))) }
     el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = value() })
     el.addEventListener('pointermove', e => {
       if (!el.hasPointerCapture(e.pointerId)) return
       const range = e.shiftKey ? 800 : 200   // pixels for the whole knob travel
-      set(Math.min(1, Math.max(0, v0 + (y0 - e.clientY) / range)))
+      set(v0 + (y0 - e.clientY) / range)
     })
     el.addEventListener('dblclick', () => set(0))
-    el.addEventListener('wheel', e => { e.preventDefault(); set(Math.min(1, Math.max(0, value() - Math.sign(e.deltaY) * (e.shiftKey ? 0.005 : 0.02)))) }, { passive: false })
+    el.addEventListener('wheel', e => { e.preventDefault(); set(value() - Math.sign(e.deltaY) * (e.shiftKey ? 0.005 : 0.02)) }, { passive: false })
     return
   }
   el.addEventListener('wheel', e => { e.preventDefault(); send(c.cc, Math.min(1, Math.max(0, shownOf(c.cc) - Math.sign(e.deltaY) * (e.shiftKey ? 0.005 : 0.02)))) }, { passive: false })
@@ -671,6 +706,8 @@ const attach = (c, kind) => {
 
 // the value a control shows: what the track really uses (a lab column keeps its start values until moved: state.shown),
 // except right after an own move (then the dragged value)
+// critical knob mode (the Novation Button): a knob the track lists moves and shows its critical CC instead
+const critOf = cc => (S.state?.critical && S.state.criticalKnobs?.[cc]) || cc
 const shownOf = cc => (performance.now() - (mine[cc] ?? -1e9) < 300) ? (S.cc[cc] ?? 0) : (S.state?.shown?.[cc] ?? S.cc[cc] ?? 0)
 
 // ---- drawing values (in a requestAnimationFrame, not on every message) ----
@@ -711,6 +748,7 @@ const showDevices = () => {
 }
 
 const draw = () => {
+  document.body.classList.toggle('one-lc', S.state?.lcPages === 1)
   showKeys()
   if (!S.layout) return
   // frame on the page last moved: only with at most one Launch Control (with two, each board has its own page)
@@ -743,7 +781,7 @@ const draw = () => {
       setText(c.el, text)
       continue
     }
-    const sv = shownOf(c.cc)
+    const sv = shownOf(critOf(c.cc))
     if (c.row === 'fader') { c.el.style.setProperty('--v', sv); const g = S.phys['c' + c.cc]
       c.el.classList.toggle('ghosted', g != null); if (g != null) c.el.style.setProperty('--g', g) }
     else {
@@ -752,7 +790,9 @@ const draw = () => {
       c.el.classList.toggle('unused', !!pk && !pk.name)
       if (pk) { setKnob(c.el, S.pages[pk.id] ?? 0); setText(c.el.querySelector('.kl'), pk.name || '–')
         c.el.title = pk.name ? pk.name + (pk.desc ? ': ' + pk.desc : '') + ' (page ' + pk.page + ')' : '' }
-      else { setKnob(c.el, sv); setText(c.el.querySelector('.kl'), name ?? c.name) }
+      else { const crit = critOf(c.cc) !== c.cc
+        c.el.classList.toggle('critical', crit)
+        setKnob(c.el, sv, !!S.state?.endless?.includes(critOf(c.cc))); setText(c.el.querySelector('.kl'), (crit && S.state.criticalNames?.[critOf(c.cc)]) || name || c.name) }
     }
   }
   // stem tracks: each column's page, the LCs' edited and armed columns, mutes and solos (colours as on the LC)
@@ -776,19 +816,23 @@ const draw = () => {
     const now = performance.now(), lit = k => now - (S.lkLit.get(k) ?? -1e9) < 200
     lk.classList.toggle('live', now - S.lkLive < 4000)
     const bankB = S.lkBank === 'b', tagOf = key => (tags()['lk.' + key] ?? '').split(' | ')
+    // the target pad's knob names: one list for every pad, or a list per pad (36-51)
+    const padKnobs = n => { const pk = S.layout?.lkPadKnobs; return Array.isArray(pk?.[0]) ? pk[n - 36] : pk }
     // the knob that picks the keys' column (lkKeys) shows that column's name
     const ks = S.state?.keys
     for (const el of lk.querySelectorAll('[data-kn]')) {
-      const kn = el.dataset.kn, padKnob = !bankB && S.state?.lkTarget != null ? S.layout?.lkPadKnobs?.[kn - 1] : null
+      const grp = !bankB ? S.layout?.lkGroups?.[S.state?.lkGroup ?? 0] : null
+      const kn = el.dataset.kn, padKnob = grp ? grp.knobs[kn - 1] : !bankB && S.state?.lkTarget != null ? padKnobs(S.state.lkTarget)?.[kn - 1] : null
       // a track whose knob names change with the play (lkNames: the active stem's, 019-lsd-opus-lp) names them itself
       const own = !bankB && !padKnob ? S.state?.lkNames?.[kn - 1] : null
-      const [tagName, desc] = padKnob ? [padKnob, padName(S.state.lkTarget)] : own ? own : tagOf((bankB ? 'pad.k' : 'k') + kn)
+      const [tagName, desc] = padKnob ? [padKnob, grp ? grp.name : padName(S.state.lkTarget)] : own ? own : tagOf((bankB ? 'pad.k' : 'k') + kn)
       el.dataset.lk = (bankB ? 30 : 20) + +kn
       const name = !padKnob && ks && +el.dataset.lk === ks.cc ? ks.label : tagName
       setText(el.querySelector('.kl'), name || '–'); el.title = (tagName || '–') + (desc ? ': ' + desc : '')
       el.style.opacity = name ? '' : '.35'
     }
     setText(document.getElementById('lkBank'), bankB ? 'knobs: pads (bank B)'
+      : S.layout?.lkGroups ? 'knobs: ' + S.layout.lkGroups[S.state?.lkGroup ?? 0].name.toLowerCase()
       : S.state?.lkTarget != null ? 'knobs: pad ' + padName(S.state.lkTarget) : 'knobs: keys (bank A)')
     for (const el of lk.querySelectorAll('[data-lk]')) { const v = S.lk[el.dataset.lk] ?? 0; if (el.dataset.lk === '1') { const f = el.querySelector('.fader'), g = S.phys.lk1; f.style.setProperty('--v', v)
       f.classList.toggle('ghosted', g != null); if (g != null) f.style.setProperty('--g', g) } else setKnob(el, v) }
@@ -798,7 +842,8 @@ const draw = () => {
       setText(el, m % 12 === 0 ? 'C' + (m / 12 - 1) : '')
     }
     for (const el of lk.querySelectorAll('[data-pad]')) { el.classList.toggle('on', lit('p' + el.dataset.pad) || !!S.state?.lkOn?.includes(+el.dataset.pad))
-      el.classList.toggle('target', S.state?.lkTarget === +el.dataset.pad) }
+      const g = S.layout?.lkGroups
+      el.classList.toggle('target', g ? g[S.state?.lkGroup ?? 0]?.notes.includes(+el.dataset.pad) : S.state?.lkTarget === +el.dataset.pad) }
     const o = (S.lkBase - 48) / 12; setText(document.getElementById('octv'), o > 0 ? '+' + o : String(o))
     const dn = document.getElementById('octDown'), up = document.getElementById('octUp')
     dn.disabled = S.lkBase <= 24; up.disabled = S.lkBase >= 96; dn.classList.toggle('on', o < 0); up.classList.toggle('on', o > 0)
@@ -889,7 +934,7 @@ const drawSpectrum = () => {
     }
   }
 }
-const loop = () => { drawSpectrum(); requestAnimationFrame(loop) }
+const loop = () => { if (!document.body.classList.contains('noplots')) drawSpectrum(); requestAnimationFrame(loop) }
 requestAnimationFrame(loop)
 
 // ---- set view (UI-REDESIGN.md "Set view"): how the set's energy evolved, four views on one canvas (devicePixelRatio).

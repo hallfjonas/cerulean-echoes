@@ -159,7 +159,7 @@
         "code": {"$ref": "#/$defs/codeFile"},
         "points": {"$ref": "#/$defs/points"},
         "default": {"type": "number", "minimum": 0, "maximum": 1},
-        "override": {"type": "boolean"}, "own": {"type": "boolean"}
+        "override": {"type": "boolean"}, "own": {"type": "boolean"}, "endless": {"type": "boolean"}
       }
     },
     "fader": {

@@ -48,12 +48,21 @@
 	};
 	tags
 };
+// the pads' knob names for the UI: the track's one list, or a list per pad (36-51) when the frame names them per pad
+~ce.uiPadKnobs = { |self| var t = self.track;
+	if(t[\frame] !? { |f| f[\lkPadKnobName] }.notNil) { (36..51).collect { |n| (1..8).collect { |k| self.lkPadKnobName(n, k) } } }
+		{ t[\lkPadKnobNames] } };
 ~ce.uiLayout = { |self| self.uiSend('/ce/layout', self.toJSON((name: self.track.name, bpm: self.track.bpm, tags: self.uiTags,
-	lkPads: self.track[\lkPadNames], lkPadKnobs: self.track[\lkPadKnobNames], aliases: self.track[\aliases] ? ()))) };
+	lkPads: self.track[\lkPadNames], lkPadKnobs: self.uiPadKnobs, lkGroups: self.lkGroups, aliases: self.track[\aliases] ? ()))) };
 
 // State: what each pattern button has chosen (now, next) per column, plus the track's head line (chapter, chords,
 // break). ce.change registers the column rows; the track adds its head with uiHead.
 ~ce.uiRows = ();
+// button 2 of a stem in step mode with names in its args ("names": ["cplx i", …]): the step it is on, as its text
+~ce.uiStepNames = { |self| var labels = ();
+	(self.track[\columns] ? ()).do { |col| col[\b2Latch] !? { |l| col[\addonState][\args][\names] !? { |ns|
+		labels[col[\ccs][\b2]] = ns.wrapAt(l.now).asString } } };
+	if(labels.isEmpty) { () } { (labels: labels) } };
 ~ce.uiState = { |self|
 	var rows = (), head = self.track[\uiHead] !? { |f| f.(self.track, self) } ? [];
 	self.uiRows.keysValuesDo { |key, r|
@@ -63,12 +72,17 @@
 	// cols: what a lab column really uses (its start values until a control moves), button texts: track.uiCols;
 	// keys: the column the Launchkey keys play (a stem track's lkKeys) and the knob that picks it
 	(rows: rows, head: head, global: self.track[\uiGlobal] !? { |f| f.(self.track, self) })
+		++ self.uiStepNames
 		++ (self.track[\uiCols] !? { |f| f.(self.track, self) } ? ())
 		++ (self.track[\lkKeys] !? { |k| (keys: (slot: self.track[\lkKeysSlot].asString, label: self.lkColumnLabel,
 			cc: k[\cc])) } ? ())
 		++ (self.track[\lkKnobNames] !? { |f| (lkNames: f.(self.track)) } ? ())
 		++ (self.track[\mix] !? { |m| self.mixUi(m) } ? ())
-		++ (if(self.track[\lkPadToggle] ? false) { (lkOn: self.lkOn.keys.asArray.sort) ++ (self.lkTarget !? { |n| (lkTarget: n) } ? ()) } { () })
+		++ (self.track[\lcPages] !? { |n| (lcPages: n) } ? ())
+		++ (if(self[\endless].notNil and: { self.endless.notEmpty }) { (endless: self.endless.asArray.sort) } { () })
+		++ (if(self.criticalOn) { (critical: true, criticalKnobs: self.track[\criticalKnobs], criticalNames: self.track[\criticalNames]) } { () })
+		++ (if(self.track[\lkPadToggle] ? false) { (lkOn: self.lkOn.keys.asArray.sort) ++ (self.lkTarget !? { |n| (lkTarget: n) } ? ())
+			++ (if(self.lkGroups.notNil) { (lkGroup: self.lkGroup) } { () }) } { () })
 };
 // a stem track's mutes, solos (pending: presses waiting for the bar) and page knob values (in steps of 4 / 127, as
 // takes compare CCs)

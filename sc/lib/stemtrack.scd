@@ -101,6 +101,7 @@
 		lpFocus: frame[\lpFocus] !? { |f| { |t, row, col| f.(frame, t, row, col) } },
 		lpLeds: frame[\lpLeds] !? { |f| { |t| f.(frame, t) } }, lpView: frame[\lpView] !? { |f| { |t| f.(frame, t) } },
 		lkPadNames: frame[\lkPadNames], lkPadToggle: frame[\lkPadToggle], lkPadColours: frame[\lkPadColours], lkPadKnobNames: frame[\lkPadKnobNames], lkKeys: frame[\lkKeys], lkKeysSlot: frame[\lkKeys] !? { |k| k[\start] },
+		criticalKnobs: frame[\criticalKnobs], criticalNames: frame[\criticalNames], lcPages: frame[\lcPages],
 		// the Launchkey knobs' names when they change with the play (8 × [name, about]; 019-lsd-opus-lp: the active stem's)
 		lkKnobNames: frame[\lkKnobNames] !? { |f| { |t| f.(frame, t) } },
 		global: frame[\global] ?? { if(frame[\masterless] == true) { (fog: glob.fog, thin: glob.thin, tension: glob.tension) } {
@@ -253,7 +254,7 @@
 		// ownDelay: [time in beats, feedback], so the stem keeps its echo in beats at any tempo
 		strip[\ownDelay] !? { |d| entry[\ownDelay] = [d[0] * 60 / track.bpm, d[1]] };
 		strip[\lanes] !? { |lanes| entry[\lanes] = lanes.collect { |ln|
-			var out = ln.copy; [\level, \fade, \roomR, \echoSend, \space, \echo, \trim].do { |key| ln[key] !? { |x| out[key] = ref.(x) } };
+			var out = ln.copy; [\level, \fade, \roomR, \echoSend, \space, \echo, \trim, \crush].do { |key| ln[key] !? { |x| out[key] = ref.(x) } };
 			out } };
 	};
 	entry

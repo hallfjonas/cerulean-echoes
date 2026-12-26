@@ -57,7 +57,7 @@
 	{ on.not } { false }
 	{ down.not } { true }
 	{ s.context == \play and: { ['track-left', 'track-right'].includes(name) } } {
-		self.dawMode(uid, (st.mode - 1 + if(name == 'track-right') { 1 } { -1 }) % self.dawModes + 1); true }
+		self.dawMode(uid, (st.mode - 1 + if(name == 'track-right') { 1 } { -1 }) % self.dawPages + 1); true }
 	{ s.context == \play } { false }
 	{ page } {
 		if(s.context == \edit) { self.surfColumn(s.target) !? { |col| var n = self.pageCount(col);

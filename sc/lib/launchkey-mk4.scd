@@ -26,7 +26,7 @@
 			to = to !? { { var o = MIDIOut.newByName(to.device, to.name); o.latency = 0; o }.try { nil } };
 			ce.lkDaw[src.uid] = (name: src.device ++ " / " ++ src.name, out: to);
 			to !? { { to.noteOn(15, 12, 127); to.control(6, 84, 1); to.control(6, 29, 1) }.try { |e|
-				"Launchkey DAW: %".format(e.errorString).warn }; ce.lkLeds; ce.syncLkKnobs } } },
+				"Launchkey DAW: %".format(e.errorString).warn }; ce.lkLeds; ce.syncLkKnobs; SystemClock.sched(1.5, { ce.lkLeds; nil }) } } },
 	inCC: { |d, ce, uid, val, num, chan|
 		case
 		{ (chan == 15) and: { num >= 21 } and: { num <= 28 } } { ce.lkKnob(uid, num, val) }
@@ -43,7 +43,8 @@
 	self.lkDaw.do { |st| st.out !? { |o| (36..51).do { |n|
 		var c = cols !? { |cs| cs[n - 36] } ? [1, 21], colour = if(self.lkOn[n].notNil) { c[1] } { c[0] };
 		{ o.noteOn(9, n, colour);
-			if(n == self.lkTarget or: { self.lkOn[n].notNil }) { o.noteOn(11, n, if(n == self.lkTarget) { 3 } { c[1] }) } }.try } } } };
+			if((self.lkGroups.isNil and: { n == self.lkTarget }) or: { self.lkOn[n].notNil }) {
+				o.noteOn(11, n, if(n == self.lkTarget) { 3 } { c[1] }) } }.try } } } };
 // The knobs of every Launchkey in DAW mode are endless encoders that take over a position sent to them (ch 16, the CC
 // they send), so each turn continues from the value of the knobs' target (~ce.lkKnobValue)
 ~ce.lkKnobOut = { |self, num, v|
@@ -54,6 +55,7 @@
 // goes out at most every 30 ms, the latest only (as on the LC: the device lags behind a stream of sysex).
 ~ce.lkScreen = { |self, num, val|
 	var t = self.track, k = num - 20, name = case
+		{ self.lkGroups.notNil } { self.lkGroups[self.lkGroup][\knobs][k - 1] }
 		{ self.lkTarget.notNil } { self.lkPadKnobName(self.lkTarget, k) }
 		{ t.notNil and: { t[\lkKnobNames].notNil } } { t[\lkKnobNames].(t)[k - 1] !? { |x| if(x[0].isEmpty) { nil } { x[0] } } }
 		{ self.tagOf(self.uiTags, "lk.k" ++ k) !? { |tag| tag.asString.split($|)[0].stripWhiteSpace } };

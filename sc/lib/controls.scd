@@ -172,10 +172,44 @@
 // A knob message from a Launch Control as a move (value scaling, above): at least 1:1 per step (the short side never
 // feels dead), faster where the shared value must catch up
 ~ce.knobTurn = { |self, uid, num, val|
-	var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, last = raw[num];
+	var raw = self.lcRaw[uid] ?? { var e = (); self.lcRaw[uid] = e; e }, last = raw[num], device = num;
 	raw[num] = val;
+	num = self.criticalKnob(uid, num);
 	if(last.notNil and: { val != last }) {
-		self.setCC(num, self.knobNext(last, val, self.val(num)), { |msg| self.server.sendMsg(*msg) }) } };
+		if(self.isEndless(num)) {
+			self.setCC(num, self.endlessNext(self.val(num), val - last), { |msg| self.server.sendMsg(*msg) });
+			if(self.endlessEdge(val)) { self.driverFor(uid) !? { |d| d[\centreKnob] !? { d.centreKnob(self, uid, device) } } } } {
+		self.setCC(num, self.knobNext(last, val, self.val(num)), { |msg| self.server.sendMsg(*msg) }) } } };
+// An endless knob (a stem's "endless": true, a CC a track adds to ~ce.endless) goes round: the value moves by
+// the device's steps modulo 127 (0 and 100 % are the same point), and near either end the device's knob is put back
+// in the middle so that it never stops (the devices take over a position sent to them)
+// Critical knob mode: the Novation Button (CC 104, next to Solo/Arm) turns it on and off per LC; while on, a knob the
+// track lists in criticalKnobs (device CC → its CC) turns that CC instead, the knobs that should never move by accident
+// (020: Tune, BPM, Genre, Chords, Swing, Master trim)
+~ce.criticalKnob = { |self, uid, num| var map = self.track !? { |t| t[\criticalKnobs] };
+	if(map.notNil and: { (self.lcDaw[uid] !? { |st| st[\critical] }) == true }) { map[num] ? num } { num } };
+~ce.criticalOn = { |self| self.lcDaw.any { |st| st[\critical] == true } };
+// the device CCs whose knob shows the CC c while critical knob mode is on (its LED and position follow c)
+~ce.criticalDevices = { |self, uid, c| var map = self.track !? { |t| t[\criticalKnobs] };
+	if(map.notNil and: { self.lcDaw[uid] !? { |st| st[\critical] } == true }) { map.keys.asArray.select { |k| map[k] == c } } { [] } };
+~ce.criticalToggle = { |self, uid| self.lcDaw[uid] !? { |st|
+	if(self.track !? { |t| t[\criticalKnobs] } !? { true } ? false) {
+		st.critical = (st[\critical] ? false).not;
+		self.status("Critical knobs", if(st.critical) { "on" } { "off" });
+		self.surfTell(st, if(st.critical) { "Critical knobs" } { "Critical off" });
+		self.dawKnobs(uid); self.dawNames(uid); self.uiPush } } };
+// The track's global Complexity (its global complexity CC, 0 without): a column's Complexity v reads v lifted towards
+// 1, a step of cplx steps up to top more steps
+~ce.globalCx = { |self| self.track !? { |t| t[\global] !? { |g| g[\complexity] !? { |c| self.val(c) } } } ? 0 };
+~ce.complexityLift = { |self, v| v + (self.globalCx * (1 - v)) };
+~ce.cplxLift = { |self, step, top = 3| (step + (top * self.globalCx).round.asInteger).min(top) };
+// The track's global Swing (its global swing CC): the off 16ths later by up to a third of a 16th (~ce.stepPattern)
+~ce.globalSwing = { |self| self.track !? { |t| t[\global] !? { |g| g[\swing] !? { |c| 0.33 * self.val(c) } } } ? 0 };
+~ce.isEndless = { |self, num| (self[\endless] ? Set[]).includes(num) };
+~ce.endlessNext = { |self, cur, steps| (((cur * 127).round + steps) % 127) / 127 };
+// the LED of an endless knob lights as a circle: dark at 0 and 127 (the same point), brightest opposite
+~ce.ledBrightness = { |self, cc, b| if(self.isEndless(cc)) { ((0.5 - (0.5 * cos(2pi * b / 127))) * 127).round.asInteger } { b } };
+~ce.endlessEdge = { |self, raw| (raw <= 8) or: { raw >= 119 } };
 // the shared value cur after a device's knob went from last to val (0..127)
 ~ce.knobNext = { |self, last, val, cur|
 	(if(val > last) { cur + ((val - last) * max((1 - cur) / (127 - last), 1 / 127)) } {
@@ -196,6 +230,8 @@
 ~ce.midiCC = { |self, val, num, uid, chan| self.driverFor(uid) !? { |d| d.inCC(self, uid, val, num, chan) } };
 // A Launchkey control: kept in lkCC; the track may turn it into state buses (lkCtl: level, room, echo)
 ~ce.setLkCC = { |self, num, v, send|
+	if(self.lkGroups.notNil and: { (21..28).includes(num) }) {
+		self.lkGroupVals[self.lkGroup] = (self.lkGroupVals[self.lkGroup] ? ()).put(num, v) };
 	if(self.lkTarget.notNil and: { (21..28).includes(num) }) { self.lkPadTurn(num - 20, v) } {
 		if(num == 1 and: { v != self.lkCC[num] }) { self.releasePickup(\lk1) };
 		self.lkCC[num] = v;
@@ -231,24 +267,49 @@
 ~ce.lkPadKnobName = { |self, note, k| self.track !? { |t| t[\frame] !? { |f| f[\lkPadKnobName] !? { f.lkPadKnobName(note, k) } }
 	?? { t[\lkPadKnobNames] !? { |kn| kn[k - 1] } } } };
 // the value knob num (21-28) acts on: the target pad's knob, else the keys'
-~ce.lkKnobValue = { |self, num| if(self.lkTarget.notNil) { self.lkPadValue(self.lkTarget, num - 20) } { self.lkCC[num] ? 0 } };
+~ce.lkKnobValue = { |self, num| if(self.lkGroups.notNil) { self.lkGroupVal(self.lkGroup, num) } { if(self.lkTarget.notNil) { self.lkPadValue(self.lkTarget, num - 20) } { self.lkCC[num] ? 0 } } };
+// Knob groups (a frame's lkGroups: [(name, notes, knobs: names of knobs 1-8, start: (cc: value))]): the Launchkey knobs
+// act on one group of pads at a time, each group keeping its own eight values (the knobs, endless, take over the
+// group's values when the target changes). A long press on a pad (or the buttons beside the knobs) picks the group.
+~ce.lkGroups = { |self| self.track !? { |t| t[\frame] !? { |f| f[\lkGroups] } } };
+~ce.lkGroup = 0;
+~ce.lkGroupVals = ();
+~ce.lkGroupOf = { |self, note| self.lkGroups !? { |gs| gs.detectIndex { |g| g[\notes].includes(note) } } };
+~ce.lkGroupVal = { |self, g, num| (self.lkGroupVals[g] ? ())[num]
+	?? { self.lkGroups[g][\start] !? { |st| st[num] } } ?? { self.track[\lkStart][num] } ? 0 };
+~ce.lkGroupCC = { |self, note, num| self.lkGroupVal(self.lkGroupOf(note) ? self.lkGroup, num) };
+~ce.lkIsTarget = { |self, note| if(self.lkGroups.notNil) { self.lkGroupOf(note) == self.lkGroup } { note == self.lkTarget } };
+~ce.lkGroupSet = { |self, g|
+	self.lkGroup = g;
+	(21..28).do { |n| self.lkCC[n] = self.lkGroupVal(g, n) };
+	self.syncLkKnobs;
+	(21..28).do { |n| self.uiSend('/ce/lkcc', n, self.lkKnobValue(n)) };
+	self.status("Knobs", self.lkGroups[g][\name]);
+	self.lkLeds; self.uiPush };
 ~ce.lkPadTurn = { |self, k, v| var note = self.lkTarget, num = k + 20;
 	self.lkPadSet[note] = (self.lkPadSet[note] ? ()).put(k, v);
+	// a frame may act on the turn at once (padTurn), not only at the pad's next note
+	self.track !? { |t| t[\frame] !? { |f| f[\padTurn] !? { f.padTurn(t, note, k, v, { |msg| self.server.sendMsg(*msg) }) } } };
 	self.status("Pad " ++ self.lkPadName(note), (self.lkPadKnobName(note, k) ? k).asString ++ " " ++ (v * 100).round.asInteger);
 	self.lkKnobOut(num, v);
 	self.uiSend('/ce/lkcc', num, v) };
 // the knobs' target: a pad (36-51) or nil (the keys); every knob moves to the new target's value
 ~ce.lkTargetSet = { |self, note|
-	self.lkTarget = note;
+	// a frame with lkPadTarget: false has no target: the knobs act on every pad at once (the frame reads lkCC)
+	self.lkTarget = if((self.track !? { |t| t[\frame] !? { |f| f[\lkPadTarget] } }) != false) { note };
 	self.syncLkKnobs;
 	(21..28).do { |n| self.uiSend('/ce/lkcc', n, self.lkKnobValue(n)) };
 	self.status("Knobs", if(note.isNil) { "keys" } { "pad " ++ self.lkPadName(note) });
 	self.lkLeds; self.uiPush };
 // Shift + click on the Live page: the pad becomes the target, or the keys again when it was
-~ce.lkTargetToggle = { |self, note| if(self.lkPadToggles(9)) { self.lkTargetSet(if(self.lkTarget == note) { nil } { note }) } };
+~ce.lkTargetToggle = { |self, note| if(self.lkPadToggles(9)) {
+	if(self.lkGroups.notNil) { self.lkGroupOf(note) !? { |g| self.lkGroupSet(g) } }
+		{ self.lkTargetSet(if(self.lkTarget == note) { nil } { note }) } } };
 // dir -1 / 1: the previous / next of the keys and the playing pads, round and round
 ~ce.lkTargetStep = { |self, dir|
-	var ring = [nil] ++ self.lkOn.keys.asArray.sort;
+	var ring;
+	if(self.lkGroups.notNil) { ^if(self.lkPadToggles(9)) { self.lkGroupSet((self.lkGroup + dir).wrap(0, self.lkGroups.size - 1)) } };
+	ring = [nil] ++ self.lkOn.keys.asArray.sort;
 	if(self.lkPadToggles(9)) { self.lkTargetSet(ring.wrapAt((ring.indexOf(self.lkTarget) ? 0) + dir)) } };
 ~ce.lkToggle = { |self, note, on|
 	note = note.asInteger;
@@ -310,8 +371,12 @@
 	if(note < self.lkBase or: { note > (self.lkBase + 24) }) { self.lkBase = 12 * (note / 12).floor };
 	0.5 + (0.5 * self.lkCC[28] * ((2 * ((note - self.lkBase) / 24)) - 1))
 };
+// knob num (21-28) of the keys: a frame with knob groups keeps the keys' values in its group marked keys: true
+~ce.lkKeysCC = { |self, num|
+	self.lkGroups !? { |gs| gs.detectIndex { |g| g[\keys] == true } } !? { |g| self.lkGroupVal(g, num) } ? self.lkCC[num] };
 // the pan for a key as a note arg: nothing at spread 0 (the voice keeps its own sound), else (pan: …)
-~ce.lkKeyPanArgs = { |self, note| var p = self.lkKeyPan(note); if(self.lkCC[28] > 0) { (pan: p) } { () } };
+~ce.lkKeyPanArgs = { |self, note| var p = self.lkKeyPan(note);
+	if((self.lkKeysCC(28) > 0) and: { (self.track !? { |t| t[\lkKeys] !? { |k| k[\pan] } }) != false }) { (pan: p) } { () } };
 // The drum pad bank of the Launchkey (knobs 1-8 send CC 31-38 there): what a pad hit takes from the knobs, all neutral at 0.
 // Knob 1 pitch down (up to an octave), 2 brightness (the low-pass, read by the track), 3 thin (high-pass up), 4 drive,
 // 5 pad spread (pad 1 left … pad 16 right), 6 boost (gain up to × 1.5). Returns (rate: factor, hp: Hz, gain: factor, base: the

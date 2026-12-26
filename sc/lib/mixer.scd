@@ -86,9 +86,12 @@
 // breaks, a filter here); a 25 Hz high-pass (2-pole Butterworth: rumble and DC offset out, a kick's body at
 // 40-60 Hz stays); mono below 100 Hz (only the side signal, L - R, is high-passed, 4-pole: the low end of L and R
 // becomes the same, the stereo image above stays).
+// gate: a track's rhythmic chop on everything (0 = off … 1 = full), a step re-opened by each t_step for gateLen seconds
 ~ce.defs[\ce_master] = SynthDef(\ce_master, { |in, out = 0, trimDb = 0, limit = 1, safety = 1, rumbleHz = 25,
-	monoHz = 100|
-	var sig = In.ar(in, 2) * trimDb.dbamp, safe, mid, side, bw = 2.sqrt;
+	monoHz = 100, gate = 0, t_step = 0, gateLen = 0.05|
+	var sig = In.ar(in, 2) * Lag.kr(trimDb, 0.05).dbamp, safe, mid, side, bw = 2.sqrt;
+	var chop = EnvGen.ar(Env([0, 1, 1, 0], [0.003, gateLen, 0.008]), t_step);
+	sig = sig * (1 - (Lag.kr(gate, 0.02) * (1 - chop)));
 	safe = Sanitize.ar(sig);
 	safe = ~ce.hpf(safe, rumbleHz, bw);
 	mid = (safe[0] + safe[1]) * 0.5;

@@ -8,7 +8,7 @@
 	var node = { server.nodeAllocator.alloc }, prep;
 	self.server = server;
 	self.track = track;
-	self.pressFns = (); self.latches = List[]; self.ccAlias = (); self.uiRows = (); self.ccHooks = ();   // a fresh session (re-running starts clean)
+	self.pressFns = (); self.latches = List[]; self.ccAlias = (); self.uiRows = (); self.ccHooks = (); self.endless = Set[];   // a fresh session (re-running starts clean)
 	self.ccBase = ctl.(track[\ccCount] ? 128);
 	(track[\ccStart] ? ()).keysValuesDo { |c, v| self.cc[c] = v; msgs.add([\c_set, self.ccBase + c, v]) };
 	self.toneBus = ctl.(); self.fogBus = ctl.(); self.thinBus = ctl.();
@@ -62,7 +62,7 @@
 	(track.states ? ()).keysValuesDo { |name, v0|
 		var bus = ctl.(); self.stateBus[name] = bus; self.stateVal[name] = v0; msgs.add([\c_set, bus, v0]) };
 	self.stateMap = { |self, name| ("c" ++ self.stateBus[name]).asSymbol };
-	self.lkTarget = nil; self.lkPadSet = (); self.lkOn = (); self.lkHeld = (); self.lkLeds;
+	self.lkTarget = nil; self.lkGroup = 0; self.lkGroupVals = (); self.lkPadSet = (); self.lkOn = (); self.lkHeld = (); self.lkLeds; SystemClock.sched(1.5, { self.lkLeds; nil });
 	// the Launchkey's start values (track.lkStart: (cc: value), mod wheel 1, knobs 21-28): set as if moved, so the track's
 	// lkCtl derives its state buses; a load's own values (an auto-perform script's bar 0) come after
 	(track[\lkStart] ? ()).keysValuesDo { |n, v| self.setLkCC(n, v, { |m| msgs.add(m) }) };
@@ -162,7 +162,8 @@
 					if(i.odd) { if(self.stateBus[x].notNil) { self.stateMap(x) } { self.stripNeutral[x.asString.split($_).last.asSymbol] } } { x } });
 		};
 	};
-	msgs.add([\s_new, \ce_master, node.(), 0, self.groups.master, \in, self.masterIn, \out, self.mainOut ? 0, \trimDb, self.trimDb, \limit, self.limit,
+	self.masterNode = node.();
+	msgs.add([\s_new, \ce_master, self.masterNode, 0, self.groups.master, \in, self.masterIn, \out, self.mainOut ? 0, \trimDb, self.trimDb, \limit, self.limit,
 		\safety, self.safety ? 1]);
 	msgs.asArray
 };
