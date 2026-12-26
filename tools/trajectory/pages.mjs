@@ -32,9 +32,10 @@ export const placeholderFor = ({ id, sub }) =>
 export const shownOn = (tokens, page) => String(tokens).split(/\s+/).filter(Boolean)
   .some(token => token === page.id || token === pageKey(page))
 
-// the picker of a page: Live lists live tracks, Samples and Stems their designer projects
+// the picker of a page: Live lists live tracks, the newest number first, Samples and Stems their designer projects
 export const entriesFor = (page, catalogue) => {
   if (page.id === 'live') return catalogue.filter(entry => entry.kind === 'live')
+    .sort((a, b) => b.id.localeCompare(a.id, 'en', { numeric: true }))
   if (page.id === 'labs' && page.sub === 'samples') return catalogue.filter(entry => entry.lab === 'sample')
   if (page.id === 'labs' && page.sub === 'stems') return catalogue.filter(entry => entry.lab === 'stems')
   return []

@@ -324,8 +324,10 @@ export const mountAutoPerform = (container, infoContainer, { onStart, onStop }) 
   select.onchange = () => select.value ? onStart(select.value) : onStop()
   return {
     toggle,
-    setScripts: ids => {
+    // playing: the id of the script that plays on this track, kept picked when the list is built again
+    setScripts: (ids, playing = null) => {
       select.replaceChildren(new Option('None', ''), ...ids.map(id => new Option(id, id)))
+      if (ids.includes(playing)) select.value = playing
       select.disabled = !ids.length
       state.textContent = ids.length ? '' : 'none for this track'
     },

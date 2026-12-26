@@ -12,7 +12,7 @@
     "Warm"
   ],
   "slots": {
-    "1:1": "sdSynthMod/sd-synth-mod-brightness-space-punch-pattern-drop-out-3.stem",
+    "1:1": "sdSynthMod/sd-synth-mod-brightness-space-punch-pattern-drop-out-short-tail.stem",
     "1:2": "sdSynthMod/sd-synth-mod-brightness-space-motion-pattern-riser-2.stem",
     "1:3": "sdSynthMod/sd-synth-mod-brightness-space-length-pattern-octave-5.stem",
     "1:4": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-3.stem",
