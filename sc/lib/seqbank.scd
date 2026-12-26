@@ -26,16 +26,29 @@
 	// the shaker of 019-lsd-opus's Groove
 	\shakeGroove, [[3, 0.49], [6, 0.9], [10, 0.5], [11, 0.49], [14, 0.9]].collect { |x|
 		[x[0], 0, 0, x[1], 1, if(x[0].odd) { 0.12 } { 0 }] },
-	\shakeSparse, ~ce.seqRows([2, 6, 10, 14], 0.6), \shakeOffbeat, ~ce.seqRows([2, 3, 6, 7, 10, 11, 14, 15], 0.55),
+	\shakeSparse, ~ce.seqRows([2, 6, 10, 14], 0.7), \shakeOffbeat, ~ce.seqRows([2, 3, 6, 7, 10, 11, 14, 15], 0.55),
 	\lowStraight, ~ce.seqFigure("0.....2.4...0.2."), \lowGroove, ~ce.seqFigure("...0..2..04...0.", 0.6, 0.16),
 	\lowSparse, ~ce.seqFigure("0...........0.2."), \lowOffbeat, ~ce.seqFigure("..0...2...0...4."),
 	\midStraight, ~ce.seqFigure(".4..4..4.4..4..4", 0.6, 0.1), \midGroove, ~ce.seqFigure("...4.......2..0.", 0.6, 0.16),
-	\midSparse, ~ce.seqFigure("....4.......4..."), \midOffbeat, ~ce.seqFigure("..4...4...4...4.")
+	\midSparse, ~ce.seqFigure("....4.......4..."), \midOffbeat, ~ce.seqFigure("..4...4...4...4."),
+	// Only in the sets of an LC column's button 1 (the instrument file's "sets"; suggest.scd), not among a pad's own places.
+	// the fifth sub, pushed: the fifth comes early, short on beat 2 and long before the bar line
+	\subGroove, [[1, 0, 0, 1, 3, 0], [5, 0, 0, 0.9, 2, 0], [7, 0, 4, 0.8, 1, 0.1], [9, 0, 0, 1, 3, 0], [14, 0, 4, 0.95, 2, 0]],
+	// the seq bass of 021's second progression, by Complexity (Density): two off-beats, a syncopated line in the middle,
+	// rolling 16ths off the kick at the top; only the chord's root, silent on 10 and 13 where the acid line leaves it
+	\bassSecond, [[2, 0, 0, 0.62, 0.8, 0], [6, 0, 0, 0.62, 0.8, 0], [9, 0.15, 0, 0.43, 0.7, 0], [3, 0.3, 0, 0.5, 0.7, 0], [14, 0.45, 0, 0.62, 0.8, 0],
+		[7, 0.6, 0, 0.5, 0.7, 0], [11, 0.6, 0, 0.5, 0.7, 0], [5, 0.75, 0, 0.43, 0.7, 0], [15, 0.75, 0, 0.5, 0.7, 0], [1, 0.9, 0, 0.43, 0.7, 0]],
+	\hatEighths, (0, 2 .. 14).collect { |s| [s, 0, 0, if(s % 4 == 0) { 0.6 } { 0.5 }, 1, 0] },
+	// open hat and shaker on the off-beats, each with its own soft hits between
+	\openSlight, ~ce.seqRows([2, 6, 10, 14], 0.7) ++ [[11, 0, 0, 0.35, 1, 0.1, 0, 0.1]],
+	\shakeSlight, ~ce.seqRows([2, 6, 10, 14], 0.62) ++ ~ce.seqRows([7, 15], 0.34, 1, 0.1),
+	// the two percussion pads answer each other, never on the same step
+	\lowBusy, ~ce.seqFigure("0..2..0...4..2..", 0.6, 0.1), \midBusy, ~ce.seqFigure(".4...4.4....4..4", 0.55, 0.1)
 ].pairsDo { |name, rows| ~ce.performSeqProfiles[name] = (seed: 19, variation: 1, hits: rows) };
 // the written patterns of each target; the first one plays when its pad is switched on, so it is never the empty one
 ~ce.seqBankNames = (kick: [\kick], ghost: [\ghost4, \ghost34, \ghost3, \ghostOff],
 	sub: [\subStraight, \subFifth, \subThird, \subSyncopated],
-	hat: [\hat, \hatGroove, \hatSparse, \hatOffbeat], openHat: [\openStraight, \openGroove, \openSparse, \openOffbeat],
+	hat: [\hat, \hatGroove, \hatSparse, \hatOffbeat, \hatEighths], openHat: [\openStraight, \openGroove, \openSparse, \openOffbeat],
 	shaker: [\shakeStraight, \shakeGroove, \shakeSparse, \shakeOffbeat],
 	percLow: [\lowStraight, \lowGroove, \lowSparse, \lowOffbeat], percMid: [\midStraight, \midGroove, \midSparse, \midOffbeat],
 	bass: [\bass]);
@@ -56,7 +69,10 @@
 		stored[i] = (preset: 0, controls: (), steps: (), rows: self.performSeqProfiles[name][\hits], written: true,
 			fixed: fixed) };
 	(own ? ()).keysValuesDo { |key, saved| var place = key.asString.asInteger;
-		if(place < self.seqBankPlaces and: { place >= 0 } and: { stored[place].isNil }) {
+		// a place the track has taken since: the next empty one
+		if(place >= 0 and: { stored[place].notNil }) {
+			place = (place..(self.seqBankPlaces - 1)).detect { |i| stored[i].isNil and: { own[i.asString.asSymbol].isNil } } ? self.seqBankPlaces };
+		if(place < self.seqBankPlaces and: { place >= 0 }) {
 			stored[place] = self.seqBankRead(saved).putAll((fixed: fixed, written: false)) } };
 	state[\bank] = true;
 	state[\stored] = stored;
@@ -84,7 +100,9 @@
 ~ce.seqBankDirty = { |self, col, place|
 	var state = self.performSeqState(col), i = place ?? { self.seqBankPlace(col) };
 	var working = state[\variants][i], stored = state[\stored][i];
-	working.notNil and: { (working[\controls] != stored[\controls]) or: { working[\steps] != stored[\steps] } }
+	// a suggestion (suggest.scd) is always something to store
+	working.notNil and: { i >= self.seqBankPlaces or: { working[\controls] != stored[\controls] }
+		or: { working[\steps] != stored[\steps] } }
 };
 // What the grid shows can differ from what plays: another place (state[\browsing]), or an edit (state[\draft], a copy of
 // the shown place's pattern). Both wait for seqBankConfirm (the Send buttons).
@@ -115,15 +133,17 @@
 		self.performSeqSelectVariation(col, place) };
 	pending
 };
-// show the next (dir 1) or previous (-1) pattern
+// show the next (dir 1) or previous (-1) pattern; from a suggestion, the next suggestion
 ~ce.seqBankStep = { |self, col, dir|
-	var used = self.seqBankUsed(col), now = used.indexOf(self.seqBankPlace(col)) ? 0;
+	var used = if(self.seqBankSuggested(col) and: { self.seqBankSet(col).isNil }) { self.suggestPlaces(col) } { self.seqBankUsed(col) };
+	// from a set's pattern: on from the stored one the sound came from
+	var now = used.indexOf(self.seqBankPlace(col)) ?? { used.indexOf(self.performSeqState(col)[\suggestHome]) } ? 0;
 	self.seqBankBrowse(col, used.wrapAt(now + dir))
 };
-// something to store: an edit on the grid, or one that plays already
+// something to store: an edit on the grid, one that plays already, or a suggestion (suggest.scd)
 ~ce.seqBankStorable = { |self, col| var state = self.performSeqState(col), stored = state[\stored][self.seqBankPlace(col)];
 	var shown = self.performSeqDraft(col);
-	(shown[\controls] != stored[\controls]) or: { shown[\steps] != stored[\steps] } };
+	self.seqBankSuggested(col) or: { shown[\controls] != stored[\controls] } or: { shown[\steps] != stored[\steps] } };
 // Store the edited pattern in the next empty place. An edit that plays already plays on from there, and the pattern it
 // started from returns to its stored form; an edit not sent yet still waits to be sent.
 // Returns the new place, nil when there is nothing to store or every place is full.
@@ -134,7 +154,7 @@
 		var copy = self.performSeqRecipeCopy(draft ? state[\variants][from]).put(\written, false);
 		state[\stored][to] = copy;
 		state[\variants][to] = self.performSeqRecipeCopy(copy);
-		if(draft.notNil) { self.seqBankCancel(col); state[\browsing] = to } {
+		if(self.seqBankPending(col)) { self.seqBankCancel(col); state[\browsing] = to } {
 			state[\variants][from] = self.performSeqRecipeCopy(state[\stored][from]);
 			if(state[\wantedVariant].notNil) { state[\wantedVariant] = to } { state[\variant] = to } };
 		to
@@ -162,6 +182,8 @@
 };
 // the playing place and its unsaved edit, for a saved track state (an edit of any other pattern ends at the bar line)
 ~ce.seqBankSnapshot = { |self, col| var drafts = (), i = self.seqBankQueued(col);
+	// a suggestion is gone after a reload: the stored pattern it started from
+	if(i >= self.seqBankPlaces) { i = self.performSeqState(col)[\suggestHome] ? 0 };
 	if(self.seqBankDirty(col, i)) { var p = self.performSeqState(col)[\variants][i];
 		drafts[i.asString.asSymbol] = (controls: p[\controls], steps: p[\steps]) };
 	(selected: i, drafts: drafts)

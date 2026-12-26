@@ -7,8 +7,8 @@ notes: { |col, k|
 	var ce = col[\ce], st = col[\st], kit = ce.kitOf(col), tr = col[\track], fr = tr[\frame];
 	var b = (k / 16).floor, out = List[], adsr = kit[\adsr];
 	var vels = [1, 0.55, 0.8, 0.55];
-	st[\lines] = st[\lines] ?? { ["0 0 7 0 ~ 0 2 0 0 ~ 7 0 4 ~ 0 2", "0 ~ ~ 0 ~ ~ 7 ~ ~ 0 ~ ~ 2 ~ 0 ~",
-		"<[0 0 7 0 2 0 3 0 0 ~ 7 0 4 0 3 2] [0 0 7 0 2 0 3 0 7 ~ 8 7 4 3 2 1]>"].collect(kit[\table]) };
+	st[\lines] = st[\lines] ?? { (["0 0 7 0 ~ 0 2 0 0 ~ 7 0 4 ~ 0 2", "0 ~ ~ 0 ~ ~ 7 ~ ~ 0 ~ ~ 2 ~ 0 ~",
+		"<[0 0 7 0 2 0 3 0 0 ~ 7 0 4 0 3 2] [0 0 7 0 2 0 3 0 7 ~ 8 7 4 3 2 1]>"] ++ col.ownLines).collect(kit[\table]) };
 	kit[\eventsAt].(st[\lines][col[\patLatch].atBar(b)], k).do { |e|
 		var m = fr.degMidi(e[2] + fr.rootAt(tr, b), 2, tr.chapterAt(b)), q = col.knob(\k3);
 		var f = if(col.held(\b2)) { 3 } { 1 } * (0.7 + (0.7 * ce.sine(b / 8)));

@@ -45,6 +45,7 @@
 				twin[\stemCode] = { |col, k| hits.(k).collect { |hit|
 					(at: hit[\at], dur: if(self.instSubOn) { 1 } { if(t.inst[\double] == true) { 2 } { 4 } }, t: k / 16, note: 0, vel: hit[\vel]) } } } }
 	};
+	self.instSetsStart;
 	t.inst[\target] = kick ?? { self.instSeqVariants.first };
 	t.inst.fillSlot !? { |slot| var cc = self.slotCCs(slot);
 		self.onCC(cc[\fader], { |x, send| t.backing[slot].refreshStates(send) });
@@ -89,7 +90,8 @@
 ~ce.instCancel = { |self, v|
 	if(v[\seqProfile].notNil) { self.seqBankCancel(self.instStem(v)) } { v.removeAt(\browsing) } };
 ~ce.instSend1 = { |self, v| var stem = self.instStem(v);
-	if(v[\seqProfile].notNil) { self.seqBankConfirm(stem); "pattern % (next)".format(self.seqBankPlace(stem) + 1) } {
+	self.instSetChords(v);
+	if(v[\seqProfile].notNil) { self.seqBankConfirm(stem); self.seqBankLabel(self.seqBankPlace(stem), stem) ++ " (next)" } {
 		var i = v.removeAt(\browsing); stem[\patLatch].pending = i; stem[\stem][\patterns][i][\label] ++ " (next)" } };
 ~ce.instGridPending = { |self| self.instPending(self.instTarget) };
 // the pattern buttons on the right, by position: send, send all, cancel, store. With Shift, 3-5 keep the frame's jobs.
@@ -102,7 +104,7 @@
 	case
 	{ v[\seqProfile].notNil } {
 		self.seqBankStep(stem, dir);
-		shown.("pattern %".format(self.seqBankPlace(stem) + 1)) }
+		shown.(self.seqBankLabel(self.seqBankPlace(stem), stem)) }
 	{ stem.notNil and: { stem[\patLatch].notNil } } {
 		count = stem[\stem][\patterns].size;
 		if(count > 1) {
@@ -154,7 +156,7 @@
 		editable: seq, dirty: seq and: { self.seqBankStorable(stem) },
 		variation: place, pending: if(seq) { self.performSeqState(stem)[\wantedVariant] },
 		apply: self.instGridPending, browsing: if(seq) { self.performSeqState(stem)[\browsing] },
-		variations: (0..(self.seqBankPlaces - 1)).collect { |i| "pattern %".format(i + 1) },
+		variations: (0..(self.seqBankPlaces + (2 * self.suggestCount) - 1)).collect { |i| self.seqBankLabel(i, if(seq) { stem }) },
 		steps: self.instGridSteps)
 };
 // rows 7 and 8 (pulsing: not what plays), the pads with an active change (pulsing), the target's pad (white), the pattern
@@ -179,6 +181,9 @@
 	side.(4, if(all.notEmpty) { [21, 2] } { [23, 0] });
 	side.(5, [if(pending) { 5 } { 7 }, 0]);
 	side.(8, if(seq and: { self.seqBankStorable(self.instStem(v)) }) { [5, 1] } { [7, 0] });
+	if(self.instSuggests(v)) {
+		leds[self.lpCC(\top, 7)] = [self.instColours[7][self.seqBankSuggested(self.instStem(v)).binaryValue], 0] };
+	self.instSetLeds(leds);
 	leds
 };
 )

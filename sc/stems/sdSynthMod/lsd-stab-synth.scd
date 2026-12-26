@@ -20,7 +20,7 @@ notes: { |col, k|
 	var j = ce.synthKnobs(tr, "stab-synth"), len = 0.17 * (2 ** ((j[\decay] - 0.5) * 2)), reso = 8 * (2 ** ((j[\resonance] - 0.5) * 2));
 	var l, row, d, snap = 3, w, lp, out = List[], count, acc, prev, slide, mood = tr.chapterAt(b), root = fr.rootAt(tr, b);
 	var adsr = kit[\adsr], syn = kit[\syn], dB = kit[\dB];
-	st[\stabs] = st[\stabs] ?? { [
+	st[\stabs] = st[\stabs] ?? { ([
 		["~ ~ 0 ~ ~ 0 ~ ~ 0 ~ ~ 0 ~ ~ 0 ~"],
 		["~ ~ 0 ~ ~ ~ 0 ~ ~ ~ 2 ~ ~ 0 ~ ~", "~ ~ 0 ~ ~ ~ 0 ~ ~ ~ -1 ~ ~ 0 ~ ~"],
 		["~ ~ 0 ~ ~ 0 ~ ~ 4 ~ ~ 0 ~ ~ 2 ~"],
@@ -29,7 +29,7 @@ notes: { |col, k|
 		["~ ~ ~ 0 ~ ~ 0 ~ ~ ~ ~ 0 ~ ~ 0 ~"],
 		["~ 0 0 ~ 2 ~ 0 ~ ~ 4 ~ 0 ~ 2 0 ~"],
 		["~ ~ 0 0 ~ ~ 0 ~ ~ ~ 0 ~ ~ 0 ~ ~", "~ ~ 0 0 ~ ~ -1 ~ ~ ~ -3 ~ ~ -1 ~ ~"],
-	].collect { |p| p.collect(kit[\line]) } };
+	] ++ col.ownLines).collect { |p| p.collect(kit[\line]) } };
 	st[\voices] = voices;
 	l = st[\stabs][col[\patLatch].atBar(b)]; row = l[b % l.size]; d = row[s16];
 	if(d.isNil or: { fr.stabHere(tr, b).not }) { [] } {

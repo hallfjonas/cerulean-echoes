@@ -51,6 +51,13 @@
 	stem
 };
 
+// A stem track or instrument can add patterns to a stem of its own ("patterns": { slot: [pattern, …] }), behind the stem's;
+// the library's stem stays as it is. A pattern of a stem with code: a label and "lines", in the form of the code's own.
+~ce.stemWithPatterns = { |self, stem, slot, json|
+	(json[\patterns] ? ())[slot.asSymbol] !? { |own| stem[\patterns] = stem[\patterns] ++ own };
+	stem
+};
+
 // The CCs of a slot ('1:4' = Mode 1 column 4, '2:1' = Mode 2 column 1; Mode 2 = CC + 48)
 // A slot 'b:n' (a Stem Designer's backing stem) has CCs above 127 that no controller sends: it plays as it is; so has
 // a slot 'f:n' (a stem track's fx column, which only the Launchkey pads play).
@@ -141,6 +148,8 @@
 			var v = col.rawKnob(kk), c = col[\stem][\controls][kk];
 			if(c.notNil and: { c[\param].isNil } and: { c[\curve] == "exp" }) { v.squared } { v } } },
 		held: { |col, kk| col[\ce].held(col[\ccs][kk]) },
+		// the lines a track adds to the stem's own patterns (~ce.stemWithPatterns), as the stem's code writes its own
+		ownLines: { |col| col[\stem][\patterns].collect(_[\lines]).reject(_.isNil) },
 		chordAt: { |col, bar| col[\track].chordAt(bar) },
 		// the chord at 16th k; push: the next bar's chord two 16ths early (the frame's chordAtK, else the bar's chord)
 		chordAtK: { |col, k, push = false| col[\track].chordAtK(k, push) },

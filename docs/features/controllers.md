@@ -79,9 +79,9 @@ you move something. Every control sends a number from 0 to 127.
   `sc/lib/launchpad-x.scd`); a stem track's frame can bring them (`sc/lib/stemtrack.scd`). The instrument
   (`sc/lib/instrument.scd`) is the main way to play it; what every Launchpad track shares is in `sc/lib/lp-grid.scd`.
 - The round top buttons mean the same in every track that uses them: 1 impulse, 2 freeze, 3 mod (the LFO bank),
-  4 seq (the pattern knobs; 16 steps on rows 7 and 8), 5 shift (hold), 6 capture. What is printed
+  4 seq (the pattern knobs; 16 steps on rows 7 and 8), 5 shift (hold), 6 capture, 7 suggest. What is printed
   on a Launchpad X, left to right: ▲ ▼ ◀ ▶ Session Note Custom Capture MIDI, so shift is **Session** and capture is
-  **Note**; Custom and Capture MIDI have no job. An instrument with a permanent step
+  **Note**, suggest is **Custom**; Capture MIDI has no job. An instrument with a permanent step
   grid (021) uses 1 and 2 for the previous / next pattern instead, and 6 (Note) for build. The view shows only the ones a track uses.
 - `021-launchpad-awakening`: the Launchpad track. It plays like `030-sequencer-rehearsal` (stems as variants, mod, the
   LFO bank) and the Launchkey knobs 1 to 7 follow the sound you tapped or selected last on the Launchpad (its three
@@ -110,24 +110,91 @@ you move something. Every control sends a number from 0 to 127.
   you hear. Only storing keeps an edit: sending another pattern drops it at the bar line. Shift + Record Arm overwrites
   one of your own patterns, never the track's. They are written to
   `021-launchpad-awakening-patterns.json` beside the instrument file (commit it to keep them).
+- **Suggest** (top button 7, printed Custom) shows four new patterns for the sequenced pad on the grid. ▲ / ▼ step them.
+  As any pattern on the grid, one plays only when you send it (Send A), and Record Arm stores it as your own. Suggest
+  again shows the stored pattern the sound came from; once more, four new ones.
+- **Button 1 of an LC column** (a tap) opens the column's patterns on the Launchpad's right column, from calm at the top to
+  busy; it changes nothing else. The button turns yellow. While the list is open, mood, home and the chords are not
+  there: tap the same button to get them back, or another column's button for that column's list.
+- **Tap a pattern** in the right column: every pad of the column shows its part, also those that are off. The pattern on
+  show pulses, the one that plays is bright. **Send B** plays it from the next bar; Send A or Stop Clip decide one pad.
+  A tap on the pattern that plays takes the pick back. A pad stays off until you tap it. ▲ / ▼ go to a pad's own patterns.
+- The lists are in the instrument file (a column's `"sets"`: name, then slot → pattern name from `sc/lib/seqbank.scd`, or
+  a stem's own pattern label; at most 6). `"startSet": true` starts the track on the first one (low and tops):
+
+  | Low | Kick | Ghost | Sub |
+  |---|---|---|---|
+  | 3 fifth (the start) | 4/4 | 3 | fifth |
+  | 3 straight | 4/4 | 3 | straight |
+  | 4 straight | 4/4 | 4 | straight |
+  | 4 fifth | 4/4 | 4 | fifth |
+  | 3+4 straight | 4/4 | 3+4 | straight |
+  | 3+4 groove | 4/4 | 3+4 | groove: a short early fifth on beat 2, a long one before the bar line |
+
+  | Tops | Closed hat | Open hat | Shaker | Clap | Low and mid perc |
+  |---|---|---|---|---|---|
+  | sparse (the start) | 8ths | off-beat | off-beat | 2 and 4 | sparse |
+  | groove | 8ths | off-beat, slight groove | off-beat, its own slight groove | 2 and 4 | groove |
+  | busy | 8ths | off-beat, slight groove | off-beat, its own slight groove | groove | busy |
+  | 16ths | soft 16ths, accents off the beat | off-beat | 16ths | groove | straight |
+
+  Bass, melody and harmony have two **progressions** each, `prog 1` and `prog 2`: not a rise in energy but two tracks to
+  play with the same low and tops. Within one, every sound fits every other, so bring them in and out in any grouping.
+
+  | | prog 1 (the start) | prog 2 (darker) |
+  |---|---|---|
+  | Mood, chords | Tight, F all the time | Tight, 8 bars: Fm for six, E♭m for two; no major chord |
+  | Bass | each sound's own first line | sparse to rolling by Complexity (below): only the chord's root, silent where the acid line leaves it |
+  | Melody | short loops against the bar, answers at its end | an octave lower: a slow line around the semitone above the root, the mallets fall A♭ G♭ F, few blips |
+  | Harmony | the off-beat stab, strings F minor to D♭ | one or two stabs a bar in the bass's gaps, low strings that end on a semitone rub |
+
+  The chords and the mood belong to the whole track: they go to the progression that was sent last, in whichever of the
+  three columns, so nothing clashes while you change column by column. The sub moves with the chords; its pattern stays.
+  In the instrument file a set's `"chords"` (a name in the frame's list of progressions) and `"mood"` say where; the
+  lines of prog 2 are in its `"patterns"`: slot → patterns this track adds behind the stem's own.
+
+  Events and atmosphere have six each, 1 calm to 6 busy: their own patterns sorted by hits per bar and how hard they
+  are. Metal hits, accents and swirl have hardly any difference in energy, so their order says little. One-shot voices
+  (drone, shimmer, hiss …) have one pattern and are in no list.
+- **Complexity** (knob 2 of bass and melody) works on every pad, in both progressions: at 0 the line as written, then more
+  16ths join bit by bit, up to a full roll. A new hit repeats the note before it, softer; the basses also get octave ghosts,
+  the blips carry on into the empty bars on the chord there. In the instrument file: `"fill": true` for a sound without a
+  Complexity of its own, `"fill": "more"` on top of its own, `"reach"`: how many 16ths the repeats go on.
+  The basses of prog 2 have no repeats but a line of their own at every setting: low = one to three notes a bar, a
+  different figure per sound; middle (the start) = a syncopated groove; full = rolling 16ths off the kick (ten or eleven a bar). They stay on the chord's root: the semitones are the melody's
+  and harmony's job, two of them side by side in the bass, or in its echo, sound wrong. In the
+  file: `"joins"`, per 16th the Complexity from which it plays, and `"accents"`, how hard. On bass the knob starts at 50 %
+  and every sound follows it directly (`"start"` in the column's `"knobs"`), so full is full on all six.
+- **Held** (0.4 s), button 1 does its older job: double time (low), the fill (tops), the active sound's next pattern (the
+  others).
+- How a suggestion is made (`sc/lib/suggest.scd`): small random changes to the pad's own patterns, ranked. For the tops the
+  ranking steers to the energy in the instrument file (`"suggest": { "energy": 5, "sounds": [...] }`, 0 to 10); kick,
+  ghost, sub and seq bass stay about as busy as they are. The kick keeps its hits on the beat, ghost and sub stay off the
+  kick's steps. Energy counts hits, how hard they are and how many steps they use; faders and knobs do not count. Being
+  random, a replayed take suggests other patterns.
 - 021's low column: one kick pad for both kicks (LC knob 1 mixes kick ↔ 909 kick, never silent), ghost, sub, pump sub.
   It starts at 40 %. Knobs 2 and 3 are the volumes of ghost and sub, 80 % at the start; both pads start off. While a sub
   plays, the kicks are short: their long tail and the sub are different notes and would flutter against each other. Button 1 held: a kick on
-  every 8th. Button 2 held: mute. Ghost patterns: 4 (the start), 3+4, 3, off. Sub patterns: straight, fifth on beat 4,
+  every 8th (a tap: the patterns). Button 2 held: mute. Ghost patterns: 4, 3+4, 3 (the start), off. Sub patterns: straight, fifth on beat 4 (the start),
   third on beat 4, syncopated.
 - 021's levels: every pad's `db` in the instrument file sets it against the kick, measured alone at its default knobs
-  with the column fader up (loudest 0.4 s, in LU below the kick): subs 3, bass 4 to 5, melody, clap and percussion 5 to
-  7, hats 8 to 9, harmony 6 to 9, events 9 to 10, atmosphere 9 to 12 (the riser 5).
+  with the column fader up (loudest 0.4 s, in LU below the kick): subs 3, bass 5 to 8, clap and percussion 6 to 9, melody
+  6 to 10, hats 7 to 10 (by pattern), harmony 6 to 9, events 9 to 10, atmosphere 9 to 12 (the riser 5).
+  Melody and harmony of prog 2 keep the levels and notes approved by ear (commit f4b274e): ask before changing them.
+  A pattern of the file's `"patterns"` can have its own `db` on top (prog 2's basses, measured at Complexity 50 %).
+  With every pad of columns 1 to 5 on, the peak stays below the limiter.
+- 021's percussion is in tune: the congas and echo bongos are recordings, moved to F, A♭ or C (the notes of the chord)
+  from their measured pitch.
 - 021's tops column: closed hat, open hat, shaker, clap, low perc, mid perc (clap and percussion off at the start).
-  Knobs 1 to 3: Brightness and Space for every sound, Complexity for the clap. Button 1 held: swung 16ths on top.
+  Knobs 1 to 3: Brightness and Space for every sound, Complexity for the clap. Button 1 held: swung 16ths on top (a tap: the patterns).
   Button 2 held: mute. The percussion's blend (tumbao, talk, full) and the clap's (clap, snare, rim) are on the held
   pad and on Launchkey knob 3.
 - In column 8, Fog is on knob 3 and Thin on the fader (030 has them the other way round); Home returns to the start
   mood and chord 1; build is top button 6 (Note). All of these still switch at the next bar.
-- The LC knobs of 021's bass, melody and harmony columns: Brightness on knob 1, Complexity on knob 2, for every sound of
-  the column by the same turn; knob 3 is Echo on melody and harmony, and on bass the seq
-  bass's Variation (the notes stay, their loudness and timing move a little from bar to bar). A sound without a Complexity of
-  its own (FM bass, acid 303, italo arp, the pads, strings and stabs) gets one from the instrument (`"fill": true`): its
+- The LC knobs of 021's bass, melody and harmony columns: Brightness on knob 1 and, on bass and melody,
+  Complexity on knob 2, for every sound of the column by the same turn (harmony's knob 2 has no job, its lines stay as written); knob 3 is Echo on all three (the
+  seq bass's Variation is on the held pad). A sound without a Complexity of
+  its own (FM bass, lead blips, acid 303, italo arp) gets one from the instrument (`"fill": true`): its
   last hit comes back, softer and short, on more and more 16ths, and full 16ths add an octave. The drone and shimmer pads
   have Brightness only.
   An instrument's column names its knobs with `"knobs"` (`sc/lib/instrument.scd`); a stem's knob goes round with

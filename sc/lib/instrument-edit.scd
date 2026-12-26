@@ -49,30 +49,61 @@
 		self.patchValues[fill] = 0
 	}
 };
+// the pattern a sound plays at 16th k (nil without a list of patterns)
+~ce.instPatternAt = { |self, v, k| var stem = self.instStem(v);
+	stem !? { stem[\pats] } !? { |pats| pats[stem[\patLatch].atBar((k / 16).floor)] } };
+// The notes of a sound at 16th k as its pattern in the instrument file shapes them: "db" the pattern's level against the
+// others; "joins": per 16th of the bar the Complexity from which it plays (the line is written in full, a low Complexity
+// leaves notes out), "accents": per 16th how hard. Such a pattern gets no repeats from instFill: it has its own roll.
+~ce.instPatternShape = { |self, v, k, notes| var pat = self.instPatternAt(v, k), s16 = (k % 16).asInteger, g;
+	if(pat.isNil or: { pat[\db].isNil and: { pat[\joins].isNil } and: { pat[\accents].isNil } }) { notes } {
+		g = (pat[\db] ? 0).dbamp * (pat[\accents] !? { |a| a[s16] } ? 1);
+		if(pat[\joins].notNil and: { pat[\joins][s16] > self.instFillAt(v) }) { notes.reject(self.isHit(_)) } {
+			notes.collect { |n| if(self.isHit(n)) { n.copy.put(\amp, (n[\amp] ? 1) * g) } { n } } } } };
+~ce.isHit = { |self, n| n.isKindOf(Dictionary) and: { n[\instrument].notNil } };
+// the Complexity a sound with a "fill" plays at: its own (true) or its stem's ("more")
+~ce.instFillAt = { |self, v| if(v[\fill].not) { self.instSharedControl(v, \complexity) !? { |ctl| self.instControlValue(ctl) } ? 0 } {
+	self.patchValues[self.instFillId(v)] ? 0 } };
 // A sound without a Complexity of its own ("fill": true in the instrument file) gets one here: the higher it is, the more
 // 16ths join in, in the order below. An empty 16th repeats the sound's last hit, softer and short, in the same bar or as
 // long as that hit is held (a held chord becomes a rhythm); a 16th that has a short hit adds an octave a 32nd later.
+// "fill": "more": a sound with a Complexity of its own does both by the same knob; with a "reach" its repeats go on into
+// the next bar, on that bar's chord, and fade; a chord goes on as its lowest note.
 // Only a sound that is on: the silent ones play on muted, and their extra notes would only load the sound server.
 ~ce.instFillId = { |self, v| self.patchParamId(self.instVariantId(v), \complexity) };
 ~ce.instFillFrom = [1, 0.8, 0.45, 0.65, 0.95, 0.75, 0.2, 0.5, 1, 0.7, 0.4, 0.3, 0.9, 0.6, 0.1, 0.55];
 ~ce.instFill = { |self, v, k, notes|
-	var x = self.patchValues[self.instFillId(v)] ? 0, joins = self.instOn(v) and: { x >= self.instFillFrom[(k % 16).asInteger] }, extra = [];
+	var reach = v[\fillReach], x = self.instFillAt(v);
+	var joins = self.instOn(v) and: { x >= self.instFillFrom[(k % 16).asInteger] }, extra = [];
 	var hits = notes.select { |n| n[\instrument].notNil }, last = v[\lastHit], held = { |n| n[\hold] ? 1 };
 	if(hits.notEmpty) {
-		v[\lastHit] = (k: k, notes: hits);
-		if(joins) { extra = hits.select { |n| n[\freq].notNil and: { held.(n) <= 1 } }.collect { |n|
+		// the sound's own quiet ghost notes are not what gets repeated
+		var peak = hits.collect { |n| n[\amp] ? 1 }.maxItem;
+		if(reach.isNil or: { last.isNil } or: { peak >= (0.6 * last[\peak]) } or: { (k - last[\k]) > 16 }) {
+			v[\lastHit] = (k: k, notes: if(reach.isNil) { hits } { self.instLowest(hits) }, peak: peak) };
+		if(joins) { extra = hits.select { |n| n[\freq].notNil and: { reach.isNil or: { (n[\midi] ? 0) < 60 } } and: { held.(n) <= 1 } }.collect { |n|
 			var up = n.copy.putAll((freq: n[\freq] * 2, amp: (n[\amp] ? 1) * 0.35, at: (n[\at] ? 0) + 0.5, hold: held.(n) * 0.5));
 			n[\midi] !? { |m| up[\midi] = m + 12 }; up } }
 	} {
 		if(joins and: { last.notNil } and: { self.track.breakAt((k / 16).floor).not }) {
 			var gap = k - last[\k], sameBar = (k / 16).floor == (last[\k] / 16).floor;
-			extra = last[\notes].select { |n| gap > 0 and: { sameBar or: { gap < held.(n) } } }.collect { |n|
-				var again = n.copy.putAll((amp: (n[\amp] ? 1) * 0.5, hold: held.(n).min(1)));
+			var on = (reach ? 0) > 0 and: { gap <= reach }, moved = if(on and: { sameBar.not }) { self.instRootMove(last[\k], k) } { 0 };
+			extra = last[\notes].select { |n| gap > 0 and: { sameBar or: { on } or: { gap < held.(n) } } }.collect { |n|
+				var again = n.copy.putAll((amp: (n[\amp] ? 1) * 0.5 * if(on) { 1 - (gap / 32) } { 1 }, hold: held.(n).min(1)));
 				if(held.(n) > 1 and: { n[\a].notNil }) { again.putAll((a: 0.005, d: 0.15, s: 0, r: 0.08)) };
+				if(moved != 0 and: { n[\freq].notNil }) { again[\freq] = n[\freq] * moved.midiratio;
+					n[\midi] !? { |m| again[\midi] = m + moved } };
 				again } }
 	};
 	notes ++ extra
 };
+// the notes of a hit on its lowest pitch, with the octave above it: a chord is repeated as one note
+~ce.instLowest = { |self, notes| var low = notes.collect { |n| n[\midi] }.reject(_.isNil).minItem;
+	if(low.isNil) { notes } { notes.select { |n| var up = ((n[\midi] ? low) - low).round(1); up == 0 or: { up == 12 } } } };
+// how far the chord root moves from one 16th to another, in semitones
+~ce.instRootMove = { |self, from, to| var t = self.track, frame = t[\frame];
+	var root = { |k| var bar = (k / 16).floor; frame.degMidi(frame.rootAt(t, bar), 2, t.chapterAt(bar)) };
+	if(frame[\rootAt].isNil or: { frame[\degMidi].isNil }) { 0 } { root.(to) - root.(from) } };
 ~ce.instPerformanceControl = { |self, v, key|
 	var stem = self.instStem(v), profile = v[\seqProfile];
 	case
@@ -213,7 +244,12 @@
 		strips.do { |id| send.([\n_set, id, \sEcho, x]) } } } };
 // After the volume parameters exist: a wheel's own parameter, and the entries' start values. A wheel of variants
 // (wheel: [slots]) crossfades their levels: off at 0 (= 100 %), then each variant at an equal distance.
-~ce.instBindStart = { |self, c| (c[\knobBind] ? []).do { |b, i| if(b[\all].isNil and: { b[\none].isNil }) { var id = c[\controls][i][0][\param], start = b[\start] !? (_.asFloat);
+~ce.instBindStart = { |self, c| (c[\knobBind] ? []).do { |b, i|
+	// a job of the whole column with a start: every sound begins there, and the knob shows it
+	if(b[\all].notNil and: { b[\start].notNil }) { var start = b[\start].asFloat;
+		c[\knobs][i] = start;
+		c[\controls][i].do { |ctl| ctl[\param] !? { |id| self.patchParams[id][\start] = start; self.patchValues[id] = start } } };
+	if(b[\all].isNil and: { b[\none].isNil }) { var id = c[\controls][i][0][\param], start = b[\start] !? (_.asFloat);
 	b[\wheel] !? { |slots| var variants = slots.collect { |s| self.track.inst.bySlot[s.asSymbol] };
 		var set = { |x| self.wheelLevels(x, slots.size + 1).do { |lv, k| variants[k][\wheel] = lv } };
 		start = start ? 0; set.(start);
@@ -228,6 +264,10 @@
 	if(start.notNil and: { id.notNil }) {
 		self.patchParams[id][\start] = start; self.patchValues[id] = start;
 		if(b[\slot].notNil) { self.track.inst.bySlot[b[\slot].asSymbol][\level] = self.instVolumeLevel(start) } } } } };
+// the stems' own knobs behind a shared knob with a start, sent when the track starts (before the start's own values)
+~ce.instSharedStarts = { |self, send| self.track.inst.columns.do { |c| (c[\knobBind] ? []).do { |b, i|
+	if(b[\all].notNil and: { b[\start].notNil }) { c[\controls][i].do { |ctl|
+		ctl[\cc] !? { |cc| self.setCC(cc, b[\start].asFloat, send) } } } } } };
 ~ce.instColumnShape = { |self, c| var stem = self.instShapeStem(c);
 	if(stem.notNil and: { self.performSeqShapeActive(stem) }) { stem } };
 ~ce.instColumnName = { |self, c, k| case
@@ -248,8 +288,10 @@
 		{ controls[k - 1].size == 1 } { controls[k - 1][0] } } };
 ~ce.instColumnTurn = { |self, c, k, value, send| var shape = self.instColumnShape(c), controls = c[\controls][k - 1];
 	if(shape.notNil) { if(self.performSeqShapeKnob(shape, k, value)) { self.lpRepaint; self.uiPush } } {
-		var delta = value - c[\knobs][k - 1];
-		controls.do { |ctl| self.instWriteControl(ctl, if(controls.size == 1) { value } {
+		// sounds that began at the same place follow the knob itself, others move by the same turn and keep their distance
+		var delta = value - c[\knobs][k - 1], follow = controls.size == 1 or: {
+			(c[\knobBind] ? [])[k - 1] !? { |b| b[\all].notNil and: { b[\start].notNil } } ? false };
+		controls.do { |ctl| self.instWriteControl(ctl, if(follow) { value } {
 			(self.instControlValue(ctl) + delta).clip(0, 1) }, send) };
 		c[\knobs][k - 1] = value
 	}

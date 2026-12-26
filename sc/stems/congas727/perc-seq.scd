@@ -20,7 +20,8 @@ notes: { |col, k|
 		var ch = col.chordAt(b), r = ch[\root] % 12, sc = ch[\scale] ? [5, 7, 8, 10, 0, 1, 3], d = (sc.indexOf(r) ? 0) + deg.round.asInteger;
 		(12 * (oct + 1)) + r + ((sc.wrapAt(d) - r) % 12) + (12 * (d / sc.size).floor) } };
 	var pan = 0.15 + (0.7 * ce.sine((k / 16) / 13.3));
-	// one hand drum: a 727 sample tuned to the degree; a little different every time
+	// one hand drum: a 727 sample tuned to the degree (root: the measured pitch of the recording, the echo bongo's an
+	// octave down so that it plays near its own pitch); a little different every time
 	var drum = { |file, root, deg, oct, g, decay, side, at|
 		var human = 0.9 + (0.2 * ce.rand((k * 0.41) + oct));
 		out.add(kit[\smp].(file, "perc", g * human, (lpOn: 1, bright: (0.5 * tone).min(1), lo: 950 * tone, hi: 11500,
@@ -31,12 +32,12 @@ notes: { |col, k|
 	ce.performSeqHits(col, k, if(pad == \mid) { \percMid } { \percLow }).do { |hit|
 		var g = hit[\vel], d = hit[\degree].round.asInteger, at = hit[\at];
 		if(pad == \low) {
-			if(w[0] > 0) { drum.("tr727/perc-04.wav", 60, d, 3, w[0] * g * 0.34, 0.5, 0.45, at) };
+			if(w[0] > 0) { drum.("tr727/perc-04.wav", 56.4, d, 3, w[0] * g * 0.34, 0.5, 0.45, at) };
 			if(w[1] > 0) { bongo.(d, 4, w[1] * g * 0.75, 0.085, at) };
 			if(w[2] > 0) { bongo.(d, 3, w[2] * g * 0.9, 0.12, at) }
 		} {
-			if(w[0] > 0) { drum.("tr727/perc-03.wav", 67, d, 3, w[0] * g * 0.26, 0.1, 0.6, at) };
-			if(w[1] > 0) { drum.("tr727/perc-02.wav", 72, d, 4, w[1] * g * 0.34, 0.3, 0.3, at) };
+			if(w[0] > 0) { drum.("tr727/perc-03.wav", 59.9, d, 3, w[0] * g * 0.26, 0.1, 0.6, at) };
+			if(w[1] > 0) { drum.("tr727/perc-02.wav", 65.7, d, 4, w[1] * g * 0.34, 0.3, 0.3, at) };
 			if(w[2] > 0) { bongo.(d, 5, w[2] * g * 0.6, 0.045, at) }
 		}
 	};

@@ -3,7 +3,7 @@
 // Launchpad; this file holds the parts that are not about its variants:
 //   ~ce.lpTop       the round top buttons' names by position, the same in every track (the view shows only the ones
 //                   a track uses): 1 impulse, 2 freeze, 3 mod (LFO bank), 4 seq (step grid), 5 shift (held),
-//                   6 capture (in seq; 021: build). Positions from the codex pilot (PRs 239-243).
+//                   6 capture (in seq; 021: build), 7 suggest (suggest.scd). Positions from the codex pilot (PRs 239-243).
 //   ~ce.lpJobs      a stem's controls in one order for every stem: Level (unless the instrument mixes by column),
 //                   its three knobs, its page knobs; (name, about, cc | page id)
 //   ~ce.lpFollow    the Launchkey knobs 1-7 follow the focused variant (the sound tapped or selected last on the
@@ -11,7 +11,7 @@
 //                   "lkFollow": true. A drum pad that is the knobs' target keeps them (controls.scd, lkTarget); a
 //                   variant that is a pad voice leaves knobs 1-7 empty. Knob 8 and the mod wheel stay the frame's.
 (
-~ce.lpTop = ["impulse", "freeze", "mod", "seq", "shift", "capture", "", ""];
+~ce.lpTop = ["impulse", "freeze", "mod", "seq", "shift", "capture", "suggest", ""];
 ~ce.lpJobs = { |self, track, col|
 	var jobs = List[], slot = col !? { |c| c[\slot] };
 	col !? { var c = col[\stem][\controls];

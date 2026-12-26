@@ -1262,8 +1262,8 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				var run = rig.value, ce = run[0], track = run[1], slot = '1:4', bass = track.columns[slot];
 				var pad = ce.lpNote(7, 3), live = ce.instLeds[pad], tap = { ce.lpIn(\note, pad, 127); ce.lpIn(\note, pad, 0) };
 				var results = List[], base, frozen, changed, reset;
-				// 021: Brightness, Complexity (the seq bass's Density), Variation
-				var density = if(wheels) { 23 } { 15 }, variation = if(wheels) { 31 } { 23 }, tone = if(wheels) { 15 } { 31 };
+				// 021: Brightness, Complexity (the seq bass's Density); its Variation is on the held pad only
+				var density = if(wheels) { 23 } { 15 }, variation = if(wheels) { ce.slotCCs(slot)[\k2] } { 23 }, tone = if(wheels) { 15 } { 31 };
 				ce.lpHoldSeconds = 10;
 				ce.lpIn(\note, pad, 127); ce.lpIn(\cancel, pad, 0); ce.lpIn(\note, pad, 0);
 				results.add(ce.performSeqStatus(bass) == \live); results.add(ce.instLeds[pad] == live);
@@ -1506,9 +1506,169 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					results.add(again == [0, 1, 3, 4, 8, 12]);
 					File.delete(bankFile);
 					results.every(_.value) or: { "  bank: % % %".format(results, edited, again).postln; false } });
+				check.("% Suggest shows four patterns, Send plays one, Store keeps it".format(name), {
+					var run, ce, track, results = List[], base, home, first, seen, kept, places;
+					File.delete(bankFile);
+					run = banked.value; ce = run[0]; track = run[1];
+					aim.(ce, 4, 2); press.(ce, 7);   // the clap has no sequencer
+					results.add(ce.instGridView[\pending].isNil and: { track[\lpView].(track)[\top][6] == "" });
+					aim.(ce, 3, 2);
+					results.add(track[\lpView].(track)[\top][6] == "suggest" and: { ce.instLeds[ce.lpCC(\top, 7)].notNil });
+					base = steps.(ce, track, 's:2', 0); home = ce.instGridView[\variation];
+					press.(ce, 7);
+					// only shown: the old pattern plays on and nothing is stored
+					results.add(ce.instGridView[\browsing] == 16 and: { steps.(ce, track, 's:2', 1) == base });
+					seen = 4.collect { var shown = ce.suggestBar(ce.performSeqPreview(track.backing['s:2'], \shaker)); press.(ce, 1); shown };
+					results.add(seen.every { |x, i| seen.every { |y, j| i == j or: { ce.suggestDistance(x, y) > 0 } } });
+					results.add(seen.every { |x| x.count(_.notNil) >= 2 } and: { ce.instGridView[\browsing] == 16 });
+					// Suggest again: back to the pattern that plays
+					press.(ce, 7); results.add(ce.instGridView[\browsing].isNil and: { steps.(ce, track, 's:2', 2) == base });
+					// Send plays it, from the next bar
+					press.(ce, 7); apply.(ce);
+					first = steps.(ce, track, 's:2', 3);
+					results.add(ce.instGridView[\variation] == 16 and: { ce.instGridView[\browsing].isNil } and: { ce.instGridView[\dirty] });
+					results.add(ce.seqBankUsed(track.backing['s:2']).size == 4 and: { File.exists(bankFile).not });
+					// a saved track state names the stored pattern, not the suggestion
+					results.add(ce.seqBankSnapshot(track.backing['s:2'])[\selected] == home);
+					// four more while a suggestion plays: it plays on
+					press.(ce, 7); results.add(ce.instGridView[\browsing] == home);
+					press.(ce, 7); results.add(ce.instGridView[\browsing] == 20 and: { steps.(ce, track, 's:2', 4) == first });
+					cancel.(ce);
+					results.add(ce.instGridView[\browsing].isNil and: { steps.(ce, track, 's:2', 5) == first });
+					// Store keeps what plays
+					store.(ce); places = ce.seqBankUsed(track.backing['s:2']);
+					results.add(places == [0, 1, 2, 3, 4] and: { ce.instGridView[\variation] == 4 } and: { ce.instGridView[\dirty].not });
+					results.add(steps.(ce, track, 's:2', 6) == first);
+					run = banked.value; ce = run[0]; track = run[1];
+					aim.(ce, 3, 2); 2.do { pick.(ce, 1) }; kept = steps.(ce, track, 's:2', 1);
+					results.add(kept == first);
+					File.delete(bankFile);
+					results.every(_.value) or: { "  suggest: % % % %".format(results, places, first, kept).postln; false } });
+				check.("% button 1 opens a column's patterns on column 8, Send B plays the picked one".format(name), {
+					var run, ce, track, results = List[], tap, pickSet, waiting, names, light, hits, base, clap, seen, mood;
+					File.delete(bankFile);
+					run = banked.value; ce = run[0]; track = run[1]; clap = track.backing['b:3'];
+					tap = { |n| ce.setCC(36 + n, 1, {}); ce.setCC(36 + n, 0, {}) };
+					pickSet = { |row| tapPad.(ce, row, 8) };
+					waiting = { |n| track.inst.columns[n - 1][\variants].select { |v| ce.instPending(v) }.collect { |v| v[\name] } };
+					names = { track.lpView(track)[\columns][7][\variants].keep(6) };
+					light = { |row| ce.instLeds[ce.lpNote(row, 8)] };
+					hits = { |slot| var v = track.inst.bySlot[slot]; ce.suggestBar(ce.performSeqPreview(ce.instStem(v), v[\seqProfile])).collect { |x, i|
+						if(x.notNil) { i } }.reject(_.isNil) };
+					// every name in a set is a pattern of its sound, and every column but the global one has sets
+					results.add(track.inst.columns.keep(7).every { |c| c[\sets].size.inclusivelyBetween(1, 6) and: { c[\sets].every { |set|
+						set.keys.reject { |slot| [\name, \chords, \mood].includes(slot) }.every { |slot| var v = track.inst.bySlot[slot], pattern = set[slot].asString;
+							v.notNil and: { if(v[\seqProfile].notNil) { ce.performSeqProfiles[pattern.asSymbol].notNil } {
+								ce.instStem(v)[\stem][\patterns].any { |p| p[\label] == pattern } } } } } } });
+					// the track starts on the first; button 1 only opens the list
+					mood = names.value; base = steps.(ce, track, '1:2', 0);
+					results.add(ce.instUi[\rows]['foundation:1'] == ["3 fifth", "3 fifth"] and: { base == [2, 6, 10, 14] });
+					tap.(1); results.add(names.value[0] == "3 fifth" and: { names.value[5] == "3+4 groove" } and: { ce.instPendingAll.isEmpty });
+					results.add(light.(1)[1] == 0 and: { light.(1) != light.(2) });
+					// a pick is shown, pulses and plays only when it is sent; the kick never changes
+					pickSet.(6); results.add(waiting.(1) == ["ghost", "sub"] and: { light.(6)[1] == 2 } and: { hits.('1:2').size == 8 }
+						and: { hits.('1:3') == [1, 5, 7, 9, 14] } and: { hits.('1:1') == [0, 4, 8, 12] } and: { steps.(ce, track, '1:2', 1) == base });
+					// the one that plays takes the pick back
+					pickSet.(1); results.add(waiting.(1).isEmpty);
+					pickSet.(6); applyAll.(ce);
+					results.add(steps.(ce, track, '1:2', 2).size == 8 and: { waiting.(1).isEmpty } and: { light.(6)[1] == 0 }
+						and: { ce.instUi[\rows]['foundation:1'] == ["3+4 groove", "3+4 groove"] });
+					// ▲ leaves the set for the pad's own patterns
+					aim.(ce, 3, 1); press.(ce, 1); results.add((ce.instGridView[\browsing] ? 0) < 16); cancel.(ce);
+					// the tops, calm to busy; an empty place does nothing
+					tap.(2); seen = 4.collect { |i| pickSet.(i + 1); ['1:6', 's:1', 's:2', '1:5', 's:3'].collect(hits)
+						++ [track.inst.bySlot['b:3'][\browsing] ? clap[\patLatch].pending] };
+					pickSet.(5); results.add(seen.asSet.size == 4 and: { seen.collect(_.last) == [4, 4, 1, 1] });
+					results.add(seen[0][0] == (0, 2 .. 14) and: { seen[3][2] == (0..15) });
+					// bass, melody and harmony: two progressions. Sent, every pad and the chords go there, the low column stays
+					base = steps.(ce, track, '1:2', 4);
+					[3, 4, 5].do { |n| tap.(n); pickSet.(2) };
+					results.add([3, 4, 5].collect { |n| waiting.(n).size } == [6, 6, 3] and: { track.prog.pending == 0 });
+					applyAll.(ce); results.add(ce.instPendingAll.isEmpty and: { track[\frame].chordRow(track)[1] == "1–7" });
+					ce.tickLatches(8); seen = [0, 2, 4, 6].collect { |bar| track[\frame].rootAt(track, 8 + bar) };
+					results.add(seen == [0, 0, 0, -1] and: { steps.(ce, track, '1:2', 8) == base });
+					results.add([3, 4, 5].every { |n| ce.instUi[\rows][("foundation:" ++ n).asSymbol] == ["prog 2", "prog 2"] });
+					// one column alone moves the chords for all of them
+					tap.(3); pickSet.(1); applyAll.(ce); results.add(track.prog.pending == 0);
+					// button 1 again gives column 8 back
+					tap.(3); results.add(names.value == mood);
+					File.delete(bankFile);
+					results.every(_.value) or: { "  column patterns: % %".format(results, seen).postln; false } });
+				check.("% a pattern's own level (db) sets how loud the pad plays it".format(name), {
+					var run = banked.value, ce = run[0], track = run[1], v = track.inst.bySlot['b:5'];
+					var c = track.inst.columns.detect { |x| x[\variants].includes(v) };
+					var amp = { |p| var bar = 8 * (p + 1), note = (instrument: \x, amp: 0.5); ce.instShowNamed(v, c[\sets][p]['b:5']);
+						applyAll.(ce); ce.tickLatches(bar); ce.instPatternShape(v, (bar * 16) + 2, [note])[0][\amp] };
+					var first = amp.(0), second = amp.(1);
+					File.delete(bankFile);
+					first.equalWithPrecision(0.5) and: { second < first } });
+				check.("% prog 2's basses go from sparse to rolling 16ths off the kick by one knob".format(name), {
+					var run = banked.value, ce = run[0], track = run[1], c = track.inst.columns[2], bar = 0, wrong = List[];
+					// the steps every bass plays in a bar, the knob turned to x as a device turns it
+					var steps = { |x| var seen = c[\variants].collect { Set[] }; ce.setCC(23, x, {}, true); bar = bar + 8;
+						16.do { |i| var k = (bar * 16) + i; if(i == 0) { ce.tickLatches(bar) }; ce.instGridTick(track, k);
+							c[\variants].do { |v, n| if(track.slotStep(v[\slot], k).any { |note| note[\instrument].notNil }) { seen[n].add(i) } } };
+						seen };
+					c[\variants].do { |v| if(ce.instOn(v).not) { ce.instToggle(v) } };
+					c[\picked] = c[\sets][1]; ce.instSetSounds(c[\sets][1], { |v, pattern| ce.instShowNamed(v, pattern) }); applyAll.(ce);
+					if(ce.instColumnValue(c, 2) != 0.5) { wrong.add([\start, ce.instColumnValue(c, 2)]) };
+					steps.(1).do { |s, i| if((s.size >= 10 and: { s.every { |x| x % 4 > 0 } }).not) { wrong.add([\rolling, c[\variants][i][\name], s]) } };
+					steps.(0).do { |s, i| if((s.size >= 1 and: { s.size <= 3 }).not) { wrong.add([\sparse, c[\variants][i][\name], s]) } };
+					File.delete(bankFile);
+					wrong.isEmpty or: { "  basses: %".format(wrong).postln; false } });
+				check.("% prog 2: no bass note starts a semitone beside another low note, at any Complexity".format(name), {
+					var run = banked.value, ce = run[0], track = run[1], cols = track.inst.columns[2..4], bar = 0, wrong = Set[];
+					cols.do { |c| c[\variants].do { |v| if(v[\slot].notNil and: { ce.instOn(v).not }) { ce.instToggle(v) } };
+						c[\picked] = c[\sets][1]; ce.instSetSounds(c[\sets][1], { |v, pattern| ce.instShowNamed(v, pattern) }) };
+					applyAll.(ce);
+					[0, 0.5, 1].do { |x| ce.setCC(23, x, {}, true); bar = bar + 8;
+						128.do { |i| var k = (bar * 16) + i, low = List[]; if(k % 16 == 0) { ce.tickLatches((k / 16).floor) }; ce.instGridTick(track, k);
+							cols.do { |c| c[\variants].do { |v| if(v[\slot].notNil) { track.slotStep(v[\slot], k).do { |n|
+								if(n[\instrument].notNil and: { n[\midi].notNil }) { low.add([c[\n], v[\name], n[\midi]]) } } } } };
+							low.do { |a| if(a[0] == 3) { low.do { |b| if((a[2] - b[2]).abs.inclusivelyBetween(0.7, 1.5)) {
+								wrong.add([x, i, a[1], b[1]]) } } } } } };
+					File.delete(bankFile);
+					wrong.isEmpty or: { "  clashes: %".format(wrong.asArray.keep(12)).postln; false } });
+				check.("% Complexity adds hits to every bass and melody pad, in both progressions".format(name), {
+					var run = banked.value, ce = run[0], track = run[1], bar = 0, flat = List[];
+					// onsets in four bars of every pad of LC column n at Complexity x
+					var count = { |n, x| var pads = track.inst.columns[n - 1][\variants], seen = pads.collect { Set[] };
+						ce.setCC(20 + n, x, {}); bar = bar + 8;
+						64.do { |i| var k = (bar * 16) + i; if(k % 16 == 0) { ce.tickLatches(bar + (i div: 16)) }; ce.instGridTick(track, k);
+							pads.do { |v, vi| track.slotStep(v[\slot], k).do { |note| if(note[\instrument].notNil and: { (note[\amp] ? 0) > 0.001 }) {
+								seen[vi].add((i + (note[\at] ? 0)).round(0.25)) } } } };
+						seen.collect(_.size) };
+					[3, 4].do { |n| track.inst.columns[n - 1][\variants].do { |v| if(ce.instOn(v).not) { ce.instToggle(v) } } };
+					[0, 1].do { |p| [3, 4].do { |n| var c = track.inst.columns[n - 1], low, mid, high;
+						c[\picked] = c[\sets][p]; ce.instSetSounds(c[\sets][p], { |v, pattern| ce.instShowNamed(v, pattern) }); applyAll.(ce);
+						#low, mid, high = [0, 0.5, 1].collect { |x| count.(n, x) };
+						c[\variants].do { |v, i| if((low[i] < mid[i] and: { mid[i] < high[i] }).not) {
+							flat.add([p + 1, v[\name], low[i], mid[i], high[i]]) } } } };
+					File.delete(bankFile);
+					flat.isEmpty or: { "  Complexity: %".format(flat).postln; false } });
+				check.("% Suggest keeps the kick's four and the ghost off the kick".format(name), {
+					var run = banked.value, ce = run[0], track = run[1], results = List[], kick, ghost;
+					aim.(ce, 1, 1); press.(ce, 7); kick = ce.instGridSteps;
+					aim.(ce, 2, 1); press.(ce, 7); ghost = ce.instGridSteps;
+					results.add([0, 4, 8, 12].every { |i| kick[i] } and: { kick.every { |on, i| (on and: { ghost[i] }).not } });
+					// a suggestion can be stored before it is sent
+					store.(ce); results.add(ce.instGridView[\browsing] == 4 and: { ce.seqBankQueued(track.columns['1:2']) == 2 });
+					File.delete(bankFile);
+					results.every(_.value) or: { "  suggest: % % %".format(results, kick, ghost).postln; false } });
+				check.("% suggestions move the tops' energy towards the target, a small step at a time".format(name), {
+					var run = banked.value, ce = run[0], track = run[1], v, now, others, parents, from;
+					var walk = { |row, target|
+						aim.(ce, row, 2); v = ce.instTarget; now = ce.instSuggestNow(v); parents = [now];
+						others = ce.instSuggestOthers(v); from = ce.suggestEnergy([now] ++ others);
+						6.do { now = ce.suggestMake(now, parents, others, target, 4)[0] };
+						ce.suggestEnergy([now] ++ others) - from };
+					// the open hat has room to grow, the shaker's 16ths (its first pattern) room to thin out
+					aim.(ce, 3, 2); press.(ce, 2); pick.(ce, 2);
+					(walk.(2, 10) > 0) and: { others.size == 2 } and: { walk.(3, 0) < 0 }
+						and: { now.count(_.notNil) >= 3 } });
 				check.("% only Store keeps an edit: another pattern drops it at the bar line".format(name), {
 					var run = banked.value, ce = run[0], track = run[1], results = List[], base;
-					aim.(ce, 1, 2);
+					aim.(ce, 1, 2); pick.(ce, 1);
 					base = steps.(ce, track, '1:6', 0);
 					tapPad.(ce, 7, 1); apply.(ce);
 					results.add(ce.instGridView[\dirty]);
@@ -1523,7 +1683,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				check.("% a pattern is only shown until Send applies it".format(name), {
 					var run = banked.value, ce = run[0], track = run[1], results = List[], base, shown, open;
 					var hat = { |bar| steps.(ce, track, '1:6', bar) };
-					aim.(ce, 1, 2);
+					aim.(ce, 1, 2); pick.(ce, 1);   // from the first set's pattern to the pad's first
 					base = hat.(0);
 					// ▲ shows it: the steps and Send pulse, the old pattern plays on
 					press.(ce, 1);
@@ -1592,14 +1752,14 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					results.add([pad.(1, 1), pad.(1, 2), pad.(2, 2), pad.(4, 2)] == [2, 2, 2, 2]);
 					aim.(ce, 2, 2); cancel.(ce);
 					results.add(pad.(2, 2) == 0 and: { sideLight.(ce, 3) == 0 } and: { sideLight.(ce, 4) == 2 });
-					results.add(all.(1) == base and: { clap[\patLatch].pending == 0 });
+					results.add(all.(1) == base and: { clap[\patLatch].pending == 4 });
 					applyAll.(ce);
 					results.add(sideLight.(ce, 4) == 0 and: { ce.instPendingAll.isEmpty });
-					results.add(all.(2) == [[0, 1, 4, 8, 12], hat, base[2]] and: { clap[\patLatch].pending == 1 });
+					results.add(all.(2) == [[0, 1, 4, 8, 12], hat, base[2]] and: { clap[\patLatch].pending == 0 });
 					results.every(_.value) or: { "  all: %".format(results).postln; false } });
 				check.("% the sub is a target: straight, fifth, third, syncopated, one note at a time".format(name), {
 					var run = banked.value, ce = run[0], track = run[1], results = List[], notes, all;
-					aim.(ce, 3, 1);
+					aim.(ce, 3, 1); pick.(ce, 2);
 					results.add(ce.instGridView[\editable]);
 					all = 4.collect { |bar| var heard = readBar.(ce, track, '1:3', bar); pick.(ce, 1); heard };
 					results.add(all[0].collect(_[0]).asSet.asArray.sort == [1, 5, 9, 13] and: { all[0].collect(_[1]).asSet.size == 1 });
@@ -1660,11 +1820,11 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					ce.setCC(13, 0.5, {}); ce.setPatchParam('slot.1:3.volume', 0.25, {}); results.add(is.([1, 1, 1, 0.5]));
 					results.add(on.('1:1', 0) == [0, 4, 8, 12] and: { on.('1:7', 0) == [0, 4, 8, 12] });
 					// the ghost's patterns: 4, 3+4, 3, off
-					aim.(ce, 2, 1);
+					aim.(ce, 2, 1); 2.do { pick.(ce, 2) };
 					[[3, 7, 11, 15], [2, 3, 6, 7, 10, 11, 14, 15], [2, 6, 10, 14], []].do { |want, i|
 						results.add(on.('1:2', i) == want); if(i < 3) { pick.(ce, 1) } };
 					pick.(ce, 2);   // 3: every hit sits where double time adds a kick
-					ce.setCC(37, 1, {});
+					ce.lpHoldSeconds = 0; ce.setCC(37, 1, {}); ce.lpHoldSeconds = 10;
 					results.add(on.('1:1', 4) == [0, 2, 4, 6, 8, 10, 12, 14] and: { on.('1:7', 4) == on.('1:1', 4) });
 					results.add(on.('1:2', 4).isEmpty);   // no ghost lands on an added kick
 					ce.setCC(37, 0, {});
@@ -1696,20 +1856,20 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 						results.add(seen.every(_.notEmpty) and: { seen.asSet.size >= 3 }) };
 					// the clap and the pump sub have no sequencer: ▲ steps its stem's patterns
 					aim.(ce, 4, 2); clap = track.backing['b:3'];
-					press.(ce, 1); results.add(clap[\patLatch].pending == 0 and: { ce.instGridPending });
-					apply.(ce); results.add(clap[\patLatch].pending == 1 and: { ce.instGridPending.not });
-					pick.(ce, 2); results.add(clap[\patLatch].pending == 0);
+					press.(ce, 1); results.add(clap[\patLatch].pending == 4 and: { ce.instGridPending });
+					apply.(ce); results.add(clap[\patLatch].pending == 0 and: { ce.instGridPending.not });
+					pick.(ce, 2); results.add(clap[\patLatch].pending == 4);
 					aim.(ce, 4, 1); sub = track.columns['2:7'];
 					pick.(ce, 2); results.add(sub[\patLatch].pending == 2);
 					results.add(fill.value == 0);
-					ce.setCC(38, 1, {}); results.add(fill.value > 0);
+					ce.lpHoldSeconds = 0; ce.setCC(38, 1, {}); ce.lpHoldSeconds = 10; results.add(fill.value > 0);
 					ce.setCC(38, 0, {}); results.add(fill.value == 0);
 					ce.setCC(46, 1, {}); results.add(ce.val(ce.slotCCs('1:6')[\fader]) == 0 and: { ce.val(ce.slotCCs('s:1')[\fader]) == 0 });
 					ce.setCC(46, 0, {}); results.add(ce.val(ce.slotCCs('1:6')[\fader]) > 0);
 					results.every(_.value) or: { "  tops: %".format(results).postln; false } });
-				check.("% melody and harmony: knob 3 sends every sound into the echo, a saved state keeps it".format(name), {
+				check.("% bass, melody and harmony: knob 3 sends every sound into the echo, a saved state keeps it".format(name), {
 					var run = rig.value, ce = run[0], track = run[1], sent = List[], results = List[], fresh;
-					[[32, 3], [33, 4]].do { |knob| track.inst.columns[knob[1]][\variants].do { |v| var stem = ce.instStem(v), state, strips;
+					[[31, 2], [32, 3], [33, 4]].do { |knob| track.inst.columns[knob[1]][\variants].do { |v| var stem = ce.instStem(v), state, strips;
 						sent.clear; ce.setCC(knob[0], 0, { |m| sent.add(m) }); ce.setCC(knob[0], 0.5, { |m| sent.add(m) });
 						state = stem !? { ce.stateBus[stem.stateName(\sEcho)] };
 						if(state.notNil) { results.add(ce.stateVal[stem.stateName(\sEcho)] == 0.5) } {
@@ -1720,18 +1880,18 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					fresh[0].applyStart(ce.jsonEvent(ce.toJSON(ce.snapshot[\start]).parseJSON), {});
 					results.add(fresh[0].patchValues['column.4.echo'] == 0.5 and: { fresh[0].val(32) == 0.5 });
 					results.every(_.value) or: { "  echo: %".format(results).postln; false } });
-				check.("% bass, melody and harmony: Brightness and Complexity on knobs 1 and 2 reach every sound".format(name), {
+				check.("% Brightness reaches every bass, melody and harmony sound, Complexity bass and melody".format(name), {
 					var run = rig.value, ce = run[0], track = run[1], results = List[], near = { |a, b| (a - b).abs < 1e-6 };
 					var notes = { |slot, from| 32.collect { |s| ce.tickLatches(((from + s) / 16).floor);
 						track.slotStep(slot, from + s).count { |n| n[\instrument].notNil } }.sum };
 					var bright = [['1:4', 'b:5', 'b:6', 'b:7', 'b:8', 'f:4'], ['2:5', 'f:5', 'f:7', 'f:8'], ['2:1', '2:3']], few, many;
-					var fills = ['f:4', 'f:7', 'f:8', '2:1', '2:2', '2:3', '2:4'];
+					var fills = ['f:4', 'f:7', 'f:8'], harmony = ['2:1', '2:2', '2:3', '2:4'], still;
 					results.add([15, 16, 17, 23, 24, 25, 31, 32, 33].collect { |cc| ce.instUi[\names][cc] }
-						== ["Brightness", "Brightness", "Brightness", "Complexity", "Complexity", "Complexity", "Variation", "Echo", "Echo"]);
+						== ["Brightness", "Brightness", "Brightness", "Complexity", "Complexity", "-", "Echo", "Echo", "Echo"]);
 					ce.setCC(20, 0.8, {});   // the strings enter with Tension
 					// the fx stems are off at the start and make no notes then
 					fills.do { |slot| var v = track.inst.bySlot[slot]; if(ce.instOn(v).not) { ce.instToggle(v) } };
-					few = fills.collect { |slot| notes.(slot, 0) };
+					few = fills.collect { |slot| notes.(slot, 0) }; still = harmony.collect { |slot| notes.(slot, 0) };
 					// down first: a shared knob moves every sound by the same step, so all of them stand at 0 and then at full
 					[15, 16, 17, 23, 24, 25].do { |cc| ce.setCC(cc, 0.01, {}); ce.setCC(cc, 0, {}); ce.setCC(cc, 1, {}) };
 					bright.flatten.do { |slot| results.add(near.(ce.val(ce.slotCCs(slot)[if(slot == '1:4') { \k3 } { \k1 }]), 1)) };
@@ -1739,7 +1899,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					results.add(near.(ce.val(ce.slotCCs('1:4')[\k1]), 1));
 					many = fills.collect { |slot| notes.(slot, 32) };
 					results.add(many.every { |n, i| n > few[i] });
-					results.add(fills.every { |slot| (track.columns[slot] ?? { track.backing[slot] })[\failed].isNil });
+					// harmony plays as written, whatever knob 2 says
+					results.add(harmony.collect { |slot| notes.(slot, 0) } == still);
+					results.add((fills ++ harmony).every { |slot| (track.columns[slot] ?? { track.backing[slot] })[\failed].isNil });
 					results.every(_.value) or: { "  shared knobs: % few % many %".format(results, few, many).postln; false } });
 				check.("% an LC knob turns a wheel round past 0 and is put back in the middle".format(name), {
 					var run = banked.value, ce = run[0], uid = 3201, sent = List[], results = List[], cc;
