@@ -24,9 +24,6 @@
 	++ ~ce.fontFiles("0110_JCLive_sf2_file") ++ ~ce.fontFiles("0120_JCLive_sf2_file");
 ~ce.lkKeysSounds = [\sdSampleMod, \sdSynthMod, \sdFont];
 ~ce.lkBase = 48;
-// knob num (21-28) of the keys: a frame with knob groups keeps the keys' values in its group marked keys: true
-~ce.lkKeysCC = { |self, num|
-	self.lkGroups !? { |gs| gs.detectIndex { |g| g[\keys] == true } } !? { |g| self.lkGroupVal(g, num) } ? self.lkCC[num] };
 ~ce.lkKeyPan = { |self, note|
 	var spread = self.lkKeysCC(28);
 	if(note < self.lkBase or: { note > (self.lkBase + 24) }) { self.lkBase = 12 * (note / 12).floor };

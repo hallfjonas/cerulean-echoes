@@ -371,6 +371,9 @@
 	if(note < self.lkBase or: { note > (self.lkBase + 24) }) { self.lkBase = 12 * (note / 12).floor };
 	0.5 + (0.5 * self.lkCC[28] * ((2 * ((note - self.lkBase) / 24)) - 1))
 };
+// knob num (21-28) of the keys: a frame with knob groups keeps the keys' values in its group marked keys: true
+~ce.lkKeysCC = { |self, num|
+	self.lkGroups !? { |gs| gs.detectIndex { |g| g[\keys] == true } } !? { |g| self.lkGroupVal(g, num) } ? self.lkCC[num] };
 // the pan for a key as a note arg: nothing at spread 0 (the voice keeps its own sound), else (pan: …)
 ~ce.lkKeyPanArgs = { |self, note| var p = self.lkKeyPan(note);
 	if((self.lkKeysCC(28) > 0) and: { (self.track !? { |t| t[\lkKeys] !? { |k| k[\pan] } }) != false }) { (pan: p) } { () } };
