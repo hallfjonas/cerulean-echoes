@@ -137,13 +137,12 @@ How to write an entry and bump the version: `CONTRIBUTING.md`, "Versions and the
 
 ## 0.2.0 — Sprint 2026-08-31 to 2026-09-13
 
-**Theme:** Die Letzte Wiese, the catalyst. Book One, chapters 1 and 2.
+**Theme:** Die Letzte Wiese, the catalyst.
 
 - Die Letzte Wiese festival, 2026-09-04 to 09-06: a small tent with a Strudel-like live-coding setup, epic sessions and
   the birthplace of this project. Voice samples recorded there are still in the tracks (`letzte_wiese`, `brace`, in
   `samples/voice/` and `sc/samples/voice/`)
-- Book One chapters 1 (Frozen stillness) and 2 (Playful escape) and a reworked chapter 4 (Strudel)
-- An effect manual; preparation for MIDI control (PR #1)
+- Preparation for MIDI control support begins (PR #1)
 
 ## 0.1.0 — Sprint 2026-01-19 to 2026-02-01
 
