@@ -129,10 +129,10 @@ How to write an entry and bump the version: `CONTRIBUTING.md`, "Versions and the
 
 ## 0.3.0 — Sprint 2026-10-12 to 2026-10-25
 
-**Theme:** From books to tracks.
+**Theme:** First global settings.
 
 - The first numbered tracks: 001, 002, 004 and 005 (Strudel), with bass snippets and shared global settings
-- Book Two sketches, then folded into the tracks; a first Launch Control XL 3 mapping
+- Next sketches, then folded into the tracks; a first Launch Control XL 3 mapping
 - First recorded samples; a session with Johannes (PR #2, #3)
 
 ## 0.2.0 — Sprint 2026-08-31 to 2026-09-13
