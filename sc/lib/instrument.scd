@@ -85,7 +85,7 @@
 				complexity: v[\complexity].asString == "true",
 				kickActivity: v[\kickActivity].asString == "true", fill: v[\fill].asString == "true",
 				fillReach: if(v[\fill].asString == "more" or: { v[\reach].notNil }) { (v[\reach] ? 0).asString.asInteger }) };
-		(name: c[\name] ? "", n: ci + 1, variants: vs, down: (), knobBind: c[\knobs], buttonBind: c[\buttons], sets: c[\sets], startSet: c[\startSet].asString == "true") };
+		(name: c[\name] ? "", n: ci + 1, variants: vs, down: (), knobBind: c[\knobs], buttonBind: c[\buttons], sets: c[\sets], startSet: c[\startSet] !? { |n| n.asString.asInteger }) };
 	// the stems' CCs move up (a fresh core per load, sc/engine.scd: the next track gets the plain numbers back)
 	self.cc = 0 ! (256 + shift);
 	self.slotCCs = { |s, slot| var c = slotCCs.value(s, slot);

@@ -189,9 +189,9 @@
 	var colour = self.instColours[c[\n] - 1], now = self.instSetsNow(c);
 	6.do { |i| leds[self.lpNote(i + 1, 8)] = case { c[\sets][i].isNil } { [0, 0] }
 		{ i == now[0] } { [colour[1], 0] } { i == now[1] } { [colour[1], 2] } { [colour[0], 0] } } } };
-// a column with "startSet": true starts on its first set
-~ce.instSetsStart = { |self| self.track.inst.columns.do { |c| if(c[\startSet]) {
-	self.instSetSounds(c[\sets][0], { |v, name| var stem = self.instStem(v), latch = stem[\patLatch];
+// a column with "startSet": n starts on its nth set
+~ce.instSetsStart = { |self| self.track.inst.columns.do { |c| if(c[\startSet].notNil) {
+	self.instSetSounds(c[\sets][c[\startSet] - 1], { |v, name| var stem = self.instStem(v), latch = stem[\patLatch];
 		if(v[\seqProfile].notNil) { self.seqBankNames[v[\seqProfile]].indexOf(name.asSymbol) !? { |place|
 			self.performSeqState(stem)[\variant] = place } } {
 			stem[\stem][\patterns].detectIndex { |p| p[\label] == name } !? { |i| latch.now = i; latch.pending = i } } }) } } };

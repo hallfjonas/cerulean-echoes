@@ -122,11 +122,11 @@ you move something. Every control sends a number from 0 to 127.
   show pulses, the one that plays is bright. **Send B** plays it from the next bar; Send A or Stop Clip decide one pad.
   A tap on the pattern that plays takes the pick back. A pad stays off until you tap it. ▲ / ▼ go to a pad's own patterns.
 - The lists are in the instrument file (a column's `"sets"`: name, then slot → pattern name from `sc/lib/seqbank.scd`, or
-  a stem's own pattern label; at most 6). `"startSet": true` starts the track on the first one (low and tops):
+  a stem's own pattern label; at most 6). `"startSet": 3` starts the track on the third one (low 3, tops 4):
 
   | Low | Kick | Ghost | Sub |
   |---|---|---|---|
-  | 3 fifth (the start) | 4/4 | 3 | fifth |
+  | 3 fifth | 4/4 | 3 | fifth |
   | 3 straight | 4/4 | 3 | straight |
   | 4 straight | 4/4 | 4 | straight |
   | 4 fifth | 4/4 | 4 | fifth |
@@ -175,9 +175,9 @@ you move something. Every control sends a number from 0 to 127.
   kick's steps. Energy counts hits, how hard they are and how many steps they use; faders and knobs do not count. Being
   random, a replayed take suggests other patterns.
 - 021's low column: one kick pad for both kicks (LC knob 1 mixes kick ↔ 909 kick, never silent), ghost, sub, pump sub.
-  It starts at 40 %. Knobs 2 and 3 are the volumes of ghost and sub, 80 % at the start; both pads start off. While a sub
+  It starts at 40 %. Knobs 2 and 3 are the volumes of ghost and sub, 10 % and 20 % at the start; all four pads start on. While a sub
   plays, the kicks are short: their long tail and the sub are different notes and would flutter against each other. Button 1 held: a kick on
-  every 8th (a tap: the patterns). Button 2 held: mute. Ghost patterns: 4, 3+4, 3 (the start), off. Sub patterns: straight, fifth on beat 4 (the start),
+  every 8th (a tap: the patterns). Button 2 held: mute. Ghost patterns: 4, 3+4, 3, off (the start: 4). Sub patterns: straight (the start), fifth on beat 4,
   third on beat 4, syncopated.
 - 021's levels: every pad's `db` in the instrument file sets it against the kick, measured alone at its default knobs
   with the column fader up (loudest 0.4 s, in LU below the kick): subs 3, bass 5 to 8, clap and percussion 6 to 9, melody
@@ -187,7 +187,7 @@ you move something. Every control sends a number from 0 to 127.
   With every pad of columns 1 to 5 on, the peak stays below the limiter.
 - 021's percussion is in tune: the congas and echo bongos are recordings, moved to F, A♭ or C (the notes of the chord)
   from their measured pitch.
-- 021's tops column: closed hat, open hat, shaker, clap, low perc, mid perc (clap and percussion off at the start).
+- 021's tops column: closed hat, open hat, shaker, clap, low perc, mid perc (all on at the start except the clap; nothing outside low and tops plays).
   Knobs 1 to 3: Brightness and Space for every sound, Complexity for the clap. Button 1 held: swung 16ths on top (a tap: the patterns).
   Button 2 held: mute. The percussion's blend (tumbao, talk, full) and the clap's (clap, snare, rim) are on the held
   pad and on Launchkey knob 3.

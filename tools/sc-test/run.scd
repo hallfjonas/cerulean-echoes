@@ -1047,10 +1047,10 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			check.("% normal start selects its voices and leaves all faders down".format(name), {
 				var run = rig.(false), ce = run[0], track = run[1], variants = track.inst.columns.collect { |c| c[\variants] }.flatten;
 				var playing = variants.select { |v| ce.instOn(v) }.collect { |v| v[\slot] }.asSet;
-				playing == (['1:1', '1:4', '1:6'] ++ if(wheels) { ['s:1', 's:2'] } { [] }).asSet and: { (5..11).every { |cc| ce.val(cc) == 0 } }
-					// 021: ghost and sub start at their volume knobs' 80 %
-					and: { variants.every { |v| v[\level] == if(wheels and: { ['1:2', '1:3'].includes(v[\slot]) }) { ce.instVolumeLevel(0.8) } { 1 } } }
-					and: { wheels.not or: { track.mix.muted.includes('1:7').not } } });
+				playing == if(wheels) { ['1:1', '1:2', '1:3', '2:7', '1:6', 's:1', 's:2', '1:5', 's:3'] } { ['1:1', '1:4', '1:6'] }.asSet and: { (5..11).every { |cc| ce.val(cc) == 0 } }
+					// 021: ghost and sub start at their volume knobs' 10 % and 20 %, low on its third pattern, tops on the fourth
+					and: { variants.every { |v| v[\level] == if(wheels) { ce.instVolumeLevel(('1:2': 0.1, '1:3': 0.2)[v[\slot]] ? 0.5) } { 1 } } }
+					and: { wheels.not or: { track.mix.muted.includes('1:7').not and: { [1, 2].collect { |n| ce.instUi[\rows][("foundation:" ++ n).asSymbol][0] } == ["4 straight", "16ths"] } } } });
 			// Muting is applied at the mixer strip. The event log still records events scheduled on muted strips.
 			check.("% score schedules a steady kick, generated hats, and two-pitch bass".format(name), {
 				var kick = log.select { |line| line[1] == \s1_1 }.collect(_[0]);
@@ -1449,10 +1449,17 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				var steps = { |ce, track, slot, bar| readBar.(ce, track, slot, bar).collect { |h| h[0].floor.asInteger }.asSet.asArray.sort };
 				var near = { |a, b| (a - b).abs < 1e-4 };
 				var bankFile = PathName.tmp +/+ "ce-test-patterns-%.json".format(Date.getDate.rawSeconds.asInteger);
-				var banked = { var ce = loadCe.value, track;
+				var asStarted = { var ce = loadCe.value, track;
 					ce[\seqBankFile] = bankFile; track = ce.loadTrack(file);
 					ce.prepare(ScoreStreamPlayer.new, track); ce.patterns; ce.applyStart(track[\start], {});
 					faders.(ce, nil, {}); ce.lpHoldSeconds = 10; [ce, track] };
+				// the state most checks begin with, whatever the track's own start is: kick, hats, shaker and seq bass on, low and tops on their first patterns
+				var banked = { var run = asStarted.value, ce = run[0], inst = run[1].inst;
+					inst.columns.do { |c| c[\variants].do { |v|
+						if(ce.instOn(v) != ['1:1', '1:4', '1:6', 's:1', 's:2'].includes(v[\slot])) { ce.instToggle(v) } } };
+					inst.columns.keep(2).do { |c| c[\startSet] = 1 }; ce.instSetsStart;
+					['1:2', '1:3'].do { |slot| ce.setPatchParam(("slot." ++ slot ++ ".volume").asSymbol, 0.8, {}) };
+					run };
 				check.("% the grid follows the pad tapped last and shows its steps on rows 7 and 8".format(name), {
 					var run = banked.value, ce = run[0], track = run[1], results = List[], leds, on;
 					var lit = { |want| var l = ce.instLeds; (0..15).select { |i|

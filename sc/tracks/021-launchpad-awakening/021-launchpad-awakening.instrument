@@ -119,7 +119,7 @@
     "2:4": [{"label": "prog 2", "lines": ["~ ~ ~ ~ ~ ~ ~ 0 ~ ~ ~ ~ ~ ~ ~ ~", "~ ~ ~ ~ ~ ~ ~ 0 ~ ~ ~ ~ ~ ~ ~ -1"]}]
   },
   "start": {
-    "unmute": ["1:1", "1:6", "s:1", "s:2", "1:4"],
+    "unmute": ["1:1", "1:2", "1:3", "2:7", "1:6", "s:1", "s:2", "1:5", "s:3"],
     "cc": {
       "401": 0.5,
       "402": 0.5
@@ -131,9 +131,9 @@
   "columns": [
     { "name": "low", "knobs": [
       { "blend": "1:1", "label": "Kicks", "start": 0.4 },
-      { "slot": "1:2", "key": "volume", "label": "Ghost", "start": 0.8 },
-      { "slot": "1:3", "key": "volume", "label": "Sub", "start": 0.8 } ],
-      "buttons": { "b1": "double", "b2": "mute" }, "startSet": true, "sets": [
+      { "slot": "1:2", "key": "volume", "label": "Ghost", "start": 0.1 },
+      { "slot": "1:3", "key": "volume", "label": "Sub", "start": 0.2 } ],
+      "buttons": { "b1": "double", "b2": "mute" }, "startSet": 3, "sets": [
         { "name": "3 fifth", "1:1": "kick", "1:2": "ghost3", "1:3": "subFifth" },
         { "name": "3 straight", "1:1": "kick", "1:2": "ghost3", "1:3": "subStraight" },
         { "name": "4 straight", "1:1": "kick", "1:2": "ghost4", "1:3": "subStraight" },
@@ -147,7 +147,7 @@
       { "name": "sub", "slot": "1:3", "db": -2, "seqProfile": "sub" },
       { "name": "pump sub", "slot": "2:7" } ] },
     { "name": "tops", "knobs": [ { "all": "brightness" }, { "all": "space" }, { "all": "complexity", "seq": false } ],
-      "buttons": { "b1": "fill", "b2": "mute" }, "startSet": true, "sets": [
+      "buttons": { "b1": "fill", "b2": "mute" }, "startSet": 4, "sets": [
         { "name": "sparse", "1:6": "hatEighths", "s:1": "openStraight", "s:2": "shakeSparse", "b:3": "Plain", "1:5": "lowSparse", "s:3": "midSparse" },
         { "name": "groove", "1:6": "hatEighths", "s:1": "openSlight", "s:2": "shakeSlight", "b:3": "Plain", "1:5": "lowGroove", "s:3": "midGroove" },
         { "name": "busy", "1:6": "hatEighths", "s:1": "openSlight", "s:2": "shakeSlight", "b:3": "Groove", "1:5": "lowBusy", "s:3": "midBusy" },
