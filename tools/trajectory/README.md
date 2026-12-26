@@ -59,7 +59,8 @@ built-in browser pane), the status line says "No MIDI" and the track plays as be
   Pause, Stop and the designer's buttons; Visuals = Stop and the status line. Each element names its pages in
   `data-pages`; `pages.mjs` holds the page table, the pickers and the URL hash
   (`#live`, `#labs/<sub>`, `#visuals`).
-- **Settings** (the gear): lays over the current page; the sound keeps playing. A list of sections on the left jumps to
+- **Settings** (the gear): lays over the current page; the sound keeps playing. **Esc**, the gear, Play, Resume
+  or a script start brings the page back. A list of sections on the left jumps to
   **Theme**, **Visuals**, **MIDI panel**, **Recording** and **Keyboard shortcuts**. Every value is kept in `localStorage`.
 - **Theme** (Settings, Theme): one look for the page and the SuperCollider panel (`theme.mjs`, `ui.css`): **Minimal**
   (calm, flat, Torso-like) or **Retro** (Teenage Engineering-like), each **Auto** (as the system), **Dark** or **Light**;
@@ -185,6 +186,8 @@ can be tried without hardware. It is open loop: the script does not listen to wh
 plays is written as a WAV file of the master output. White = off; steady red = on, nothing plays; pulsing red and white
 = a file is being written.
 
+- Another track while one plays: pick it, the Play button turns from Pause to Play and loads it (`play-button.mjs`). Each page
+  keeps its pick; coming back to a page, its list shows the track that plays.
 - Pause, Stop and Save as track (Live, stem tracks): **Pause** (the Play button while a track plays) stops the patterns
   where they are; notes already sounding and the reverb tails end by themselves; faders, knobs, stems and mutes
   stay as they are, and the controls keep working while paused. Play (Resume) goes on from the next beat, auto-perform
@@ -332,6 +335,7 @@ it was retired on 2026-11-20):
 | `server.mjs` | `/` player, static pages, `/catalogue`, `/perform/<track>/<script>`, `/take/<track>`, `/recording/<track>`, the `/sc/…`, `/lab/…` and stem swap routes |
 | `player.html` | the player page: loads a track through the engine, the sidebar, the Live / Labs panel (the track's LC view in an iframe), the visuals (`render.mjs`) and the Settings view |
 | `pages.mjs` | the pages (Live, Labs with Samples / Stems / Space / Tracks / Sets, Visuals): pickers, `data-pages` matching, URL hash; test `pages.test.mjs` |
+| `play-button.mjs` | what the Play button does now (play, pause, resume); test `play-button.test.mjs` |
 | `space-analysis.mjs` | Space Analyzer maths (DOM-free): bytes ↔ dB, coarser time cells, which stems are active where; test `space-analysis.test.mjs` |
 | `space-render.mjs` | Space Analyzer render side: one stem rendered alone (`sc-port/sc-render.sh`), measured per band and 1/32-bar cell, cached in `recordings/space/`; test `space-render.test.mjs` |
 | `space-lab.mjs`, `space-lab-ui.mjs` | the `/lab/space/…` routes (stem tracks, one stem per request, one at a time) and the Labs / Space page (sidebar rows, map) |
