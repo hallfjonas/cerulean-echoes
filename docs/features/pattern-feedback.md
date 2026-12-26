@@ -95,6 +95,19 @@ Compete draws from the top half (at least 12 patterns, or all). A higher score m
 (`exp((score - best) / 200)`), x 2 if it was compared only once, x 0.3 if it was in the last round, x 0.5 for each pattern
 already drawn that it has met before. It needs six ranked patterns. The sliders have no effect there.
 
+## What it costs
+
+Claude Code reports tokens and a price with every answer. **This round** shows them for the round on the cards. **Cost** at the bottom
+of the drawer adds them up for the track: today, this month, in all.
+
+- The dollars are Claude Code's estimate at list price, not a bill. With a Claude subscription, rounds normally come out of
+  the plan's usage; with an API key they are charged. Your account page has the real numbers.
+- Tokens in include the ones read from Claude's cache, which are cheaper. The price takes that into account.
+- A round that failed counts too. If a request ended without a report (it took over 3 minutes and was stopped), the round says "not
+  all known". Rounds from before this was built say "not recorded".
+- Compete asks nobody and costs nothing. The request grows with the history of a sound up to a limit: the best and worst
+  patterns, 12 rounds and 8 notes.
+
 ## The data: a graph of patterns
 
 Three kinds of things, all rebuilt from the history file:
@@ -132,7 +145,7 @@ join above the start. On tops Complexity moves the clap only, and harmony has no
 ## Where it is kept
 
 `~/Documents/cerulean-echoes/pattern-feedback/<track>.jsonl`, outside the repo and shared by every copy of the player. Lines are
-only ever added: a round (settings, instruction, the patterns), a rating (ranks, notes), a move (+ or −) or a group (which patterns, does it fit). Scores are computed from it
+only ever added: a round (settings, instruction, the patterns), a rating (ranks, notes), a move (+ or −), a group (which patterns, does it fit) or a cost (tokens by kind, dollars, model, worked or failed). Scores are computed from it
 each time, so the formula can change later without losing anything. Delete the file to start over.
 
 ## Know this
@@ -151,7 +164,7 @@ below what the column's own sounds reach).
 ## Code
 
 `tools/trajectory/pattern-feedback-core.mjs` (rules, scores, draw, prompt), `pattern-feedback-sounds.mjs` (new sounds: ranges, what
-Claude is told about the machine), `pattern-feedback.mjs` (routes, history, Claude),
+Claude is told about the machine), `pattern-feedback-cost.mjs` (tokens and dollars), `pattern-feedback.mjs` (routes, history, Claude),
 `pattern-feedback-ui.mjs` (drawer), `sc/lib/feedback.scd` (pads), `sc/lib/feedback-sounds.scd` (new sounds on the pads).
 
 Related: [Controllers](controllers.md), [Player](player.md)

@@ -10,7 +10,8 @@ import { find } from './catalogue.mjs'
 import { START, buildColumnPrompt, buildPrompt, cleanHits, cleanRating, drawRound, feedbackColumns, feedbackSounds, graphOf, newPatterns, pairKey, replay, scoreRound, toDeal, toItem } from './pattern-feedback-core.mjs'
 import { KINDS, SETUPS, cleanSound, soundLine, soundParams } from './pattern-feedback-sounds.mjs'
 import { askClaude, createPatternFeedback, readEvents } from './pattern-feedback.mjs'
-import { diffText, moveRank, padNote, sayGroup, tieRank, toggleRank } from './pattern-feedback-ui.mjs'
+import { addUsage, costTotals, usageOf } from './pattern-feedback-cost.mjs'
+import { costText, countText, diffText, moveRank, padNote, sayGroup, tieRank, toggleRank } from './pattern-feedback-ui.mjs'
 
 const TRACK = '021-launchpad-awakening'
 const instrument = JSON.parse(fs.readFileSync(find(TRACK).path, 'utf8'))
@@ -309,4 +310,46 @@ test('generate and compete with new sounds: a sound each, kept in the history an
     assert.ok(drawn.round.patterns.every(p => p.sound && ids.includes(p.id)))
     assert.equal((await call(`state?track=${TRACK}&slot=b:5`)).patterns.length, 0, 'the column\'s own sounds have their own list')
   })
+})
+// Claude Code 2.1.358's answer, the parts about usage
+const answered = (output, usd, costBasis = 'list') => ({ is_error: false, total_cost_usd: usd, usage: { input_tokens: 1, output_tokens: 1 },
+  modelUsage: { 'claude-opus-5-6': { inputTokens: 1200, outputTokens: output, cacheReadInputTokens: 500, cacheCreationInputTokens: 300, costUSD: usd, costBasis } } })
+test('what a request used is read from Claude Code\'s answer, also from one that failed', async () => {
+  assert.deepEqual(usageOf(answered(2500, 0.0564)), { model: 'claude-opus-5-6', input: 1200, cacheRead: 500, cacheWrite: 300, output: 2500, usd: 0.0564 })
+  assert.equal(usageOf(answered(2500, 0.05, 'unknown')).usd, null)
+  assert.equal(usageOf({ result: 'x' }), null)
+  const dir = tmp(), bin = path.join(dir, 'claude'), spent = []
+  const fake = body => fs.writeFileSync(bin, `#!/usr/bin/env node\nprocess.stdin.resume().on('end', () => { ${body} })\n`, { mode: 0o755 })
+  try {
+    fake(`console.log(${JSON.stringify(JSON.stringify({ ...answered(40, 0.01), is_error: true, result: 'overloaded' }))})`)
+    await assert.rejects(askClaude('x', { bin, spent: u => spent.push(u) }), /overloaded/)
+    fake(`setTimeout(() => {}, 20000)`)
+    await assert.rejects(askClaude('x', { bin, timeout: 300, spent: u => spent.push(u) }), /no answer/)
+    assert.deepEqual(spent.map(u => u?.output ?? null), [40, null])
+  } finally { fs.rmSync(dir, { recursive: true }) }
+})
+test('every round keeps its cost, a failed one too; the totals add them up', async () => {
+  const answers = [six(1).slice(0, 4), six(2), [], []]
+  const ask = async (prompt, { spent }) => { spent(usageOf(answered(1000, 0.03))); return { patterns: answers.shift() } }
+  await serve({ ask }, async ({ call, file }) => {
+    const body = { track: TRACK, slot: '1:6' }, first = await call('generate', body)
+    assert.deepEqual([first.round.cost.requests, first.round.cost.output, first.round.cost.usd], [2, 2000, 0.06])
+    assert.equal(first.cost.all.rounds, 1)
+    assert.equal((await call('generate', body)).status, 502)
+    const { cost, round } = await call(`state?track=${TRACK}&slot=1:6`)
+    assert.deepEqual([cost.all.rounds, cost.all.failed, cost.all.usd, cost.today.usd], [2, 1, 0.12, 0.12])
+    assert.equal(round.cost.usd, 0.06)
+    assert.deepEqual(readEvents(file).map(e => e.type), ['cost', 'round', 'cost'])
+  })
+  const at = (...date) => ({ type: 'cost', at: new Date(...date).toISOString(), ok: true, ...addUsage([usageOf(answered(10, 1))]) })
+  const totals = costTotals([at(2026, 10, 30), at(2026, 11, 1), at(2026, 11, 26), at(2025, 11, 26)], new Date(2026, 11, 26, 23).getTime())
+  assert.deepEqual([totals.today.usd, totals.month.usd, totals.all.usd], [1, 2, 4])
+})
+test('costs in words', () => {
+  assert.deepEqual([830, 8400, 9990, 12345, 1.2e6].map(countText), ['830', '8.4k', '10k', '12k', '1.2M'])
+  const cost = addUsage([usageOf(answered(2500, 0.0564)), null])
+  assert.equal(costText({ mode: 'generate', cost }), 'Cost: about $0.06, 2.0k tokens in, 2.5k out (not all known)')
+  assert.match(costText({ mode: 'generate', cost: addUsage([null]) }), /price unknown/)
+  assert.match(costText({ mode: 'compete', cost: null }), /none/)
+  assert.match(costText({ mode: 'generate', cost: null }), /not recorded/)
 })

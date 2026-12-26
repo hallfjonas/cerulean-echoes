@@ -42,6 +42,13 @@ export const diffText = points => points > 0 ? `+${points}` : points < 0 ? `−$
 const diffOf = points => el('b', { className: points > 0 ? 'up' : points < 0 ? 'down' : '', textContent: ` ${diffText(points)}`, title: 'Change by this round' })
 // what was said about exactly these pads: true (go together), false (clash) or null
 export const sayGroup = (ids, groups) => groups.find(g => g.ids.length === ids.length && g.ids.every(id => ids.includes(id)))?.fits ?? null
+// 830, "8.4k", "1.2M"
+export const countText = n => n < 1000 ? String(n) : n < 999500 ? `${(n / 1000).toFixed(n < 9950 ? 1 : 0)}k` : `${(n / 1e6).toFixed(1)}M`
+export const usdText = usd => usd === null ? 'price unknown' : usd > 0 && usd < 0.01 ? 'under $0.01' : `$${usd.toFixed(2)}`
+export const tokensText = c => `${countText(c.input + c.cacheRead + c.cacheWrite)} tokens in, ${countText(c.output)} out`
+// one round's cost in a line; Compete asks nobody, rounds from before the tracking have none
+export const costText = ({ mode, cost }) => cost ? `Cost: ${cost.usd === null ? '' : 'about '}${usdText(cost.usd)}, ${tokensText(cost)}${cost.unreported ? ' (not all known)' : ''}`
+  : mode === 'compete' ? 'Cost: none, Claude was not asked' : 'Cost: not recorded'
 // the note number of pad i (0 = top) of column col on the Launchpad X
 export const padNote = (col, i) => (8 - i) * 10 + col
 
@@ -52,7 +59,7 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
   let track = null, state = null, lp = null, mode = 'generate', unit = 'pad', column = null, working = null, message = '', error = false
   let draft = { round: null, order: [], notes: {}, group: '', saved: true }
   const settings = { energy: 5, groove: 5, mood: 3 }
-  let instruction = '', slot = null, scoresOpen = false
+  let instruction = '', slot = null, scoresOpen = false, costOpen = false
   const isOpen = () => !panel.hidden
 
   const say = (text, bad = false) => { message = text; error = bad }
@@ -93,6 +100,8 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
   const next = () => run(async () => {
     await saveOpen()
     const result = await ask(mode, { track, ...target(), ...mode === 'generate' && { ...settings, prompt: instruction } })
+      // a failed round costs too: the totals again, then the reason
+      .catch(async e => { await load(target()).catch(() => {}); throw e })
     take(result)
     say(result.notDealt ? `Kept, but not on the pads: ${result.notDealt}` : isColumn() ? 'On the pads. Play them together, then say what fits.' : 'On the pads. Tap one to hear it, then rank them.', !!result.notDealt)
   }, mode === 'compete' ? 'Drawing …' : isColumn() ? 'Claude writes the column …' : isNew() ? 'Claude writes new sounds …' : 'Claude writes six patterns …')
@@ -217,6 +226,7 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
       el('output', { className: error ? 'error' : '', textContent: message, ariaLive: 'polite' }),
       state?.round && el('div', {},
         el('h3', {}, 'This round'),
+        el('p', { className: 'hint cost', textContent: costText(state.round) }),
         !isColumn() && el('p', { className: 'hint', textContent: 'Click the left boxes best first. = gives a tie with the last rank, + and − move a ranked one. What you leave out counts as below the ranked ones.' }),
         el('button', { className: 'again', type: 'button', disabled: !!working, onclick: showAgain }, 'Put on the pads'),
         !isColumn() && el('div', { className: 'modes together' }, ...[['0', 'One at a time'], ['1', 'Together']].map(([on, text]) =>
@@ -237,7 +247,15 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
         el('ol', {}, ...ranked.slice(0, 30).map(p => el('li', {}, el('div', {},
           el('span', { textContent: p.name }), el('span', { textContent: p.score }),
           ...[[1, '+', 'up', ranked[0]], [-1, '−', 'down', ranked.at(-1)]].map(([by, sign, way, end]) => el('button', { type: 'button', textContent: sign,
-            disabled: !!working || p === end, title: `One place ${way}`, ariaLabel: `Move ${p.name} one place ${way}`, onclick: () => move(p.id, by) })))))))
+            disabled: !!working || p === end, title: `One place ${way}`, ariaLabel: `Move ${p.name} one place ${way}`, onclick: () => move(p.id, by) }))))))),
+      state?.cost.all.rounds > 0 && el('details', { className: 'costs', open: costOpen, ontoggle: event => { costOpen = event.target.open } },
+        el('summary', {}, `Cost (today ${usdText(state.cost.today.usd)})`),
+        el('dl', {}, ...[['Today', 'today'], ['This month', 'month'], ['In all', 'all']].flatMap(([text, key]) => {
+          const c = state.cost[key]
+          return [el('dt', {}, text), el('dd', {}, el('b', { textContent: usdText(c.usd) }), ` ${c.rounds} ${c.rounds === 1 ? 'round' : 'rounds'}${c.failed ? `, ${c.failed} failed` : ''}`,
+            el('div', { textContent: tokensText(c) + (c.unreported ? `, ${c.unreported} not known` : '') }))]
+        })),
+        el('p', { className: 'hint', textContent: 'This track only. Claude Code\'s estimate at list price, not a bill: with a Claude subscription it normally comes out of the plan\'s usage.' }))
     ].filter(Boolean))
     panel.scrollTop = at
     paint()

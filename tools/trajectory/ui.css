@@ -95,6 +95,10 @@ output { color: var(--fg); font-variant-numeric: tabular-nums; min-width: 2.2em 
 #feedbackDrawer ul { margin: 0; padding: 0; list-style: none; color: var(--dim); font-size: 12px }
 #feedbackDrawer ul li { display: grid; grid-template-columns: 1fr 28px; gap: 6px; align-items: center; margin-top: 4px }
 #feedbackDrawer ul button { padding: 2px 0; text-align: center }
+#feedbackDrawer .costs { margin-top: 12px }
+#feedbackDrawer dl { display: grid; grid-template-columns: 80px 1fr; gap: 6px; margin: 6px 0 8px; color: var(--dim); font-size: 12px }
+#feedbackDrawer dd { margin: 0 }
+#feedbackDrawer dd b { color: var(--fg); font-weight: 500 }
 #feedbackDrawer ol { margin: 6px 0 0; padding-left: 28px; color: var(--dim) }
 #feedbackDrawer ol div { display: grid; grid-template-columns: 1fr auto 24px 24px; gap: 6px; align-items: center; margin-top: 2px }
 #feedbackDrawer ol button { padding: 1px 0; text-align: center }

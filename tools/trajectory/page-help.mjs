@@ -34,6 +34,7 @@ const LIVE = [
     'One at a time / Together: a tap plays a pad alone, or adds it to those that play. Goes together / Clashes keeps what you hear as a group.',
     'Column instead of Pad: one new pattern for each sound of the column, on its own pad.',
     'Compete puts six of the better ranked ones against each other; every ranking moves the scores.',
+    'Cost, at the bottom: tokens and dollars at list price for today, this month and in all; each round shows its own.',
     'Closing the drawer gives the pads back. Record Arm on the Launchpad keeps a pattern of a sequenced sound.'] },
   { heading: 'Stem swap', text: ['Stem tracks only: click a column\'s name in the Live panel.',
     'The drawer lists the library stems of that column\'s role; filter by role (any shows every role), genre, energy and tag.',
