@@ -11,7 +11,7 @@
 // @col 2:8 8 Global
 // @ctl g.k1 Fog | clear ↔ muffled (all low-passes down).
 // @ctl g.k2 Thin | full ↔ thin (all high-passes up).
-// @ctl g.k3 Tension | density: strings up, echo, reverb, a snare roll.
+// @ctl g.k3 Tension | density: strings up, delay, reverb, a snare roll.
 // @ctl g.fader Wumms | more low end, punch and drive.
 // @ctl g.b1 Chapter | mood: dark → tense → warm, at the next bar.
 // @ctl g.b2 Break | 1st: low end out. 2nd: all back on the one.
@@ -145,7 +145,7 @@ lkNote: { |ce, note, vel, chan|
 	}
 },
 // web UI: the names of the 16 drum pads (pads 1-8 = notes 36-43, 9-16 = 44-51)
-lkPadNames: ["Brace", "Paper", "Wine", "Forest", "Meadow", "Creatures", "No end", "Vast", "Low tom", "Rim echo",
+lkPadNames: ["Brace", "Paper", "Wine", "Forest", "Meadow", "Creatures", "No end", "Vast", "Low tom", "Rim delay",
 	"Braaam", "Open hat", "Crash reverse", "Shaker", "Space", "Wind"],
 )
 )

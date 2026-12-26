@@ -58,7 +58,7 @@
     },
     "k2": {
       "label": "Echo bongos",
-      "about": "bongo answers in echo and room: out ↔ full.",
+      "about": "bongo answers in delay and reverb: out ↔ full.",
       "param": "amp",
       "range": [
         0,

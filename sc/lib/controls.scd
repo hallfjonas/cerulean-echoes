@@ -263,9 +263,9 @@
 ~ce.lkPadValue = { |self, note, k| (self.lkPadSet[note] ? ())[k] ?? {
 	self.track !? { |t| t[\frame] !? { |f| f[\lkPadDefaults] !? { f.lkPadDefaults(note)[k - 1] } } } } ? 0 };
 ~ce.lkPadName = { |self, note| self.track !? { |t| t[\lkPadNames] !? { |names| names[note - 36] } } ? note.asString };
-// knob k (1-8) of a pad: the frame's padKnobName (a name per pad), else the track's lkPadKnobNames
-~ce.lkPadKnobName = { |self, note, k| var t = self.track;
-	(t !? { t[\frame] !? { |f| f[\padKnobName] !? { f.padKnobName(note, k) } } }) ?? { t !? { t[\lkPadKnobNames] !? { |kn| kn[k - 1] } } } ? k };
+// the name of knob k (1-8) of a pad: the frame's lkPadKnobName (per pad, optional), else the track's lkPadKnobNames
+~ce.lkPadKnobName = { |self, note, k| self.track !? { |t| t[\frame] !? { |f| f[\lkPadKnobName] !? { f.lkPadKnobName(note, k) } }
+	?? { t[\lkPadKnobNames] !? { |kn| kn[k - 1] } } } };
 // the value knob num (21-28) acts on: the target pad's knob, else the keys'
 ~ce.lkKnobValue = { |self, num| if(self.lkGroups.notNil) { self.lkGroupVal(self.lkGroup, num) } { if(self.lkTarget.notNil) { self.lkPadValue(self.lkTarget, num - 20) } { self.lkCC[num] ? 0 } } };
 // Knob groups (a frame's lkGroups: [(name, notes, knobs: names of knobs 1-8, start: (cc: value))]): the Launchkey knobs
@@ -290,7 +290,7 @@
 	self.lkPadSet[note] = (self.lkPadSet[note] ? ()).put(k, v);
 	// a frame may act on the turn at once (padTurn), not only at the pad's next note
 	self.track !? { |t| t[\frame] !? { |f| f[\padTurn] !? { f.padTurn(t, note, k, v, { |msg| self.server.sendMsg(*msg) }) } } };
-	self.status("Pad " ++ self.lkPadName(note), self.lkPadKnobName(note, k).asString ++ " " ++ (v * 100).round.asInteger);
+	self.status("Pad " ++ self.lkPadName(note), (self.lkPadKnobName(note, k) ? k).asString ++ " " ++ (v * 100).round.asInteger);
 	self.lkKnobOut(num, v);
 	self.uiSend('/ce/lkcc', num, v) };
 // the knobs' target: a pad (36-51) or nil (the keys); every knob moves to the new target's value
@@ -371,6 +371,9 @@
 	if(note < self.lkBase or: { note > (self.lkBase + 24) }) { self.lkBase = 12 * (note / 12).floor };
 	0.5 + (0.5 * self.lkCC[28] * ((2 * ((note - self.lkBase) / 24)) - 1))
 };
+// knob num (21-28) of the keys: a frame with knob groups keeps the keys' values in its group marked keys: true
+~ce.lkKeysCC = { |self, num|
+	self.lkGroups !? { |gs| gs.detectIndex { |g| g[\keys] == true } } !? { |g| self.lkGroupVal(g, num) } ? self.lkCC[num] };
 // the pan for a key as a note arg: nothing at spread 0 (the voice keeps its own sound), else (pan: …)
 ~ce.lkKeyPanArgs = { |self, note| var p = self.lkKeyPan(note);
 	if((self.lkKeysCC(28) > 0) and: { (self.track !? { |t| t[\lkKeys] !? { |k| k[\pan] } }) != false }) { (pan: p) } { () } };

@@ -2,7 +2,7 @@
   "format": 2,
   "name": "soft-tom-tune-space-length-pattern-fill",
   "parent": "softTom/soft-tom-brightness-space-length-pattern-fill.stem",
-  "about": "Soft tom: tune, space, length.",
+  "about": "Soft tom: tune, reverb, length.",
   "meta": {
     "displayName": "Soft tom",
     "displayVersion": "tuned",
@@ -54,8 +54,8 @@
       "default": 0.5
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room.",
+      "label": "Reverb",
+      "about": "dry ↔ reverb.",
       "param": "space",
       "range": [
         0,

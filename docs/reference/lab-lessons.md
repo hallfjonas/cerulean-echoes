@@ -52,7 +52,7 @@ The grades below are the user's, 2026-11-05 to 2026-11-12.
 - Brass: full section (SSO + VSCO), warm, house not jazz. Liked: push, 3-3-2 + answer, shout, swell; boring: offbeat,
   riff, held push, cascade; falls everywhere far too much. Button 1 = ensemble / solo, button 2 held = lift. Complexity
   must add more than hits (complexity-1 tried 8 alternatives, never heard).
-- Strings: liked echo stab, run up and long run (land on the one with a hard attack), stab + swell, 16th figure;
+- Strings: liked delay stab, run up and long run (land on the one with a hard attack), stab + swell, 16th figure;
   out: offbeat, falling figures, pizzicato, countermelody, tremolo, scoop. "Cheap and crackly" = see comb filtering.
   techno-strings-1 (iconic background strings, Fm -> Db) was never heard.
 - Guitar: chord chanks from loops were rejected ("rather plucked with melody" in house). Plucked Strat notes

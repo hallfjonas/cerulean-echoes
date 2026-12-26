@@ -2,7 +2,7 @@
   "format": 2,
   "name": "congas727-echo-space-grit-pattern-fill",
   "parent": "congas727/congas727-congas-space-bongos-agogo-pattern-fill.stem",
-  "about": "Perc synth congas: echo, space, grit for congas and toms.",
+  "about": "Perc synth congas: delay, reverb, grit for congas and toms.",
   "meta": {
     "displayName": "Perc trio",
     "displayVersion": "Perc synth",
@@ -48,8 +48,8 @@
   ],
   "controls": {
     "k1": {
-      "label": "Echo",
-      "about": "congas and toms: dry ↔ long echo.",
+      "label": "Delay",
+      "about": "congas and toms: dry ↔ long delay.",
       "default": 0,
       "param": "echo",
       "range": [
@@ -58,8 +58,8 @@
       ]
     },
     "k2": {
-      "label": "Space",
-      "about": "congas and toms: dry ↔ room.",
+      "label": "Reverb",
+      "about": "congas and toms: dry ↔ reverb.",
       "default": 0
     },
     "k3": {

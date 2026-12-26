@@ -1,5 +1,5 @@
 // The player's knob editor (Stem Designer): a click on a knob's label in the controller panel opens it for that knob of
-// the stem on that slot. It changes what the knob drives: a parameter of the stem's sound (or Space / Echo / Pan), the
+// the stem on that slot. It changes what the knob drives: a parameter of the stem's sound (or Reverb / Delay / Pan), the
 // bounds the knob moves it between, the curve, the knob's default position and its name. A preset (sc/stems/knobs.json) fills the
 // fields. Apply writes the knob into a draft of the project (a library stem becomes a draft, Promote in the panel's
 // header exports it) and loads the project again (server: stem-lab.mjs, stems/knob.mjs).
@@ -20,7 +20,7 @@ const post = async (route, body) => {
   if (!response.ok) throw new Error(result.error ?? `${route}: ${response.status}`)
   return result
 }
-const CONVENTIONAL = { k1: { label: 'Brightness', param: 'bright' }, k2: { label: 'Space', param: 'space' } }
+const CONVENTIONAL = { k1: { label: 'Brightness', param: 'bright' }, k2: { label: 'Reverb', param: 'space' } }
 const capital = text => text.replace(/^[a-z]/, letter => letter.toUpperCase())
 const KNOB_NAMES = { k1: 'knob 1 (top row)', k2: 'knob 2 (middle row)', k3: 'knob 3 (bottom row)' }
 

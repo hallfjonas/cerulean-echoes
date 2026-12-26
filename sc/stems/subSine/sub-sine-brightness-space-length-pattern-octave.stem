@@ -65,8 +65,8 @@
       "about": "sine ↔ full."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ room.",
+      "label": "Reverb",
+      "about": "dry ↔ reverb.",
       "param": "space",
       "range": [
         0,

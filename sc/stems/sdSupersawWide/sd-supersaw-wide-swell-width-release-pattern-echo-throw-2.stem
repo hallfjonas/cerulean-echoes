@@ -2,10 +2,10 @@
   "format": 2,
   "name": "sd-supersaw-wide-swell-width-release-pattern-echo-throw-2",
   "parent": "sdSupersawWide/sd-supersaw-wide-swell-width-release-pattern-echo-throw.stem",
-  "about": "Strings: swell, width, release, audible without Tension.",
+  "about": "Strings: swell, width, release for strings and pads.",
   "meta": {
     "displayName": "JX strings",
-    "displayVersion": "Pad bed",
+    "displayVersion": "Louder",
     "role": "pad",
     "genres": [
       "groove-techno"
@@ -23,7 +23,7 @@
   },
   "pitch": "none",
   "orbit": 2,
-  "code": "pad-strings-synth.scd",
+  "code": "opus-strings-synth.scd",
   "frame": {
     "thin": false,
     "tensionEcho": false
@@ -73,7 +73,7 @@
     },
     "fader": {
       "label": "Level",
-      "about": "strings; Tension swells them."
+      "about": "background strings; Tension brings them in."
     },
     "b1": {
       "label": "Pattern",
@@ -84,5 +84,6 @@
       "about": "long echo on the strings while held.",
       "mode": "hold"
     }
-  }
+  },
+  "gain": 1.58
 }

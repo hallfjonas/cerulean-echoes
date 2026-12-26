@@ -50,8 +50,8 @@
       "about": "dull ↔ bright, also on the keys."
     },
     "k2": {
-      "label": "Space",
-      "about": "close ↔ room and echo."
+      "label": "Reverb",
+      "about": "close ↔ reverb and delay."
     },
     "k3": {
       "label": "Length",
@@ -67,8 +67,8 @@
       "about": "off-beat → comp → swell → keys only."
     },
     "b2": {
-      "label": "Echo throw",
-      "about": "long echo on the keys while held.",
+      "label": "Delay throw",
+      "about": "long delay on the keys while held.",
       "mode": "hold"
     }
   },

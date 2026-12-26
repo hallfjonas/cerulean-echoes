@@ -12,6 +12,9 @@
 //   lkKeys: (slots: ['2:1', …], start: '2:4', cc: 21, level: \lkLevel, tone: \lkBright)   the keys play one of
 //                                            these columns through its own strip (~ce.lkColumnNotes; lkNote then gets
 //                                            the pads only), the Launchkey knob `cc` picks it; level, tone: state buses
+//   lpPress, lpRelease, lpButton, lpFocus, lpLeds, lpView: { |frame, track, …| }   the Launchpad, as in
+//                                            launchpad-x.scd (there without the frame argument); with lpView the Live
+//                                            page shows the Launchpad in Mode 2's place (sc/ui/index.html)
 //   build: { |frame, track, ce| }            more latches or buttons, after the stem columns
 //   global: (fog: cc, thin: cc, tension: cc, master: cc)   the CCs the strips read instead of column 8's Fog, Thin,
 //                                            Tension and Master (007: its Room knob is the strips' Tension, no Thin);
@@ -44,7 +47,12 @@
 // patterns; the frame's lkNote plays their keys hook (~ce.fxPad), into their own strip.
 //   (the Chapter and Break buttons stay free for the designer, the master fader and button 1 of column 8 set the
 //   level of everything, of the columns or of the backing, see stemlab.scd), chapter (the start chapter)
-~ce.loadTrack = { |self, path, slots| if(path.endsWith(".track")) { self.loadStemTrack(path, slots) } { path.load } };
+// an instrument (*.instrument, PRD coupled-instrument) is a stem track with a Launchpad layout (instrument.scd)
+~ce.loadTrack = { |self, path, slots|
+	case
+	{ path.endsWith(".track") } { self.loadStemTrack(path, slots) }
+	{ path.endsWith(".instrument") } { self.loadInstrument(path, slots) }
+	{ path.load } };
 // A Stem Designer project (track.lab) has the global level (the master fader) and one of its own for the columns and
 // one for the backing: virtual CCs the designer sets from the master fader (stemlab.scd), the strips and the gate read them
 ~ce.labLevelCc = (stems: 200, context: 201);
@@ -87,8 +95,15 @@
 		slots: (), columns: (), backing: (), pending: (), lab: json[\lab] == true, undo: (),
 		mix: (muted: Set[], soloed: Set[], pend: Set[], bar: -inf, gains: ()),
 		ccCount: json[\ccCount] ?? { if(json[\fx].notNil) { 256 } }, ccStart: (), lkNote: frame[\lkNote], lkCtl: frame[\lkCtl], lkStart: frame[\lkStart],
+		lpPress: frame[\lpPress] !? { |f| { |t, row, col, vel| f.(frame, t, row, col, vel) } },
+		lpRelease: frame[\lpRelease] !? { |f| { |t, row, col| f.(frame, t, row, col) } },
+		lpButton: frame[\lpButton] !? { |f| { |t, where, n, down| f.(frame, t, where, n, down) } },
+		lpFocus: frame[\lpFocus] !? { |f| { |t, row, col| f.(frame, t, row, col) } },
+		lpLeds: frame[\lpLeds] !? { |f| { |t| f.(frame, t) } }, lpView: frame[\lpView] !? { |f| { |t| f.(frame, t) } },
 		lkPadNames: frame[\lkPadNames], lkPadToggle: frame[\lkPadToggle], lkPadColours: frame[\lkPadColours], lkPadKnobNames: frame[\lkPadKnobNames], lkKeys: frame[\lkKeys], lkKeysSlot: frame[\lkKeys] !? { |k| k[\start] },
 		criticalKnobs: frame[\criticalKnobs], criticalNames: frame[\criticalNames], lcPages: frame[\lcPages],
+		// the Launchkey knobs' names when they change with the play (8 × [name, about]; 019-lsd-opus-lp: the active stem's)
+		lkKnobNames: frame[\lkKnobNames] !? { |f| { |t| f.(frame, t) } },
 		global: frame[\global] ?? { if(frame[\masterless] == true) { (fog: glob.fog, thin: glob.thin, tension: glob.tension) } {
 			(fog: glob.fog, thin: glob.thin, tension: glob.tension, master: glob.master) } },
 		tensionEchoAmt: frame[\tensionEchoAmt], tensionRoomAmt: frame[\tensionRoomAmt], globalOrbit: frame[\globalOrbit],
@@ -178,6 +193,7 @@
 				ce.onPress(cc[\b1], { self.columns[slot].pressB1 });
 			};
 			frame[\build] !? { |f| f.(frame, self, ce) };
+			ce.lpRepaint;   // the Launchpad as this track lights it (dark without lpLeds), and the Live page's view of it
 		}
 	);
 	json[\slots].keysValuesDo { |slot, ref| track.slots[slot] = ref };
