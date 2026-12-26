@@ -29,6 +29,12 @@ test('pickers: Live lists live tracks, Samples and Stems their projects', () => 
   assert.deepEqual(ids('#visuals'), [])
 })
 
+test('Live lists its tracks in descending order', () => {
+  const live = ['002-a', '019-b', '009-house-2', '009-house-10', '009-house'].map(id => ({ id, kind: 'live' }))
+  assert.deepEqual(entriesFor(parseHash('#live'), live).map(entry => entry.id),
+    ['019-b', '009-house-10', '009-house-2', '009-house', '002-a'])
+})
+
 test('sections: a token names a page, all its sub-tabs or one sub-tab', () => {
   const live = parseHash('#live'), stems = parseHash('#labs/stems'), samples = parseHash('#labs/samples')
   assert.ok(shownOn('live', live) && !shownOn('live', stems))

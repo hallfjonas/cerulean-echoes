@@ -81,7 +81,6 @@ Bug #146: the kick of the groove / LSD techno tracks has an echoing tail.
 ## 5. Tracks
 
 - PR #204: 020-divine-twnty-nine (one LC, Launchkey pad colours, six perc voices).
-- PR #179: 017-lsd-fx-2 stems (short-tail kick, bass grooves, open hats, shaker).
 - PR #200: automations of 017-lsd-fx-2 (macros, bindings, rules; draft).
 - **drop-buildup** epic: a Break button that picks a break length and a build-up figure. Backlog; written for the
   Strudel tracks, needs rescoping for SC.

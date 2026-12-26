@@ -9,9 +9,10 @@ const LIVE = [
     + 'latest edit), plus every connected MIDI controller. A control not moved yet reads 0.' },
   { heading: 'Output', text: 'Sound, the Live panel and visuals. With "Save take on record stop" ticked (Settings), a '
     + 'recording\'s end writes what the controllers did since the last load to tools/trajectory/perform/<track>/takes/, uncommitted. Record writes the sound to the recordings folder (Settings).' },
-  { heading: 'How to use', text: ['Pick a track in the sidebar and press Play (the same button pauses and resumes; Pause keeps the faders, knobs and stems as they are, and the controls keep working; Stop puts the track back as its file has it). While paused, Save as track (sidebar) writes that state as a new track; it is grey while nothing differs from the loaded track.', 'Play the controllers, or start '
+  { heading: 'How to use', text: ['Pick a track in the sidebar and press Play (the same button pauses and resumes; Pause keeps the faders, knobs and stems as they are, and the controls keep working; Stop puts the track back as its file has it). While paused, Save as track (sidebar) writes that state as a new track; it is grey while nothing differs from the loaded track.',
+    'To change tracks while one plays, pick another: the button turns to Play again and loads it.', 'Play the controllers, or start '
     + 'Auto-perform (P) to try the track without hardware.', 'Live, Labs and Visuals switch the page; the sound '
-    + 'keeps playing.', 'S hides the sidebar, F is fullscreen.', 'The gear opens Settings: Theme (T switches '
+    + 'keeps playing.', 'S hides the sidebar, F is fullscreen.', 'The gear opens Settings (Esc, the gear or Play brings the page back): Theme (T switches '
     + 'Minimal / Retro; the look of this page and the panel, dark, light or as the system), Visuals, MIDI panel and '
     + 'Recording, plus the list of keyboard shortcuts.'] },
   { heading: 'Takes', text: ['Every Play starts a new capture of all controller input (auto-perform included).',
