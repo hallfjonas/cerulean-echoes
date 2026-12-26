@@ -162,6 +162,8 @@ body.no-lk .lkbox{visibility:hidden}
 .lab .devwarn{margin-left:auto;white-space:nowrap}
 .lab .devs{margin-left:auto;white-space:nowrap;color:var(--text)}.lab .devs:not(:empty)+.devwarn{margin-left:0}
 body.nonames .lab>span:first-child,body.nonames .duo .lab,body.nonames .lkbox .hint{visibility:hidden}
+/* the player's "Figures" setting (key G) off: the spectrum and the set view go; the status line stays, nothing moves */
+body.nofigures .duo .spec,body.nofigures .duo .lab:not(.beatline){visibility:hidden}
 /* names off: the knob labels that are the same in every stem column (row 1 Brightness, row 2 Reverb) go too */
 body.nonames .kl.same{visibility:hidden}
 /* the bottom row ends on one line: the Launchkey box stretches with the spectrum and the set view */
@@ -267,6 +269,8 @@ addEventListener('message', e => {
   if (typeof e.data?.lcFrame === 'boolean') document.body.classList.toggle('noframe', !e.data.lcFrame)
   // the player's "Section names" setting (key N): the names above the panels (mode 1 · foundation, launchkey, spectrum …)
   if (typeof e.data?.panelNames === 'boolean') document.body.classList.toggle('nonames', !e.data.panelNames)
+  // the player's "Figures" setting (key G): the spectrum and the set view
+  if (typeof e.data?.figures === 'boolean') document.body.classList.toggle('nofigures', !e.data.figures)
   // a stem track in the player: a click on a column's name selects that column (the player opens the stem drawer)
   // a key the player got while it had the focus (the arrows, Shift, [ ])
   if (e.data?.lcKey) onLcKey({ ...e.data.lcKey, preventDefault() {} }, e.data.lcKey.down)
@@ -889,7 +893,7 @@ const drawSpectrum = () => {
     }
   }
 }
-const loop = () => { drawSpectrum(); requestAnimationFrame(loop) }
+const loop = () => { if (!document.body.classList.contains('nofigures')) drawSpectrum(); requestAnimationFrame(loop) }
 requestAnimationFrame(loop)
 
 // ---- set view (UI-REDESIGN.md "Set view"): how the set's energy evolved, four views on one canvas (devicePixelRatio).
