@@ -49,8 +49,8 @@ export const feedbackSounds = instrument => Object.entries(instrument.feedback ?
     complexity: knob && !(knob.seq === false && variant.seqProfile) ? knob.start ?? 0 : null, db: instrument.patterns?.[slot]?.[0]?.db ?? 0 }
 })
 
-// the columns a whole column can be written for: at least two of their sounds take patterns
-export const feedbackColumns = sounds => [...new Set(sounds.map(s => s.column))].filter(c => soundsOf(sounds, c).length > 1)
+// the columns a whole column can be drawn for: they take new sounds, or patterns for at least two of their own
+export const feedbackColumns = sounds => [...new Set(sounds.map(s => s.column))].filter(c => soundsOf(sounds, c).length > 1 || sounds.some(s => s.column === c && s.fresh))
 // the column's own sounds, without the new ones
 export const soundsOf = (sounds, column) => sounds.filter(s => s.column === column && !s.fresh)
 

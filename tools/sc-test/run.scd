@@ -911,7 +911,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		(root +/+ "sc/tracks/*/*.instrument").pathMatch.sort };
 	instruments.do { |file|
 		// 021-launchpad-awakening is built on the rehearsal (performance layout, column mix): the same checks
-		var name = file.basename.splitext[0], log, isRehearsal = ["030-sequencer-rehearsal", "021-launchpad-awakening"].includesEqual(name);
+		// a track made from 021 with sounds of its own (made, feedback-sounds.scd): the general checks and that one
+		var name = file.basename.splitext[0], log, isMade = File.readAllString(file).contains("\"made\":");
+		var isRehearsal = isMade or: { ["030-sequencer-rehearsal", "021-launchpad-awakening"].includesEqual(name) };
 		check.("% loads and plays notes".format(name), {
 			log = play.(file, 4, nil, isRehearsal); log.size > 0 });
 		check.("% every sample file it loads exists".format(name), {
@@ -1017,7 +1019,29 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ce.lpIn(\cc, ce.lpCC(\top, 1), 127); ce.lpIn(\cc, ce.lpCC(\top, 1), 0); steps.add(ce.instLeds[ce.lpCC(\top, 1)].notNil);
 			ce.lpIn(\cc, ce.lpCC(\top, 1), 127); ce.lpIn(\cc, ce.lpCC(\top, 1), 0); steps.add(ce.instLeds[ce.lpCC(\top, 1)].isNil);
 			steps.every(_.value) or: { "  steps: %".format(steps).postln; false } }) };
-		if(isRehearsal) {
+		if(isMade) { check.("% the pads' own new sounds play from the start, are ranked as such and come back after a round".format(name), {
+			var d = File.readAllString(root +/+ "tools/sc-test/feedback-sounds.json").parseJSON.detect { |x| x["setup"] == "synth" }, wrong = List[], bar = 0;
+			var ce = loadCe.value, track = ce.loadTrack(file), vs, names, heard, all;
+			ce.prepare(ScoreStreamPlayer.new, track); ce.patterns; ce.applyStart(track[\start], { |m| }); ce.lcFeedback = false;
+			// the steps of two bars, from the next one on; only the new sounds' notes may be there
+			heard = { |v| var out = List[]; bar = bar + 2; 32.do { |i| var k = (bar * 16) + i; if(k % 16 == 0) { ce.tickLatches(bar + (i div: 16)) };
+				track.slotStep(v[\slot], k).do { |e| if(e[\instrument].notNil) { out.add(i);
+					if(e[\instrument].asString.contains("ce_feedback").not) { wrong.add([v[\name], e[\instrument]]) } } } }; out.asSet.asArray.sort };
+			all = track.inst.columns.collect { |c| c[\variants] }.flatten.select { |v| v[\made].notNil };
+			all.do { |v| var hits = v[\made][\hits].select { |h| h[1].asFloat <= v[\guest][\knobs][\complexity] }.collect { |h| h[0].asInteger };
+				if(ce.instOn(v) != v[\on]) { wrong.add([v[\name], \start]) };
+				if(ce.instOn(v)) { ce.instToggle(v) }; if(heard.(v).notEmpty) { wrong.add([v[\name], \silent]) }; ce.instToggle(v);
+				if(heard.(v) != hits) { wrong.add([v[\name], \steps, hits, heard.(v)]) };
+				// pressed: the column's knobs stand where this sound is at its best
+				if((ce.instColumnValue(track.inst.columns[v[\ci]], 1) - (v[\made][\knobs][\brightness] ? 0).asFloat).abs > 0.001) { wrong.add([v[\name], \knob]) };
+				if(ce.feedbackSounds[\guests].any { |g| g[\slot] == v[\slot] and: { g[\id] == v[\made][\id] } }.not) { wrong.add([v[\name], \id]) } };
+			vs = d["pads"].keep(2).collect { |slot| track.inst.bySlot[slot.asSymbol] }; names = { vs.collect { |v| ce.instPadName(v) } }; all = names.value;
+			ce.feedbackMessage(\deal, ce.toJSON(ce.jsonEvent(d))); if(names.value != ["stem 0", "stem 1"]) { wrong.add([\dealt, names.value]) };
+			ce.instToggle(vs[0]); ce.feedbackStop; if(names.value != ["stem 0", all[1]]) { wrong.add([\playsOn, names.value]) };
+			ce.instToggle(vs[0]); if(names.value != all) { wrong.add([\back, names.value]) };
+			ce.instToggle(vs[0]); ce.instToggle(vs[0]); if(names.value != all) { wrong.add([\stays, names.value]) };
+			all.notEmpty and: { wrong.isEmpty } or: { "  made: %".format(wrong).postln; false } }) };
+		if(isRehearsal and: { isMade.not }) {
 			// 021 has its own tops knobs (the instrument file's "knobs") and a permanent step grid (seqGrid, seqbank.scd);
 			// `wheels` marks it
 			var wheels = name == "021-launchpad-awakening", topNames = if(wheels) { ["Brightness", "Space", "Complexity"] } { ["Density", "Variation", "Tone"] };
@@ -2174,7 +2198,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				var ce = loadCe.value, t = ce.loadTrack(file), send = { |m| }, steps = List[], k = 0, fr, g = t[\global], mid;
 				var near = { |a, b| (a - b).abs < 1e-6 }, run = { |n| n.do { fr.instStep(t, k); k = k + 1 } };
 				var buildPad, build;
-				var fog = if(name == "021-launchpad-awakening") { 36 } { 12 };   // 021: Fog on knob 3, Thin on the fader
+				var fog = if(isMade or: { name == "021-launchpad-awakening" }) { 36 } { 12 };   // 021: Fog on knob 3, Thin on the fader
 				ce.prepare(ScoreStreamPlayer.new, t); ce.patterns; fr = t[\frame];
 				steps.add(g[\tension] != 20);
 				ce.setCC(20, 0.3, send); steps.add(near.(ce.val(g[\tension]), 0.3));

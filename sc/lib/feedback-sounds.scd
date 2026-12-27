@@ -9,6 +9,8 @@
 //       gain: dB, from the mastering (feedback-render.scd); without it one hit is measured, feedbackLevels)
 // A new sound is a guest on its pad: v[\guest]. It plays through the pad's own strip, so the pad, its volume, the column's fader,
 // Space, Echo, Thin and Tension work on it; Brightness and Fog move its filter, Complexity brings its hits in and out.
+// A pad can also have such a sound for good, as its own (made in the instrument file, feedbackMakeOwn): v[\ownGuest] is on the pad
+// whenever no other guest is.
 // Every guest has knob values of its own (guest[\knobs]). The column's knobs show those of the pad pressed last (c[\focus]).
 (
 ~ce.feedbackMachines = (synth: \feedbackSynth, drum: \feedbackDrum);
@@ -38,6 +40,11 @@
 
 // --- guests on the pads ---
 ~ce.feedbackGuest = { |self, v, item, data| self.feedbackSeat(v, self.feedbackMake(v, item, data)) };
+// a pad's own sound is a made one: seated when the track starts, silently
+~ce.feedbackMakeOwn = { |self, v|
+	v[\ownGuest] = self.feedbackMake(v, v[\made].copy.put(\name, v[\name]), v[\made]);
+	self.feedbackSeat(v, v[\ownGuest]);
+	if(v[\on]) { self.track.inst.columns[v[\ci]][\focus] = v } };
 // the guest takes the pad
 ~ce.feedbackSeat = { |self, v, guest|
 	v.removeAt(\guestNext);
@@ -62,7 +69,9 @@
 	guest
 };
 ~ce.feedbackStrip = { |self, v, thinOn| self.server.sendMsg(\n_set, self.stripNode[self.instStem(v)[\stemName]][\main], \thinOn, thinOn) };
-~ce.feedbackUnguest = { |self, v| v.removeAt(\guestNext); if(v[\guest].notNil) { var c = self.track.inst.columns[v[\ci]];
+~ce.feedbackUnguest = { |self, v| v.removeAt(\guestNext); case
+	{ v[\ownGuest].notNil } { v[\ownGuest].removeAt(\leaving); if(v[\guest] !== v[\ownGuest]) { self.feedbackSeat(v, v[\ownGuest]) } }
+	{ v[\guest].notNil } { var c = self.track.inst.columns[v[\ci]];
 	v.removeAt(\guest); self.feedbackStrip(v, self.instStem(v).thinOnStrip.asInteger);
 	// its own Space and Echo again
 	v.removeAt(\ownSpace) !? { |x| self.instWriteControl(self.instSharedControl(v, \space), x, self.instSend) };

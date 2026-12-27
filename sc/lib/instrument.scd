@@ -18,6 +18,9 @@
 //              (none: true)                          no job
 //   an entry of the file's "patterns" (slot → patterns added to the stem's own): db: its level in dB against the
 //            others; joins: per 16th the Complexity (0 to 1) from which it plays; accents: per 16th how hard (1 = as is)
+//   a variant's made: (id, setup, octave, chord, break, level, size, params, hits, gain, knobs): the pad plays this new sound of the
+//            pattern feedback (feedback-sounds.scd) in place of its slot's stem, whose strip it uses; name: the sound's
+//   feedbackTrack: the track whose ranking history the feedback goes on with (tools/trajectory/pattern-feedback.mjs)
 //   a variant's fill: true: a Complexity for a sound without its own (instrument-edit.scd, instFill); "more": the same on
 //   top of its own Complexity, reach: so many 16ths after its last hit, also into the next bar (0: to the bar line)
 //   a column's buttons (optional): (b1: [slots], b2: [slots]): the stems a button presses together, instead of the
@@ -83,7 +86,7 @@
 				freeze: v[\freeze].asString == "true", shape: v[\shape].asString == "true", edit: v[\edit],
 				seqProfile: v[\seqProfile] !? (_.asSymbol), twin: v[\twin] !? (_.asSymbol),
 				complexity: v[\complexity].asString == "true",
-				kickActivity: v[\kickActivity].asString == "true", fill: v[\fill].asString == "true",
+				made: v[\made], kickActivity: v[\kickActivity].asString == "true", fill: v[\fill].asString == "true",
 				fillReach: if(v[\fill].asString == "more" or: { v[\reach].notNil }) { (v[\reach] ? 0).asString.asInteger }) };
 		(name: c[\name] ? "", n: ci + 1, variants: vs, down: (), knobBind: c[\knobs], buttonBind: c[\buttons], sets: c[\sets], startSet: c[\startSet] !? { |n| n.asString.asInteger }) };
 	// the stems' CCs move up (a fresh core per load, sc/engine.scd: the next track gets the plain numbers back)
@@ -105,10 +108,11 @@
 	if(track[\seqGrid]) { json[\suggest] !? { |s| track[\suggest] = (energy: (s[\energy] ? 5).asString.asFloat,
 		sounds: (s[\sounds] ? []).collect(_.asSymbol)) } };
 	// the sounds whose patterns can be compared (feedback.scd)
-	if(track[\seqGrid]) { json[\feedback] !? { |sounds| track[\feedback] = sounds.keys.collect(_.asSymbol); track[\moods] = json[\chapters];
-		if(track[\feedback].any { |key| key.asString.beginsWith("new:") }) { self.feedbackLoad } } };
+	if(track[\seqGrid]) { json[\feedback] !? { |sounds| track[\feedback] = sounds.keys.collect(_.asSymbol); track[\moods] = json[\chapters] } };
 	if(track[\performanceLayout]) { track[\drumSlots] = (json[\drumBank] ? []).keep(8).collect(_.asSymbol) };
 	cols = (json[\columns] ? []).keep(8).collect(column);
+	if((track[\feedback] ? []).any { |key| key.asString.beginsWith("new:") }) { self.feedbackLoad } {
+		if(cols.any { |c| c[\variants].any { |v| v[\made].notNil } }) { Error("a pad's made needs feedback with new: sounds").throw } };
 	if(cols.size < 8) { cols = cols ++ (cols.size..7).collect { |ci| column.((), ci) } };
 	// the start: every stem variant's fader at 0 (level 0; a backing stem's fader too, stemtrack.scd starts it at 1),
 	// the slot stems not on muted; the LC's knobs and faders take the active sounds' values after the build (instShowAll)
@@ -358,6 +362,7 @@
 			}
 		}) }
 	};
+	cols.do { |c| c[\variants].do { |v| v[\made] !? { self.feedbackMakeOwn(v) } } };
 	self.instShowAll(false, { |m| });
 	if(self.drumSlots.notEmpty) {
 		t[\drumReady] = true;

@@ -2,7 +2,7 @@
 
 Claude writes six stems (a new sound and its pattern each) or six patterns for one sound you pick, you play them on the Launchpad beside the rest of the track, rank them and say
 what you think. The next six use what you said. A second mode, Compete, lets the best ones play against each other.
-Works on `021-launchpad-awakening` (any instrument whose file has a `"feedback"` block).
+Works on `021-launchpad-awakening` and the tracks made from it, `022-…` (any instrument whose file has a `"feedback"` block).
 
 ## How to use it
 
@@ -210,6 +210,20 @@ sound, else as in `tools/trajectory/pattern-feedback-core.mjs`), `role` (what th
 (`synth` or `drum`), `octave`, `chord` (degrees each hit plays), `break` (true: silent in the Break) and `level` (dB of a hit: about 2 dB
 below what the column's own sounds reach) and `tone` (Hz from, to: how bright the column's sounds are, the middle of what the ear hears; 021's
 come from measuring its own sounds).
+
+## Tracks with generated sounds of their own
+
+A pad can hold a generated sound for good. In the `.instrument` file its variant keeps the `slot` (the sound uses that slot's strip) and gets
+the sound's name and `made`: `id` (the stem in the history), `params`, `hits`, `size`, `gain`, `knobs` (where the column's knobs go when you tap it), and
+`setup`, `octave`, `chord`, `break`, `level` as in the `"feedback"` block. When a feedback round ends, the pad has this sound again.
+`"feedbackTrack": "021-launchpad-awakening"` lets the track go on with that track's history: the pads keep their scores, and what you rank there counts here too.
+Its columns with `made` pads have no `"feedback"` entries for the slots, only the `new:` one.
+
+- `022-a-basalt-wire`: bass and melody as they stood on the pads on 2026-12-27; Basalt Reese, Cellar Knock, Reese Drag, Gravel Clav, Muffled Wire and Dull Wire play from the start.
+- `022-b-best-of`: the six best scores of bass and of melody on that day, best on top; starts like 021, with low and tops.
+- `022-c-suggested`: picked to fit together. Bass: Reese Drag, Jet Undertow, Turbine Low, Hollow Knock and Iron String were marked as going together, Vault
+  Knock with three of them. Melody: Gravel Clav, Tarred Wire and Bog Marimba were marked as going together; Long Mallet, Tar Acid and
+  Iron Gong add other sounds. Reese Drag, Hollow Knock, Gravel Clav and Tarred Wire play from the start.
 
 ## Code
 

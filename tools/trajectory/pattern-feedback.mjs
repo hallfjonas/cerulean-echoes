@@ -23,7 +23,7 @@
 //   POST /feedback/together   { on }                                          a tap adds a pattern to those that play, or plays it alone
 //   POST /feedback/close                                                      the pads are the column's sounds again
 // Own pages only. The history is one file per track that is only ever added to, outside the repo and so shared by every copy of the
-// player: ~/Documents/cerulean-echoes/pattern-feedback/<track>.jsonl (CE_FEEDBACK_DIR). Scores are never stored: replayed from it.
+// player (a track made from another one goes on with that one's: "feedbackTrack" in its file): ~/Documents/cerulean-echoes/pattern-feedback/<track>.jsonl (CE_FEEDBACK_DIR). Scores are never stored: replayed from it.
 // Claude is Claude Code on this computer (`claude -p`, with the user's own sign-in; nothing to install here, no key):
 // CE_CLAUDE_BIN names the program, CE_CLAUDE_MODEL the model.
 import { spawn } from 'child_process'
@@ -113,7 +113,7 @@ export const createPatternFeedback = ({ find, getSc, ask = askClaude, dir = feed
     const entry = find(String(id ?? ''))
     if (!entry?.path?.endsWith('.instrument')) throw fail(404, `no instrument '${id}'`)
     const instrument = JSON.parse(fs.readFileSync(entry.path, 'utf8'))
-    const file = path.join(dir(), `${entry.id}.jsonl`)
+    const file = path.join(dir(), `${path.basename(instrument.feedbackTrack ?? entry.id)}.jsonl`)
     return { id: entry.id, instrument, sounds: feedbackSounds(instrument), file, history: readEvents(file) }
   }
   const soundOf = (track, slot) => track.sounds.find(s => s.slot === slot) ?? (() => { throw fail(400, `no pattern feedback for '${slot}'`) })()

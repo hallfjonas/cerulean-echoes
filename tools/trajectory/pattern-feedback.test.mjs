@@ -250,6 +250,21 @@ test('new sounds sit on the column\'s pads with a strip, and stay out of the who
   assert.deepEqual(fresh.map(s => [s.column, s.count]), [['tops', 6], ['bass', 6], ['melody', 6], ['harmony', 4]])
   assert.ok(!feedbackColumns(sounds).some(c => !sounds.some(s => s.column === c && !s.fresh)))
 })
+test('a track with new sounds of its own goes on with the history of the track they came from', async () => {
+  // 022-a: its bass pads are stems of 021's history
+  const made = find('022-a-basalt-wire'), instrument = JSON.parse(fs.readFileSync(made.path, 'utf8'))
+  const pads = instrument.columns.find(c => c.name === 'bass').variants, ids = pads.map(v => v.made.id)
+  assert.ok(feedbackColumns(feedbackSounds(instrument)).includes('bass'))
+  const sc = { loadedTrack: () => made.id, feedbackSounds: async () => ({ sounds: [], guests: pads.map(v => ({ slot: v.slot, id: v.made.id })) }) }
+  const own = i => ({ osc1: { type: 'Saw', tune: 0, level: 0.8 }, filter: { type: 'Low-pass', cutoff: 0.3 + 0.02 * i }, env: { type: 'One-shot', decay: 0.4 } })
+  await serve({ sc, ask: async () => ({ patterns: six(1).map((p, i) => ({ ...p, sound: own(i) })) }) }, async ({ call, file }) => {
+    const patterns = pads.map((v, i) => ({ id: v.made.id, name: v.name, why: '', hits: [{ step: 1, vel: 1, note: 0, len: 1, late: 0, from: 0 }], sound: cleanSound(own(i + 10), sound('new:bass')) }))
+    fs.writeFileSync(file, JSON.stringify({ type: 'round', round: 'r1', mode: 'generate', slot: 'new:bass', patterns }) + '\n')
+    const next = await call('generate', { track: made.id, slot: 'new:bass', only: [1] })
+    assert.deepEqual(next.round.patterns.map((p, i) => p.id === ids[i]), [true, false, true, true, true, true], next.error)
+    assert.ok(!next.round.patterns.some(p => p.own))
+  })
+})
 // tools/sc-test/feedback-sounds.json: the deals run.scd plays, one per column (CE_WRITE_FIXTURE=1 writes it anew)
 test('the SuperCollider check deals the new sounds this code sends', () => {
   const file = new URL('../sc-test/feedback-sounds.json', import.meta.url)
