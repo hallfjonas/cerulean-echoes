@@ -197,7 +197,7 @@ export const drawColumn = (from, { random = Math.random } = {}) => {
   for (const pad of free) if (!on.has(pad)) on.set(pad, moving.shift())
   return pads.map(pad => toStem(on.get(pad), pad))
 }
-export const toStem = ({ id, name, why, hits, sound, slot }, pad) => ({ id, name, why, hits, ...sound && { sound }, slot, pad })
+export const toStem = ({ id, name, why, hits, sound, knobs, slot }, pad) => ({ id, name, why, hits, ...sound && { sound }, ...knobs && { knobs }, slot, pad })
 // what was tried on this pad beside the same others: it does not come again
 export const triedOn = ({ patterns, versions, refused }, pad) => {
   const others = list => columnKey(list.filter(p => p.pad !== pad).map(p => p.id))

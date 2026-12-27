@@ -406,6 +406,20 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     toSc('/ce/feedback', 'sounds')
     return JSON.parse((await answered).args[0])
   }
+  // new sounds played into a file, faster than they sound (sc/lib/feedback-render.scd) → { start, settings, seconds }
+  const renderFeedback = async request => {
+    const answered = waitFor(m => m.address === '/ce/feedbackrendered' && String(m.args[0]) === request.id, 20e3, 'render of the new sounds')
+    toSc('/ce/feedback', 'render', JSON.stringify(request))
+    const { args: [, error, found] } = await answered
+    if (error) throw new Error('SuperCollider: ' + error)
+    return JSON.parse(found)
+  }
+  // the new sounds whose knobs were turned: [{ id, knobs }]
+  const feedbackKnobs = async () => {
+    const answered = waitFor(m => m.address === '/ce/feedbackknobs', 2e3, 'knobs of the new sounds')
+    toSc('/ce/feedback', 'knobs')
+    return JSON.parse((await answered).args[0])
+  }
   const sendFeedback = (what, value = 0) => { if (host.ready) toSc('/ce/feedback', what, { i: value }) }
   const loadedTrack = () => host.ready && host.track ? loadedId : null
   const stop = () => { if (host.ready) toSc('/ce/stop') }
@@ -624,6 +638,6 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
   // keep the event streams open through proxies and sleep
   setInterval(() => { for (const res of clients) res.write(': ping\n\n') }, 15000).unref()
 
-  return { handle, load, swap, stop, pause, resume, exportState, quit, close, record, dealFeedback, feedbackSounds, sendFeedback, loadedTrack, host, state, setHistory, get logFile() { return logFile },
+  return { handle, load, swap, stop, pause, resume, exportState, quit, close, record, dealFeedback, feedbackSounds, renderFeedback, feedbackKnobs, sendFeedback, loadedTrack, host, state, setHistory, get logFile() { return logFile },
     get ports() { return { osc: oscPort, server: serverPort } } }
 }

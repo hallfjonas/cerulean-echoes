@@ -664,6 +664,7 @@
 	if(v[\guestNext].notNil and: { self.instOn(v).not }) { self.feedbackTurn(v) };
 	// a new sound that outlived its round goes when its pad goes off
 	if(v[\guest].notNil and: { v[\guest][\leaving] == true } and: { self.instOn(v).not }) { self.feedbackUnguest(v) };
+	if(t[\feedback].notNil and: { self.instOn(v) }) { self.feedbackFocus(v) };
 	self.lpRepaint; self.drumFeedback };
 // a stem variant's mute flips at once (not at the next bar as the stem tracks' mute, stemtrack.scd): its strip's gain;
 // the stem plays on muted, so it comes back on the beat. A press still waiting for the bar is dropped (the pad shows

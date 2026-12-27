@@ -4,9 +4,12 @@
 //   deal (feedback.scd) with pads: [slots], one per item, and for all of them:
 //     setup (synth | drum), octave, chord (scale degrees each hit plays on top of its own), break (true: silent in the Break),
 //     level (dB: how loud a hit is made, see feedbackLevels)
-//     an item: (name, params: machine parameter → value, size: 16 | 32, hits: [[step, from, note, vel, len, late] …])
+//     an item: (id, name, params: machine parameter → value, size: 16 | 32, hits: [[step, from, note, vel, len, late] …],
+//       knobs: (brightness | space | complexity | echo: 0..1) where the column's knobs stand when it sounds best (missing: where they start),
+//       gain: dB, from the mastering (feedback-render.scd); without it one hit is measured, feedbackLevels)
 // A new sound is a guest on its pad: v[\guest]. It plays through the pad's own strip, so the pad, its volume, the column's fader,
 // Space, Echo, Thin and Tension work on it; Brightness and Fog move its filter, Complexity brings its hits in and out.
+// Every guest has knob values of its own (guest[\knobs]). The column's knobs show those of the pad pressed last (c[\focus]).
 (
 ~ce.feedbackMachines = (synth: \feedbackSynth, drum: \feedbackDrum);
 // the filter cutoff of a guest on a bus of its own: its setting moved by Brightness, times the global tone (Fog, Tension)
@@ -42,6 +45,9 @@
 	v[\guest] = guest;
 	// Thin acts on the strip (many stems do it in their voices, the machine does not)
 	self.feedbackStrip(v, 1);
+	v[\ownSpace] ?? { self.instSharedControl(v, \space) !? { |ctl| v[\ownSpace] = self.instControlValue(ctl) } };
+	self.feedbackApply(v);
+	self.feedbackShow(v);
 	guest };
 // a pad that plays changes at the bar line: v[\guestNext] = a guest, or \none = the pad's own sound again
 ~ce.feedbackTurn = { |self, v| var next = v.removeAt(\guestNext);
@@ -51,32 +57,64 @@
 	item[\hits].do { |h| var x = h.collect(_.asFloat); hits[x[0].asInteger] = x };
 	guest = (name: item[\name].asString, sound: self.feedbackMachines[data[\setup].asSymbol], params: item[\params].collect(_.asFloat),
 		size: item[\size].asInteger, hits: hits, octave: (data[\octave] ? 3).asInteger, chord: (data[\chord] ? [0]).collect(_.asFloat),
-		silentInBreak: data[\break].asString == "true", level: (data[\level] ? -20).asFloat, gain: 1, cut: cut);
+		silentInBreak: data[\break].asString == "true", level: (data[\level] ? -20).asFloat, cut: cut,
+		id: (item[\id] ? "").asString, mastered: item[\gain].notNil, gain: (item[\gain] ? 0).asFloat.dbamp, knobs: ());
+	self.feedbackJobs(v).do { |job| job !? { guest[\knobs][job] = (item[\knobs] ? ())[job] !? { |x| x.asFloat.clip(0, 1) } ?? { self.feedbackStart(v, job) } } };
 	guest
 };
 ~ce.feedbackStrip = { |self, v, thinOn| self.server.sendMsg(\n_set, self.stripNode[self.instStem(v)[\stemName]][\main], \thinOn, thinOn) };
-~ce.feedbackUnguest = { |self, v| v.removeAt(\guestNext); if(v[\guest].notNil) { v.removeAt(\guest); self.feedbackStrip(v, self.instStem(v).thinOnStrip.asInteger) } };
+~ce.feedbackUnguest = { |self, v| v.removeAt(\guestNext); if(v[\guest].notNil) { var c = self.track.inst.columns[v[\ci]];
+	v.removeAt(\guest); self.feedbackStrip(v, self.instStem(v).thinOnStrip.asInteger);
+	// its own Space and Echo again
+	v.removeAt(\ownSpace) !? { |x| self.instWriteControl(self.instSharedControl(v, \space), x, self.instSend) };
+	self.feedbackJobs(v).indexOf(\echo) !? { |i| self.instEchoOf(v, self.instOwnValue(c, i + 1), self.instSend) };
+	if(c[\focus] === v) { c.removeAt(\focus); self.instEditRefresh([c[\n]]) } } };
 // a pad's cutoff bus and the synth that writes it, made once per track
 ~ce.feedbackCut = { |self, v| v[\guestCut] ?? {
 	var bus = self.server.controlBusAllocator.alloc(1), id = self.server.nodeAllocator.alloc;
 	self.server.sendMsg(\s_new, \ce_feedback_cut, id, 1, self.groups.ctl, \out, bus, \tone, ("c" ++ self.toneBus).asSymbol);
 	v[\guestCut] = (bus: bus, node: id);
 	v[\guestCut] } };
-// a column knob's place now and at the track's start; 0 for a job the column has no knob for
-~ce.feedbackKnob = { |self, v, job| var c = self.track.inst.columns[v[\ci]];
-	var i = (c[\knobBind] ? []).detectIndex { |b| b[\all].asString == job.asString };
-	if(i.isNil) { [0, 0] } { [self.instColumnValue(c, i + 1), c[\knobStart][i]] } };
-// as written where the Brightness knob starts, about three octaves up and down at its ends
-~ce.feedbackBright = { |self, v| var x = self.feedbackKnob(v, \brightness), at = x[0], start = x[1];
-	0.33 * if(at >= start) { (at - start) / (1 - start).max(0.01) } { (at - start) / start } };
+// what the column's three knobs do, nil for one without a shared job
+~ce.feedbackJobs = { |self, v| (self.track.inst.columns[v[\ci]][\knobBind] ? []).collect { |b| case { b[\echo].notNil } { \echo } { b[\all].notNil } { b[\all].asSymbol } } };
+~ce.feedbackStart = { |self, v, job| self.feedbackJobs(v).indexOf(job) !? { |i| self.track.inst.columns[v[\ci]][\knobStart][i] } ? 0 };
+// how far Brightness at a place moves the cutoff: not at all where the knob starts, about three octaves up and down at its ends
+~ce.feedbackMoved = { |self, at, start| 0.33 * if(at >= start) { (at - start) / (1 - start).max(0.01) } { (at - start) / start } };
+// a guest's Space and Echo act on its pad's strip, Brightness and Complexity with its notes (feedbackNotes)
+~ce.feedbackApply = { |self, v| var send = self.instSend, knobs = v[\guest][\knobs];
+	knobs[\space] !? { |x| self.instSharedControl(v, \space) !? { |ctl| self.instWriteControl(ctl, x, send) } };
+	knobs[\echo] !? { |x| self.instEchoOf(v, x, send) } };
+// a pad of a column with new sounds goes on: the column's knobs take its values, also on every LC
+~ce.feedbackFocus = { |self, v| var c = self.track.inst.columns[v[\ci]];
+	if(c[\variants].any { |x| x[\guest].notNil }) { c[\focus] = v; self.instEditRefresh([c[\n]]) } };
+~ce.feedbackShow = { |self, v| var c = self.track.inst.columns[v[\ci]]; if(c[\focus] === v) { self.instEditRefresh([c[\n]]) } };
+// a column knob while new sounds are on the pads. The pad it shows takes the value; the others move the same share of the way
+// to the same end, so they keep their differences and all reach 0 and 100 %. false: no new sound here
+~ce.feedbackTurnKnob = { |self, c, k, value, send|
+	var guests = c[\variants].select { |v| v[\guest].notNil }, focus = c[\focus], from, move, job, on;
+	if(guests.isEmpty) { false } {
+		from = self.instColumnValue(c, k); job = self.feedbackJobs(c[\variants][0])[k - 1];
+		move = { |x| case { value == from } { x } { value > from } { x + ((1 - x) * (value - from) / (1 - from)) } { x * value / from } };
+		on = c[\variants].select { |v| self.instOn(v) };
+		if(focus.isNil or: { focus[\guest].isNil } or: { on.any { |v| v[\guest].isNil } }) { self.instOwnTurn(c, k, move.(self.instOwnValue(c, k)).clip(0, 1), send) };
+		job !? { guests.do { |v| var guest = v[\guest];
+			guest[\knobs][job] = if(v === focus) { value } { move.(guest[\knobs][job]).clip(0, 1) };
+			self.feedbackApply(v);
+			// the only one that plays: this is how the user wants it
+			if(on.size == 1 and: { on[0] === v } and: { v === focus }) { guest[\turned] = true } } };
+		true }
+};
+// what was turned since the last time, for the history: [(id, knobs) …]
+~ce.feedbackTurned = { |self| self.track.inst.columns.collect { |c| c[\variants] }.flatten.collect { |v| v[\guest] }
+	.select { |guest| guest.notNil and: { guest.removeAt(\turned) == true } }.collect { |guest| (id: guest[\id], knobs: guest[\knobs]) } };
 
 // the notes of a guest at 16th k, from the pad's own slot (instrument.scd): only while the pad is on
 ~ce.feedbackNotes = { |self, v, k|
 	var guest = v[\guest], hit = guest[\hits][(k % guest[\size]).asInteger], bar = (k / 16).floor, cut, msgs = [];
 	if(self.instOn(v).not or: { guest[\silentInBreak] and: { self.track.breakAt(bar) } }) { [] } {
-		cut = guest[\params][\filterCutoff] + self.feedbackBright(v);
+		cut = guest[\params][\filterCutoff] + self.feedbackMoved(guest[\knobs][\brightness] ? 0, self.feedbackStart(v, \brightness));
 		if(guest[\cutNow] != cut) { guest[\cutNow] = cut; msgs = [(msg: [\n_set, guest[\cut][\node], \cut, cut])] };
-		if(hit.isNil or: { hit[1] > self.feedbackKnob(v, \complexity)[0] }) { msgs } {
+		if(hit.isNil or: { hit[1] > (guest[\knobs][\complexity] ? 0) }) { msgs } {
 			msgs ++ self.feedbackHit(v, hit, bar).collect { |n|
 				n.put(\filterCutoff, ("c" ++ guest[\cut][\bus]).asSymbol).put(\at, hit[5]) } } }
 };
@@ -88,11 +126,12 @@
 		self.note(guest[\sound], guest[\params] ++ (freq: m.midicps, midi: m, amp: amp / guest[\chord].size.sqrt, hold: hit[4])) }
 };
 
-// --- equal loudness ---
+// --- equal loudness, for guests that come without a level of their own (the render failed) ---
 // The louder one of two sounds nearly always wins a comparison. So each guest plays its hardest hit once into a bus nobody hears,
 // and gets the gain that brings it to the column's level. next: guests that are not on their pads yet. done: called when all are set (about 0.8 s; at once without a server).
 ~ce.feedbackLevels = { |self, vs, done, next|
-	var server = self.server, heard = 0, buses, reply, guests = next ?? { vs.collect { |v| v[\guest] } };
+	var server = self.server, heard = 0, buses, reply, guests = next ?? { vs.collect { |v| v[\guest] } }, open = guests.collect { |guest| guest[\mastered].not };
+	guests = guests.select { |guest, i| open[i] }; vs = vs.select { |v, i| open[i] };
 	if(vs.isEmpty or: { server.isKindOf(ScoreStreamPlayer) } or: { server.serverRunning.not }) { done.value } {
 		buses = vs.collect { server.audioBusAllocator.alloc(2) };
 		reply = OSCFunc({ |msg| var guest = guests[msg[3].asInteger];

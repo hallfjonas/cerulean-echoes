@@ -1631,7 +1631,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 						heard = { |x| var out = List[]; bar = bar + 2; 32.do { |i| var k = (bar * 16) + i; if(k % 16 == 0) { ce.tickLatches(bar + (i div: 16)) };
 							track.slotStep(x[\slot], k).do { |e| if(e[\instrument].notNil) { out.add([i, e]) } } }; out };
 						steps = { |i, x| d["items"][i]["hits"].select { |h| h[1].asFloat <= x }.collect { |h| h[0].asInteger } };
-						at = { ce.feedbackKnob(v, \complexity)[0] };
+						at = { ce.feedbackStart(v, \complexity) };
 						ce.feedbackMessage(\deal, ce.toJSON(ce.jsonEvent(d)));
 						if(track.lpView(track)[\columns][n - 1][\variants] != ["stem 0", "stem 1"]) { wrong.add([c[\name], \names]) };
 						if(c[\variants].any { |x| ce.instOn(x) } or: { heard.(v).notEmpty }) { wrong.add([c[\name], \silent]) };
@@ -1654,6 +1654,27 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 						ce.instToggle(v);
 						if(v[\guest].notNil or: { track.lpView(track)[\columns][n - 1][\variants] != names }) { wrong.add([c[\name], \back]) } };
 					wrong.isEmpty or: { "  new sounds: %".format(wrong).postln; false } });
+				check.("% new sounds: a pressed pad brings its own knob values, the others keep their differences, closing gives the column's back".format(name), {
+					var d = File.readAllString(root +/+ "tools/sc-test/feedback-sounds.json").parseJSON.detect { |x| x["setup"] == "synth" }, wrong = List[];
+					var run = banked.value, ce = run[0], track = run[1], data, vs, c, n, k, before, value, near = { |a, b| (a - b).abs < 0.002 }, score;
+					ce.lcFeedback = false;
+					data = ce.jsonEvent(d); data[\items].do { |x, i| x[\knobs] = (brightness: [0.8, 0.2][i] ? 0.5); x[\gain] = -6; x[\slot] = d["pads"][i]; x[\id] = "stem" ++ i };
+					vs = d["pads"].keep(2).collect { |slot| track.inst.bySlot[slot.asSymbol] }; c = track.inst.columns[vs[0][\ci]]; n = c[\n];
+					k = ce.feedbackJobs(vs[0]).indexOf(\brightness) + 1; value = { ce.instColumnValue(c, k) }; before = value.value;
+					// the mastering's file: every stem at every Brightness setting
+					score = ce.feedbackScore(data);
+					if(score[\score].select { |x| x[1][0] == \s_new }.collect { |x| "% %".format(x[1][x[1].indexOf(\out) + 1], (x[0] / score[\seconds]).floor) }.asSet.size
+						!= (data[\items].size * (ce.feedbackSettings.size + 1))) { wrong.add(\score) };
+					ce.feedbackMessage(\deal, ce.toJSON(data)); ce.feedbackMessage(\together, 0);
+					tapPad.(ce, 2, n); if(near.(value.value, 0.2).not) { wrong.add([\second, value.value]) };
+					tapPad.(ce, 1, n); if(near.(value.value, 0.8).not) { wrong.add([\first, value.value]) };
+					// half of the way to 100 % for both, and only the one that plays is remembered
+					ce.setCC(4 + (8 * k) + n, 0.9, {}, true);
+					if(near.(vs[0][\guest][\knobs][\brightness], 0.9).not or: { near.(vs[1][\guest][\knobs][\brightness], 0.6).not }) { wrong.add([\turn, vs.collect { |v| v[\guest][\knobs] }]) };
+					if(ce.feedbackTurned.collect { |x| x[\id] } != ["stem0"] or: { ce.feedbackTurned.notEmpty }) { wrong.add(\turned) };
+					ce.instToggle(vs[0]); ce.feedbackStop;
+					if(near.(value.value, before).not) { wrong.add([\back, before, value.value]) };
+					wrong.isEmpty or: { "  knobs of new sounds: %".format(wrong).postln; false } });
 				check.("% whole columns: new sounds and own patterns play together, a swap changes one pad at the bar line".format(name), {
 					var deals = File.readAllString(root +/+ "tools/sc-test/feedback-sounds.json").parseJSON, own = File.readAllString(root +/+ "tools/sc-test/feedback-items.json").parseJSON;
 					var wrong = List[], bar = 0, run, ce, track, d, item, guest, heard, pads, vs, names, send, setup, isGuest, starts;

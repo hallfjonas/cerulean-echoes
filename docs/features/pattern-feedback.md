@@ -77,11 +77,17 @@ tone stays above the kick.
 
 - Each new sound borrows one pad of the column with its volume, reverb and echo. The pad's own sound comes back when the drawer
   is closed and the new one goes off. Harmony has four such pads, so it gets four stems; low has no new sounds.
-- **Equally loud.** The louder sound nearly always wins a comparison. When the six arrive, each plays its hardest hit once where
-  nobody hears it, and its level is set to that of the column's own sounds (about a second). It is a measurement of one hit, so
-  small differences remain.
-- **Knobs.** Brightness opens and closes the filter around what Claude set, Fog and Tension move it too. Complexity brings hits in and
-  out (tops, bass, melody). Space, Echo, Thin, volumes, chapter and chords work as usual.
+- **Mastered.** The louder sound nearly always wins a comparison, and a dull one never shows what it can do. So before a new stem
+  gets its pad, SuperCollider plays the whole stem into a file at nine Brightness settings (two to five seconds, faster than real
+  time, nobody hears it) and the player listens to it. It takes the Brightness nearest to where the knob starts at which the sound
+  is as bright as the column's sounds usually are (`tone`), then sets the level by the loudest moment and the average together, with peaks at
+  -3 dB at most. Each stem is measured once; its numbers are in the history. If the file cannot be made, one hit is measured instead.
+- **Best knobs for each pad.** Every new stem has knob values of its own: Brightness from the mastering, Space, Echo and Complexity
+  from Claude. Press a pad and the column's knobs, on the screen and on every Launch Control, show its values. Turn a knob and
+  that pad takes the value; the others move the same share of the way, so they keep their differences. Turn it
+  while one pad plays alone and the value is kept for that stem: it comes back in Compete, and Claude is told you set it. Your
+  value always wins over a measured or suggested one. When the new sound goes, the column has its own knob values again.
+- **Global knobs.** Fog and Tension move the filter too; Thin, volumes, chapter and chords work as usual.
 - On harmony each hit plays root, fifth and octave, so no chord turns major.
 - New sounds have their own list of scores per column. The history keeps the whole sound with its pattern, so Compete brings
   the same stem back. The machine has no samples and no FM, so it does not reach every kind of sound.
@@ -159,7 +165,7 @@ What is meant to come next, and why this shape carries it:
 
 ## Knobs
 
-Every pattern follows the knobs of its column and the global ones as the track's own patterns do: Brightness, Space, Echo,
+(For new sounds each pad has its own values, see above.) Every pattern follows the knobs of its column and the global ones as the track's own patterns do: Brightness, Space, Echo,
 volumes, Thin, Fog, Tension, Chapter and chords act on the sound or on its scale. **Complexity** is part of the pattern: on
 bass (starts at 50 %) and melody (starts at 0) Claude says for each hit from which position it plays. Where it did not, the
 player adds soft echoes above the start, and on bass takes the softer half out below it. Faint bars on a card are hits that
@@ -168,7 +174,7 @@ join above the start. On tops Complexity moves the clap only, and harmony has no
 ## Where it is kept
 
 `~/Documents/cerulean-echoes/pattern-feedback/<track>.jsonl`, outside the repo and shared by every copy of the player. Lines are
-only ever added: a round (settings, instruction, the patterns), a rating (ranks, notes), a move (+ or −), a group (which patterns, does it fit), a swap, back or keep of a column, or a cost (tokens by kind, dollars, model, worked or failed). Scores are computed from it
+only ever added: a round (settings, instruction, the patterns), a rating (ranks, notes), a move (+ or −), a group (which patterns, does it fit), a swap, back or keep of a column, what the mastering heard of a stem (`heard`), the knobs you turned for one (`knobs`), or a cost (tokens by kind, dollars, model, worked or failed). Scores are computed from it
 each time, so the formula can change later without losing anything. Delete the file to start over.
 
 ## Know this
@@ -182,12 +188,13 @@ Add `"feedback": { "<slot>": { … } }` to the `.instrument` file: `form` (how t
 sound, else as in `tools/trajectory/pattern-feedback-core.mjs`), `role` (what the sound does, for Claude), and the rules `steps` (16 or 32),
 `notes` (allowed scale degrees), `register` (Hz where the sound mostly is, an estimate, for masking), `must`, `avoid` (steps of a bar) and `max` hits. For new sounds the key is `"new:<column>"` with `"form": "sound"`, `column`, `setup`
 (`synth` or `drum`), `octave`, `chord` (degrees each hit plays), `break` (true: silent in the Break) and `level` (dB of a hit: about 2 dB
-below what the column's own sounds reach).
+below what the column's own sounds reach) and `tone` (Hz from, to: how bright the column's sounds are, the middle of what the ear hears; 021's
+come from measuring its own sounds).
 
 ## Code
 
 `tools/trajectory/pattern-feedback-core.mjs` (rules, scores, draw, prompt), `pattern-feedback-columns.mjs` (whole columns), `pattern-feedback-sounds.mjs` (new sounds: ranges, what
-Claude is told about the machine), `pattern-feedback-cost.mjs` (tokens and dollars), `pattern-feedback.mjs` (routes, history, Claude),
-`pattern-feedback-ui.mjs` (drawer), `sc/lib/feedback.scd` (pads), `sc/lib/feedback-sounds.scd` (new sounds on the pads).
+Claude is told about the machine), `pattern-feedback-master.mjs` (listens to the file: Brightness and level), `pattern-feedback-cost.mjs` (tokens and dollars), `pattern-feedback.mjs` (routes, history, Claude),
+`pattern-feedback-ui.mjs` (drawer), `sc/lib/feedback.scd` (pads), `sc/lib/feedback-sounds.scd` (new sounds on the pads, their knobs), `sc/lib/feedback-render.scd` (plays them into the file).
 
 Related: [Controllers](controllers.md), [Player](player.md)

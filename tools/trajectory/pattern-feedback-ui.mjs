@@ -49,6 +49,8 @@ export const tokensText = c => `${countText(c.input + c.cacheRead + c.cacheWrite
 // one round's cost in a line; Compete asks nobody, rounds from before the tracking have none
 export const costText = ({ mode, cost }) => cost ? `Cost: ${cost.usd === null ? '' : 'about '}${usdText(cost.usd)}, ${tokensText(cost)}${cost.unreported ? ' (not all known)' : ''}`
   : mode === 'compete' ? 'Cost: none, Claude was not asked' : 'Cost: not recorded'
+// "brightness 62, echo 20": where a new sound's knobs belong, in percent
+export const knobText = set => Object.entries(set).map(([job, v]) => `${job} ${Math.round(v * 100)}`).join(', ')
 // the note number of pad i (0 = top) of column col on the Launchpad X
 export const padNote = (col, i) => (8 - i) * 10 + col
 
@@ -195,6 +197,7 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
         !isColumn() && el('span', { className: 'score' }, known?.rounds ? String(known.score) : 'new',
           draft.saved && state.diffs && diffOf(state.diffs[pattern.id]))),
       (pattern.uses || isColumn()) && el('div', { className: 'uses', textContent: pattern.uses ?? soundName(pattern.slot) }),
+      pattern.set && el('div', { className: 'uses', title: 'The column\'s knobs go here when you press the pad. Turn them while it plays alone, and it keeps your setting.', textContent: knobText(pattern.set) }),
       steps(pattern),
       pattern.why && !isColumn() && el('div', { className: 'why', textContent: pattern.why }),
       isColumn() ? el('div', { className: 'swap' }, el('textarea', { rows: 1, maxLength: 500, placeholder: 'Why? Empty = by the scores', ariaLabel: `Why swap ${pattern.name}`,
@@ -302,7 +305,7 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
     panel.hidden = true
     document.body.classList.remove('drawer-open')
     button.setAttribute('aria-expanded', 'false')
-    if (lp?.feedback) ask('close', {}).catch(() => {})
+    if (lp?.feedback) ask('close', { track }).catch(() => {})
   }
   button.onclick = () => isOpen() ? close() : open()
 

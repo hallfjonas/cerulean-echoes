@@ -86,6 +86,20 @@ export const soundSchema = setup => {
   return { type: 'object', additionalProperties: false, required: Object.keys(blocks), properties: Object.fromEntries(Object.entries(blocks).map(([id, kind]) => [id, block(kind)])) }
 }
 
+// --- the column's knobs: where they belong when a new sound plays ---
+const KNOB_LIMITS = { space: 0.7, echo: 0.6, complexity: 1 }
+// only the column's own knobs; what the model left out is left out (then the knob stays where it starts)
+export const cleanKnobs = (raw, { jobs = [] }) => Object.fromEntries(jobs.filter(job => Number.isFinite(raw?.[job])).map(job => [job, round(clamp(raw[job], 0, KNOB_LIMITS[job]))]))
+export const describeKnobs = knobs => Object.entries(knobs).map(([job, v]) => `${job} ${round(v)}`).join(', ')
+export const knobsSchema = ({ jobs = [] }) => ({ type: 'object', additionalProperties: false, required: jobs, properties: Object.fromEntries(jobs.map(job => [job, { type: 'number' }])) })
+const KNOB_MANUAL = {
+  space: 'space: reverb, 0 dry to 0.7 far away; short dry hits often need 0.15 to 0.4, long or washy ones less',
+  echo: 'echo: 0 none to 0.6; sparse and short stems gain from 0.15 to 0.4, busy ones and basses need little or none',
+  complexity: 'complexity: which of its hits play, the ones with from up to this value'
+}
+export const knobsManual = ({ jobs = [], complexity }) => jobs.length ? `\n\nknobs: where the column's knobs stand, 0 to 1, when this stem sounds its best. They are set when the musician presses its pad.\n`
+  + jobs.map(job => `- ${KNOB_MANUAL[job]}${job === 'complexity' ? `; usually ${complexity}` : ''}`).join('\n') + '\nThe player sets Brightness itself, by measuring the sound.' : ''
+
 const MANUAL = {
   osc: 'an oscillator on the played note. tune in semitones: -24, -12, 0, 7, 12, 19 or 24. fold: clean to many overtones. detune: 0 to 30 cents between two voices',
   tone: 'a drum oscillator with a pitch of its own: 25 Hz x 64^pitch (0.5 = 200 Hz, 0.7 = 460 Hz, 0.9 = 1 kHz). bend: a pitch drop at the start, 48 semitones x bend, lasting 5 ms x 80^bendTime',

@@ -13,6 +13,8 @@
 //   /ce/feedback play 0 | 1        every pad off / on
 //   /ce/feedback stop              the pads are the column's sounds again; what plays goes on
 //   /ce/feedback sounds            answers /ce/feedbacksounds <JSON>: what plays now (the model fits its patterns to it)
+//   /ce/feedback render <JSON>     plays new sounds into a file, to master them: feedback-render.scd
+//   /ce/feedback knobs             answers /ce/feedbackknobs <JSON>: [(id, knobs) …] of the new sounds whose knobs the user turned while they played alone
 //   answers /ce/feedbackdealt <round> <error, "" = dealt>
 // Six pads of one sound: a tap acts from the next bar (at once if the sound is off); the last one taken out = sound off.
 // Patterns that play together are one pattern for the sound: on a step where several have a hit, the loudest one plays.
@@ -56,6 +58,7 @@
 	fb[\play] = data[\play].asString == "true";
 	if(new) { self.feedbackGuests(data, vs) };
 	t.inst[\feedback] = fb;
+	self.feedbackFocus(vs[0]);
 	self.instSetTarget(vs[0]);
 	self.status(t.inst.columns[vs[0][\ci]][\name], if(one) { "% % to compare".format(items.size, if(new) { "sounds" } { "patterns" }) } { "a new column" });
 	self.lpRepaint; self.uiPush;
@@ -217,6 +220,9 @@
 		\together, { self[\feedbackTogether] = json.asInteger == 1; self.uiPush },
 		\play, { self.feedbackAll(json.asInteger == 1) },
 		\stop, { self.feedbackStop },
+		\render, { var id = "", answer = { |error, found| self.uiSend('/ce/feedbackrendered', id.asString, error, self.toJSON(found ? ())) };
+			{ id = json.asString.parseJSON["id"] ? ""; self.feedbackRender(json, answer) }.try { |e| answer.(e.errorString.replace("ERROR: ", "")) } },
+		\knobs, { self.uiSend('/ce/feedbackknobs', self.toJSON(if(self.track !? { |t| t[\inst].notNil } ? false) { self.feedbackTurned } { [] })) },
 		\sounds, { self.uiSend('/ce/feedbacksounds', self.toJSON(if(self.track !? { |t| t[\inst].notNil } ? false) { self.feedbackSounds } { () })) })
 };
 )

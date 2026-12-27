@@ -7,6 +7,7 @@ import http from 'http'
 import os from 'os'
 import path from 'path'
 import { find } from './catalogue.mjs'
+import { bestBrightness, gainFor, listenAll, readWav } from './pattern-feedback-master.mjs'
 import { START, buildPrompt, cleanHits, cleanRating, drawRound, feedbackColumns, feedbackSounds, graphOf, newPatterns, pairKey, replay, scoreRound, toDeal, toItem } from './pattern-feedback-core.mjs'
 import { candidates, columnHistory, columnModel, drawColumn, learn, maskingOf, padsOf } from './pattern-feedback-columns.mjs'
 import { KINDS, SETUPS, cleanSound, soundLine, soundParams } from './pattern-feedback-sounds.mjs'
@@ -139,7 +140,7 @@ test('rank boxes and pads', () => {
 
 const serve = async (options, use) => {
   const dir = tmp(), dealt = [], moves = []
-  const sc = { loadedTrack: () => TRACK, feedbackSounds: async () => ({ sounds: [] }), dealFeedback: async round => { dealt.push(round) }, sendFeedback (...move) { moves.push(move) }, ...options.sc }
+  const sc = { loadedTrack: () => TRACK, feedbackSounds: async () => ({ sounds: [] }), dealFeedback: async round => { dealt.push(round) }, feedbackKnobs: async () => [], sendFeedback (...move) { moves.push(move) }, ...options.sc }
   let clock = 1
   const feedback = createPatternFeedback({ find, getSc: () => sc, dir: () => dir, now: () => clock += 1000, ...options })
   const server = http.createServer((q, r) => feedback.handle(q, r, new URL(q.url, 'http://localhost'), () => options.own ?? true))
@@ -431,4 +432,74 @@ test('the more verdicts, the better the drawn columns', () => {
     events.push({ type: 'round', round: `c${i}`, mode: 'draw', unit: 'column', column: 'bass', patterns }, { type: 'swap', round: `c${i}`, pad, out: patterns.find(p => p.pad === pad).id, in: { ...better.stem, pad } }, { type: 'keep', round: `c${i}` })
   }
   assert.ok(mean() > before + 0.5, `${before} -> ${mean()}`)
+})
+
+// --- mastering and knobs ---
+// a WAV of floats, one stereo pair per stem: sine(stem, setting) → [Hz, amplitude]
+const writeWav = (file, stems, settings, seconds, sine) => {
+  const rate = 48000, channels = stems * 2, frames = Math.round(settings * seconds * rate), data = new Float32Array(frames * channels)
+  for (let n = 0; n < frames; n++) for (let i = 0; i < stems; i++) {
+    const [hz, amp] = sine(i, Math.min(settings - 1, Math.floor(n / rate / seconds)))
+    data[n * channels + 2 * i] = data[n * channels + 2 * i + 1] = amp * Math.sin(2 * Math.PI * hz * n / rate)
+  }
+  const head = Buffer.alloc(44)
+  head.write('RIFF'); head.writeUInt32LE(36 + data.byteLength, 4); head.write('WAVEfmt ', 8); head.writeUInt32LE(16, 16); head.writeUInt16LE(3, 20)
+  head.writeUInt16LE(channels, 22); head.writeUInt32LE(rate, 24); head.writeUInt32LE(rate * channels * 4, 28); head.writeUInt16LE(channels * 4, 32); head.writeUInt16LE(32, 34)
+  head.write('data', 36); head.writeUInt32LE(data.byteLength, 40)
+  fs.writeFileSync(file, Buffer.concat([head, Buffer.from(data.buffer)]))
+}
+test('mastering: a dull sound gets more Brightness, a fitting one stays, loud and quiet ones end up equal', () => {
+  const dir = tmp(), file = path.join(dir, 'a.wav')
+  try {
+    // Brightness 0, 0.5, 1 and the start (0.5): stem 0 goes from 60 Hz up an octave and a half per step, stem 1 sits at 200 Hz, ten times quieter
+    writeWav(file, 2, 4, 0.5, (stem, n) => stem ? [200, 0.05] : [60 * 2 ** (1.5 * [0, 1, 2, 1][n]), 0.5])
+    const heard = listenAll(readWav(file), { start: [0.5, 0.5], settings: [0, 0.5, 1], seconds: 0.5 })
+    assert.ok(Math.abs(heard[1].settings[1].tone - 200) < 15)
+    const [low, fits] = heard.map(h => bestBrightness(h, [250, 330]))
+    assert.ok(low > 0.6 && low < 0.8, String(low))
+    assert.equal(bestBrightness(heard[1], [150, 330]), 0.5)
+    assert.ok(fits >= 0 && fits <= 1)
+    const [a, b] = heard.map(h => gainFor(h, 0.5, -22))
+    assert.ok(Math.abs((b - a) - 20) < 2, `${a} ${b}`)
+  } finally { fs.rmSync(dir, { recursive: true }) }
+})
+test('new sounds: mastered once, dealt with their level and knobs, and the knobs the user turned win', async () => {
+  const rendered = [], turned = []
+  let n = 0
+  const own = i => ({ osc1: { type: 'Saw', tune: 0, level: 0.8 }, filter: { type: 'Low-pass', cutoff: 0.3 + 0.05 * i }, env: { type: 'One-shot', decay: 0.4 } })
+  const sc = {
+    feedbackKnobs: async () => turned.splice(0),
+    renderFeedback: async request => {
+      rendered.push(request)
+      writeWav(request.file, request.items.length, 3, 0.4, i => [100 + 40 * i, 0.3])
+      return { start: request.items.map(() => 0.5), settings: [0, 1], seconds: 0.4 }
+    }
+  }
+  const ask = async () => { const from = n++; return { patterns: six(from).map((p, i) => ({ ...p, sound: own(i), knobs: { echo: 0.9, complexity: 0.5, space: 0.4 } })) } }
+  await serve({ sc, ask }, async ({ call, dealt, file }) => {
+    const track = TRACK, slot = 'new:bass'
+    const first = await call('generate', { track, slot }), ids = first.round.patterns.map(p => p.id)
+    assert.equal(rendered.length, 1)
+    assert.equal(rendered[0].items.length, ids.length)
+    for (const item of dealt[0].items) {
+      assert.ok(Number.isFinite(item.gain) && item.knobs.brightness >= 0 && item.knobs.brightness <= 1)
+      // bass has no Space knob, and an echo has its limit
+      assert.deepEqual([item.knobs.echo, item.knobs.complexity, 'space' in item.knobs], [0.6, 0.5, false])
+    }
+    assert.ok(!fs.existsSync(rendered[0].file))
+    turned.push({ id: ids[1], knobs: { brightness: 0.9, echo: 0.1, complexity: 0.2 } }, { id: 'unknown', knobs: {} })
+    await call('rate', { track, round: first.round.round, order: ids, notes: {} })
+    assert.equal(fs.readFileSync(file, 'utf8').split('\n').filter(row => row.includes('"type":"knobs"')).length, 1)
+    const again = await call('show', { track, slot })
+    assert.deepEqual(dealt[1].items[1].knobs, { brightness: 0.9, echo: 0.1, complexity: 0.2 })
+    assert.equal(again.round.patterns[1].set.brightness, 0.9)
+    // heard before: not rendered again
+    assert.equal(rendered.length, 1)
+  })
+  // no render: the stems still get onto the pads, without a level
+  await serve({ ask, sc: { renderFeedback: async () => { throw new Error('no scsynth') } } }, async ({ call, dealt }) => {
+    const round = await call('generate', { track: TRACK, slot: 'new:bass' })
+    assert.equal(round.notDealt, undefined)
+    assert.equal(dealt[0].items[0].gain, undefined)
+  })
 })
