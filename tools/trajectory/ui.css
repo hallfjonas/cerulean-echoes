@@ -94,6 +94,8 @@ output { color: var(--fg); font-variant-numeric: tabular-nums; min-width: 2.2em 
 #feedbackDrawer .pads { margin-top: 12px }
 #feedbackDrawer .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px }
 #feedbackDrawer .chips button { min-width: 0; padding: 6px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: 12px }
+#feedbackDrawer .tabs { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 16px }
+#feedbackDrawer .tabs button { min-width: 0; padding-left: 4px; padding-right: 4px; text-align: center }
 #feedbackDrawer .clear { width: 100%; margin-top: 6px }
 #feedbackDrawer .swap { display: grid; grid-template-columns: 1fr 58px; gap: 6px; align-items: end }
 #feedbackDrawer .keep { margin: 10px 0 0 }

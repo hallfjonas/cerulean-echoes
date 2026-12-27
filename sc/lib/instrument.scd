@@ -157,7 +157,7 @@
 	track[\build] = { |t, ce2| build.(t, ce2); ce.instBuild(t); if(t[\seqGrid]) { ce.instGridBuild(t) }; ce2.lpRepaint };
 	track[\lpPress] = { |t, row, col, vel| case
 		{ t[\seqGrid] and: { ce.feedbackIsPick(row, col) } } { ce.feedbackPick(row, col) }
-		{ t[\seqGrid] and: { ce.feedbackIsPad(row, col) } } { ce.feedbackTap(row - 1) }
+		{ t[\seqGrid] and: { ce.feedbackIsPad(row, col) } } { ce.feedbackTap(row - 1, col) }
 		{ t[\seqGrid] and: { ce.instBankMode.not } and: { row >= 7 } } { ce.instGridStep((row - 7) * 8 + col - 1) }
 		{ ce.instSeqMode and: { row >= 7 } } { ce.instSeqStep((row - 7) * 8 + col - 1) }
 		{ ce.instBankMode and: { col <= 7 and: { row >= 7 } } } { ce.instBankPad(row, col) }
@@ -263,7 +263,7 @@
 		if(t[\seqGrid]) { side = side.collect { |label, i| if(ce.instGridSideOwn(i + 1)) { ce.instGridSides[i + 1] } { label } } };
 		(name: t.name, columns: cols.collect { |c, ci| (name: c[\name], title: if(ci == 7) { t.inst[\setsOf] !? { |open| open[\name] } }, variants: case { ci == 7 and: { t.inst[\setsOf].notNil } } { t.inst[\setsOf][\sets].collect { |set| set[\name] }.extend(8, "") }
 			{ ci == 7 and: { lb[\pads].notNil } } { lb[\pads] }
-			{ t.inst[\feedback].notNil and: { ce.feedbackIsPad(1, ci + 1) } } { t.inst[\feedback][\names] } {
+			{ ce.feedbackIsPad(1, ci + 1) } { ce.feedbackAt(ci + 1)[\names] } {
 			c[\variants].collect { |v| self.instPadName(v) } }, editable: c[\variants].collect { |v| ce.instEditable(t, v) }) },
 			rows: "" ! 8, top: top, side: side, feedback: ce.feedbackView, picked: ce.feedbackPicked, bank: ce.bankView, mod: if(t.livePatches.notEmpty) { t.inst.top[2] },
 			seq: case { t[\seqGrid] and: { ce.instBankMode.not } and: { ce.instTarget.notNil } } { ce.instGridView } { ce.instSeqMode } { ce.instSeqView },
@@ -738,7 +738,7 @@
 		} }
 	} };
 	(rows: rows, names: names, labels: labels, on: on, endless: (13..36).select { |cc| self.isEndless(cc) }, unavailable: unavailable.asArray,
-		inst: (last: t.inst.columns.collect { |c| if(t.inst[\feedback].notNil and: { self.feedbackIsPad(1, c[\n]) }) { self.feedbackRow(t.inst[\feedback][\v]) } { self.instLast(c) !? { |v| c[\variants].indexOf(v) + 1 } ? 0 } },
+		inst: (last: t.inst.columns.collect { |c| if(self.feedbackIsPad(1, c[\n])) { self.feedbackRow(self.feedbackAt(c[\n])[\v]) } { self.instLast(c) !? { |v| c[\variants].indexOf(v) + 1 } ? 0 } },
 			shape: t.inst.columns.collect { |c|
 				self.instColumnShape(c) !? { |stem| self.performSeqShapeValues(stem) } ? [] },
 			edit: t.inst[\editing] !? { |p| (note: p[\note], name: p[\variant][\name], columns: p[\columns],

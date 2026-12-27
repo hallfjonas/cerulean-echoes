@@ -387,7 +387,7 @@ export const besideText = (playing, slots) => {
   const beside = (playing?.sounds ?? []).filter(s => !slots.includes(s.slot) && s.steps)
   return beside.length ? `Playing beside it now, x = a hit, one character per 16th:\n${beside.map(s => `${s.steps} ${s.name}`).join('\n')}` : 'Nothing else plays now.'
 }
-export const buildPrompt = ({ sound, sounds, track, playing, settings, prompt, events, count = sound.count, avoid = [], stay = [], first = count === sound.count }) => {
+export const buildPrompt = ({ sound, sounds, track, playing, settings, prompt, events, count = sound.count, avoid = [], stay = [], also = [], first = count === sound.count }) => {
   const history = historyText(events, sound, sounds)
   return [
     trackText(track, playing),
@@ -398,6 +398,7 @@ export const buildPrompt = ({ sound, sounds, track, playing, settings, prompt, e
     `Settings now: ${settingsText(settings)}.`,
     prompt && `<instruction>${prompt}</instruction>`,
     stay.length && `These stay on the other pads. The musician hears yours beside them and ranks all of them together, so do not repeat any of these, and make yours worth a place among them:\n${stay.map(p => `- ${quoted(p.name)}: ${describe(p)}`).join('\n')}`,
+    also.length && `The ${also.join(' and ')} ${also.length > 1 ? 'columns get' : 'column gets'} new stems at the same moment, written separately: leave room for ${also.length > 1 ? 'them' : 'it'}.`,
     avoid.length && `Already in this round, do not repeat: ${avoid.map(describe).join(' ; ')}`,
     `Write ${count === 1 ? 'exactly 1' : count} ${sound.fresh ? 'stems. Their sounds must differ clearly: other waves, filters and envelopes, not one patch with small changes. The pattern fits its sound. They' : 'patterns. They'} must differ clearly from each other and from every pattern in the history.`
       + (history && first && count > 2 ? ` Let ${count - Math.floor(count / 3)} follow what the history says they like, and make the rest surprises that still keep the settings.` : '')

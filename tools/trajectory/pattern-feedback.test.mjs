@@ -540,3 +540,32 @@ test('only the picked pads get new stems; what stays is ranked with them and kee
     assert.deepEqual(six2.round.patterns.map((p, i) => p.id === six1.round.patterns[i].id), [false, true, true, true, true, false])
   })
 })
+
+test('marked pads in several columns: a request and a round each, one that fails leaves the others', async () => {
+  let n = 0, broken = ''
+  const asked = []
+  const ask = async (prompt, { schema }) => {
+    asked.push(prompt)
+    if (broken && prompt.includes(`stems for the ${broken} column`)) throw new Error('no answer')
+    const blocks = schema.properties.patterns.items.properties.sound.properties
+    return { patterns: six(n).map(p => ({ ...p, sound: { ...blocks.osc1 ? { osc1: { type: 'Saw', level: 0.8 } } : { noise: { type: 'White', level: 0.8, decay: 0.3 } },
+      filter: { type: 'Low-pass', level: 1, cutoff: 0.2 + 0.02 * n++ }, env: { type: 'One-shot', level: 1, decay: 0.4 } } })) }
+  }
+  await serve({ ask, sc: { feedbackSounds: async () => ({ sounds: [], guests: [] }) } }, async ({ call, dealt }) => {
+    const track = TRACK, columns = [{ slot: 'new:tops', only: [0, 2] }, { slot: 'new:bass', only: [1] }]
+    const made = await call('generate', { track, slot: 'new:bass', columns })
+    assert.deepEqual([made.slot, made.made, made.failed], ['new:bass', ['tops', 'bass'], undefined])
+    assert.deepEqual(dealt.map(d => [d.slot, d.only]), [['new:tops', [0, 2]], ['new:bass', [1]]])
+    assert.notEqual(dealt[0].round, dealt[1].round)
+    assert.match(asked[0], /bass column gets new stems/)
+    // each column has its own ranking
+    await call('rate', { track, round: made.round.round, order: [made.round.patterns[1].id], notes: {} })
+    const tops = await call(`state?track=${track}&slot=new:tops`)
+    assert.ok(tops.round.patterns.length === 6 && tops.patterns.every(p => p.rounds === 0))
+    assert.equal((await call('generate', { track, columns: [columns[0], columns[0]] })).status, 400)
+    broken = 'tops'
+    const half = await call('generate', { track, slot: 'new:tops', columns })
+    assert.deepEqual([half.slot, half.made, half.failed], ['new:bass', ['bass'], [{ column: 'tops', error: 'no answer' }]])
+    assert.equal((await call('generate', { track, columns: [columns[0]] })).error, 'no answer')
+  })
+})

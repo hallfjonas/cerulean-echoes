@@ -13,8 +13,9 @@
 //                                  pattern as in the instrument file's "patterns" (name, lines | rhythm …, joins, accents)
 //   /ce/feedback together 0 | 1    six pads: 0 = a tap plays that pattern alone, 1 = a tap adds it or takes it out
 //   /ce/feedback play 0 | 1        every pad off / on
-//   /ce/feedback picking 0 | 1     1: Shift + tap picks pads for the next Generate, shown in the view's picked: (on, col, rows)
-//   /ce/feedback pick <JSON>       (col, rows: [0 = the top one])       these pads are picked, no others
+//   /ce/feedback current <col>     every column can have a round open; this is the one that play and the view are about (else the last dealt)
+//   /ce/feedback picking 0 | 1     1: Shift + tap picks pads for the next Generate, shown in the view's picked: (on, pads: [(col, rows) …])
+//   /ce/feedback pick <JSON>       (col, rows: [0 = the top one])       of this column these pads are picked, no others; col 0: none anywhere
 //   /ce/feedback stop              the pads are the column's sounds again; what plays goes on
 //   /ce/feedback sounds            answers /ce/feedbacksounds <JSON>: what plays now (the model fits its patterns to it)
 //   /ce/feedback render <JSON>     plays new sounds into a file, to master them: feedback-render.scd
@@ -28,6 +29,8 @@
 ~ce.feedbackPlaces = 2;
 ~ce.feedbackFirst = ~ce.seqBankPlaces + (2 * ~ce.suggestCount);
 ~ce.feedbackOpen = { |self| self.track !? { |t| t[\inst] !? { |i| i[\feedback] } } };
+~ce.feedbackRounds = { |self| self.track !? { |t| t[\inst] !? { |i| i[\feedbacks] } } ? [] };
+~ce.feedbackAt = { |self, col| self.feedbackRounds.detect { |fb| fb[\col] == col } };
 ~ce.isFeedbackPlace = { |self, place| place >= self.feedbackFirst };
 ~ce.feedbackBase = { |self, v| if(v[\seqProfile].notNil) { self.feedbackFirst } { v[\feedbackFrom] } };
 // which of the two places plays, or takes over at the bar line (next: true); nil: another pattern of the sound
@@ -52,7 +55,7 @@
 		{ one } { [find.(data[\slot])] }
 		{ items.collect { |x| find.(x[\slot], x[\params].notNil) } };
 	if(vs.any { |v| v[\ci] != vs[0][\ci] }) { Error("the sounds are not one column's").throw };
-	self.feedbackOpen !? { |old| if(only.isNil or: { old[\new].not } or: { old[\v][\ci] != vs[0][\ci] }) { self.feedbackTidy(old) } };
+	self.feedbackAt(vs[0][\ci] + 1) !? { |old| if(only.isNil or: { old[\new].not }) { self.feedbackTidy(old) } };
 	// the column starts silent, without the sounds of the round before; with only, the pads that stay play on
 	stays = vs.select { |v, i| only.notNil and: { only.includes(i).not } and: {
 		if(items[i][\own].notNil) { v[\guest].isNil } { v[\guest].notNil and: { v[\guest][\id] == items[i][\id].asString } } } };
@@ -64,6 +67,7 @@
 		self.feedbackPut(v, items[i], items[i][\name].asString, true) } } };
 	fb[\play] = data[\play].asString == "true";
 	if(new) { vs.do { |v, i| if(items[i][\own].isNil and: { stays.includes(v).not }) { self.feedbackGuest(v, items[i], data) } } };
+	t.inst[\feedbacks] = self.feedbackRounds.reject { |x| x[\col] == fb[\col] } ++ [fb];
 	t.inst[\feedback] = fb;
 	self.feedbackFocus(vs[only !? { only[0] } ? 0]);
 	self.instSetTarget(vs[only !? { only[0] } ? 0]);
@@ -73,8 +77,8 @@
 };
 // one pad of the open column; done: called when it is set
 ~ce.feedbackSwap = { |self, json, done|
-	var data = self.jsonEvent(json.asString.parseJSON), item = data[\item], fb = self.feedbackOpen, name = item[\name].asString, i, v, guest;
-	if(fb.isNil or: { fb[\column].not } or: { fb[\round] != data[\round].asString }) { Error("this column is not on the pads").throw };
+	var data = self.jsonEvent(json.asString.parseJSON), item = data[\item], fb = self.feedbackRounds.detect { |x| x[\round] == data[\round].asString }, name = item[\name].asString, i, v, guest;
+	if(fb.isNil or: { fb[\column].not }) { Error("this column is not on the pads").throw };
 	i = fb[\vs].detectIndex { |x| x[\slot] == item[\slot].asSymbol } ?? { Error("no pad plays " ++ item[\slot]).throw };
 	v = fb[\vs][i];
 	fb[\names][i] = name;
@@ -82,7 +86,7 @@
 		guest = self.feedbackMake(v, item, data[\new]);
 		self.feedbackLevels([v], {
 			// closed meanwhile: it goes with its pad, as the others
-			if(self.feedbackOpen !== fb) { guest[\leaving] = true };
+			if(self.feedbackAt(fb[\col]) !== fb) { guest[\leaving] = true };
 			if(self.instOn(v)) { v[\guestNext] = guest } { if(guest[\leaving] != true) { self.feedbackSeat(v, guest) } };
 			self.uiPush; done.value }, [guest])
 	} {
@@ -172,46 +176,49 @@
 	self.uiPush
 };
 // the pads of the column: down; their release does nothing
-~ce.feedbackTap = { |self, i| var fb = self.feedbackOpen, pads = self.feedbackPads(fb, true);
+~ce.feedbackTap = { |self, i, col| var fb = self.feedbackAt(col), pads = self.feedbackPads(fb, true);
 	if(i < fb[\names].size) { self.feedbackPlay(fb, case
 		{ pads.includes(i) and: { self[\feedbackTogether] == true or: { pads.size == 1 } } } { pads.reject { |x| x == i } }
 		{ self[\feedbackTogether] == true } { (pads ++ [i]).sort } { [i] }) } };
-~ce.feedbackAll = { |self, on| self.feedbackOpen !? { |fb|
+~ce.feedbackAll = { |self, on, round| (round ?? { self.feedbackOpen }) !? { |fb|
 	if(fb[\column]) { fb[\vs].do { |v| if(self.instOn(v) != on) { self.instToggle(v) } }; self.lpRepaint; self.uiPush } {
 		self.feedbackPlay(fb, if(on) { (0..(fb[\names].size - 1)) } { [] }) } } };
 // the six pads of one sound (a column's pads stay what they are)
-~ce.feedbackIsPad = { |self, row, col| var fb = self.feedbackOpen;
-	fb.notNil and: { fb[\column].not } and: { col == fb[\col] } and: { row <= 6 } and: { self.instBankMode.not } };
+~ce.feedbackIsPad = { |self, row, col| var fb = self.feedbackAt(col);
+	fb.notNil and: { fb[\column].not } and: { row <= 6 } and: { self.instBankMode.not } };
 // --- the pads the next Generate replaces ---
-~ce.feedbackPick = { |self, row, col| var inst = self.track[\inst], old = inst[\feedbackPicked], rows = if(old.notNil and: { old[\col] == col }) { old[\rows] } { [] }, i = row - 1;
+~ce.feedbackPick = { |self, row, col| var rows = (self.track[\inst][\feedbackPicked] ? ())[col] ? [], i = row - 1;
 	if(self.instVariant(row, col).notNil) {
-		inst[\feedbackPicked] = (col: col, rows: if(rows.includes(i)) { rows.reject { |x| x == i } } { (rows ++ [i]).sort });
-		self.lpRepaint; self.uiPush } };
+		self.feedbackPickRows(col, if(rows.includes(i)) { rows.reject { |x| x == i } } { (rows ++ [i]).sort }) } };
+~ce.feedbackPickRows = { |self, col, rows| var inst = self.track[\inst];
+	inst[\feedbackPicked] = if(col < 1) { () } { (inst[\feedbackPicked] ? ()).copy.put(col, rows) };
+	self.lpRepaint; self.uiPush };
 ~ce.feedbackIsPick = { |self, row, col| self[\feedbackPicking] == true and: { self.track.inst[\shift] == true } and: { row <= 6 } and: { col <= 7 } };
-~ce.feedbackPicked = { |self| var x = self.track.inst[\feedbackPicked] ? (col: 0, rows: []); (on: self[\feedbackPicking] == true, col: x[\col], rows: x[\rows]) };
+~ce.feedbackPicked = { |self| var x = self.track.inst[\feedbackPicked] ? ();
+	(on: self[\feedbackPicking] == true, pads: (1..7).select { |col| (x[col] ? []).notEmpty }.collect { |col| (col: col, rows: x[col]) }) };
 // what was only shown on the grid is dropped
 // a new sound that plays goes on until its pad goes off (instToggle), the others leave at once
 ~ce.feedbackTidy = { |self, fb| fb[\vs].do { |v| case
 	{ self.instOn(v).not } { if(v[\guest].notNil) { self.feedbackUnguest(v) } { self.instCancel(v) } }
 	{ v[\guest].notNil or: { v[\guestNext].notNil } } { [v[\guest], v[\guestNext]].do { |guest| if(guest.isKindOf(Dictionary)) { guest[\leaving] = true } } }
 	{ self.instCancel(v) } } };
-~ce.feedbackStop = { |self| self.feedbackOpen !? { |fb|
-	self.track.inst.removeAt(\feedback); self.feedbackTidy(fb); self.lpRepaint; self.uiPush } };
+~ce.feedbackStop = { |self| var all = self.feedbackRounds; if(all.notEmpty) {
+	[\feedback, \feedbacks].do { |k| self.track.inst.removeAt(k) }; all.do { |fb| self.feedbackTidy(fb) }; self.lpRepaint; self.uiPush } };
 // the six pads: bright = plays, pulsing = changes at the next bar, dim = waits; an empty one is dark
-~ce.feedbackLeds = { |self, leds| var fb = self.feedbackOpen, picked = self.feedbackPicked;
-	if(fb.notNil and: { fb[\column].not }) {
+~ce.feedbackLeds = { |self, leds| var picked = self.feedbackPicked;
+	self.feedbackRounds.do { |fb| if(fb[\column].not) {
 		var colour = self.instColours[fb[\col] - 1], now = self.feedbackPads(fb), next = self.feedbackPads(fb, true);
 		6.do { |i| leds[self.lpNote(i + 1, fb[\col])] = case { i >= fb[\names].size } { [0, 0] }
 			{ now.includes(i) != next.includes(i) } { [colour[1], 2] }
-			{ now.includes(i) } { [3, 0] } { [colour[0], 0] } } };
+			{ now.includes(i) } { [3, 0] } { [colour[0], 0] } } } };
 	// picked for the next Generate: pulsing white
-	if(picked[\on]) { picked[\rows].do { |i| leds[self.lpNote(i + 1, picked[\col])] = [3, 2] } } };
+	if(picked[\on]) { picked[\pads].do { |x| x[\rows].do { |i| leds[self.lpNote(i + 1, x[\col])] = [3, 2] } } } };
 // the row of the first pad that plays, 0 without one; nil: v is not the sound compared
-~ce.feedbackRow = { |self, v| var fb = self.feedbackOpen;
+~ce.feedbackRow = { |self, v| var fb = self.feedbackAt(v[\ci] + 1);
 	if(fb.notNil and: { fb[\many].not } and: { fb[\v] === v }) { self.feedbackPads(fb)[0] !? { |i| i + 1 } ? 0 } };
 // for the Live page and the feedback drawer: the pads heard now and from the next bar
 ~ce.feedbackView = { |self| self.feedbackOpen !? { |fb|
-	(round: fb[\round], slot: fb[\slot], col: fb[\col], together: self[\feedbackTogether] == true,
+	(rounds: self.feedbackRounds.collect { |x| (round: x[\round], col: x[\col], slot: x[\slot] ? "") }, round: fb[\round], slot: fb[\slot], col: fb[\col], together: self[\feedbackTogether] == true,
 		rows: if(fb[\column]) { fb[\vs].collect { |v| self.track.inst.columns[v[\ci]][\variants].indexOf(v) } } { (0..(fb[\names].size - 1)) },
 		playing: self.feedbackPads(fb), next: self.feedbackPads(fb, true)) } };
 // the 16 steps of a sound: a sequenced one's pattern, any other's as it last played them
@@ -230,15 +237,16 @@
 			{ round = json.asString.parseJSON["round"] ? ""; fb = self.feedbackDeal(json) }.try { |e| error = e.errorString.replace("ERROR: ", "") };
 			if(fb.isNil) { answer.value } {
 				self.feedbackLevels(fb[\vs].select { |v| v[\guest].notNil }, {
-					if(fb[\play] and: { self.feedbackOpen === fb }) { self.feedbackAll(true) };
+					if(fb[\play] and: { self.feedbackAt(fb[\col]) === fb }) { self.feedbackAll(true, fb) };
 					answer.value }) } },
 		\swap, { var round = "", answer = { |error = ""| self.uiSend('/ce/feedbackdealt', round.asString, error) };
 			{ round = json.asString.parseJSON["round"] ? ""; self.feedbackSwap(json, { answer.value }) }.try { |e| answer.(e.errorString.replace("ERROR: ", "")) } },
 		\together, { self[\feedbackTogether] = json.asInteger == 1; self.uiPush },
 		\play, { self.feedbackAll(json.asInteger == 1) },
+		\current, { self.feedbackAt(json.asInteger) !? { |fb| self.track.inst[\feedback] = fb; self.lpRepaint; self.uiPush } },
 		\picking, { self[\feedbackPicking] = json.asInteger == 1; self.track !? { |t| t[\inst] !? { |i| i.removeAt(\feedbackPicked); self.lpRepaint; self.uiPush } } },
-		\pick, { var data = self.jsonEvent(json.asString.parseJSON); self.track !? { |t| t[\inst] !? { |i|
-			i[\feedbackPicked] = (col: data[\col].asInteger, rows: (data[\rows] ? []).collect(_.asInteger)); self.lpRepaint; self.uiPush } } },
+		\pick, { var data = self.jsonEvent(json.asString.parseJSON); self.track !? { |t| t[\inst] !? {
+			self.feedbackPickRows(data[\col].asInteger, (data[\rows] ? []).collect(_.asInteger)) } } },
 		\stop, { self.feedbackStop },
 		\render, { var id = "", answer = { |error, found| self.uiSend('/ce/feedbackrendered', id.asString, error, self.toJSON(found ? ())) };
 			{ id = json.asString.parseJSON["id"] ? ""; self.feedbackRender(json, answer) }.try { |e| answer.(e.errorString.replace("ERROR: ", "")) } },

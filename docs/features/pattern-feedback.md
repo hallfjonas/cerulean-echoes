@@ -35,7 +35,11 @@ pads, with your sliders and instruction as always. The others stay as they are a
   keeps its score from round to round. The column's own sounds can be ranked too: each has one entry and one score. Scores
   belong to this column of this track.
 - The marks stay after Generate, so pressing it again replaces the same pads once more. **Clear marks** goes back to all pads.
-- One column at a time: a mark in another column starts there, and the drawer follows.
+- **Several columns**: mark pads on tops, bass, melody and harmony together; Generate makes all of them with the same sliders and
+  instruction. Claude gets one request per column, all at the same time, so it costs one round per column. Claude is told which other
+  columns change, but not what is written for them. If one request fails, the other columns still get theirs.
+- Each column keeps its own round and ranking. The buttons above the cards (tops, bass …) switch between the columns that have
+  a round on the pads. Every column's round stays there until the drawer closes or that column gets a new one.
 - With one of the column's own sounds (six patterns of it) this works once six patterns are on the pads.
 - Compete and drawn columns never use the column's own sounds from such a round.
 

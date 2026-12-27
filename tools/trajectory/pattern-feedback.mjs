@@ -6,7 +6,8 @@
 //                             cost: { today, month, all }, what Claude used for this track; round.cost: for this round (pattern-feedback-cost.mjs)
 //                             patterns: all of the sound, best first; ready: Compete has enough (both only with a slot)
 //                             with a column: score, kept, canBack, columnsKept: [{ round, names, score }], waits: why none can be drawn, or null
-//   POST /feedback/generate   { track, slot, energy, groove, mood, prompt, only: [pads, 0 = top] }  → the state, with a new round on the pads; only: just these get new ones
+//   POST /feedback/generate   { track, slot, energy, groove, mood, prompt, only: [pads, 0 = top] }  → the state, with a new round on the pads; only: just these get new ones;
+//                             columns: [{ slot, only }] instead of only: several columns, a round each, slot: the one to show; answers made and failed too
 //   POST /feedback/compete    { track, slot }                                 → the same, drawn from the history
 //   POST /feedback/draw       { track, column }                              → the column's state, with a column drawn from the stems heard so far
 //   POST /feedback/swap       { track, round, pad, text }                     → one pad of it changed: by the scores, or by Claude when there is a text
@@ -17,7 +18,8 @@
 //   POST /feedback/group      { track, round, ids, fits: true | false | null }  → the state; null takes it back
 //   POST /feedback/move       { track, slot, id, by: 1 | -1 }                 one place up or down in the sound's scores
 //   POST /feedback/play       { on }                                          every pad of the round on or off
-//   POST /feedback/picking    { on }, /feedback/pick { col, rows }             Shift + tap picks pads for only; these pads are picked
+//   POST /feedback/picking    { on }, /feedback/pick { col, rows }             Shift + tap picks pads for only; these pads of a column are picked (col 0: none)
+//   POST /feedback/current    { col }                                         the column that play is about, when several have a round open
 //   POST /feedback/together   { on }                                          a tap adds a pattern to those that play, or plays it alone
 //   POST /feedback/close                                                      the pads are the column's sounds again
 // Own pages only. The history is one file per track that is only ever added to, outside the repo and so shared by every copy of the
@@ -211,12 +213,12 @@ export const createPatternFeedback = ({ find, getSc, ask = askClaude, dir = feed
   }
   // six new ones from Claude (as many as the column has pads for new sounds); asked once more for what is missing (too close to one already heard, or empty)
   // round.only: just for these pads; what the others hold stays in the round, to be ranked with them
-  const generate = async (track, sound, round, spent) => {
-    const playing = await getSc().feedbackSounds().catch(() => null)
+  // also: the columns that get new stems by requests of their own at the same time
+  const generate = async (track, sound, round, spent, playing, also) => {
     const held = round.only && staying(track, sound, playing), wanted = round.only?.length ?? sound.count
     const stay = held ? held.filter((p, i) => !round.only.includes(i)) : []
     const known = new Set(replay(track.history, sound.slot).patterns.map(p => signature(p.hits, p.sound)))
-    const base = { sound, sounds: track.sounds, track: track.instrument, playing, settings: round.settings, prompt: round.prompt, events: track.history, stay }
+    const base = { sound, sounds: track.sounds, track: track.instrument, playing, settings: round.settings, prompt: round.prompt, events: track.history, stay, also }
     let patterns = []
     for (let tries = 0; tries < 2 && patterns.length < wanted; tries++) {
       const answer = await ask(buildPrompt({ ...base, count: wanted - patterns.length, first: !tries, avoid: patterns }), { schema: schemaOf(sound), spent })
@@ -246,32 +248,52 @@ export const createPatternFeedback = ({ find, getSc, ask = askClaude, dir = feed
     }
     throw fail(502, 'Claude sent no usable stem: try again, or write it differently')
   }
-  const begin = async (mode, body) => {
-    if (body.column) throw fail(400, mode === 'compete' ? 'Whole columns cannot compete yet' : 'Columns are drawn, not generated')
-    const track = open(body.track), sound = soundOf(track, body.slot)
-    needsPlay(track)
-    if (busy) throw fail(409, 'Claude is still writing the last round')
-    // the picked pads; all of them = a round as always
-    const picked = mode === 'generate' ? [...new Set(body.only ?? [])].map(Number).sort((a, b) => a - b) : []
+  // what a round is about: { sound, only }, only: the picked pads; all of them = a round as always
+  const planOf = (track, mode, { slot, only }) => {
+    const sound = soundOf(track, slot), picked = mode === 'generate' ? [...new Set(only ?? [])].map(Number).sort((a, b) => a - b) : []
     if (picked.some(i => !(Number.isInteger(i) && i >= 0 && i < sound.count))) throw fail(400, 'only: pads of the column, 0 = the top one')
-    const only = picked.length && picked.length < sound.count ? picked : null
-    if (only && !sound.fresh && (replay(track.history, sound.slot).rounds.at(-1)?.patterns.length ?? 0) < sound.count) throw fail(409, 'Generate all six patterns of this sound first')
-    const round = { type: 'round', round: `r${now().toString(36)}`, at: new Date(now()).toISOString(), mode, slot: sound.slot,
+    const some = picked.length && picked.length < sound.count ? picked : null
+    if (some && !sound.fresh && (replay(track.history, sound.slot).rounds.at(-1)?.patterns.length ?? 0) < sound.count) throw fail(409, 'Generate all six patterns of this sound first')
+    return { sound, only: some }
+  }
+  // the round of one column, asked or drawn and kept; playing: what plays beside it
+  const makeRound = async (track, mode, { sound, only }, body, id, playing, also) => {
+    const round = { type: 'round', round: id, at: at(), mode, slot: sound.slot,
       ...mode === 'generate' && { settings: cleanSettings(body), prompt: cleanPrompt(body.prompt) }, ...only && { only } }
-    busy = sound.slot
     const started = now(), used = []
     try {
       if (mode === 'compete') {
         try { round.patterns = drawRound(replay(track.history, sound.slot), { count: sound.count, random }) } catch (error) { throw fail(409, error.message) }
-      } else round.patterns = await generate(track, sound, round, u => used.push(u))
+      } else round.patterns = await generate(track, sound, round, u => used.push(u), playing, also)
       log.log('feedback', mode, { track: track.id, of: sound.slot, patterns: round.patterns.length, ms: now() - started })
-    } finally {
-      busy = null
-      spend(track, { of: sound.slot, round: round.round, ok: !!round.patterns }, used, round.at)
-    }
+    } finally { spend(track, { of: sound.slot, round: round.round, ok: !!round.patterns }, used, round.at) }
     // kept before it is dealt: the patterns are not lost if the track stopped meanwhile
     add(track, round)
-    return dealt(track, round, round.only)
+    return round
+  }
+  // body.columns: several columns at once, a request and a round for each, asked at the same time. The answer is the state of
+  // body.slot, or of the first one; failed: the columns without a round
+  const begin = async (mode, body) => {
+    if (body.column) throw fail(400, mode === 'compete' ? 'Whole columns cannot compete yet' : 'Columns are drawn, not generated')
+    const track = open(body.track), several = mode === 'generate' && Array.isArray(body.columns) && body.columns.length > 0
+    const plans = (several ? body.columns : [body]).map(one => planOf(track, mode, one))
+    if (new Set(plans.map(p => p.sound.column)).size < plans.length) throw fail(400, 'columns: each one once')
+    needsPlay(track)
+    if (busy) throw fail(409, 'Claude is still writing the last round')
+    busy = plans.map(p => p.sound.slot).join(', ')
+    let results
+    try {
+      const playing = mode === 'generate' ? await getSc().feedbackSounds().catch(() => null) : null, id = `r${now().toString(36)}`
+      results = await Promise.allSettled(plans.map((plan, i) => makeRound(track, mode, plan, body, several ? `${id}${'abcdefg'[i]}` : id, playing,
+        plans.filter(p => p !== plan).map(p => p.sound.column))))
+    } finally { busy = null }
+    const rounds = results.filter(r => r.status === 'fulfilled').map(r => r.value), failed = results.flatMap((r, i) => r.status === 'rejected' ? [{ column: plans[i].sound.column, error: r.reason.message }] : [])
+    if (!rounds.length) throw results[0].reason
+    const shown = rounds.find(r => r.slot === body.slot) ?? rounds[0]
+    let notDealt = null
+    // the shown one last: SuperCollider takes the last as the current one
+    for (const round of [...rounds.filter(r => r !== shown), shown]) notDealt = (await dealt(track, round, round.only)).notDealt ?? notDealt
+    return { ...stateOf(track, shown), made: rounds.map(r => soundOf(track, r.slot).column), ...failed.length && { failed }, ...notDealt && { notDealt } }
   }
   // a column's stems change with every swap
   const idsOf = (track, round) => [...round.patterns, ...track.history.filter(e => e.type === 'swap' && e.round === round.round).map(e => e.in)].map(p => p.id)
@@ -374,6 +396,7 @@ export const createPatternFeedback = ({ find, getSc, ask = askClaude, dir = feed
     play: async body => { getSc().sendFeedback('play', body.on ? 1 : 0); return {} },
     // Shift + tap picks pads while the drawer is open; pick: these pads, no others
     picking: async body => { getSc().sendFeedback('picking', body.on ? 1 : 0); return {} },
+    current: async body => { getSc().sendFeedback('current', Number(body.col) || 0); return {} },
     pick: async body => { getSc().sendFeedback('pick', JSON.stringify({ col: Number(body.col) || 0, rows: (body.rows ?? []).map(Number) })); return {} },
     together: async body => { getSc().sendFeedback('together', body.on ? 1 : 0); return {} },
     close: async body => { if (body.track) await keepKnobs(open(body.track)); getSc().sendFeedback('stop'); return {} }
