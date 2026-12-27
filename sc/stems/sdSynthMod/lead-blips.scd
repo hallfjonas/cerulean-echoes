@@ -12,7 +12,7 @@ update: { |col, send| var s = 0.3 + (0.7 * col[\ce].synthKnobs(col[\track], "lea
 notes: { |col, k|
 	var ce = col[\ce], st = col[\st], kit = ce.kitOf(col), tr = col[\track], fr = tr[\frame], b = (k / 16).floor, t = k / 16, s16 = k % 16;
 	var j = ce.synthKnobs(tr, "lead-synth"), rg = j[\complexity], r = ce.rand(t), mood = tr.chapterAt(b), root = fr.rootAt(tr, b);
-	var v = ([0, 3, 1, 5] ++ (8..15))[col[\patLatch].atBar(b)], wild = kit[\ramp].(rg, 0.75, 1), tones = [0, 2, 4, 6, 7], n = 0, tn;
+	var v = ([0, 3, 1, 5] ++ (8..40))[col[\patLatch].atBar(b)], wild = kit[\ramp].(rg, 0.75, 1), tones = [0, 2, 4, 6, 7], n = 0, tn;
 	var oct = if(col.held(\b2)) { 12 } { 0 }, out = List[];
 	st[\rhythms] = st[\rhythms] ?? { (["~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x ~ x ~", "~ ~ ~ ~ ~ ~ ~ ~ x ~ ~ x ~ ~ x ~", "~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x x ~",
 		"~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x ~ x ~ x", "~ ~ ~ ~ ~ ~ x ~ ~ x ~ ~ x ~ ~ ~", "~ ~ ~ ~ ~ ~ ~ ~ x ~ x ~ ~ ~ ~ ~",

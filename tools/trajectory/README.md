@@ -90,7 +90,8 @@ has a `group`); every value is kept in `localStorage`. Visuals:
 - MIDI panel (sidebar, Live): the devices SC sees, one line each; a Launch Control with its mode (`mode 1 · foundation`,
   `mode 2 · colour`, names from the track's `@mode` tags; `custom mode` when it plays through its custom mode, `off its page` after a Mode press). The Live
   view names the LCs on each mode next to the mode's title. Settings: **H** LC frame (the frame around the controller page used last, off at start) · **C** set view (the
-  SuperCollider panel's set view).
+  SuperCollider panel's set view) · **G** figures (the spectrum and the set's history beside the controllers, on at
+  start; the bar marks stay, on a Launchpad instrument between the Launch Control and the Launchpad).
 - Recording: **Save take on record stop** (see Takes).
 - Sound output (Settings): the audio output SuperCollider plays through. The list comes from SC (`GET /sc/devices`;
   opening Settings starts SC, and the list is read again every 3 s); a change (`POST /sc/device`) restarts SC's sound

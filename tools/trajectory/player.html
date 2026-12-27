@@ -206,6 +206,7 @@
     <select id="track" data-pages="live labs/samples labs/stems"></select>
   </section>
   <section id="autoPerform" data-pages="live"></section>
+  <section id="feedbackSection" data-pages="live" hidden><button id="feedbackOpen" type="button" aria-expanded="false">Pattern feedback</button></section>
   <section id="transportSection" data-pages="live labs/samples labs/stems">
     <div class="row">
       <button id="play" class="icon transport" title="Play" aria-label="Play" data-pages="live labs/samples labs/stems"></button>
@@ -335,6 +336,7 @@ import { playAction } from './play-button.mjs'
 import { createSelection, columnSelection } from './selection.mjs'
 import { mountStemDrawer } from './stem-drawer.mjs'
 import { mountKnobEditor } from './knob-editor.mjs'
+import { mountPatternFeedback } from './pattern-feedback-ui.mjs'
 import { mountSampleLab } from './sample-lab-ui.mjs'
 import { mountStemLab } from './stem-lab-ui.mjs'
 import { mountSpaceLab } from './space-lab-ui.mjs'
@@ -357,8 +359,12 @@ createScSource({ onLine: smoother.push, onStatus: text => { scVisuals = text } }
 const scTap = createScTap({ onBatch: batch => recorder.addEvents(batch) })
 // the LC surface's moves as SC echoes them (/ce/act: page knobs, mutes, solos, resets, swaps) reach the take
 const actListeners = new Set()
+// six patterns of a sound, generated or drawn, on its Launchpad column, to be ranked
+const patternFeedback = mountPatternFeedback({ button: $('feedbackOpen'), section: $('feedbackSection'),
+  onOpen: () => { selection.clear(); knobEditor.close() } })
 const engine = createScEngine({ onEvent: (type, data) => {
   if (type === 'stemerror') toast(`Slot ${data[0]} (${data[1]}) is silent: ${data[2]}`, { kind: 'error' })
+  else if (type === 'lp') patternFeedback.onLp(data)
   else if (type === 'act') for (const listener of actListeners) listener(surfaceMessage(data))
   else scTap.push(type, data)
 } })
@@ -379,6 +385,7 @@ const showScripts = () => {
   autoPerform.setScripts(entryOf($('track').value)?.scripts ?? [], $('track').value === playingId ? performing : null)
   sampleLab.show(entryOf($('track').value))
   stemLab.show(entryOf($('track').value))
+  patternFeedback.show(entryOf($('track').value))
 }
 let page = parseHash(location.hash)
 // the last pick of each page's list, so a page comes back with it
@@ -410,8 +417,8 @@ const tracksLab = mountTracksLab({ section: $('tracksLab'), stage: $('tracksStag
 // stem tracks: a click on a column's name in the SC panel selects the column; the stem drawer acts on it
 const selection = createSelection()
 mountStemDrawer({ selection, onSaved: () => loadCatalogue() })
-const knobEditor = mountKnobEditor({ onOpen: () => selection.clear() })
-selection.on('column', item => { if (item) knobEditor.close() })
+const knobEditor = mountKnobEditor({ onOpen: () => { selection.clear(); patternFeedback.close() } })
+selection.on('column', item => { if (item) { knobEditor.close(); patternFeedback.close() } })
 let playingId = null
 const isLab = id => entryOf(id)?.lab === 'stems'
 const sendPick = () => $('scPanel').contentWindow?.postMessage({ pickColumns:
@@ -854,9 +861,11 @@ $('sideToggle').onclick = toggleSidebar
 // the SuperCollider panel follows the LC frame setting (sent on change and whenever the panel (re)loads)
 let sentLcFrame = null, shownOnSc = null
 const sendLcFrame = () => { sentLcFrame = settings.get('lcFrame'); $('scPanel').contentWindow?.postMessage({ lcFrame: sentLcFrame }, location.origin) }
-$('scPanel').addEventListener('load', () => { sendLcFrame(); sendPick(); sendShape(); sendPanelNames() })
+$('scPanel').addEventListener('load', () => { sendLcFrame(); sendPick(); sendShape(); sendPanelNames(); sendFigures() })
 // the panel's section names (setting "Section names", key N), sent on every (re)load
 const sendPanelNames = () => $('scPanel').contentWindow?.postMessage({ panelNames: settings.get('panelNames') }, location.origin)
+// the figures beside the controllers (setting "Figures", key G), sent on every (re)load
+const sendFigures = () => $('scPanel').contentWindow?.postMessage({ figures: settings.get('figures') }, location.origin)
 // the MIDI devices SuperCollider sees (the panel sends the list on every change; the panel itself only warns when one
 // goes missing): one line per device, in the sidebar; a Launch Control with its mode ('mode 1 · foundation') and, in
 // its custom mode, 'custom mode'
@@ -915,7 +924,7 @@ const toggleFullscreen = () => document.fullscreenElement ? document.exitFullscr
 function onKey(event) {
   const { tagName, type } = event.target
   if (event.key === 'Escape' && settingsOpen && !event.target.closest('#toasts')) return showSettings(false)
-  if (tagName === 'SELECT' || (tagName === 'INPUT' && !['checkbox', 'range'].includes(type))) return
+  if (['SELECT', 'TEXTAREA'].includes(tagName) || (tagName === 'INPUT' && !['checkbox', 'range'].includes(type))) return
   if (event.key === 'f') toggleFullscreen()
   if (event.key === 's') toggleSidebar()
   else if (event.key === 't') theme.cycleStyle()

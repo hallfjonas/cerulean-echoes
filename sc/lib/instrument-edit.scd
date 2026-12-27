@@ -53,12 +53,12 @@
 ~ce.instPatternAt = { |self, v, k| var stem = self.instStem(v);
 	stem !? { stem[\pats] } !? { |pats| pats[stem[\patLatch].atBar((k / 16).floor)] } };
 // The notes of a sound at 16th k as its pattern in the instrument file shapes them: "db" the pattern's level against the
-// others; "joins": per 16th of the bar the Complexity from which it plays (the line is written in full, a low Complexity
+// others; "joins": per 16th of the bar (32 entries: of two bars) the Complexity from which it plays (the line is written in full, a low Complexity
 // leaves notes out), "accents": per 16th how hard. Such a pattern gets no repeats from instFill: it has its own roll.
-~ce.instPatternShape = { |self, v, k, notes| var pat = self.instPatternAt(v, k), s16 = (k % 16).asInteger, g;
+~ce.instPatternShape = { |self, v, k, notes| var pat = self.instPatternAt(v, k), at = { |xs| xs[(k % xs.size).asInteger] }, g;
 	if(pat.isNil or: { pat[\db].isNil and: { pat[\joins].isNil } and: { pat[\accents].isNil } }) { notes } {
-		g = (pat[\db] ? 0).dbamp * (pat[\accents] !? { |a| a[s16] } ? 1);
-		if(pat[\joins].notNil and: { pat[\joins][s16] > self.instFillAt(v) }) { notes.reject(self.isHit(_)) } {
+		g = (pat[\db] ? 0).dbamp * (pat[\accents] !? { |a| at.(a) } ? 1);
+		if(pat[\joins].notNil and: { at.(pat[\joins]) > self.instFillAt(v) }) { notes.reject(self.isHit(_)) } {
 			notes.collect { |n| if(self.isHit(n)) { n.copy.put(\amp, (n[\amp] ? 1) * g) } { n } } } } };
 ~ce.isHit = { |self, n| n.isKindOf(Dictionary) and: { n[\instrument].notNil } };
 // the Complexity a sound with a "fill" plays at: its own (true) or its stem's ("more")
@@ -237,11 +237,12 @@
 	{ (cc: self.slotCCs(slot)[key], label: self.instStem(self.track.inst.bySlot[slot])[\stem][\controls][key][\label]) } };
 // A column's echo: every sound's strip sends into its orbit's echo, x = 0 none ... 1 full, at once also on sounding notes.
 // A slot stem's send is the state bus its Strip page moves too (the last move wins); fx stems and pad voices: the strip.
-~ce.instEcho = { |self, c, x, send| c[\variants].do { |v| var stem = self.instStem(v), state = stem !? { stem.stateName(\sEcho) };
+~ce.instEcho = { |self, c, x, send| c[\variants].do { |v| self.instEchoOf(v, x, send) } };
+~ce.instEchoOf = { |self, v, x, send| var stem = self.instStem(v), state = stem !? { stem.stateName(\sEcho) };
 	if(state.notNil and: { self.stateBus[state].notNil }) { self.setState(state, x, send) } {
 		var strips = (self.stripNode ? ())[if(stem.notNil) { stem[\stemName] } { \lk }] ? ();
 		if(stem.notNil) { strips = strips.values } { strips = [strips[("n" ++ v[\pad]).asSymbol]].reject(_.isNil) };
-		strips.do { |id| send.([\n_set, id, \sEcho, x]) } } } };
+		strips.do { |id| send.([\n_set, id, \sEcho, x]) } } };
 // After the volume parameters exist: a wheel's own parameter, and the entries' start values. A wheel of variants
 // (wheel: [slots]) crossfades their levels: off at 0 (= 100 %), then each variant at an equal distance.
 ~ce.instBindStart = { |self, c| (c[\knobBind] ? []).do { |b, i|
@@ -276,7 +277,10 @@
 		case { controls.isEmpty } { "-" } { all.isNil } { controls[0][\label] } { self.instEditLabels[all.asSymbol] } }
 	{ c[\controls][k - 1].notEmpty } { self.instEditLabels[self.instEditRows[0][k - 1]] }
 	{ "-" } };
-~ce.instColumnValue = { |self, c, k| var controls = c[\controls][k - 1];
+// new sounds of the pattern feedback have knob values of their own (feedback-sounds.scd): the pad pressed last
+~ce.instColumnValue = { |self, c, k| c[\focus] !? { |v| v[\guest] } !? { |guest| self.feedbackJobs(c[\focus])[k - 1] !? { |job| guest[\knobs][job] } }
+	?? { self.instOwnValue(c, k) } };
+~ce.instOwnValue = { |self, c, k| var controls = c[\controls][k - 1];
 	if(controls.size == 1) { self.instControlValue(controls[0]) } { c[\knobs][k - 1] } };
 // the control that the LC knob with CC num turns right now, alone (nil: none, or several at once)
 ~ce.instKnobTarget = { |self, num| var inst = self.track !? { |t| t[\inst] }, n = (num - 13) % 8 + 1, k = (num - 13) div: 8 + 1;
@@ -286,7 +290,9 @@
 		{ self.instEditColumn(n) } { self.instEditControl(n, k) }
 		{ controls.isNil or: { self.instColumnShape(c).notNil } } { nil }
 		{ controls[k - 1].size == 1 } { controls[k - 1][0] } } };
-~ce.instColumnTurn = { |self, c, k, value, send| var shape = self.instColumnShape(c), controls = c[\controls][k - 1];
+~ce.instColumnTurn = { |self, c, k, value, send|
+	if(self.instColumnShape(c).notNil or: { self.feedbackTurnKnob(c, k, value, send).not }) { self.instOwnTurn(c, k, value, send) } };
+~ce.instOwnTurn = { |self, c, k, value, send| var shape = self.instColumnShape(c), controls = c[\controls][k - 1];
 	if(shape.notNil) { if(self.performSeqShapeKnob(shape, k, value)) { self.lpRepaint; self.uiPush } } {
 		// sounds that began at the same place follow the knob itself, others move by the same turn and keep their distance
 		var delta = value - c[\knobs][k - 1], follow = controls.size == 1 or: {

@@ -45,6 +45,7 @@ Keys:
 | F | fullscreen |
 | ? | help for the page you are on |
 | A, L, B, H, V, W | axes, labels, beat rings, controller frame, look (deck, ocean, clean), pan width |
+| G | hide or show the figures beside the controllers (the spectrum and how the set went so far); also in Settings, MIDI panel |
 
 ## Good to know
 

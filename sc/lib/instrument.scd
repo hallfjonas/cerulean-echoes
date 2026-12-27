@@ -18,6 +18,9 @@
 //              (none: true)                          no job
 //   an entry of the file's "patterns" (slot → patterns added to the stem's own): db: its level in dB against the
 //            others; joins: per 16th the Complexity (0 to 1) from which it plays; accents: per 16th how hard (1 = as is)
+//   a variant's made: (id, setup, octave, chord, break, level, size, params, hits, gain, knobs): the pad plays this new sound of the
+//            pattern feedback (feedback-sounds.scd) in place of its slot's stem, whose strip it uses; name: the sound's
+//   feedbackTrack: the track whose ranking history the feedback goes on with (tools/trajectory/pattern-feedback.mjs)
 //   a variant's fill: true: a Complexity for a sound without its own (instrument-edit.scd, instFill); "more": the same on
 //   top of its own Complexity, reach: so many 16ths after its last hit, also into the next bar (0: to the bar line)
 //   a column's buttons (optional): (b1: [slots], b2: [slots]): the stems a button presses together, instead of the
@@ -83,9 +86,9 @@
 				freeze: v[\freeze].asString == "true", shape: v[\shape].asString == "true", edit: v[\edit],
 				seqProfile: v[\seqProfile] !? (_.asSymbol), twin: v[\twin] !? (_.asSymbol),
 				complexity: v[\complexity].asString == "true",
-				kickActivity: v[\kickActivity].asString == "true", fill: v[\fill].asString == "true",
+				made: v[\made], kickActivity: v[\kickActivity].asString == "true", fill: v[\fill].asString == "true",
 				fillReach: if(v[\fill].asString == "more" or: { v[\reach].notNil }) { (v[\reach] ? 0).asString.asInteger }) };
-		(name: c[\name] ? "", n: ci + 1, variants: vs, down: (), knobBind: c[\knobs], buttonBind: c[\buttons], sets: c[\sets], startSet: c[\startSet].asString == "true") };
+		(name: c[\name] ? "", n: ci + 1, variants: vs, down: (), knobBind: c[\knobs], buttonBind: c[\buttons], sets: c[\sets], startSet: c[\startSet] !? { |n| n.asString.asInteger }) };
 	// the stems' CCs move up (a fresh core per load, sc/engine.scd: the next track gets the plain numbers back)
 	self.cc = 0 ! (256 + shift);
 	self.slotCCs = { |s, slot| var c = slotCCs.value(s, slot);
@@ -104,8 +107,12 @@
 	// pattern suggestions (suggest.scd)
 	if(track[\seqGrid]) { json[\suggest] !? { |s| track[\suggest] = (energy: (s[\energy] ? 5).asString.asFloat,
 		sounds: (s[\sounds] ? []).collect(_.asSymbol)) } };
+	// the sounds whose patterns can be compared (feedback.scd)
+	if(track[\seqGrid]) { json[\feedback] !? { |sounds| track[\feedback] = sounds.keys.collect(_.asSymbol); track[\moods] = json[\chapters] } };
 	if(track[\performanceLayout]) { track[\drumSlots] = (json[\drumBank] ? []).keep(8).collect(_.asSymbol) };
 	cols = (json[\columns] ? []).keep(8).collect(column);
+	if((track[\feedback] ? []).any { |key| key.asString.beginsWith("new:") }) { self.feedbackLoad } {
+		if(cols.any { |c| c[\variants].any { |v| v[\made].notNil } }) { Error("a pad's made needs feedback with new: sounds").throw } };
 	if(cols.size < 8) { cols = cols ++ (cols.size..7).collect { |ci| column.((), ci) } };
 	// the start: every stem variant's fader at 0 (level 0; a backing stem's fader too, stemtrack.scd starts it at 1),
 	// the slot stems not on muted; the LC's knobs and faders take the active sounds' values after the build (instShowAll)
@@ -137,6 +144,13 @@
 	if(track[\performanceLayout] and: { track.inst.bySlot.values.any { |v| v[\fill] or: { v[\fillReach].notNil } } }) { var step = track[\slotStep];
 		track[\slotStep] = { |t, slot, k| var notes = step.(t, slot, k), v = t.inst.bySlot[slot];
 			if(v.notNil and: { v[\fill] or: { v[\fillReach].notNil } } and: { (ce.instPatternAt(v, k) ? ())[\joins].isNil }) { ce.instFill(v, k, notes) } { notes } } };
+	// a pad that plays a new sound (feedback-sounds.scd)
+	if(track[\feedback].notNil) { var step = track[\slotStep];
+		track[\slotStep] = { |t, slot, k| var v = t.inst.bySlot[slot];
+			if(v.notNil and: { v[\guestNext].notNil } and: { (k % 16) == 0 }) { ce.feedbackTurn(v) };
+			if(v.isNil or: { v[\guest].isNil }) { step.(t, slot, k) } {
+				// the pad's own sound only keeps its control messages
+				step.(t, slot, k).select { |n| n[\msg].notNil } ++ ce.feedbackNotes(v, k) } } };
 	// the steps each sound last played (the grid shows them for a sound without a sequencer)
 	if(track[\seqGrid]) { var step = track[\slotStep];
 		track[\slotStep] = { |t, slot, k| var notes = step.(t, slot, k), v = t.inst.bySlot[slot];
@@ -146,6 +160,8 @@
 	build = track[\build];
 	track[\build] = { |t, ce2| build.(t, ce2); ce.instBuild(t); if(t[\seqGrid]) { ce.instGridBuild(t) }; ce2.lpRepaint };
 	track[\lpPress] = { |t, row, col, vel| case
+		{ t[\seqGrid] and: { ce.feedbackIsPick(row, col) } } { ce.feedbackPick(row, col) }
+		{ t[\seqGrid] and: { ce.feedbackIsPad(row, col) } } { ce.feedbackTap(row - 1, col) }
 		{ t[\seqGrid] and: { ce.instBankMode.not } and: { row >= 7 } } { ce.instGridStep((row - 7) * 8 + col - 1) }
 		{ ce.instSeqMode and: { row >= 7 } } { ce.instSeqStep((row - 7) * 8 + col - 1) }
 		{ ce.instBankMode and: { col <= 7 and: { row >= 7 } } } { ce.instBankPad(row, col) }
@@ -193,7 +209,7 @@
 					s.instShow(c); s.instLcNames(c[\n]) };
 				s.lpRepaint; s.drumFeedback } } } };
 	// the virtual Launchpad's right-click: active, nothing switched
-	track[\lpFocus] = { |t, row, col| if(row <= 6 and: { col <= 7 }) {
+	track[\lpFocus] = { |t, row, col| if(row <= 6 and: { col <= 7 } and: { ce.feedbackIsPad(row, col).not }) {
 		ce.instVariant(row, col) !? { |v|
 			if(t[\seqGrid]) { ce.instSetTarget(v) };
 			case
@@ -250,9 +266,10 @@
 			{ name } };
 		if(t[\seqGrid]) { side = side.collect { |label, i| if(ce.instGridSideOwn(i + 1)) { ce.instGridSides[i + 1] } { label } } };
 		(name: t.name, columns: cols.collect { |c, ci| (name: c[\name], title: if(ci == 7) { t.inst[\setsOf] !? { |open| open[\name] } }, variants: case { ci == 7 and: { t.inst[\setsOf].notNil } } { t.inst[\setsOf][\sets].collect { |set| set[\name] }.extend(8, "") }
-			{ ci == 7 and: { lb[\pads].notNil } } { lb[\pads] } {
-			c[\variants].collect { |v| v[\name] } }, editable: c[\variants].collect { |v| ce.instEditable(t, v) }) },
-			rows: "" ! 8, top: top, side: side, bank: ce.bankView, mod: if(t.livePatches.notEmpty) { t.inst.top[2] },
+			{ ci == 7 and: { lb[\pads].notNil } } { lb[\pads] }
+			{ ce.feedbackIsPad(1, ci + 1) } { ce.feedbackAt(ci + 1)[\names] } {
+			c[\variants].collect { |v| self.instPadName(v) } }, editable: c[\variants].collect { |v| ce.instEditable(t, v) }) },
+			rows: "" ! 8, top: top, side: side, feedback: ce.feedbackView, picked: ce.feedbackPicked, bank: ce.bankView, mod: if(t.livePatches.notEmpty) { t.inst.top[2] },
 			seq: case { t[\seqGrid] and: { ce.instBankMode.not } and: { ce.instTarget.notNil } } { ce.instGridView } { ce.instSeqMode } { ce.instSeqView },
 			freeze: cols.collect { |c| (self.instFreezeState(c) ? "").asString },
 			shape: cols.collect { |c| (self.instShapeState(c) ? "").asString },
@@ -329,6 +346,7 @@
 		c[\variants].do { |v| if(v[\on] and: { v[\pad].notNil }) { self.lkOn[v[\pad]] = true } };
 		if(t[\columnMix] and: { n <= 7 }) { self.instColumnStart(c) };
 		if(t[\performanceLayout] and: { n <= 7 }) { c[\variants].do { |v| self.instRegisterPerformanceParams(v) }; self.instBindStart(c) };
+		if(t[\feedback].notNil and: { n <= 7 }) { c[\knobStart] = (1..3).collect { |k| self.instColumnValue(c, k) } };
 		if(n <= 7) {
 			c[\muteL] = self.latch(1, 0, { |i| self.instLevels(c, self.instSend); self.uiPush });
 			c[\soloL] = self.latch(1, 0, { |i| cols.do { |x| self.instLevels(x, self.instSend) }; self.uiPush });
@@ -344,6 +362,7 @@
 			}
 		}) }
 	};
+	cols.do { |c| c[\variants].do { |v| v[\made] !? { self.feedbackMakeOwn(v) } } };
 	self.instShowAll(false, { |m| });
 	if(self.drumSlots.notEmpty) {
 		t[\drumReady] = true;
@@ -435,6 +454,8 @@
 	if(x > 0.5 and: { which == \b1 } and: { vs.notEmpty } and: { vs.every { |t| t[0][\slot].isNil } }) { self.status(vs[0][0][\name], "no patterns") };
 	self.uiPush } } };
 
+// what a pad is called: a new sound on it goes by its own name
+~ce.instPadName = { |self, v| v[\guest] !? { |guest| guest[\name] } ? v[\name] };
 ~ce.instStem = { |self, v| v !? { v[\slot] !? { |s| self.track.columns[s] ?? { self.track.backing[s] } } } };
 ~ce.instFreezeStem = { |self, c| var v = if(self.track[\columnMix]) { c[\variants].detect { |x| x[\freeze] } } { self.instLast(c) };
 	if(v.notNil and: { v[\freeze] }) { self.instStem(v) } };
@@ -645,6 +666,11 @@
 	{ t.backing[v[\slot]].notNil } { v[\playing] = v[\playing].not; self.instLevels(t.inst.columns[v[\ci]], self.instSend) }
 	{ self.instMuteNow(v[\slot]); v[\twin] !? { |slot|
 		if(t.mix.muted.includes(slot) != t.mix.muted.includes(v[\slot])) { self.instMuteNow(slot) } } };
+	// a new sound that waits for the bar line does not wait on a silent pad
+	if(v[\guestNext].notNil and: { self.instOn(v).not }) { self.feedbackTurn(v) };
+	// a new sound that outlived its round goes when its pad goes off
+	if(v[\guest].notNil and: { v[\guest][\leaving] == true } and: { self.instOn(v).not }) { self.feedbackUnguest(v) };
+	if(t[\feedback].notNil and: { self.instOn(v) }) { self.feedbackFocus(v) };
 	self.lpRepaint; self.drumFeedback };
 // a stem variant's mute flips at once (not at the next bar as the stem tracks' mute, stemtrack.scd): its strip's gain;
 // the stem plays on muted, so it comes back on the beat. A press still waiting for the bar is dropped (the pad shows
@@ -717,7 +743,7 @@
 		} }
 	} };
 	(rows: rows, names: names, labels: labels, on: on, endless: (13..36).select { |cc| self.isEndless(cc) }, unavailable: unavailable.asArray,
-		inst: (last: t.inst.columns.collect { |c| self.instLast(c) !? { |v| c[\variants].indexOf(v) + 1 } ? 0 },
+		inst: (last: t.inst.columns.collect { |c| if(self.feedbackIsPad(1, c[\n])) { self.feedbackRow(self.feedbackAt(c[\n])[\v]) } { self.instLast(c) !? { |v| c[\variants].indexOf(v) + 1 } ? 0 } },
 			shape: t.inst.columns.collect { |c|
 				self.instColumnShape(c) !? { |stem| self.performSeqShapeValues(stem) } ? [] },
 			edit: t.inst[\editing] !? { |p| (note: p[\note], name: p[\variant][\name], columns: p[\columns],

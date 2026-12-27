@@ -58,9 +58,13 @@ export const scan = () => {
     const name = path.basename(file, '.instrument')
     if (scIds.has(name)) continue
     scIds.add(name)
-    let exportable = false
-    try { exportable = JSON.parse(fs.readFileSync(file, 'utf8')).performanceLayout === true } catch {}
-    entries.push({ id: unique(name), kind: 'live', label: name, path: file, scripts: [], engine: 'sc', view: 'instrument', exportable })
+    let exportable = false, feedback = false
+    try {
+      const instrument = JSON.parse(fs.readFileSync(file, 'utf8'))
+      exportable = instrument.performanceLayout === true
+      feedback = !!instrument.feedback   // its patterns can be generated and ranked (pattern-feedback.mjs)
+    } catch {}
+    entries.push({ id: unique(name), kind: 'live', label: name, path: file, scripts: [], engine: 'sc', view: 'instrument', exportable, feedback })
   }
   for (const name of listProjects(repo)) {
     entries.push({ id: unique('sample-' + name), kind: 'lab', label: 'Sample: ' + name, path: projectFile(name, repo),

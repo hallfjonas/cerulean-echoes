@@ -209,6 +209,8 @@
 	OSCdef(\ce_ui_lknote, { |msg| self.lkFire(msg[1].asInteger, msg[2].asInteger.clip(1, 127) / 127, msg[3].asInteger) }, '/ce/lknote').permanent_(true);
 	// the Live page's virtual Launchpad X: note | cc, its Programmer-mode number, value 0-127 (0: released; launchpad-x.scd)
 	OSCdef(\ce_ui_lp, { |msg| { self.lpIn(msg[1].asSymbol, msg[2].asInteger, msg[3].asInteger.clip(0, 127)) }.try { |e| e.reportError } }, '/ce/lp').permanent_(true);
+	// six patterns to compare on a Launchpad column (feedback.scd)
+	OSCdef(\ce_ui_feedback, { |msg| self.feedbackMessage(msg[1], msg[2]) }, '/ce/feedback').permanent_(true);
 	self.uiHello;
 	self.uiBeatStart;
 };
@@ -236,5 +238,5 @@
 	self.lpRepaint;   // also draws the lights anew: a load's start mutes are applied without a repaint
 };
 ~ce.stopUI = { |self| self.uiOn = false; self.uiBeat !? (_.stop); self.uiSpecStop;
-	[\ce_ui_cc, \ce_ui_hello, \ce_ui_act, \ce_ui_lkcc, \ce_ui_lknote, \ce_ui_lp].do { |k| OSCdef(k).free } };
+	[\ce_ui_cc, \ce_ui_hello, \ce_ui_act, \ce_ui_lkcc, \ce_ui_lknote, \ce_ui_lp, \ce_ui_feedback].do { |k| OSCdef(k).free } };
 );
