@@ -264,16 +264,18 @@ export const cleanGroup = ({ ids, fits } = {}, known) => {
 
 // --- compete ---
 // Six of the better half of the rated patterns (at least twelve of them, or all), the higher the likelier. A pattern compared
-// only once comes up more often, one of the last round or one that already met those drawn less often.
-export const drawRound = ({ patterns, rounds }, { count = COUNT, random = Math.random } = {}) => {
-  const rated = patterns.filter(p => p.rounds > 0 && !p.own)
+// only once comes up more often, one of the last round or one that already met those drawn less often. held: what the column's pads hold
+// when only some are drawn for: none of it comes again, and having met it counts too.
+export const drawRound = ({ patterns, rounds }, { count = COUNT, random = Math.random, held = [] } = {}) => {
+  const rated = patterns.filter(p => p.rounds > 0 && !p.own && !held.includes(p.id))
+  if (held.length && rated.length < count) throw new Error(`Compete needs ${count} ranked ${count === 1 ? 'stem that is' : 'stems that are'} not on the pads already, there ${rated.length === 1 ? 'is' : 'are'} ${rated.length}`)
   if (rated.length < count) throw new Error(`Compete needs ${count} ranked patterns of this sound, it has ${rated.length}. Generate and rank a round first.`)
   const pool = rated.slice(0, Math.max(12, Math.ceil(rated.length / 2)))
   const last = new Set(rounds.at(-1)?.patterns.map(p => p.id)), drawn = []
   while (drawn.length < count) {
     const left = pool.filter(p => !drawn.includes(p))
     const weights = left.map(p => Math.exp((p.score - pool[0].score) / 200) * (p.rounds <= 1 ? 2 : 1) * (last.has(p.id) ? 0.3 : 1)
-      * 0.5 ** drawn.filter(d => p.met.has(d.id)).length)
+      * 0.5 ** (drawn.filter(d => p.met.has(d.id)).length + held.filter(id => p.met.has(id)).length))
     let at = random() * weights.reduce((a, b) => a + b, 0)
     const i = weights.findIndex(w => (at -= w) < 0)
     drawn.push(left[i < 0 ? left.length - 1 : i])

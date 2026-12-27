@@ -563,6 +563,11 @@ test('marked pads in several columns: a request and a round each, one that fails
     const tops = await call(`state?track=${track}&slot=new:tops`)
     assert.ok(tops.round.patterns.length === 6 && tops.patterns.every(p => p.rounds === 0))
     assert.equal((await call('generate', { track, columns: [columns[0], columns[0]] })).status, 400)
+    // compete for marked pads: ranked stems that are not on the pads, the others stay
+    const stem = made.round.patterns[1], drawn = await call('compete', { track, slot: 'new:bass', columns: [{ slot: 'new:bass', only: [4] }, { slot: 'new:tops', only: [0] }] })
+    assert.deepEqual([drawn.made, drawn.failed.map(f => f.column), drawn.round.patterns.map(p => !!p.own)], [['bass'], ['tops'], [true, true, true, true, false, true]])
+    assert.equal(drawn.round.patterns[4].id, stem.id)
+    assert.deepEqual(dealt.at(-1).only, [4])
     broken = 'tops'
     const half = await call('generate', { track, slot: 'new:tops', columns })
     assert.deepEqual([half.slot, half.made, half.failed], ['new:bass', ['bass'], [{ column: 'tops', error: 'no answer' }]])

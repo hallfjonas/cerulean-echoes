@@ -8,7 +8,7 @@
 //                             with a column: score, kept, canBack, columnsKept: [{ round, names, score }], waits: why none can be drawn, or null
 //   POST /feedback/generate   { track, slot, energy, groove, mood, prompt, only: [pads, 0 = top] }  → the state, with a new round on the pads; only: just these get new ones;
 //                             columns: [{ slot, only }] instead of only: several columns, a round each, slot: the one to show; answers made and failed too
-//   POST /feedback/compete    { track, slot }                                 → the same, drawn from the history
+//   POST /feedback/compete    { track, slot, only | columns }                 → the same, drawn from the history
 //   POST /feedback/draw       { track, column }                              → the column's state, with a column drawn from the stems heard so far
 //   POST /feedback/swap       { track, round, pad, text }                     → one pad of it changed: by the scores, or by Claude when there is a text
 //   POST /feedback/back       { track, round }                                → the last swap taken back
@@ -250,10 +250,10 @@ export const createPatternFeedback = ({ find, getSc, ask = askClaude, dir = feed
   }
   // what a round is about: { sound, only }, only: the picked pads; all of them = a round as always
   const planOf = (track, mode, { slot, only }) => {
-    const sound = soundOf(track, slot), picked = mode === 'generate' ? [...new Set(only ?? [])].map(Number).sort((a, b) => a - b) : []
+    const sound = soundOf(track, slot), picked = [...new Set(only ?? [])].map(Number).sort((a, b) => a - b)
     if (picked.some(i => !(Number.isInteger(i) && i >= 0 && i < sound.count))) throw fail(400, 'only: pads of the column, 0 = the top one')
     const some = picked.length && picked.length < sound.count ? picked : null
-    if (some && !sound.fresh && (replay(track.history, sound.slot).rounds.at(-1)?.patterns.length ?? 0) < sound.count) throw fail(409, 'Generate all six patterns of this sound first')
+    if (some && !sound.fresh && (replay(track.history, sound.slot).rounds.at(-1)?.patterns.length ?? 0) < sound.count) throw fail(409, 'Put six patterns of this sound on the pads first')
     return { sound, only: some }
   }
   // the round of one column, asked or drawn and kept; playing: what plays beside it
@@ -263,7 +263,10 @@ export const createPatternFeedback = ({ find, getSc, ask = askClaude, dir = feed
     const started = now(), used = []
     try {
       if (mode === 'compete') {
-        try { round.patterns = drawRound(replay(track.history, sound.slot), { count: sound.count, random }) } catch (error) { throw fail(409, error.message) }
+        const held = only && staying(track, sound, playing)
+        let drawn
+        try { drawn = drawRound(replay(track.history, sound.slot), { count: only?.length ?? sound.count, random, ...held && { held: held.map(p => p.id) } }) } catch (error) { throw fail(409, error.message) }
+        round.patterns = held ? held.map((p, i) => drawn[only.indexOf(i)] ?? p) : drawn
       } else round.patterns = await generate(track, sound, round, u => used.push(u), playing, also)
       log.log('feedback', mode, { track: track.id, of: sound.slot, patterns: round.patterns.length, ms: now() - started })
     } finally { spend(track, { of: sound.slot, round: round.round, ok: !!round.patterns }, used, round.at) }
@@ -275,7 +278,7 @@ export const createPatternFeedback = ({ find, getSc, ask = askClaude, dir = feed
   // body.slot, or of the first one; failed: the columns without a round
   const begin = async (mode, body) => {
     if (body.column) throw fail(400, mode === 'compete' ? 'Whole columns cannot compete yet' : 'Columns are drawn, not generated')
-    const track = open(body.track), several = mode === 'generate' && Array.isArray(body.columns) && body.columns.length > 0
+    const track = open(body.track), several = Array.isArray(body.columns) && body.columns.length > 0
     const plans = (several ? body.columns : [body]).map(one => planOf(track, mode, one))
     if (new Set(plans.map(p => p.sound.column)).size < plans.length) throw fail(400, 'columns: each one once')
     needsPlay(track)
@@ -283,7 +286,7 @@ export const createPatternFeedback = ({ find, getSc, ask = askClaude, dir = feed
     busy = plans.map(p => p.sound.slot).join(', ')
     let results
     try {
-      const playing = mode === 'generate' ? await getSc().feedbackSounds().catch(() => null) : null, id = `r${now().toString(36)}`
+      const playing = mode === 'generate' || plans.some(p => p.only) ? await getSc().feedbackSounds().catch(() => null) : null, id = `r${now().toString(36)}`
       results = await Promise.allSettled(plans.map((plan, i) => makeRound(track, mode, plan, body, several ? `${id}${'abcdefg'[i]}` : id, playing,
         plans.filter(p => p !== plan).map(p => p.sound.column))))
     } finally { busy = null }

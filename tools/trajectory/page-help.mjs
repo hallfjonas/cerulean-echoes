@@ -37,7 +37,7 @@ const LIVE = [
     'Tap a pad to hear it. Click the rank boxes best first (= for a tie), add notes, Save round.',
     'One at a time / Together: a tap plays a pad alone, or adds it to those that play. Goes together / Clashes keeps what you hear as a group.',
     'Column instead of Pad: Draw column puts one of your heard stems on each pad. Swap changes one, with words Claude picks or writes it; Keep column saves it.',
-    'Compete puts six of the better ranked ones against each other; every ranking moves the scores.',
+    'Compete puts six of the better ranked ones against each other, or fills only the marked pads with them; every ranking moves the scores.',
     'Cost, at the bottom: tokens and dollars at list price for today, this month and in all; each round shows its own.',
     'Closing the drawer gives the pads back. Record Arm on the Launchpad keeps a pattern of a sequenced sound.'] },
   { heading: 'Stem swap', text: ['Stem tracks only: click a column\'s name in the Live panel.',

@@ -27,7 +27,7 @@ your own account's quota.
 
 ### New ones on some pads only
 
-While the drawer is open on Generate, **Shift + click** a pad on the screen, or hold Shift (Session) on the Launchpad and tap it: the
+While the drawer is open on Pad, **Shift + click** a pad on the screen (Shift on the computer keyboard), or hold Shift (Session) on the Launchpad and tap it: the
 pad is marked and pulses white. The buttons above Generate show the same marks. **Generate 2 of 6** then replaces only the marked
 pads, with your sliders and instruction as always. The others stay as they are and play on; Claude is told what they are.
 
@@ -41,6 +41,8 @@ pads, with your sliders and instruction as always. The others stay as they are a
 - Each column keeps its own round and ranking. The buttons above the cards (tops, bass …) switch between the columns that have
   a round on the pads. Every column's round stays there until the drawer closes or that column gets a new one.
 - With one of the column's own sounds (six patterns of it) this works once six patterns are on the pads.
+- **Compete** does the same with stems you ranked before: **Draw 2 of 6** puts two of the better half on the marked pads, never one that is
+  on the pads already. It asks nobody and costs nothing.
 - Compete and drawn columns never use the column's own sounds from such a round.
 
 **Pad / Column** switches between single stems and whole columns.
