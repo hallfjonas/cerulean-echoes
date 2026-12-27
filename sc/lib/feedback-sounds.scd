@@ -37,7 +37,6 @@
 ~ce.feedbackParam = { |self, id, key| var k = key.asString; (id.asString ++ k[0].toUpper ++ k.drop(1)).asSymbol };
 
 // --- guests on the pads ---
-~ce.feedbackGuests = { |self, data, vs| data[\items].do { |item, i| self.feedbackGuest(vs[i], item, data) } };
 ~ce.feedbackGuest = { |self, v, item, data| self.feedbackSeat(v, self.feedbackMake(v, item, data)) };
 // the guest takes the pad
 ~ce.feedbackSeat = { |self, v, guest|

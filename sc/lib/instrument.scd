@@ -156,6 +156,7 @@
 	build = track[\build];
 	track[\build] = { |t, ce2| build.(t, ce2); ce.instBuild(t); if(t[\seqGrid]) { ce.instGridBuild(t) }; ce2.lpRepaint };
 	track[\lpPress] = { |t, row, col, vel| case
+		{ t[\seqGrid] and: { ce.feedbackIsPick(row, col) } } { ce.feedbackPick(row, col) }
 		{ t[\seqGrid] and: { ce.feedbackIsPad(row, col) } } { ce.feedbackTap(row - 1) }
 		{ t[\seqGrid] and: { ce.instBankMode.not } and: { row >= 7 } } { ce.instGridStep((row - 7) * 8 + col - 1) }
 		{ ce.instSeqMode and: { row >= 7 } } { ce.instSeqStep((row - 7) * 8 + col - 1) }
@@ -264,7 +265,7 @@
 			{ ci == 7 and: { lb[\pads].notNil } } { lb[\pads] }
 			{ t.inst[\feedback].notNil and: { ce.feedbackIsPad(1, ci + 1) } } { t.inst[\feedback][\names] } {
 			c[\variants].collect { |v| self.instPadName(v) } }, editable: c[\variants].collect { |v| ce.instEditable(t, v) }) },
-			rows: "" ! 8, top: top, side: side, feedback: ce.feedbackView, bank: ce.bankView, mod: if(t.livePatches.notEmpty) { t.inst.top[2] },
+			rows: "" ! 8, top: top, side: side, feedback: ce.feedbackView, picked: ce.feedbackPicked, bank: ce.bankView, mod: if(t.livePatches.notEmpty) { t.inst.top[2] },
 			seq: case { t[\seqGrid] and: { ce.instBankMode.not } and: { ce.instTarget.notNil } } { ce.instGridView } { ce.instSeqMode } { ce.instSeqView },
 			freeze: cols.collect { |c| (self.instFreezeState(c) ? "").asString },
 			shape: cols.collect { |c| (self.instShapeState(c) ? "").asString },

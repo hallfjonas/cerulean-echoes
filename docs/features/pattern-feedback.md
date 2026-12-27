@@ -25,6 +25,20 @@ your own account's quota.
 9. Changed your mind later? **Scores** at the bottom lists every ranked pattern of the sound; + and − move one a place up or down.
 10. **Compete** takes six from the better half of your ranked patterns of this sound. Same pads, same ranking.
 
+### New ones on some pads only
+
+While the drawer is open on Generate, **Shift + click** a pad on the screen, or hold Shift (Session) on the Launchpad and tap it: the
+pad is marked and pulses white. The buttons above Generate show the same marks. **Generate 2 of 6** then replaces only the marked
+pads, with your sliders and instruction as always. The others stay as they are and play on; Claude is told what they are.
+
+- **Ranking**: all pads of the column are in the round, so there are always the same number to compare. A new stem that stayed
+  keeps its score from round to round. The column's own sounds can be ranked too: each has one entry and one score. Scores
+  belong to this column of this track.
+- The marks stay after Generate, so pressing it again replaces the same pads once more. **Clear marks** goes back to all pads.
+- One column at a time: a mark in another column starts there, and the drawer follows.
+- With one of the column's own sounds (six patterns of it) this works once six patterns are on the pads.
+- Compete and drawn columns never use the column's own sounds from such a round.
+
 **Pad / Column** switches between single stems and whole columns.
 
 ## Whole columns
@@ -174,7 +188,7 @@ join above the start. On tops Complexity moves the clap only, and harmony has no
 ## Where it is kept
 
 `~/Documents/cerulean-echoes/pattern-feedback/<track>.jsonl`, outside the repo and shared by every copy of the player. Lines are
-only ever added: a round (settings, instruction, the patterns), a rating (ranks, notes), a move (+ or −), a group (which patterns, does it fit), a swap, back or keep of a column, what the mastering heard of a stem (`heard`), the knobs you turned for one (`knobs`), or a cost (tokens by kind, dollars, model, worked or failed). Scores are computed from it
+only ever added: a round (settings, instruction, the patterns; `only`: the pads that got new ones), a rating (ranks, notes), a move (+ or −), a group (which patterns, does it fit), a swap, back or keep of a column, what the mastering heard of a stem (`heard`), the knobs you turned for one (`knobs`), or a cost (tokens by kind, dollars, model, worked or failed). Scores are computed from it
 each time, so the formula can change later without losing anything. Delete the file to start over.
 
 ## Know this

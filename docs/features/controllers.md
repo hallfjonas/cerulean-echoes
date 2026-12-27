@@ -88,7 +88,7 @@ you move something. Every control sends a number from 0 to 127.
   knobs, then its page knobs), as `019-lsd-opus-lp` did for its stems. A drum pad that has the knobs keeps them. An
   instrument turns this on with `"lkFollow": true`.
 - 021's **step grid** (`"seqGrid": true`): rows 7 and 8 always show the 16 steps of the pad tapped last, with a running
-  light. Shift + tap picks a pad without switching it. Kick, ghost, closed hat, open hat, shaker, low perc, mid perc,
+  light. Shift + tap picks a pad without switching it (with the pattern feedback drawer open: marks it for new sounds). Kick, ghost, closed hat, open hat, shaker, low perc, mid perc,
   sub and the seq bass are sequenced: tap a step to add or remove it. Any other pad shows what
   it last played. Seq opens the pattern knobs of the pad on the grid; while it is on, a pad without a sequencer only plays
   and the grid stays. Top buttons 1 / 2 (▲ / ▼), and Cycle on the LC

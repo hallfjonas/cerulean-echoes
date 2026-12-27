@@ -1654,6 +1654,28 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 						ce.instToggle(v);
 						if(v[\guest].notNil or: { track.lpView(track)[\columns][n - 1][\variants] != names }) { wrong.add([c[\name], \back]) } };
 					wrong.isEmpty or: { "  new sounds: %".format(wrong).postln; false } });
+				check.("% new sounds on picked pads: Shift + tap picks, only those change, the others play on".format(name), {
+					var d = File.readAllString(root +/+ "tools/sc-test/feedback-sounds.json").parseJSON.detect { |x| x["setup"] == "synth" }, wrong = List[];
+					var run = banked.value, ce = run[0], track = run[1], vs, n, deal, own = (own: true, name: "own");
+					var item = { |i, id| ce.jsonEvent(d["items"][i]).put(\id, id).put(\gain, -6) };
+					ce.lcFeedback = false;
+					vs = d["pads"].keep(3).collect { |slot| track.inst.bySlot[slot.asSymbol] }; n = vs[0][\ci] + 1;
+					deal = { |round, only, items| ce.feedbackMessage(\deal, ce.toJSON((round: round, slot: d["slot"], pads: d["pads"], setup: d["setup"], octave: d["octave"], chord: d["chord"], level: d["level"], only: only, items: items))) };
+					// no pick without the drawer; with it the tap switches nothing
+					ce.feedbackMessage(\picking, 1); track.lpButton(\top, 5, true);
+					vs.do { |v| if(ce.instOn(v)) { ce.instToggle(v) } }; tapPad.(ce, 2, n); tapPad.(ce, 3, n); tapPad.(ce, 3, n);
+					track.lpButton(\top, 5, false);
+					if([\on, \col, \rows].collect { |k| ce.feedbackPicked[k] } != [true, n, [1]] or: { vs.any { |v| ce.instOn(v) } }) { wrong.add([\picked, ce.feedbackPicked]) };
+					// the own sound of pad 1 plays on, pad 2 gets a new one
+					ce.instToggle(vs[0]); deal.("p1", [1], [own, item.(0, "a"), own]);
+					if(ce.instOn(vs[0]).not or: { vs.collect { |v| v[\guest].notNil } != [false, true, false] } or: { ce.instOn(vs[1]) }) { wrong.add(\first) };
+					// then pad 1: the new one on pad 2 stays the same and plays on
+					ce.instToggle(vs[1]); deal.("p2", [0], [item.(1, "b"), item.(0, "a"), own]);
+					if(ce.instOn(vs[1]).not or: { ce.instOn(vs[0]) } or: { vs.collect { |v| v[\guest] !? { |g| g[\id] } } != ["b", "a", nil] }) { wrong.add(\second) };
+					if(ce.feedbackView[\round] != "p2" or: { ce.feedbackView[\playing] != [1] }) { wrong.add([\view, ce.feedbackView]) };
+					ce.instToggle(vs[1]); ce.feedbackStop; ce.feedbackMessage(\picking, 0);
+					if(vs.any { |v| v[\guest].notNil } or: { ce.feedbackPicked[\rows].notEmpty }) { wrong.add(\back) };
+					wrong.isEmpty or: { "  picked pads: %".format(wrong).postln; false } });
 				check.("% new sounds: a pressed pad brings its own knob values, the others keep their differences, closing gives the column's back".format(name), {
 					var d = File.readAllString(root +/+ "tools/sc-test/feedback-sounds.json").parseJSON.detect { |x| x["setup"] == "synth" }, wrong = List[];
 					var run = banked.value, ce = run[0], track = run[1], data, vs, c, n, k, before, value, near = { |a, b| (a - b).abs < 0.002 }, score;

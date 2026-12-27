@@ -22,7 +22,7 @@ export const columnKey = ids => [...ids].sort().join('|')
 // --- what may stand where ---
 export const padsOf = (sounds, column) => sounds.find(s => s.column === column && s.fresh)?.pads ?? sounds.filter(s => s.column === column).map(s => s.slot)
 // the stems of a column's history; same: two with the same value never share a column
-export const poolOf = (events, sounds, column) => sounds.filter(s => s.column === column).flatMap(s => replay(events, s.slot).patterns
+export const poolOf = (events, sounds, column) => sounds.filter(s => s.column === column).flatMap(s => replay(events, s.slot).patterns.filter(p => !p.own)
   .map(({ met, settings, prompt, ...p }) => ({ ...p, slot: s.slot, same: p.sound ? describeSound(p.sound) : s.slot })))
 const fits = (stem, pad) => stem.slot === pad || !!stem.sound
 // null, or why no column can be drawn yet

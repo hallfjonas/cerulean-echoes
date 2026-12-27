@@ -522,6 +522,12 @@ const build = () => {
       p.dataset.soundLabel = label ?? ''
       p.dataset.editable = String(Boolean(editable))
       p.dataset.gesture = ''
+      // Shift + click is Shift held on the Launchpad: it picks pads while the pattern feedback drawer is open
+      p.addEventListener('pointerdown', e => {
+        if (!e.shiftKey || e.button !== 0 || !S.lp?.picked?.on || !variant) return
+        e.stopImmediatePropagation(); e.preventDefault()
+        for (const body of [{ cc: [topCc(5), 127] }, { note: [num, 127] }, { note: [num, 0] }, { cc: [topCc(5), 0] }]) postGesture(body)
+      })
       press(p, v => postGesture({ note: [num, v] }), heightVelocity(p),
         variant ? () => postGesture({ focus: [num, 127] }) : null,
         () => postGesture({ cancel: [num, 0] }), editable || !!lp.top?.[3])

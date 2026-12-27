@@ -32,6 +32,8 @@ const LIVE = [
   { heading: 'Pattern feedback', text: ['Tracks with a step grid (021): press Play, then Pattern feedback in the sidebar.',
     'Pick a column and a sound, set energy, groove and mood, write an instruction if you like, and press Generate: with New sounds '
     + 'every pad of the column gets a sound and a pattern of its own, with one of its sounds the pads are six patterns of it.', 'New sounds are set to one level and each brings its own knob values: they appear when you press the pad. Turn a knob while it plays alone and that stem keeps it.',
+    'Shift + click pads (or hold Shift on the Launchpad and tap) to replace only those: the others stay and are ranked too.',
+    'New sounds are set to one level and each brings its own knob values: they appear when you press the pad. Turn a knob while it plays alone and that stem keeps it.',
     'Tap a pad to hear it. Click the rank boxes best first (= for a tie), add notes, Save round.',
     'One at a time / Together: a tap plays a pad alone, or adds it to those that play. Goes together / Clashes keeps what you hear as a group.',
     'Column instead of Pad: Draw column puts one of your heard stems on each pad. Swap changes one, with words Claude picks or writes it; Keep column saves it.',

@@ -64,6 +64,11 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
   let instruction = '', slot = null, swapWords = {}, scoresOpen = false, costOpen = false
   let wordsOf = null   // the round the swap texts belong to
   const isOpen = () => !panel.hidden
+  // the pads picked with Shift, as SuperCollider has them, that the next Generate can replace: new sounds always, the six
+  // patterns of one sound once they are on the pads
+  const canPick = () => mode === 'generate' && !isColumn() && !!lp?.picked && (isNew() || (onPads() && state.round.patterns.length === soundHere()?.count))
+  const picks = () => canPick() && lp.picked.col === soundHere().col ? lp.picked.rows.filter(i => i < soundHere().count) : []
+  const setPicks = rows => ask('pick', { col: soundHere().col, rows }).catch(e => { say(e.message, true); render() })
 
   const say = (text, bad = false) => { message = text; error = bad }
   // a new round's empty rating, or the saved one of a round seen before
@@ -102,13 +107,14 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
   const change = () => { draft.saved = false; panel.querySelectorAll('.score b').forEach(b => b.remove()); const go = panel.querySelector('.save'); if (go) go.disabled = !isRated(draft) }
 
   const next = () => run(async () => {
+    const only = picks()
     await saveOpen()
-    const result = await ask(isColumn() ? 'draw' : mode, { track, ...target(), ...!isColumn() && mode === 'generate' && { ...settings, prompt: instruction } })
+    const result = await ask(isColumn() ? 'draw' : mode, { track, ...target(), ...!isColumn() && mode === 'generate' && { ...settings, prompt: instruction, ...only.length && { only } } })
       // a failed round costs too: the totals again, then the reason
       .catch(async e => { await load(target()).catch(() => {}); throw e })
     take(result)
-    say(result.notDealt ? `Kept, but not on the pads: ${result.notDealt}` : isColumn() ? 'All of it plays. Swap what does not fit, then keep the column.' : 'On the pads. Tap one to hear it, then rank them.', !!result.notDealt)
-  }, mode === 'compete' ? 'Drawing …' : isColumn() ? 'Drawing …' : isNew() ? 'Claude writes new sounds …' : 'Claude writes six patterns …')
+    say(result.notDealt ? `Kept, but not on the pads: ${result.notDealt}` : isColumn() ? 'All of it plays. Swap what does not fit, then keep the column.' : `On the pads. Tap one to hear it, then rank them${result.round.only ? ', also those that stayed' : ''}.`, !!result.notDealt)
+  }, mode === 'compete' ? 'Drawing …' : isColumn() ? 'Drawing …' : isNew() ? 'Claude writes new sounds …' : picks().length ? 'Claude writes new patterns …' : 'Claude writes six patterns …')
   const changed = result => { take(result); say(result.notDealt ? `Kept, but not on the pads: ${result.notDealt}` : 'It plays from the next bar.', !!result.notDealt) }
   const swap = pattern => run(async () => {
     const text = (swapWords[pattern.pad] ?? '').trim()
@@ -125,6 +131,7 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
   const pickUnit = next => {
     if (unit === next) return
     unit = next
+    followPicks()
     if (isColumn()) { mode = 'generate'; if (!state.columns.includes(column)) column = state.columns[0] }
     else if (state.sounds.find(s => s.slot === slot)?.column !== column) slot = choicesOf(column)[0].slot
     pick(target())
@@ -171,7 +178,8 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
     if (again) again.hidden = live
   }
 
-  const steps = ({ hits, slot }) => {
+  const steps = ({ hits, slot, own }) => {
+    if (own) return null
     const { steps: size, complexity } = state.sounds.find(s => s.slot === slot)
     return el('div', { className: 'steps' }, ...Array.from({ length: size }, (_, i) => {
       const hit = hits.find(h => h.step === i), extra = hit?.from > (complexity ?? 1), bar = el('b', { className: extra ? 'extra' : '' })
@@ -196,6 +204,8 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
         isColumn() && el('span', { className: 'score', title: 'Its own score, from Pad', textContent: pattern.score ?? 'new' }),
         !isColumn() && el('span', { className: 'score' }, known?.rounds ? String(known.score) : 'new',
           draft.saved && state.diffs && diffOf(state.diffs[pattern.id]))),
+      pattern.own && el('div', { className: 'uses', textContent: 'the track\'s own sound' }),
+      state.round.only?.includes(i) && el('div', { className: 'uses', textContent: 'new in this round' }),
       (pattern.uses || isColumn()) && el('div', { className: 'uses', textContent: pattern.uses ?? soundName(pattern.slot) }),
       pattern.set && el('div', { className: 'uses', title: 'The column\'s knobs go here when you press the pad. Turn them while it plays alone, and it keeps your setting.', textContent: knobText(pattern.set) }),
       steps(pattern),
@@ -205,6 +215,28 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
       el('button', { type: 'button', disabled: !!working, textContent: 'Swap', title: 'Another stem on this pad. With words, Claude picks or writes it', ariaLabel: `Swap ${pattern.name}`, onclick: () => swap(pattern) }))
       : el('textarea', { rows: 1, maxLength: 500, placeholder: 'Note on this one', ariaLabel: `Note on ${pattern.name}`, value: draft.notes[pattern.id] ?? '',
         oninput: event => { draft.notes[pattern.id] = event.target.value; change() } }))
+  }
+  // which pads the next Generate replaces
+  const pickRow = () => {
+    const { col, count } = soundHere(), names = lp.columns?.[col - 1]?.variants ?? [], on = picks()
+    return el('div', { className: 'pads' },
+      el('p', { className: 'hint', textContent: on.length ? `Generate replaces ${on.length === count ? 'all pads' : 'the marked pads'}, the others stay and are ranked too.`
+        : 'All pads get new ones. Shift + click pads (or hold Shift on the Launchpad) to replace only those.' }),
+      el('div', { className: 'chips' }, ...Array.from({ length: count }, (_, i) => el('button', { type: 'button', ariaPressed: String(on.includes(i)), disabled: !!working,
+        title: `Pad ${i + 1}: replace it or let it stay`, textContent: names[i] || `Pad ${i + 1}`, onclick: () => setPicks(on.includes(i) ? on.filter(x => x !== i) : [...on, i].sort()) }))),
+      on.length > 0 && el('button', { type: 'button', className: 'clear', disabled: !!working, textContent: 'Clear marks', onclick: () => setPicks([]) }))
+  }
+  // Shift + tap in another column: the drawer goes there
+  let picksShown = ''
+  const followPicks = () => {
+    if (!lp?.picked || !state) return
+    // SuperCollider started anew, or the track did
+    const wanted = mode === 'generate' && !isColumn()
+    if (lp.picked.on !== wanted) return void ask('picking', { on: wanted }).catch(() => {})
+    const there = lp.picked.rows.length && lp.picked.col !== soundHere()?.col && state.sounds.find(s => s.col === lp.picked.col)
+    if (there && !working) return void pick({ slot: choicesOf(there.column)[0].slot })
+    const shown = JSON.stringify([picks(), canPick(), lp.columns?.[(soundHere()?.col ?? 1) - 1]?.variants])
+    if (shown !== picksShown && !panel.contains(document.activeElement?.closest('textarea, input') ?? null)) { picksShown = shown; if (!working) render() }
   }
   const slider = key => {
     const out = el('output', { textContent: settings[key] })
@@ -216,7 +248,7 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
     if (!isOpen()) return
     const at = panel.scrollTop, sounds = state?.sounds ?? [], here = soundHere(), count = here?.count ?? 6
     const modeButton = (id, text) => el('button', { type: 'button', ariaPressed: String(mode === id), disabled: !!working || (id === 'compete' && isColumn()),
-      title: id === 'compete' && isColumn() ? 'Whole columns cannot compete yet' : '', onclick: () => { mode = id; say(''); render() } }, text)
+      title: id === 'compete' && isColumn() ? 'Whole columns cannot compete yet' : '', onclick: () => { mode = id; say(''); followPicks(); render() } }, text)
     const unitButton = (id, text, title) => el('button', { type: 'button', title, ariaPressed: String(unit === id), disabled: !!working || !state, onclick: () => pickUnit(id) }, text)
     const choice = (label, options, value, onPick) => {
       const select = el('select', { ariaLabel: label, disabled: !!working }, ...options.map(([v, text]) => new Option(text, v)))
@@ -238,11 +270,12 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
       mode === 'generate' && !isColumn() && el('div', {}, ...Object.keys(ENDS).flatMap(slider),
         el('textarea', { rows: 2, maxLength: 500, placeholder: 'Instruction, e.g. more space on the 4', ariaLabel: 'Instruction', value: instruction,
           oninput: event => { instruction = event.target.value } })),
+      canPick() && pickRow(),
       mode === 'compete' && el('p', { className: 'hint', textContent: state?.ready ? `${count} of the better half of the ranked ones play against each other.`
         : `Needs ${count} ranked ones of this sound (${ranked.length} so far).` }),
-      mode === 'generate' && isNew() && el('p', { className: 'hint', textContent: `${count} new sounds, each with its own pattern, equally loud. Pick a sound above to compare patterns only.` }),
+      mode === 'generate' && isNew() && el('p', { className: 'hint', textContent: `New sounds, each with its own pattern, equally loud. Pick a sound above to compare patterns only.` }),
       el('button', { className: 'go', type: 'button', disabled: !!working || !here || (mode === 'compete' && !state.ready) || (isColumn() && !!state.waits), onclick: next },
-        isColumn() ? 'Draw column' : mode === 'generate' ? `Generate ${count}` : `Draw ${count}`),
+        isColumn() ? 'Draw column' : mode === 'generate' ? `Generate ${picks().length && picks().length < count ? `${picks().length} of ${count}` : count}` : `Draw ${count}`),
       el('output', { className: error ? 'error' : '', textContent: message, ariaLive: 'polite' }),
       state?.round && el('div', {},
         el('h3', {}, isColumn() ? `This column${state.score === undefined ? '' : `, ${state.score}`}` : 'This round'),
@@ -298,6 +331,7 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
       await load(target())
       say('')
     }, 'Loading …')
+    followPicks()
   }
   const close = () => {
     if (panel.hidden) return
@@ -305,6 +339,7 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
     panel.hidden = true
     document.body.classList.remove('drawer-open')
     button.setAttribute('aria-expanded', 'false')
+    if (lp?.picked?.on) ask('picking', { on: false }).catch(() => {})
     if (lp?.feedback) ask('close', { track }).catch(() => {})
   }
   button.onclick = () => isOpen() ? close() : open()
@@ -320,7 +355,7 @@ export const mountPatternFeedback = ({ button, section, onOpen = () => {} }) => 
       state = slot = column = null
       unit = 'pad'
     },
-    // the Launchpad as SC reports it (its feedback: { round, col, rows, together, playing: [pads], next: [pads] })
-    onLp: data => { lp = data; if (isOpen()) paint() }
+    // the Launchpad as SC reports it (its feedback: { round, col, rows, together, playing: [pads], next: [pads] }, its picked: { on, col, rows })
+    onLp: data => { lp = data; if (isOpen()) { followPicks(); paint() } }
   }
 }

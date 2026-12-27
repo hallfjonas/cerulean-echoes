@@ -503,3 +503,40 @@ test('new sounds: mastered once, dealt with their level and knobs, and the knobs
     assert.equal(dealt[0].items[0].gain, undefined)
   })
 })
+
+test('only the picked pads get new stems; what stays is ranked with them and keeps its score', async () => {
+  let n = 0
+  const asked = [], own = i => ({ osc1: { type: 'Saw', tune: 0, level: 0.8 }, filter: { type: 'Low-pass', cutoff: 0.1 + 0.02 * i }, env: { type: 'One-shot', decay: 0.4 } })
+  const ask = async prompt => { asked.push(prompt); return { patterns: six(n).map(p => ({ ...p, sound: own(n++) })) } }
+  const guests = [], sc = { feedbackSounds: async () => ({ sounds: [], guests }) }
+  await serve({ sc, ask }, async ({ call, dealt }) => {
+    const track = TRACK, slot = 'new:bass', pads = sound(slot).pads
+    // nothing generated yet: the column's own sounds stay and are ranked
+    const first = await call('generate', { track, slot, only: [1, 3] }), patterns = first.round.patterns
+    assert.deepEqual(patterns.map(p => !!p.own), [true, false, true, false, true, true])
+    assert.equal(patterns[0].id, `own:${pads[0]}`)
+    assert.deepEqual([dealt[0].only, dealt[0].items[0], !!dealt[0].items[1].params], [[1, 3], { name: patterns[0].name, own: true }, true])
+    assert.match(asked[0], /Write 2 stems/)
+    assert.ok(asked[0].includes(`These stay on the other pads`) && asked[0].includes(patterns[0].name))
+    const ranked = await call('rate', { track, round: first.round.round, order: patterns.map(p => p.id), notes: {} })
+    assert.equal(ranked.patterns.length, 6)
+    assert.ok(ranked.patterns.find(p => p.own).score > START)
+    // the next one: a stem that stays keeps its id and score
+    guests.push({ slot: pads[1], id: patterns[1].id }, { slot: pads[3], id: patterns[3].id })
+    const score = ranked.patterns.find(p => p.id === patterns[1].id).score, second = await call('generate', { track, slot, only: [3] })
+    assert.equal(second.round.patterns[1].id, patterns[1].id)
+    assert.notEqual(second.round.patterns[3].id, patterns[3].id)
+    assert.equal(second.patterns.find(p => p.id === patterns[1].id).score, score)
+    assert.equal(second.round.patterns.length, 6)
+    // on the pads again: all of it
+    await call('show', { track, slot })
+    assert.equal(dealt.at(-1).only, undefined)
+    // own sounds are never drawn
+    assert.match((await call('compete', { track, slot })).error, /has 2/)
+    assert.match((await call('generate', { track, slot, only: [9] })).error, /pads/)
+    // six patterns of one sound: the others stay too, once there are six
+    assert.match((await call('generate', { track, slot: '1:6', only: [0] })).error, /first/)
+    const six1 = await call('generate', { track, slot: '1:6' }), six2 = await call('generate', { track, slot: '1:6', only: [0, 5] })
+    assert.deepEqual(six2.round.patterns.map((p, i) => p.id === six1.round.patterns[i].id), [false, true, true, true, true, false])
+  })
+})

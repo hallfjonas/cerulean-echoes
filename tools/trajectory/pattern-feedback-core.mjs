@@ -6,8 +6,10 @@
 //            from only for a sound whose column has a Complexity knob for it (sound.complexity: where that knob starts)
 //            a slot 'new:<column>' is no pad's sound: each of its patterns brings a new one (pattern.sound, pattern-feedback-sounds.mjs)
 //   pattern  { id, name, why, hits, sound?, knobs? }   knobs: { space | complexity | echo: 0..1 }, where a new sound's column knobs belong
+//            own: true = the pad's own sound (id 'own:<slot>', no hits): ranked beside the new ones, never drawn or dealt elsewhere
 //   event    a line of the history:
-//            { type: 'round', round, at, mode, slot, settings, prompt, patterns }             six patterns of one sound
+//            { type: 'round', round, at, mode, slot, settings, prompt, patterns, only? }     six patterns of one sound; only: the pads (0 = top) that
+//                                                             got new ones, the others stayed and keep their ids
 //            { type: 'round', …, unit: 'column', column, patterns: [{ …pattern, slot, pad }] }     a whole column (pattern-feedback-columns.mjs;
 //                                                             the first version had no pad: the slot's own)
 //            { type: 'rating', round, at, order: [ranks, best first], notes: { id: text }, group }   a rank: [ids], several = a tie
@@ -132,6 +134,7 @@ const FORMS = {
   sound: (hits, sound, own) => ({ params: soundParams(own, sound.setup), size: sound.steps, hits: hits.map(h => [h.step, h.from ?? 0, h.note, h.vel, h.len, h.late]) })
 }
 export const toItem = (pattern, sound) => {
+  if (pattern.own) return { name: pattern.name, own: true }
   const hits = withComplexity(pattern.hits, sound), played = FORMS[sound.form](hits, sound, pattern.sound)
   if (['rows', 'sound'].includes(sound.form)) return { name: pattern.name, ...played }
   const at = new Map(hits.map(h => [h.step, h]))
@@ -263,7 +266,7 @@ export const cleanGroup = ({ ids, fits } = {}, known) => {
 // Six of the better half of the rated patterns (at least twelve of them, or all), the higher the likelier. A pattern compared
 // only once comes up more often, one of the last round or one that already met those drawn less often.
 export const drawRound = ({ patterns, rounds }, { count = COUNT, random = Math.random } = {}) => {
-  const rated = patterns.filter(p => p.rounds > 0)
+  const rated = patterns.filter(p => p.rounds > 0 && !p.own)
   if (rated.length < count) throw new Error(`Compete needs ${count} ranked patterns of this sound, it has ${rated.length}. Generate and rank a round first.`)
   const pool = rated.slice(0, Math.max(12, Math.ceil(rated.length / 2)))
   const last = new Set(rounds.at(-1)?.patterns.map(p => p.id)), drawn = []
@@ -329,7 +332,7 @@ Give each pattern a name of at most 14 characters that says what it does, and on
 export const describeHits = hits => hits.map(h => [h.step, `v${h.vel}`, h.note && `n${h.note}`, h.len !== 1 && `l${h.len}`, h.late && `late${h.late}`, h.from && `from${h.from}`]
   .filter(Boolean).join(' ')).join(' | ')
 // a pattern of the history: its hits, and the sound it brought
-const describe = p => describeHits(p.hits) + (p.sound ? `\n  its sound: ${describeSound(p.sound)}` : '') + (p.knobs && Object.keys(p.knobs).length ? `\n  its knobs: ${describeKnobs(p.knobs)}${p.turned ? ', set by the musician' : ''}` : '')
+const describe = p => p.own ? 'the track\'s own sound on that pad' : describeHits(p.hits) + (p.sound ? `\n  its sound: ${describeSound(p.sound)}` : '') + (p.knobs && Object.keys(p.knobs).length ? `\n  its knobs: ${describeKnobs(p.knobs)}${p.turned ? ', set by the musician' : ''}` : '')
 const settingsText = s => SETTINGS.map(key => `${key} ${s?.[key] ?? 5}`).join(', ')
 const quoted = value => JSON.stringify(value)
 
@@ -344,7 +347,7 @@ const otherNotes = (events, sounds, skip) => events.filter(e => e.type === 'rati
 // what they said goes together and what clashes; about: which groups, by their slots
 const groupsText = (events, sounds, about) => {
   const { groups, patterns } = graphOf(events)
-  const show = g => `- ${g.ids.map(id => patterns.get(id)).map(p => `${sounds.find(s => s.slot === p.slot)?.name ?? p.slot} ${quoted(p.name)} (${describeHits(p.hits)})`).join('  +  ')}`
+  const show = g => `- ${g.ids.map(id => patterns.get(id)).map(p => `${sounds.find(s => s.slot === p.slot)?.name ?? p.slot} ${quoted(p.name)} (${p.own ? 'the track\'s own' : describeHits(p.hits)})`).join('  +  ')}`
   const said = (fits, count) => groups.filter(g => g.fits === fits && about(g.ids.map(id => patterns.get(id).slot))).slice(-count).map(show).join('\n')
   const good = said(true, 6), clash = said(false, 4)
   return [good && `Played together, these go well:\n${good}`, clash && `Played together, these clash:\n${clash}`].filter(Boolean).join('\n\n')
@@ -354,7 +357,7 @@ const groupsText = (events, sounds, about) => {
 export const historyText = (events, sound, sounds) => {
   const { patterns, rounds } = replay(events, sound.slot), rated = patterns.filter(p => p.rounds > 0)
   const best = rated.slice(0, 8), worst = rated.slice(8).slice(-5)
-  const show = p => `- ${quoted(p.name)}, score ${p.score} after ${p.rounds} round(s), asked for: ${settingsText(p.settings)}\n  ${describe(p)}`
+  const show = p => `- ${quoted(p.name)}, score ${p.score} after ${p.rounds} round(s)${p.own ? '' : `, asked for: ${settingsText(p.settings)}`}\n  ${describe(p)}`
     + (p.notes.length ? `\n  they said: ${p.notes.slice(-3).map(quoted).join(' ')}` : '')
   const names = r => ranksOf(r.rating.order).map(rank => rank.map(id => quoted(r.patterns.find(p => p.id === id).name)).join(' = ')).join(' > ')
   const recent = rounds.filter(r => r.rating).slice(-12).map(r => [
@@ -384,7 +387,7 @@ export const besideText = (playing, slots) => {
   const beside = (playing?.sounds ?? []).filter(s => !slots.includes(s.slot) && s.steps)
   return beside.length ? `Playing beside it now, x = a hit, one character per 16th:\n${beside.map(s => `${s.steps} ${s.name}`).join('\n')}` : 'Nothing else plays now.'
 }
-export const buildPrompt = ({ sound, sounds, track, playing, settings, prompt, events, count = sound.count, avoid = [] }) => {
+export const buildPrompt = ({ sound, sounds, track, playing, settings, prompt, events, count = sound.count, avoid = [], stay = [], first = count === sound.count }) => {
   const history = historyText(events, sound, sounds)
   return [
     trackText(track, playing),
@@ -394,8 +397,9 @@ export const buildPrompt = ({ sound, sounds, track, playing, settings, prompt, e
     history ? `<history>\n${history}\n</history>` : 'No history yet for this sound: spread out, so that the ranking tells you something.',
     `Settings now: ${settingsText(settings)}.`,
     prompt && `<instruction>${prompt}</instruction>`,
+    stay.length && `These stay on the other pads. The musician hears yours beside them and ranks all of them together, so do not repeat any of these, and make yours worth a place among them:\n${stay.map(p => `- ${quoted(p.name)}: ${describe(p)}`).join('\n')}`,
     avoid.length && `Already in this round, do not repeat: ${avoid.map(describe).join(' ; ')}`,
-    `Write ${count} ${sound.fresh ? 'stems. Their sounds must differ clearly: other waves, filters and envelopes, not one patch with small changes. The pattern fits its sound. They' : 'patterns. They'} must differ clearly from each other and from every pattern in the history.`
-      + (history && count === sound.count ? ` Let ${count - Math.floor(count / 3)} follow what the history says they like, and make the rest surprises that still keep the settings.` : '')
+    `Write ${count === 1 ? 'exactly 1' : count} ${sound.fresh ? 'stems. Their sounds must differ clearly: other waves, filters and envelopes, not one patch with small changes. The pattern fits its sound. They' : 'patterns. They'} must differ clearly from each other and from every pattern in the history.`
+      + (history && first && count > 2 ? ` Let ${count - Math.floor(count / 3)} follow what the history says they like, and make the rest surprises that still keep the settings.` : '')
   ].filter(Boolean).join('\n\n')
 }

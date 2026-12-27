@@ -91,6 +91,10 @@ output { color: var(--fg); font-variant-numeric: tabular-nums; min-width: 2.2em 
 #feedbackDrawer .steps i:nth-child(4n+1) { background: var(--control-hi) }
 #feedbackDrawer .steps b { display: block; width: 100%; background: var(--fg) }
 #feedbackDrawer article .head.whole { grid-template-columns: 34px 1fr auto }
+#feedbackDrawer .pads { margin-top: 12px }
+#feedbackDrawer .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px }
+#feedbackDrawer .chips button { min-width: 0; padding: 6px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: 12px }
+#feedbackDrawer .clear { width: 100%; margin-top: 6px }
 #feedbackDrawer .swap { display: grid; grid-template-columns: 1fr 58px; gap: 6px; align-items: end }
 #feedbackDrawer .keep { margin: 10px 0 0 }
 #feedbackDrawer ol div.kept { grid-template-columns: 1fr auto; align-items: start }

@@ -420,7 +420,7 @@ export const createScLink = ({ repo, resolveTrack, onSave = null, sclang = findS
     toSc('/ce/feedback', 'knobs')
     return JSON.parse((await answered).args[0])
   }
-  const sendFeedback = (what, value = 0) => { if (host.ready) toSc('/ce/feedback', what, { i: value }) }
+  const sendFeedback = (what, value = 0) => { if (host.ready) toSc('/ce/feedback', what, typeof value === 'string' ? value : { i: value }) }
   const loadedTrack = () => host.ready && host.track ? loadedId : null
   const stop = () => { if (host.ready) toSc('/ce/stop') }
   const pause = () => { if (host.ready && host.track && !host.paused) toSc('/ce/pause') }
