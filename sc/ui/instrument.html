@@ -112,6 +112,13 @@ body{text-transform:lowercase;color:var(--text);font-family:var(--font);display:
 .line .bars i{width:calc(var(--u) * .38);height:calc(var(--u) * .1);border-radius:calc(var(--u) * .05);background:var(--track)}
 .line .beats i{width:calc(var(--u) * .2);height:calc(var(--u) * .2);border-radius:50%;background:var(--track)}
 .line i.done{background:var(--off)}.line i.now{background:var(--text)}
+/* the player's "Figures" setting (key G) off: the spectrum and the history go, the line stays. The controllers take the
+   room, the line under the Launchpad; an instrument with a texture keeps the right side, its controls are there */
+body.nofigures .spec{visibility:hidden}
+body.nofigures:not(.texture){--u:min(calc(94vw / 12.4), calc(97vh / 16.8))}
+body.nofigures:not(.texture) .stage{grid-template-columns:calc(var(--u) * 1.7) var(--W)}
+body.nofigures:not(.texture) :is(.info1,.spec){display:none}
+body.nofigures:not(.texture) .info2{grid-column:2;margin-left:0}
 .warn{color:var(--accent);font-weight:600}
 </style>
 </head>
@@ -138,6 +145,12 @@ const applyTheme = t => {
   ink = null; drawHist()
 }
 addEventListener('message', e => { if (e.origin === location.origin && e.data?.theme) applyTheme(e.data.theme) })
+// the player's "Figures" setting (key G): the live spectrum and the history
+addEventListener('message', e => {
+  if (e.origin !== location.origin || typeof e.data?.figures !== 'boolean') return
+  document.body.classList.toggle('nofigures', !e.data.figures)
+  fitTexts()
+})
 const rgb = hex => { const h = hex.trim().replace('#', ''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)) }
 const inks = () => {
   if (ink) return ink
@@ -464,6 +477,7 @@ const build = () => {
   built = key
   cancelGestures()
   document.body.replaceChildren()
+  document.body.classList.toggle('texture', !!lp.texture)
   const stage = el('div', 'stage')
   // the row names, once, on the LC's and the Launchpad's row lines
   // only names that are true for every column: a stem's own knob and add-on names stand on its column
@@ -538,7 +552,7 @@ const build = () => {
   document.body.append(stage)
   new ResizeObserver(() => { fit(liveCv); fit(histCv); drawHist() }).observe(stage)
   update(); updateModPanel(); showBeat()
-  requestAnimationFrame(() => document.querySelectorAll('.colname, .kn .lab, .fd .lab, .bt .tx, .line .what').forEach(fitText))
+  requestAnimationFrame(fitTexts)
 }
 
 // ---- drawing the values and states ----
@@ -614,7 +628,8 @@ const fitText = node => {
   while ((node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > node.clientHeight + 1) && fs > 6) { fs -= 0.5; node.style.fontSize = fs + 'px' }
 }
 const setText = (node, text) => { if (node && node.textContent !== text) { node.textContent = text; fitText(node) } }
-addEventListener('resize', () => document.querySelectorAll('.colname, .kn .lab, .fd .lab, .bt .tx, .line .what').forEach(fitText))
+const fitTexts = () => document.querySelectorAll('.colname, .kn .lab, .fd .lab, .bt .tx, .line .what').forEach(fitText)
+addEventListener('resize', fitTexts)
 const lower = t => (t ?? '').toString().toLowerCase()
 const update = () => {
   const st = S.state ?? {}, editing = st.inst?.edit
@@ -729,7 +744,7 @@ const drawLive = () => {
   c.font = fs + 'px ' + K.font; c.fillStyle = K.lab; c.textAlign = 'center'; c.textBaseline = 'bottom'
   for (const [f, s] of FREQS) c.fillText(s, fx(f, GW), h)
 }
-const loop = () => { drawLive(); requestAnimationFrame(loop) }
+const loop = () => { if (!document.body.classList.contains('nofigures')) drawLive(); requestAnimationFrame(loop) }
 requestAnimationFrame(loop)
 
 // ---- the history: the set's last 60 minutes as a waterfall (sethistory / setsample: one sample every 10 s, s = 64
