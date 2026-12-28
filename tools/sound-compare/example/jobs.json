@@ -1,0 +1,5 @@
+[
+  { "name": "kick-short", "def": "cmpKick909", "dur": 1.0, "args": { "decay": 0.3, "freq": 55 } },
+  { "name": "kick-long", "def": "cmpKick909", "dur": 1.5, "args": { "decay": 0.7, "freq": 50, "punch": 5 } },
+  { "name": "hat-closed", "def": "cmpHat", "dur": 0.5, "args": { "decay": 0.06 } }
+]
