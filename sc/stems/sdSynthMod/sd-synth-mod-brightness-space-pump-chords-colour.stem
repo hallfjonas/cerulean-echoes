@@ -39,8 +39,8 @@
       "about": "dull ↔ bright."
     },
     "k2": {
-      "label": "Space",
-      "about": "dry ↔ echo + room.",
+      "label": "Reverb",
+      "about": "dry ↔ delay + reverb.",
       "default": 0.5
     },
     "k3": {

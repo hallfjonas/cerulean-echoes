@@ -1,6 +1,7 @@
 // The tracks the player can load: SuperCollider tracks (sc/tracks/*/<name>.scd) are live tracks with engine 'sc' and keep
 // the plain id ('009-house'); a stem track (sc/tracks/*/<name>.track, stems: true) too, or '<name>-stems' beside an .scd
-// of the same name. Sample Designer projects (sc/lab/samples/<name>.sample.json) are lab entries 'sample-<name>' with
+// of the same name. An instrument (sc/tracks/*/<name>.instrument: a stem track with a Launchpad layout, sc/lib/instrument.scd)
+// is a live track with view 'instrument' (no stem drawer, no Save as track yet) (the Live page shows sc/ui/instrument.html). Sample Designer projects (sc/lab/samples/<name>.sample.json) are lab entries 'sample-<name>' with
 // lab 'sample' and project <name>; Stem Designer projects (sc/lab/stems/<name>.stemlab.json) 'stems-<name>' with lab 'stems'.
 // scan() returns internal entries { id, kind, label, path, scripts, engine }; path stays on the server, toPublic()
 // drops it. Ids are derived from the file location, so they stay the same between scans: a live track is its folder
@@ -52,6 +53,12 @@ export const scan = () => {
     scIds.add(name)
     entries.push({ id: unique(id), kind: 'live', label, path: file, scripts: [], engine: 'sc',
       stems: true })
+  }
+  for (const file of scFiles('.instrument')) {
+    const name = path.basename(file, '.instrument')
+    if (scIds.has(name)) continue
+    scIds.add(name)
+    entries.push({ id: unique(name), kind: 'live', label: name, path: file, scripts: [], engine: 'sc', view: 'instrument' })
   }
   for (const name of listProjects(repo)) {
     entries.push({ id: unique('sample-' + name), kind: 'lab', label: 'Sample: ' + name, path: projectFile(name, repo),

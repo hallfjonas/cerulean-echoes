@@ -92,8 +92,8 @@
       "about": "next of 8 stab figures."
     },
     "b2": {
-      "label": "Echo throw",
-      "about": "long echo on the stab while held.",
+      "label": "Delay throw",
+      "about": "long delay on the stab while held.",
       "mode": "hold"
     }
   },

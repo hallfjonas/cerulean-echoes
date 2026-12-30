@@ -15,14 +15,19 @@ export const STEM_PARAMS_2 = [...STEM_PARAMS, 'room', 'length', 'boost', 'trim',
 const FORMAT_2_FIELDS = ['register', 'push', 'orbit', 'echo', 'layers']
 const FORMAT_2_PART = ['length', 'params', 'env', 'voices', 'strike']
 const ENGINE_ARGS = ['out', 'post', 'freq']
-const RESERVED = ['Brightness', 'Space', 'Level', 'Pattern', 'Chords', 'Fog', 'Thin', 'Tension', 'Master', 'Chapter',
+const RESERVED = ['Brightness', 'Reverb', 'Level', 'Pattern', 'Chords', 'Fog', 'Thin', 'Tension', 'Master', 'Chapter',
   'Break']
 
 export const kebab = text => text.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 
+// File names keep the words of the old labels: Reverb is "space" and Delay is "echo" in a stem's file name (renaming the
+// files would break every track and perform script that names them)
+const FILE_WORDS = { reverb: 'space', delay: 'echo' }
+const fileSlug = text => kebab(text).split('-').map(word => FILE_WORDS[word] ?? word).join('-')
+
 export const stemBaseName = stem => [stem.sample.name, ...['k1', 'k2', 'k3', 'b1', 'b2']
-  .map(key => stem.controls[key].label)].map(kebab).join('-')
+  .map(key => stem.controls[key].label)].map((part, i) => i === 0 ? kebab(part) : fileSlug(part)).join('-')
 
 const typeOf = value => value === null ? 'null' : Array.isArray(value) ? 'array'
   : Number.isInteger(value) ? 'integer' : typeof value
@@ -225,9 +230,9 @@ function nameErrors(file, stem) {
   return errors
 }
 
-const CONVENTIONAL = { k1: { label: 'Brightness', param: 'bright' }, k2: { label: 'Space', param: 'space' } }
+const CONVENTIONAL = { k1: { label: 'Brightness', param: 'bright' }, k2: { label: 'Reverb', param: 'space' } }
 
-// The name of a knob follows its job: knob 1 and 2 are Brightness and Space, unless the knob drives another parameter
+// The name of a knob follows its job: knob 1 and 2 are Brightness and Reverb, unless the knob drives another parameter
 // (then they are named like knob 3); knob 3 and button 2 are named for what they do, never with a name that is
 // reserved for another job.
 export function knobLabelErrors(key, knob) {

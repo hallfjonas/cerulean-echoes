@@ -1,0 +1,93 @@
+{
+  "format": 2,
+  "name": "clap909-hat-shaker-clap-pattern-roll-quieter",
+  "parent": "clap909/clap909-hat-shaker-clap-pattern-roll.stem",
+  "about": "Open hat, shaker and clap in one column; a level knob each.",
+  "meta": {
+    "displayName": "Tops",
+    "displayVersion": "Quieter",
+    "role": "hats",
+    "genres": [
+      "groove-techno",
+      "techno"
+    ],
+    "energy": 3,
+    "tags": [
+      "909",
+      "727",
+      "shaker",
+      "clap",
+      "open-hat"
+    ],
+    "harmony": "none"
+  },
+  "sample": {
+    "name": "clap909"
+  },
+  "gain": 0.72,
+  "pitch": "none",
+  "orbit": 1,
+  "code": "tops.scd",
+  "frame": {
+    "thin": false
+  },
+  "patterns": [
+    {
+      "label": "Straight"
+    },
+    {
+      "label": "Swung"
+    },
+    {
+      "label": "8ths"
+    },
+    {
+      "label": "Groove"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Hat",
+      "about": "closed hat ↔ open hat, mixed in between.",
+      "param": "amp",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.6
+    },
+    "k2": {
+      "label": "Shaker",
+      "about": "shaker level: out ↔ full.",
+      "param": "amp",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.5
+    },
+    "k3": {
+      "label": "Clap",
+      "about": "clap level: out ↔ full.",
+      "param": "amp",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.7
+    },
+    "fader": {
+      "label": "Level",
+      "about": "hats, shaker and clap together."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "straight → swung → 8ths → groove."
+    },
+    "b2": {
+      "label": "Roll",
+      "about": "a rising 909 snare roll while held.",
+      "mode": "hold"
+    }
+  }
+}

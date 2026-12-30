@@ -4,20 +4,20 @@
   "groups": {
     "strip": {
       "label": "Strip",
-      "about": "the column's mixer strip: low cut, pan, echo send.",
+      "about": "the column's mixer strip: HPF, pan, delay send.",
       "hue": "space",
       "knobs": [
-        { "name": "lowcut", "label": "Low cut", "about": "full ↔ thin, this column only.", "strip": "thin", "default": 0 },
+        { "name": "lowcut", "label": "HPF", "about": "high-pass: full ↔ thin, this column only.", "strip": "thin", "default": 0 },
         { "name": "pan", "label": "Pan", "about": "left ↔ right; middle is the stem's own.", "strip": "pan", "default": 0.5 },
-        { "name": "echo", "label": "Echo", "about": "dry ↔ echo send.", "strip": "echo", "default": 0 }
+        { "name": "echo", "label": "Delay", "about": "dry ↔ delay send.", "strip": "echo", "default": 0 }
       ]
     },
     "filter": {
       "label": "Filter",
-      "about": "the low-pass of every note: cutoff and resonance.",
+      "about": "the low-pass of every note: LPF and resonance.",
       "hue": "filter",
       "knobs": [
-        { "name": "cutoff", "label": "Cutoff", "about": "darker ↔ brighter; middle is the stem's own.", "param": "cutMul",
+        { "name": "cutoff", "label": "LPF", "about": "low-pass: darker ↔ brighter; middle is the stem's own.", "param": "cutMul",
           "op": "scale", "range": [0.25, 4], "curve": "exp", "default": 0.5 },
         { "name": "resonance", "label": "Resonance", "about": "soft ↔ peaky; middle is the stem's own.", "param": "lpq",
           "op": "scale", "range": [0.5, 2], "curve": "exp", "default": 0.5 }

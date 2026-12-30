@@ -235,8 +235,8 @@ test('perform lab: the moves that fit a row or a lane', () => {
     'press Global Chapter', 'control Global Master', 'control Global Thin', 'control Global Fog',
     'control Global Tension'], 'Global once: its Mode 2 aliases are left out')
   assert.deepEqual(fitsOf('1:4'), ['enter 4 Bass Level', 'leave 4 Bass Level', 'control 4 Bass Brightness',
-    'control 4 Bass Space', 'control 4 Bass Sound', 'control 4 Bass Level', 'build 4 Bass Brightness',
-    'build 4 Bass Space', 'build 4 Bass Sound', 'press 4 Bass Pattern', 'press 4 Bass Octave'])
+    'control 4 Bass Reverb', 'control 4 Bass Sound', 'control 4 Bass Level', 'build 4 Bass Brightness',
+    'build 4 Bass Reverb', 'build 4 Bass Sound', 'press 4 Bass Pattern', 'press 4 Bass Octave'])
   assert.deepEqual(fitsOf('2:1').slice(0, 1), ['enter 1 Chords Level'], 'a Mode 2 column on its own CCs')
   assert.deepEqual(fitsOf('layers'), ['layers in', 'layers out'])
   assert.deepEqual(fitsOf(8), ['enter 4 Bass Level', 'leave 4 Bass Level', 'control 4 Bass Level'])

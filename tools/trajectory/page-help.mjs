@@ -9,9 +9,10 @@ const LIVE = [
     + 'latest edit), plus every connected MIDI controller. A control not moved yet reads 0.' },
   { heading: 'Output', text: 'Sound, the Live panel and visuals. With "Save take on record stop" ticked (Settings), a '
     + 'recording\'s end writes what the controllers did since the last load to tools/trajectory/perform/<track>/takes/, uncommitted. Record writes the sound to the recordings folder (Settings).' },
-  { heading: 'How to use', text: ['Pick a track in the sidebar and press Play (the same button pauses and resumes; Pause keeps the faders, knobs and stems as they are, and the controls keep working; Stop puts the track back as its file has it). While paused, Save as track (sidebar) writes that state as a new track; it is grey while nothing differs from the loaded track.', 'Play the controllers, or start '
+  { heading: 'How to use', text: ['Pick a track in the sidebar and press Play (the same button pauses and resumes; Pause keeps the faders, knobs and stems as they are, and the controls keep working; Stop puts the track back as its file has it). While paused, Save as track (sidebar) writes that state as a new track; it is grey while nothing differs from the loaded track.',
+    'To change tracks while one plays, pick another: the button turns to Play again and loads it.', 'Play the controllers, or start '
     + 'Auto-perform (P) to try the track without hardware.', 'Live, Labs and Visuals switch the page; the sound '
-    + 'keeps playing.', 'S hides the sidebar, F is fullscreen.', 'The gear opens Settings: Theme (T switches '
+    + 'keeps playing.', 'S hides the sidebar, F is fullscreen.', 'The gear opens Settings (Esc, the gear or Play brings the page back): Theme (T switches '
     + 'Minimal / Retro; the look of this page and the panel, dark, light or as the system), Visuals, MIDI panel and '
     + 'Recording, plus the list of keyboard shortcuts.'] },
   { heading: 'Takes', text: ['Every Play starts a new capture of all controller input (auto-perform included).',
@@ -75,10 +76,10 @@ const STEMS = [
     + 'tempo, chapters and backing stems, the project\'s columns on their slots.',
     'A changed stem (a draft) cannot go into a track: the player offers to export it to the library first.',
     'The new track shows on the Live page.'] },
-  { heading: 'Knobs', text: 'The knob editor picks a parameter of the stem\'s sound (or Space, Echo, Pan), the two '
+  { heading: 'Knobs', text: 'The knob editor picks a parameter of the stem\'s sound (or Reverb, Delay, Pan), the two '
     + 'bounds the knob moves it between, the curve, the default position of the knob and its name. A preset fills the '
     + 'fields. Apply writes it into a draft of that stem: the library stem stays as it is. Knob 1 and 2 keep the '
-    + 'names Brightness and Space while they drive brightness and space; drive something else and give them a name '
+    + 'names Brightness and Reverb while they drive brightness and reverb; drive something else and give them a name '
     + 'of their own.' },
   { heading: 'Promote', text: 'A stem you changed (a draft) is not in the library yet. The export symbol above its '
     + 'title writes it into the library as a new stem version and puts that version on the slot. A stem that is in '

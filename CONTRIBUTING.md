@@ -50,7 +50,7 @@ Run these in `tools/`:
 ## Labels and words
 
 Everything a player reads is English and short: control names, `@ctl` texts and the live view. Use one name per job in
-every track, for example Brightness, Space, Level and Pattern. The glossary lists the agreed words:
+every track, for example Brightness, Reverb, Level and Pattern. The glossary lists the agreed words:
 [docs/reference/glossary.md](docs/reference/glossary.md). Do not add German terms.
 
 ## Sounds and samples

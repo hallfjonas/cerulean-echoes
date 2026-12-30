@@ -19,7 +19,7 @@ notes: { |col, k|
 	if((b % 2) == 1) { if(st[\rhythms][v][s16]) { n = 1 } } {
 		if(col.held(\b2)) { if(s16 >= 6 and: { r >= 0.7 }) { n = n + 1 } }
 			{ if(wild > 0 and: { st[\rhythms][v][s16] } and: { r >= (1 - (0.6 * wild)) }) { n = n + 1 } };
-		if(st[\rhythms][v][s16] and: { fr.stabHere(tr, b).not } and: { ce.val(56) > 0 }) { n = n + 1 };
+		if(st[\rhythms][v][s16] and: { fr.stabHere(tr, b).not } and: { ce.val(ce.slotCCs('2:4')[\fader]) > 0 }) { n = n + 1 };
 	};
 	if(n == 0) { [] } {
 		tn = tones[(5 * ce.rand(t + (1024 * v))).trunc.asInteger];

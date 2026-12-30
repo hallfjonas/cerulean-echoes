@@ -96,7 +96,7 @@
     Hats and Answer stay. The drop at 73 sets Thin and Fog to 0 and brings Pads, Dark perc, Rumble, Bassline, Sequence
     and the whole beat in at once.
   - Drift 2 (217-240, 24 bars, was 209-240 with a stem-by-stem beat exit): the same shape plus Wumms 0.95 -> 0.5 over
-    16, Sub out over 8 from 225, the warm Chapter twist (presses at 227 and 228), Answer Space up at 231, then Kick,
+    16, Sub out over 8 from 225, the warm Chapter twist (presses at 227 and 228), Answer Reverb up at 231, then Kick,
     Clap, Percussion and Hats fade together over 8 from 233. The twist and Answer echo are kept: they do not clash with the
     beat.
   - Everything after the first drift shifts 8 bars later; length stays 240 bars = 6 min 51 s.
@@ -191,9 +191,9 @@
     (Sequence out, Answer back over 4 from 113); Peak 1 Stab; Peak 2 Sequence and Answer. Stab and Dark perc pattern
     presses at 113 and 153/169 removed.
   - 2/3: two bass breaks: 96 with no double time, 168 with Double time at 169. The pair at 120/121 is gone.
-  - 4: the last 4 bars of Drift 1 (149-152) and Drift 2 (205-208) run the same end-scene function (Answer Space 0.9
+  - 4: the last 4 bars of Drift 1 (149-152) and Drift 2 (205-208) run the same end-scene function (Answer Reverb 0.9
     over 2, Kick, Clap, Percussion, Hats out over 4). Differences: Drift 2 is warm and its beat is still leaving; Drift 1
-    is dark and only the Hats are left to leave. The Answer Space step moved from 199 to 205.
+    is dark and only the Hats are left to leave. The Answer Reverb step moved from 199 to 205.
   - 5: Clap Level (CC 9) moved from 65 to 68.
   - 6: Peak 1 at 153: only rhythm and bass (Kick, Clap, Percussion, Sub, Rumble, Bassline, Hats) plus Thin, Fog 0, Wumms
     0.95; Answer, Pads, Dark perc cut. No half-beat tail, no pattern, riser or fill on the bar. Then one at a time:

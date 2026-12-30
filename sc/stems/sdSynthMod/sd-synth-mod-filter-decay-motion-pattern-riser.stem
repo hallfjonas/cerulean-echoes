@@ -68,7 +68,7 @@
     },
     "k3": {
       "label": "Motion",
-      "about": "all three: still ↔ the filter breathes; rumble echoes.",
+      "about": "all three: still ↔ the filter breathes; rumble repeats.",
       "default": 0
     },
     "fader": {

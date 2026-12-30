@@ -2,7 +2,7 @@
 // track the engine plays. The machine schema on the Launch Control (Mode 1):
 //   columns 1-7  the blocks in signal order (sources, then the chain); row 1 / 2 / 3 = the block's main / shape and
 //                time / fine and modulation knob, fader = block level, button 1 = block on / off, button 2 = next type
-//   column 8     k1 Accent, k2 Space, k3 Length (of the audition notes), fader Master, b1 Pattern (next audition
+//   column 8     k1 Accent, k2 Reverb, k3 Length (of the audition notes), fader Master, b1 Pattern (next audition
 //                pattern at the next bar), b2 Save (the player's server writes the project file, /ce/save)
 // Knob values live on state buses: a knob acts at once, also on sounding notes. sampleProject(path, soundName) plays
 // the library sound soundName (an export of the project) instead of the machine, with the same parameters.
@@ -58,7 +58,7 @@
 		tags[at ++ ".b2"] = "Type | " ++ kind["types"].join(" → ") ++ ".";
 	};
 	tags["g.k1"] = "Accent | even hits ↔ strong accents.";
-	tags["g.k2"] = "Space | dry ↔ room.";
+	tags["g.k2"] = "Reverb | dry ↔ reverb.";
 	tags["g.k3"] = "Length | short notes ↔ long notes.";
 	tags["g.fader"] = "Master | volume of the sound.";
 	tags["g.b1"] = "Pattern | next audition pattern at the next bar.";

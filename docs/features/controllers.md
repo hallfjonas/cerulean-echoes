@@ -51,7 +51,7 @@ you move something. Every control sends a number from 0 to 127.
 - **Page ▲ / ▼** switch Mode 1 / 2 too.
 - **Shift + button 1** arms a column for a stem swap, **Shift + button 2** selects it for Edit (its knobs).
 - **Edit** (the column's bottom button pulses): Page ▲ / ▼ step the column's knob page (page 1 = the stem's three
-  controls, page 2-3 = knob groups: Strip = low cut / pan / echo, filter, drive, envelope, rhythm), Track ◀ ▶ move to
+  controls, page 2-3 = knob groups: Strip = HPF / pan / delay, filter, drive, envelope, rhythm), Track ◀ ▶ move to
   another column, Shift + Track ◀ sets the page back to its defaults, Shift + Track ▶ steps every column's page. The
   column keeps its page after Edit. The three knobs pulse between dark and their value's brightness; the screen shows
   each knob's name and a bar of its value across its range. Shift + button 2 again leaves.
@@ -72,6 +72,21 @@ you move something. Every control sends a number from 0 to 127.
 - Mod wheel = the level of the keys, multiplied by the master. At 0 the keys are silent: move it up first.
 - Knobs 1 to 8 = the sound of the keys and the one-shots. They mean the same in every track.
 - If it is missing, its part stays silent.
+
+**Launchpad X / mini MK3** (optional, for tracks that play it)
+- The engine switches it to Programmer mode. A track plays it with its own hooks (`lpPress`, `lpLeds`, `lpView`,
+  `sc/lib/launchpad-x.scd`); a stem track's frame can bring them (`sc/lib/stemtrack.scd`).
+- Such a track's Live page shows one LC page and the Launchpad side by side, the Launchpad square and as high as the
+  LC; under them the Launchkey, the spectrum and the set view. The panels are named by their job (the LC by its
+  mode's name, the Launchpad by the track's `title`, the Launchkey `keys`). The on-screen Launchpad sends what the
+  device sends, so it plays without one.
+- Try it: `009-house-lp` (009-house-3 with a Launchpad whose pads only light up).
+- `019-lsd-opus-lp`: 019 for three devices. The LC plays Mode 1. Launchpad columns 1 to 6 are the Mode 2 stems: row 1
+  starts or stops the stem at the next bar, rows 2 to 8 pick its pattern; the pad pressed last makes its stem the
+  active one. The Launchkey knobs 1 to 7 are all controls of the active stem (its three knobs, Level, Low cut, Pan,
+  Delay; the view shows their names), knob 8 the key pan; the keys play the active stem if it can play keys (the acid stab, the
+  mallets), else they stay on the last one that can. A frame names such changing
+  knobs with `lkKnobNames`.
 
 **No controller**
 - Use [auto-perform](auto-perform.md). It plays into a virtual controller named `LCXL3 Auto`. Its name contains

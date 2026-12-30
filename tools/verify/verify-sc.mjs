@@ -7,7 +7,7 @@
 // Stems: when a .stem / .track file (or a stem's code under sc/stems) is named, or anything under sc/stems, sc/sounds or a .track file changed, the whole
 // stem library is checked (stems/check-stems.mjs). Sample Designer projects: when a .sample.json is named or anything
 // under sc/lab/samples changed, every project is checked (sound-lab/sample-project.mjs).
-// usage (in tools/): npm run verify-sc -- [<track.scd | track.track | file.stem | file.sample.json> …]
+// usage (in tools/): npm run verify-sc -- [<track.scd | track.track | track.instrument | file.stem | file.sample.json> …]
 //   no files: every SC track whose folder (sc/tracks/<id>/) changed vs HEAD (git status), and the SC track of every
 //   changed auto-perform script
 // No sound: sclang plays into a score in the language, no server starts. Exit 1 if a step fails.
@@ -31,8 +31,8 @@ const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', stdi
 const changed = () => git('status', '--porcelain', '--untracked-files=all').split('\n')
   .filter(l => l && l[0] !== 'D' && l[1] !== 'D').map(l => l.slice(3).split(' -> ').pop())
 
-// the live track files of an SC track folder: <id>.scd and / or the stem track <id>.track
-const tracksOf = id => ['.scd', '.track'].map(ext => path.join(scTracks, id, id + ext)).filter(f => fs.existsSync(f))
+// the live track files of an SC track folder: <id>.scd and / or the stem track <id>.track or instrument <id>.instrument
+const tracksOf = id => ['.scd', '.track', '.instrument'].map(ext => path.join(scTracks, id, id + ext)).filter(f => fs.existsSync(f))
 const changedTracks = () => {
   const ids = changed().map(f => f.match(/^sc\/tracks\/([\w-]+)\//)?.[1]
     ?? f.match(/^tools\/trajectory\/perform\/([\w-]+)\/(takes\/)?[\w-]+\.json$/)?.[1]).filter(Boolean)
@@ -43,7 +43,7 @@ const line = (name, step, status, detail, secs = '') =>
   console.log(`${name.padEnd(28)} ${step.padEnd(8)} ${status.padEnd(6)} ${secs.padStart(6)}  ${detail.split('\n')[0]}`)
 let failed = false
 
-const named = args.filter(a => /\.(scd|stem|track)$/.test(a))
+const named = args.filter(a => /\.(scd|stem|track|instrument)$/.test(a))
 const inStems = a => path.resolve(cwd, a).startsWith(path.join(root, 'sc', 'stems') + path.sep)
 const stemsChanged = named.length ? named.some(a => /\.(stem|track)$/.test(a) || inStems(a))
   : changed().some(f => /^sc\/(stems|sounds)\/|\.track$/.test(f))
@@ -109,8 +109,8 @@ for (const file of files) {
     failed = true
     continue
   }
-  if (!/\.(scd|track)$/.test(file) || path.dirname(path.dirname(file)) !== scTracks) {
-    line(name, 'file', 'FAIL', 'not an SC track (sc/tracks/<id>/<id>.scd or .track)')
+  if (!/\.(scd|track|instrument)$/.test(file) || path.dirname(path.dirname(file)) !== scTracks) {
+    line(name, 'file', 'FAIL', 'not an SC track (sc/tracks/<id>/<id>.scd, .track or .instrument)')
     failed = true
     continue
   }

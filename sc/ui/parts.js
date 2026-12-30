@@ -101,11 +101,13 @@
   }
 
   // the Launchpad grid (the inside of .lpg): pads as `pad`, round buttons as squares with their printed name, the
-  // logo corner empty. label(control) = the printed name, lit(control) = 'on' | 'dim' | '' (pads), true (buttons)
-  const lpGrid = (dev, { label = () => '', lit = () => '' } = {}) => lpCells(dev).flat().map(c => {
+  // logo corner empty. label(control) = the printed name, name(control) = a pad's name, lit(control) = 'on' | 'dim' | ''
+  // (pads), true (buttons); tag and attrs(control) for a grid that can be played
+  const lpGrid = (dev, { label = () => '', name = () => '', lit = () => '', tag = 'span', attrs = () => '' } = {}) => lpCells(dev).flat().map(c => {
     if (!c) return '<span></span>'
-    if (c.kind === 'pad') return pad({ tag: 'span', cls: lit(c) || '' })
-    return '<span class="sq' + (lit(c) ? ' on' : '') + '">' + esc(label(c)) + '</span>'
+    const at = attrs(c)
+    if (c.kind === 'pad') return pad({ tag, cls: lit(c) || '', attrs: at, name: name(c) ?? '' })
+    return '<' + tag + ' class="sq' + (lit(c) ? ' on' : '') + '"' + (at ? ' ' + at : '') + '>' + esc(label(c)) + '</' + tag + '>'
   }).join('')
 
   // ---- status line ----

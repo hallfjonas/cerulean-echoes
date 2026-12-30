@@ -2,7 +2,7 @@
 
 One design per track and script: copy this file to `perform/<track>/<name>.md` and fill it in. The user reads it,
 corrects it, and says "approved" before any script (`<name>.json`) is written. Names are English and short; controls
-are named as in the track's `@ctl` tags (Brightness, Space, Level, Pattern, Fog, Thin, Tension, Master, Chapter, Break).
+are named as in the track's `@ctl` tags (Brightness, Reverb, Level, Pattern, Fog, Thin, Tension, Master, Chapter, Break).
 
 Feedback rounds go into `perform/<track>/feedback.md` (format at the end of this file).
 

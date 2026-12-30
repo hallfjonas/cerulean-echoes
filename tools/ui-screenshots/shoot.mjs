@@ -15,12 +15,12 @@ const out = path.resolve(process.argv[2] ?? 'ui-screenshots')
 const only = process.argv.slice(3)
 
 // name → what it shows. `track` is a stem track id in sc/tracks (all live tracks are stem tracks now).
-// The texture machine (030) and the Launchpad column are not on this branch yet: add a row here when they are.
+// The live view's own Launchpad panel (a track with an lpView, e.g. 019-lsd-opus-lp) has no row yet: it needs mock `lp` data.
 const VIEWS = [
   { name: '01-track-plain', track: '009-house', about: 'a stem track (no non-stem track exists any more), with the Launchkey row' },
   { name: '02-track-stem', track: '018-acid-tech-house', about: 'another stem track, other stems and labels' },
   { name: '03-lc-lk', track: '017-lsd-fx-2', about: 'two LC pages + Launchkey with keys column (lkKeys)' },
-  { name: '04-lc-lp-lk', track: '017-lsd-fx-2', page: 'sc/ui/reference/lc-lp-lk-mockup.html', about: 'the LC + Launchpad + Launchkey mockup page (the Launchpad is only a mockup so far)' },
+  { name: '04-lc-lp-lk', track: '017-lsd-fx-2', page: 'sc/ui/reference/lc-lp-lk-mockup.html', about: 'the LC + Launchpad + Launchkey mockup page' },
 ]
 // The texture machine (030) is not on every branch: its view appears once the track exists.
 if (fs.existsSync(path.join(root, 'sc/tracks/030-texture-machine'))) {
@@ -28,7 +28,8 @@ if (fs.existsSync(path.join(root, 'sc/tracks/030-texture-machine'))) {
 }
 
 const layoutOf = ({ track }) => {
-  const file = path.join(root, 'sc/tracks', track, track + '.track')
+  // a stem track (.track) or an instrument (.instrument, the texture machine: its frame's tags only, one LC page)
+  const file = ['.track', '.instrument'].map(ext => path.join(root, 'sc/tracks', track, track + ext)).find(f => fs.existsSync(f))
   const spec = JSON.parse(fs.readFileSync(file, 'utf8'))
   const lines = trackTags(file).split('\n')
   const frame = fs.readFileSync(path.join(path.dirname(file), spec.frame), 'utf8')

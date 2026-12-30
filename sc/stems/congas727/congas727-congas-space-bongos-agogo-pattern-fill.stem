@@ -2,7 +2,7 @@
   "format": 2,
   "name": "congas727-congas-space-bongos-agogo-pattern-fill",
   "parent": "congas727/congas727-brightness-space-complexity-pattern-fill-2.stem",
-  "about": "Congas, space bongos and agogo; a level knob each.",
+  "about": "Congas, reverb bongos and agogo; a level knob each.",
   "meta": {
     "displayName": "Perc trio",
     "displayVersion": "space",
@@ -55,8 +55,8 @@
       "default": 0.7
     },
     "k2": {
-      "label": "Space bongos",
-      "about": "bongos in a big hall and long echo: out ↔ full.",
+      "label": "Reverb bongos",
+      "about": "bongos in a big hall and long delay: out ↔ full.",
       "param": "amp",
       "range": [
         0,

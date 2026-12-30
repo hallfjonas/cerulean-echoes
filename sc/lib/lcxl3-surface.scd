@@ -129,7 +129,7 @@
 		self.status(st.name, "swap " ++ slot);
 		self.surfShow(uid) } };
 // the menu moved: the screen, and the armed column's knobs to their rows' items (not the knob being turned)
-// Edit: one line per knob of the target's page, its name and a bar of its value across its range ("lowcut [==#------]")
+// Edit: one line per knob of the target's page, its name and a bar of its value across its range ("hpf    [==#------]")
 // a knob of the edited column: its temporary display (the LC shows it on every move) carries the Edit screen's lines
 ~ce.surfKeepScreen = { |self, st, k| var s = st.surf;
 	s.notNil and: { self.surfOn } and: { s.context == \edit } and: { k >= 13 } and: { self.dawCol(k) == self.surfCol(s.target) } };
