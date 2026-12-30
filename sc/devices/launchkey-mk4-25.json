@@ -1,0 +1,79 @@
+{
+  "format": 1,
+  "id": "launchkey-mk4-25",
+  "name": "Novation Launchkey MK4 25",
+  "short": "lk",
+  "driver": ["sc/lib/launchkey-mk4.scd"],
+  "docs": ["midi-layouts/devices.md"],
+  "ports": [{"id": "midi", "match": ["Launchkey"], "exclude": ["DAW"], "in": "MIDI Out"}, {"id": "daw", "match": ["Launchkey", "DAW"], "in": "DAW Out", "out": "DAW In"}],
+  "layout": {
+    "cols": 9,
+    "rows": 4,
+    "order": "as the live view draws it: knobs over a 2 × 8 pad block, the keys at the bottom, the mod wheel left (sc/ui/index.html lkHtml)",
+    "noPosition": ["target-prev", "target-next", "screen"]
+  },
+  "controls": [
+    {"id": "k1", "kind": "knob", "shape": "knob", "at": [2, 1], "slot": "lk.k1", "midi": [{"port": "daw", "type": "cc", "channel": 16, "number": 21}, {"port": "midi", "type": "cc", "channel": 1, "number": 21}, {"port": "midi", "type": "cc", "number": 31, "bank": "b", "note": "assumed, not measured"}]},
+    {"id": "k2", "kind": "knob", "shape": "knob", "at": [3, 1], "slot": "lk.k2", "midi": [{"port": "daw", "type": "cc", "channel": 16, "number": 22}, {"port": "midi", "type": "cc", "channel": 1, "number": 22}, {"port": "midi", "type": "cc", "number": 32, "bank": "b", "note": "assumed, not measured"}]},
+    {"id": "k3", "kind": "knob", "shape": "knob", "at": [4, 1], "slot": "lk.k3", "midi": [{"port": "daw", "type": "cc", "channel": 16, "number": 23}, {"port": "midi", "type": "cc", "channel": 1, "number": 23}, {"port": "midi", "type": "cc", "number": 33, "bank": "b", "note": "assumed, not measured"}]},
+    {"id": "k4", "kind": "knob", "shape": "knob", "at": [5, 1], "slot": "lk.k4", "midi": [{"port": "daw", "type": "cc", "channel": 16, "number": 24}, {"port": "midi", "type": "cc", "channel": 1, "number": 24}, {"port": "midi", "type": "cc", "number": 34, "bank": "b", "note": "assumed, not measured"}]},
+    {"id": "k5", "kind": "knob", "shape": "knob", "at": [6, 1], "slot": "lk.k5", "midi": [{"port": "daw", "type": "cc", "channel": 16, "number": 25}, {"port": "midi", "type": "cc", "channel": 1, "number": 25}, {"port": "midi", "type": "cc", "number": 35, "bank": "b", "note": "assumed, not measured"}]},
+    {"id": "k6", "kind": "knob", "shape": "knob", "at": [7, 1], "slot": "lk.k6", "midi": [{"port": "daw", "type": "cc", "channel": 16, "number": 26}, {"port": "midi", "type": "cc", "channel": 1, "number": 26}, {"port": "midi", "type": "cc", "number": 36, "bank": "b", "note": "assumed, not measured"}]},
+    {"id": "k7", "kind": "knob", "shape": "knob", "at": [8, 1], "slot": "lk.k7", "midi": [{"port": "daw", "type": "cc", "channel": 16, "number": 27}, {"port": "midi", "type": "cc", "channel": 1, "number": 27}, {"port": "midi", "type": "cc", "number": 37, "bank": "b", "note": "assumed, not measured"}]},
+    {"id": "k8", "kind": "knob", "shape": "knob", "at": [9, 1], "slot": "lk.k8", "midi": [{"port": "daw", "type": "cc", "channel": 16, "number": 28}, {"port": "midi", "type": "cc", "channel": 1, "number": 28}, {"port": "midi", "type": "cc", "number": 38, "bank": "b", "note": "assumed, not measured"}]},
+    {"id": "pad-36", "kind": "pad", "shape": "pad", "at": [2, 3], "slot": "pad", "midi": [{"port": "daw", "type": "note", "channel": 10, "number": 36, "velocity": true}, {"port": "midi", "type": "note", "channel": 10, "number": 36, "velocity": true}], "light": {"via": "palette"}},
+    {"id": "pad-37", "kind": "pad", "shape": "pad", "at": [3, 3], "slot": "pad", "midi": [{"port": "daw", "type": "note", "channel": 10, "number": 37, "velocity": true}, {"port": "midi", "type": "note", "channel": 10, "number": 37, "velocity": true}], "light": {"via": "palette"}},
+    {"id": "pad-38", "kind": "pad", "shape": "pad", "at": [4, 3], "slot": "pad", "midi": [{"port": "daw", "type": "note", "channel": 10, "number": 38, "velocity": true}, {"port": "midi", "type": "note", "channel": 10, "number": 38, "velocity": true}], "light": {"via": "palette"}},
+    {"id": "pad-39", "kind": "pad", "shape": "pad", "at": [5, 3], "slot": "pad", "midi": [{"port": "daw", "type": "note", "channel": 10, "number": 39, "velocity": true}, {"port": "midi", "type": "note", "channel": 10, "number": 39, "velocity": true}], "light": {"via": "palette"}},
+    {"id": "pad-40", "kind": "pad", "shape": "pad", "at": [2, 2], "slot": "pad", "midi": [{"port": "daw", "type": "note", "channel": 10, "number": 40, "velocity": true}, {"port": "midi", "type": "note", "channel": 10, "number": 40, "velocity": true}], "light": {"via": "palette"}},
+    {"id": "pad-41", "kind": "pad", "shape": "pad", "at": [3, 2], "slot": "pad", "midi": [{"port": "daw", "type": "note", "channel": 10, "number": 41, "velocity": true}, {"port": "midi", "type": "note", "channel": 10, "number": 41, "velocity": true}], "light": {"via": "palette"}},
+    {"id": "pad-42", "kind": "pad", "shape": "pad", "at": [4, 2], "slot": "pad", "midi": [{"port": "daw", "type": "note", "channel": 10, "number": 42, "velocity": true}, {"port": "midi", "type": "note", "channel": 10, "number": 42, "velocity": true}], "light": {"via": "palette"}},
+    {"id": "pad-43", "kind": "pad", "shape": "pad", "at": [5, 2], "slot": "pad", "midi": [{"port": "daw", "type": "note", "channel": 10, "number": 43, "velocity": true}, {"port": "midi", "type": "note", "channel": 10, "number": 43, "velocity": true}], "light": {"via": "palette"}},
+    {"id": "pad-44", "kind": "pad", "shape": "pad", "at": [6, 3], "slot": "pad", "midi": [{"port": "daw", "type": "note", "channel": 10, "number": 44, "velocity": true}, {"port": "midi", "type": "note", "channel": 10, "number": 44, "velocity": true}], "light": {"via": "palette"}},
+    {"id": "pad-45", "kind": "pad", "shape": "pad", "at": [7, 3], "slot": "pad", "midi": [{"port": "daw", "type": "note", "channel": 10, "number": 45, "velocity": true}, {"port": "midi", "type": "note", "channel": 10, "number": 45, "velocity": true}], "light": {"via": "palette"}},
+    {"id": "pad-46", "kind": "pad", "shape": "pad", "at": [8, 3], "slot": "pad", "midi": [{"port": "daw", "type": "note", "channel": 10, "number": 46, "velocity": true}, {"port": "midi", "type": "note", "channel": 10, "number": 46, "velocity": true}], "light": {"via": "palette"}},
+    {"id": "pad-47", "kind": "pad", "shape": "pad", "at": [9, 3], "slot": "pad", "midi": [{"port": "daw", "type": "note", "channel": 10, "number": 47, "velocity": true}, {"port": "midi", "type": "note", "channel": 10, "number": 47, "velocity": true}], "light": {"via": "palette"}},
+    {"id": "pad-48", "kind": "pad", "shape": "pad", "at": [6, 2], "slot": "pad", "midi": [{"port": "daw", "type": "note", "channel": 10, "number": 48, "velocity": true}, {"port": "midi", "type": "note", "channel": 10, "number": 48, "velocity": true}], "light": {"via": "palette"}},
+    {"id": "pad-49", "kind": "pad", "shape": "pad", "at": [7, 2], "slot": "pad", "midi": [{"port": "daw", "type": "note", "channel": 10, "number": 49, "velocity": true}, {"port": "midi", "type": "note", "channel": 10, "number": 49, "velocity": true}], "light": {"via": "palette"}},
+    {"id": "pad-50", "kind": "pad", "shape": "pad", "at": [8, 2], "slot": "pad", "midi": [{"port": "daw", "type": "note", "channel": 10, "number": 50, "velocity": true}, {"port": "midi", "type": "note", "channel": 10, "number": 50, "velocity": true}], "light": {"via": "palette"}},
+    {"id": "pad-51", "kind": "pad", "shape": "pad", "at": [9, 2], "slot": "pad", "midi": [{"port": "daw", "type": "note", "channel": 10, "number": 51, "velocity": true}, {"port": "midi", "type": "note", "channel": 10, "number": 51, "velocity": true}], "light": {"via": "palette"}},
+    {"id": "keys", "kind": "keys", "shape": "keys", "at": [2, 4], "span": [8, 1], "count": 25, "midi": [{"port": "midi", "type": "note", "velocity": true}], "note": "any channel but 10 (driver); devices.md says channel 1, the 2026-11-28 survey saw channel 3"},
+    {"id": "wheel", "kind": "wheel", "shape": "wheel", "at": [1, 2], "span": [1, 3], "slot": "lk.level", "midi": [{"port": "midi", "type": "cc", "number": 1}]},
+    {"id": "target-prev", "kind": "button", "shape": "button", "midi": [{"port": "daw", "type": "cc", "channel": 1, "number": 51}], "note": "beside the knobs: the knobs' target, previous"},
+    {"id": "target-next", "kind": "button", "shape": "button", "midi": [{"port": "daw", "type": "cc", "channel": 1, "number": 52}], "note": "beside the knobs: the knobs' target, next"}
+  ],
+  "modes": {
+    "layoutCC": {"channel": 7, "number": 29},
+    "layouts": [{"name": "drum", "value": 1}, {"name": "daw", "value": 2}, {"name": "daw drum", "value": 15}],
+    "encoderCC": {"channel": 7, "number": 30},
+    "encoders": [{"name": "plugin", "value": 2}],
+    "query": {"channel": 8},
+    "dawPads": {"channel": 1, "notes": [[96, 103], [112, 119]], "use": false},
+    "use": "drum layout on the DAW port"
+  },
+  "setup": {
+    "connect": [{"port": "daw", "type": "note", "channel": 16, "number": 12, "value": 127}, {"port": "daw", "type": "cc", "channel": 7, "number": 84, "value": 1}, {"port": "daw", "type": "cc", "channel": 7, "number": 29, "value": 1}],
+    "knobFeedback": {"port": "daw", "type": "cc", "channel": 16, "from": 21, "to": 28},
+    "quit": [{"port": "daw", "type": "note", "channel": 16, "number": 12, "value": 0}],
+    "quitReport": [{"port": "daw", "type": "cc", "channel": 7, "number": 29, "value": 1}, {"port": "daw", "type": "cc", "channel": 7, "number": 30, "value": 6}],
+    "sysex": [240, 0, 32, 41, 2, 20],
+    "sysexEnd": 247
+  },
+  "lights": {
+    "pads": {"port": "daw", "channels": {"static": 10, "flash": 11, "pulse": 12}, "rgb": false},
+    "buttons": {"port": "daw", "channels": {"static": 1, "flash": 2, "pulse": 3}},
+    "paletteMessage": "note on (pads) or cc (buttons) to the control number, value = palette index",
+    "padDefault": {"dim": 1, "bright": 21},
+    "target": {"palette": 3, "channel": "pulse"}
+  },
+  "screen": {
+    "configMessage": [4],
+    "textMessage": [6],
+    "ascii": [32, 126],
+    "show": 127,
+    "temporary": {"targets": "the knob CC, 21-28", "config": 97, "lines": ["name", "value"]},
+    "stationary": {"target": 32, "config": 98, "lines": 3, "use": false},
+    "throttle": 0.03
+  },
+  "unknown": ["pitch bend, octave, transport, scale, arp buttons: not measured", "DAW-mode buttons cc 74-77, 102, 103, 106, 107, 115, 117 on channel 1: which button is which", "the keys' and the mod wheel's channel; the lowest key's note", "which button switches the knobs to bank B", "positions of the two target buttons and of the screen"]
+}
