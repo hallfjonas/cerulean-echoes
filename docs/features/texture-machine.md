@@ -196,3 +196,28 @@ row 7 to choose a source and row 8 to bypass its routes. Set the route destinati
 ## Related
 
 - [Live tracks](live-tracks.md), [Stems](stems.md), [Controllers](controllers.md)
+
+## Step mode on the Launch Control
+
+Track **030-drum-steps** is the sequencer rehearsal with one addition: the LC's 16 column buttons can be the 16 steps of
+the kick or the hats. Everything else plays as in the rehearsal.
+
+| Control | In step mode |
+| --- | --- |
+| Page ▲ / Page ▼ | step mode on / off (Launchpad: top 7, `steps`) |
+| Track ◀ ▶ | kick or hats (Launchpad: top 8, `voice`) |
+| Tap a button | that step on or off; top row = steps 1-8, bottom row = 9-16 |
+| Knobs of the voice's column | **Density**, **Variation**, **Length** |
+| Hold steps and turn these knobs | their **Volume**, **Chance** and **Roll** (1-4 hits) |
+
+- Changes play from the next bar. The other knobs, all faders, and held Solo/Arm or Mute/Select work as always. Pattern,
+  button 2, Chapter and Break wait until you leave step mode.
+- A step you set yourself always plays, unless you give it a Chance. Density adds or removes only the groove's own extra
+  hits around it. The random choices are the same on every run.
+- Length 15 or less runs on across the bar line, so the pattern moves against the others. Length 16 is back on the bar.
+- Lights: the column's colour, bright = plays, dim = silent, dark = beyond the length, white = the playhead.
+- On the screen, right-click a step to hold it, turn the knobs, and right-click again to let go.
+- **Save as track** keeps the steps.
+
+An instrument opts in with `"stepVoices": ["1:1", "1:6"]`: slots whose variant has a `seqProfile`. Code:
+`sc/lib/stepmode.scd`, `sc/lib/performseq.scd`; the kick's stem is `sdSynthMod/steps-kick.scd`.

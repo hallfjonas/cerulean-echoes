@@ -83,6 +83,7 @@ body{text-transform:lowercase;color:var(--text);font-family:var(--font);display:
 .bt.free{opacity:.4}
 .bt.on{color:var(--text);background:var(--track)}
 .bt.next .tx{text-decoration:underline dashed;text-underline-offset:3px}
+.bt.held{outline:2px solid var(--text);outline-offset:-2px}
 .bt.down{outline:2px solid var(--accent);outline-offset:-2px}
 /* right: the live spectrum (as high as the LC), the history (from the Launchpad's top), the line on its bottom edge */
 .info1{display:flex}.info2{display:flex;flex-direction:column;gap:calc(var(--u) * .2)}
@@ -244,6 +245,10 @@ const button = cc => {
   b.addEventListener('pointerdown', e => { if (e.button !== 0) return; b.setPointerCapture(e.pointerId); b.classList.add('down'); sendCc(cc, 1, true) })
   const up = () => { if (!b.classList.contains('down')) return; b.classList.remove('down'); sendCc(cc, 0, true) }
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up)
+  // step mode: a right-click holds a step, so the mouse is free for the knobs; another one lets go
+  b.addEventListener('contextmenu', e => { const steps = S.state?.inst?.step
+    if (!steps) return
+    e.preventDefault(); sendCc(cc, steps.held.includes(cc - 37) ? 0 : 1, true) })
   return b
 }
 
@@ -637,7 +642,13 @@ const update = () => {
   document.querySelectorAll('.bt').forEach(b => {
     const cc = +b.dataset.cc, top = cc <= 44, n = cc - (top ? 36 : 44)
     let text = '', on = false, next = false, title = ''
-    if (n === 8) {
+    const steps = st.inst?.step, step = n + (top ? 0 : 8)
+    b.classList.toggle('held', !!steps?.held?.includes(step - 1))
+    if (steps) {   // step mode: the 16 buttons are the voice's steps; beyond the length: empty
+      const used = step <= steps.length
+      text = used ? String(step) : ''; on = used && steps.steps[step - 1]
+      title = used ? `${steps.name} step ${step} · right-click holds it for its volume, chance and roll` : ''
+    } else if (n === 8) {
       const g = st.global?.[top ? 'b1' : 'b2'] ?? [], full = g[0] || tagName(top ? 'g.b1' : 'g.b2')
       text = full; next = !!g[1] && g[1] !== g[0]; on = !top && !!st.global?.b2on
       title = next ? g[0] + ' → ' + g[1] : text
@@ -675,12 +686,13 @@ const showWhat = () => {
   const bpm = gaps.length >= 2 ? Math.round(60000 / gaps[gaps.length >> 1]) : null
   const mood = (S.state?.head ?? []).find(h => h[0] === 'Chapter')?.[1]
   const edit = S.state?.inst?.edit
+  const steps = S.state?.inst?.step
   const groups = edit?.groups?.map((group, i) => `${edit.columns[i]} ${group}`).join(' / ')
   const seq = S.lp?.seq, selected = seq?.variations[seq.pending ?? seq.variation]
   const focused = edit && (edit.page
     ? [edit.page, edit.name, selected && selected + (seq.pending != null ? ' queued' : '')].filter(Boolean).join(' · ')
     : `editing ${edit.name} · ${groups}`)
-  setText(node, [focused, bpm && bpm + ' bpm', mood, S.beat?.chord].filter(Boolean).join(' · '))
+  setText(node, [steps && `steps · ${steps.name} · length ${steps.length}`, focused, bpm && bpm + ' bpm', mood, S.beat?.chord].filter(Boolean).join(' · '))
 }
 const showBeat = () => {
   const b = S.beat
