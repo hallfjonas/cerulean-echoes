@@ -9,6 +9,19 @@
 		[0, 0, 0, 1, 4, 0], [4, 0, 0, 1, 4, 0], [7, 0.65, 0, 0.4, 1, 0], [8, 0, 0, 1, 4, 0],
 		[12, 0, 0, 1, 4, 0], [15, 0.85, 0, 0.4, 1, 0]
 	]),
+	// 030's tops (tops.scd): the hat of its four patterns, velocity = twice its gain there. Extra hits above the middle
+	// of Density fall where the hat profile below has them.
+	tops: (seed: 23, variation: 0.7, anchor: (degree: 0, vel: 0.66, hold: 1, at: 0),
+		grooves: ({
+			var ghosts = [0.58, 0.74, nil, 0.91, 0.66, 0.84, nil, 0.62, 0.6, 0.81, nil, 0.96, 0.7, 0.89, nil, 0.54];
+			var fill = { |rows| var used = rows.collect(_[0]);
+				rows ++ (0..15).select { |i| used.includes(i).not and: { ghosts[i].notNil } }.collect { |i| [i, ghosts[i], 0, 0.24, 1, 0] } };
+			var off = fill.([2, 6, 10, 14].collect { |i| [i, 0, 0, 0.66, 1, 0] });
+			[off, off,
+				fill.((0, 2..14).collect { |i| if(i % 4 == 2) { [i, 0, 0, 0.64, 2, 0] } { [i, 0.25, 0, 0.44, 1, 0] } }),
+				(0..15).collect { |i| var q = i % 4; [i, [0.3, 0.45, 0, 0.2][q], 0, [0.4, 0.2, 0.72, 0.26][q],
+					if(q == 2) { 2 } { 1 }, if(q == 3) { 0.12 } { 0 }] }]
+		}).value),
 	hat: (seed: 19, variation: 1, hits: [
 		[1, 0.74, 0, 0.22, 1, 0.06], [2, 0, 0, 0.58, 1, 0], [3, 0.91, 0, 0.27, 1, 0.10],
 		[4, 0.42, 0, 0.34, 1, 0], [5, 0.84, 0, 0.22, 1, 0.06], [6, 0, 0, 0.71, 1, 0],
@@ -24,10 +37,11 @@
 	])
 );
 
-~ce.performSeqPhrase = { |self, profile, bar, density, variation|
+// grooves: one list of hits per Pattern button step, else the same hits for all
+~ce.performSeqPhrase = { |self, profile, bar, density, variation, groove = 0|
 	var phrase = Array.fill(16, { [] }), p = self.performSeqProfiles[profile];
 	var amount = variation * p[\variation];
-	p[\hits].do { |row|
+	(p[\grooves] !? { |g| g.clipAt(groove) } ? p[\hits]).do { |row|
 		var step = row[0];
 		if(density >= row[1]) {
 			var accent = self.hash3(p[\seed], bar, step) - 0.5;
@@ -179,7 +193,8 @@
 		recipe[\controls][\activity] !? { shape[1] = (density * shape[0]).round.asInteger };
 		base = self.performSeqShapePhrase(seedBar, recipe[\shapeFrom] ? state[\shapeFrom] ? 0, shape)
 	} {
-		base = self.performSeqPhrase(profile, seedBar - state[\origin], density, variation)
+		base = self.performSeqPhrase(profile, seedBar - state[\origin], density, variation,
+			col[\patLatch] !? { |l| if(preview) { l.pending } { l.now } } ? 0)
 	};
 	count = 1 + (controls[\steps] * 15).round.asInteger;
 	rotation = (controls[\rotate] * (count - 1)).round.asInteger;
@@ -325,7 +340,7 @@
 	var state = self.performSeqState(col), bar = (k / 16).floor.asInteger;
 	if(state[\bar] != bar) {
 		var action = state.removeAt(\pending), shapeWanted = state.removeAt(\shapeWanted), shapeEdit = state.removeAt(\shapeEdit);
-		var edited = self.track[\performanceLayout] == true, variation = state.removeAt(\wantedVariant);
+		var edited = self.track[\performanceLayout] == true or: { self.stepState.notNil }, variation = state.removeAt(\wantedVariant);
 		if(variation.notNil) { state[\variant] = variation };
 		if(shapeWanted.notNil) { state[\shapeFrom] = if(shapeWanted) { bar * 16 } { nil } };
 		if(shapeEdit.notNil) { state[\shape] = shapeEdit };
@@ -357,7 +372,7 @@
 			} {
 				if(state[\shapeFrom].notNil) { self.performSeqShapePhrase(bar, state[\shapeFrom], self.performSeqShapeValues(col)) } {
 					self.performSeqPhrase(profile, bar - state[\origin], self.performSeqKnob(col, \k1, \density, 0.5),
-						self.performSeqKnob(col, \k2, \variation, 0)) }
+						self.performSeqKnob(col, \k2, \variation, 0), col[\patLatch] !? (_.now) ? 0) }
 			}
 		};
 		// Freeze holds the logical phrase. Its clock still advances across bar boundaries.

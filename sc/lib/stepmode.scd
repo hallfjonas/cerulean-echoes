@@ -1,7 +1,9 @@
 // Step mode on the Launch Control (docs/features/texture-machine.md, "Step mode on the Launch Control"): the LC's 16
 // column buttons are the 16 steps of one drum voice, top row 1-8, bottom row 9-16. An instrument opts in with
-//   "stepVoices": ["1:1", …]   the slots Track ◀ ▶ steps through; each needs a variant with a seqProfile
-// Page ▲ turns the mode on, Page ▼ off (Launchpad top 7 toggles it, top 8 = next voice). Tap a step: on / off, from the
+//   "stepVoices": [["1:1", "1:7"], "1:6"]   what Track ◀ ▶ steps through: a slot, or slots of one column that share one set of
+//   steps (two kick sounds): the steps belong to the voice, and the sound picked in the column plays them. Each slot needs
+//   a variant with a seqProfile, the same within a voice
+// Page ▲ or ▼ turns the mode on and off again (Launchpad top 7 toggles it, top 8 = next voice). Tap a step: on / off, from the
 // next bar. The three knobs of the voice's column are Density, Variation and Length; while steps are held they are those
 // steps' Volume, Chance and Roll. Every other knob and all faders stay as they are. Held Solo/Arm and Mute/Select
 // keep their column buttons. The steps are the ones of the Launchpad's Seq grid (performseq.scd).
@@ -9,32 +11,34 @@
 (
 ~ce.stepState = { |self| self.track !? { |t| t[\inst] !? { |i| i[\step] } } };
 ~ce.stepOn = { |self| (self.stepState !? { |s| s[\on] }) ? false };
-~ce.stepVariant = { |self| self.stepState !? { |s| s[\voices][s[\voice]] } };
+// the voice's sound: the column's active one if it belongs to the voice, else one that is on, else its first
+~ce.stepVariant = { |self| self.stepState !? { |s| var all = s[\voices][s[\voice]], last = self.instLast(self.track.inst.columns[all[0][\ci]]);
+	if(all.any { |v| v === last }) { last } { all.detect { |v| self.instOn(v) } ? all[0] } } };
 ~ce.stepStem = { |self| self.instStem(self.stepVariant) };
 ~ce.stepColumn = { |self, c| self.stepOn and: { self.stepVariant[\ci] == (c[\n] - 1) } };
 ~ce.stepNames = [["Density", "Variation", "Length"], ["Volume", "Chance", "Roll"]];
 ~ce.stepHeld = { |self| self.stepState[\held].keys.asArray.sort };
 ~ce.stepKnobName = { |self, k| self.stepNames[self.stepHeld.notEmpty.binaryValue][k - 1] };
 
-// Density and Variation are the stem's own knobs where it has them, so they stay one value with the column's knobs
-~ce.stepControl = { |self, k| var v = self.stepVariant, stem = self.stepStem, controls = self.performSeqDraft(stem)[\controls];
-	var seq = { |key| (seq: stem, key: key) };
-	switch(k,
-		1, { if(controls[\activity].notNil) { seq.(\activity) } { self.instControlOf(v, \density) ?? { seq.(\activity) } } },
-		2, { self.instControlOf(v, \variation) ?? { seq.(\humanize) } },
-		3, { seq.(\loopLength) }) };
+~ce.stepKeys = [\activity, \humanize, \loopLength];
 ~ce.stepValue = { |self, k| var held = self.stepHeld;
-	if(held.isEmpty) { self.instControlValue(self.stepControl(k)) } {
+	if(held.isEmpty) { self.performSeqEditValue(self.stepStem, self.stepKeys[k - 1]) } {
 		self.performSeqLockValue(self.stepStem, self.stepVariant[\seqProfile], held[0], self.performSeqLockKeys[k - 1]) } };
 ~ce.stepTurn = { |self, k, value, send| var held = self.stepHeld, state = self.stepState;
-	if(held.isEmpty) { self.instWriteControl(self.stepControl(k), value, send) } {
+	if(held.isEmpty) { self.performSeqEdit(self.stepStem, self.stepKeys[k - 1], value) } {
 		held.do { |step| state[\held][step][\used] = true;
 			self.performSeqLock(self.stepStem, self.stepVariant[\seqProfile], step, self.performSeqLockKeys[k - 1], value) } };
-	self.stepShow; self.lpRepaint; self.uiPush };
+	self.stepSoon };
+// The value counts at once; lights and view follow at most ten times a second. Drawing them for every message of a
+// turning knob kept the clock busy, and the notes came late.
+~ce.stepSoon = { |self| var s = self.stepState, draw = { self.stepShow; self.uiPush };
+	if(self.server.isKindOf(Server).not) { draw.value } {
+		if(s[\soon] != true) { s[\soon] = true;
+			SystemClock.sched(0.1, { s[\soon] = false; if(self.stepState === s) { draw.value }; nil }) } } };
 
 // The mode, the voice
 ~ce.stepRefresh = { |self, columns| columns.do { |n| self.instShow(self.track.inst.columns[n - 1], false); self.instLcNames(n) };
-	self.stepShow; self.lpRepaint; self.uiPush };
+	self.stepSoon };
 ~ce.stepSet = { |self, on| var s = self.stepState, inst = self.track.inst;
 	if(s.notNil and: { s[\on] != on }) {
 		if(on) {
@@ -44,6 +48,7 @@
 		self.status("Steps", if(on) { self.stepVariant[\name] } { "off" });
 		self.lcDaw.keysValuesDo { |uid, st| if(st.state == \on and: { self.drumRole(uid).not }) { self.dawRepaint(uid) } };
 		self.stepRefresh([self.stepVariant[\ci] + 1]);
+		self.lpRepaint;
 		// a colour still on its way to a button when the mode began must not stay
 		if(on and: { self.server.isKindOf(Server) }) { SystemClock.sched(0.2, { self.stepShow(true); nil }) } } };
 ~ce.stepVoice = { |self, dir| var s = self.stepState, was;
@@ -93,20 +98,32 @@
 				self.lcDaw.keysValuesDo { |uid, st| if(st.state == \on and: { self.drumRole(uid).not }) { self.stepLeds(st, s[\view]) } } };
 			nil }) } };
 
+// The voices' steps in a pause, a stop and a start state (pause.scd)
+~ce.stepSnapshot = { |self| var all = ();
+	self.stepState[\voices].do { |sounds| var v = sounds[0], stem = self.instStem(v), state = self.performSeqState(stem);
+		all[v[\slot]] = (selected: state[\wantedVariant] ? state[\variant] ? 0, variants: self.performSeqVariants(stem)) };
+	all };
+~ce.stepRestore = { |self, saved| self.stepState !? { |s| s[\voices].do { |all| var v = all[0];
+	saved[v[\slot]] !? { |x| self.performSeqRestore(self.instStem(v), x) } } } };
+
 // At load (instrument.scd): the hooks of a track with stepVoices
 ~ce.stepInit = { |self, track, slots|
 	var setCC = self[\setCC], dawButton = self[\dawButton], surfLeds = self[\surfLeds], topLed = self[\dawTopLed], screen = self[\surfScreen];
 	var colName = self[\colName], columnButton = self[\surfColumnButton], mine = { |s, uid| s.track === track and: { s.stepOn } and: { s.drumRole(uid).not } };
 	track.inst[\step] = (on: false, voice: 0, held: (),
-		voices: slots.collect { |slot| track.inst.bySlot[slot.asSymbol] }.select { |v| v.notNil and: { v[\seqProfile].notNil } });
-	if(track.inst[\step][\voices].isEmpty) { track.inst.removeAt(\step) } {
+		voices: slots.collect { |x| (if(x.isString) { [x] } { x }).collect { |slot| track.inst.bySlot[slot.asSymbol] }
+			.select { |v| v.notNil and: { v[\seqProfile].notNil } } }.reject(_.isEmpty));
+	if(track.inst[\step][\voices].isEmpty) { track.inst.removeAt(\step) } { var build = track[\build];
+		// the sounds of a voice share its steps
+		track[\build] = { |t, ce2| build.(t, ce2); t.inst[\step][\voices].do { |all| var state = self.performSeqState(self.instStem(all[0]));
+			all.drop(1).do { |v| self.instStem(v)[\st][\performSeq] = state } } };
 		self.setCC = { |s, cc, v, send, force = false|
 			if(s.track === track and: { s.stepTakes(cc, v) }) { } { setCC.value(s, cc, v, send, force) } };
 		self.dawButton = { |s, uid, num, val| var name = s.dawButtons[num];
 			case
 			{ s.track !== track or: { s.drumRole(uid) } } { dawButton.value(s, uid, num, val) }
 			{ ['page-up', 'page-down'].includes(name) } { s.uiPress(name, (val > 0).binaryValue);
-				if(val > 0) { s.stepSet(name == 'page-up') } }
+				if(val > 0) { s.stepSet(s.stepOn.not) } }
 			{ s.stepOn and: { ['track-left', 'track-right'].includes(name) } } { s.uiPress(name, (val > 0).binaryValue);
 				if(val > 0) { s.stepVoice(if(name == 'track-right') { 1 } { -1 }) } }
 			{ dawButton.value(s, uid, num, val) } };
@@ -114,7 +131,10 @@
 		self.surfColumnButton = { |s, uid, num, val|
 			if(val <= 0 and: { mine.(s, uid) } and: { s.stepTakes(num, 0) }) { true } { columnButton.value(s, uid, num, val) } };
 		self.surfLeds = { |s, uid| surfLeds.value(s, uid);
-			if(mine.(s, uid)) { s.lcDaw[uid] !? { |st| if(st.state == \on) { st.stepLed = nil; s.stepLeds(st, s.stepView) } } } };
+			if(mine.(s, uid)) { s.lcDaw[uid] !? { |st| if(st.state == \on) {
+				// Track ◀ ▶ pick the voice
+				s.dawSend(st, { [102, 103].do { |k| st.out.control(0, k, s.dawPageColour) } });
+				st.stepLed = nil; s.stepLeds(st, s.stepView) } } } };
 		// the top buttons show steps, not their faders
 		self.dawTopLed = { |s, st, k| if(mine.(s, st[\uid]).not) { topLed.value(s, st, k) } };
 		self.surfScreen = { |s, st| if(mine.(s, st[\uid]).not or: { s.controlNow == \keyboard }) { screen.value(s, st) } {

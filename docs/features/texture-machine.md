@@ -199,12 +199,12 @@ row 7 to choose a source and row 8 to bypass its routes. Set the route destinati
 
 ## Step mode on the Launch Control
 
-Track **030-drum-steps** is the sequencer rehearsal with one addition: the LC's 16 column buttons can be the 16 steps of
-the kick or the hats. Everything else plays as in the rehearsal.
+Track **030-drum-steps** is `030-texture-machine` with one addition: the LC's 16 column buttons can be the 16 steps of
+the kick or the hats. Stems, layout and knobs are the texture machine's.
 
 | Control | In step mode |
 | --- | --- |
-| Page ▲ / Page ▼ | step mode on / off (Launchpad: top 7, `steps`) |
+| Page ▲ or ▼ | step mode on and off (Launchpad: top 7, `steps`) |
 | Track ◀ ▶ | kick or hats (Launchpad: top 8, `voice`) |
 | Tap a button | that step on or off; top row = steps 1-8, bottom row = 9-16 |
 | Knobs of the voice's column | **Density**, **Variation**, **Length** |
@@ -217,7 +217,9 @@ the kick or the hats. Everything else plays as in the rehearsal.
 - Length 15 or less runs on across the bar line, so the pattern moves against the others. Length 16 is back on the bar.
 - Lights: the column's colour, bright = plays, dim = silent, dark = beyond the length, white = the playhead.
 - On the screen, right-click a step to hold it, turn the knobs, and right-click again to let go.
-- **Save as track** keeps the steps.
+- The hats' Pattern button still picks the groove; your own steps stay on top of it.
+- **kick** and **909 kick** share one set of steps: step mode shows the one you picked in the column.
+- Pause and Stop keep the steps. This track cannot be saved as a new track yet, as `030-texture-machine`.
 
 An instrument opts in with `"stepVoices": ["1:1", "1:6"]`: slots whose variant has a `seqProfile`. Code:
-`sc/lib/stepmode.scd`, `sc/lib/performseq.scd`; the kick's stem is `sdSynthMod/steps-kick.scd`.
+`sc/lib/stepmode.scd`, `sc/lib/performseq.scd`; the stems are `sdSynthMod/steps-kick.scd` and `clap909/steps-tops.scd`.

@@ -399,6 +399,7 @@
 ~ce.instSelect = { |self, v| var c = self.track.inst.columns[v[\ci]];
 	self.track.inst[\focused] = v;
 	if(self.instLast(c) !== v) { c[\last] = v; self.instShow(c, false); self.instLcNames(c[\n]); self.status(c[\name], v[\name]) };
+	if(self.stepOn) { self.stepSoon };
 	self.lpRepaint; self.uiPush };
 // a tap toggles: off → on and active; on → off, active or not (the column's active sound stays where it is, so an active
 // one that stops keeps the LC's controls)
