@@ -217,6 +217,8 @@ the kick or the hats. Stems, layout and knobs are the texture machine's.
 - Length 15 or less runs on across the bar line, so the pattern moves against the others. Length 16 is back on the bar.
 - Lights: the column's colour, bright = plays, dim = silent, dark = beyond the length, white = the playhead.
 - On the screen, right-click a step to hold it, turn the knobs, and right-click again to let go.
+- Hats, congas, swung 16ths, ticks, metal and glitch are quieter than in `030-texture-machine`: about −23.7 LUFS-M at
+  fader 1, the target for hats and percussion (docs/features/stems.md, "Loudness").
 - The hats' Pattern button still picks the groove; your own steps stay on top of it.
 - **kick** and **909 kick** share one set of steps: step mode shows the one you picked in the column.
 - Pause and Stop keep the steps. This track cannot be saved as a new track yet, as `030-texture-machine`.

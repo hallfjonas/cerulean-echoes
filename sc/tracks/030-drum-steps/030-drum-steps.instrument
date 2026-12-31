@@ -69,10 +69,10 @@
       { "name": "sub", "slot": "1:3" },
       { "name": "pump sub", "slot": "2:7" } ] },
     { "name": "tops", "variants": [
-      { "name": "hats", "slot": "1:6", "seqProfile": "tops", "on": true },
+      { "name": "hats", "slot": "1:6", "db": -3, "seqProfile": "tops", "on": true },
       { "name": "909 clap", "slot": "b:3" },
-      { "name": "congas", "slot": "1:5" },
-      { "name": "swung 16ths", "slot": "b:4", "db": -10 } ] },
+      { "name": "congas", "slot": "1:5", "db": -3 },
+      { "name": "swung 16ths", "slot": "b:4", "db": -23 } ] },
     { "name": "bass", "variants": [
       { "name": "root bass", "slot": "1:4", "on": true },
       { "name": "rolling bass", "slot": "b:5" },
@@ -98,9 +98,9 @@
       { "name": "metal hits", "slot": "f:1" },
       { "name": "radio", "slot": "f:2" },
       { "name": "accents", "slot": "f:3" },
-      { "name": "ticks", "pad": 40, "db": 9 },
-      { "name": "metal", "pad": 41, "db": 9 },
-      { "name": "glitch", "pad": 36, "db": 9 } ] },
+      { "name": "ticks", "pad": 40, "db": -5 },
+      { "name": "metal", "pad": 41, "db": -5 },
+      { "name": "glitch", "pad": 36, "db": -5.5 } ] },
     { "name": "atmosphere", "variants": [
       { "name": "hiss", "pad": 37, "db": 9 },
       { "name": "sea wind", "slot": "b:1" },
