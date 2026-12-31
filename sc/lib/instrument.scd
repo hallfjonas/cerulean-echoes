@@ -76,6 +76,7 @@
 	self[\instGlobalCCs] = if((json[\performanceLayout].asString == "true") and: { json[\columnMix].asString == "true" }) {
 		[420, 421, 422]
 	};
+	self.pagesAll = json[\shiftLayer].asString == "true";
 	track = self.loadStemTrack(path, slots, json);
 	track[\texturePatch] = json[\texturePatch].asString == "true";
 	track[\columnMix] = json[\columnMix].asString == "true";
@@ -160,6 +161,7 @@
 			t.inst[\shift] = down;
 			t.inst[\editing] !? { |p| ce.instEditRefresh(p[\columns]) }
 		}
+		{ n == 6 and: { down and: { t.inst[\shiftLayer].notNil } } } { ce.shiftSet(ce.shiftOn.not) }
 		{ [7, 8].includes(n) and: { down and: { t.inst[\step].notNil } } } {
 			if(n == 7) { ce.stepSet(ce.stepOn.not) } { ce.stepVoice(1) }
 		}
@@ -191,6 +193,7 @@
 			["impulse", "dice", "", "", "", "", "", ""] };
 		if(t[\performanceLayout]) { top[3] = "seq"; top[4] = "shift" };
 		if(ce.instSeqMode) { top[5] = "capture" };
+		if(t.inst[\shiftLayer].notNil) { top[5] = "shift" };
 		if(t.inst[\step].notNil) { top[6] = "steps"; top[7] = "voice" };
 		(name: t.name, columns: cols.collect { |c, ci| (name: c[\name], variants: if(ci == 7 and: { lb[\pads].notNil }) { lb[\pads] } {
 			c[\variants].collect { |v| v[\name] } }, editable: c[\variants].collect { |v| ce.instEditable(t, v) }) },
@@ -244,6 +247,7 @@
 			if(track[\columnMix]) { cols[col - 1][\name] } { s.instLast(cols[col - 1]) !? { |v| v[\name] } ? "" } }
 	} { colName.value(s, tags, m, col) } };
 	json[\stepVoices] !? { |slots| self.stepInit(track, slots) };
+	if(json[\shiftLayer].asString == "true") { self.shiftInit(track) };
 	track
 };
 ~ce.instKnobCC = { |self, n, k| [12, 20, 28][k - 1] + n };
@@ -316,6 +320,7 @@
 ~ce.instKnob = { |self, c, k, x, send| if(self.instQuiet != true) {
 	case
 	{ self.stepColumn(c) } { self.stepTurn(k, x, send) }
+	{ self.shiftOn } { self.shiftTurn(c, k, x, send) }
 	{ c[\n] == 1 and: { self.instBankMode } } {
 		self.setPatchParam(self.bankParam(self.lfoBank[\selected], self.bankKnobs[k - 1]), x, send) }
 	{ self.instEditColumn(c[\n]) } { self.instEditTurn(c[\n], k, x, send) }
@@ -356,6 +361,7 @@
 ~ce.instRowName = { |self, c, row| var v = self.instLast(c), col = self.instStem(v);
 	case
 	{ row.beginsWith("k") and: { self.stepColumn(c) } } { self.stepKnobName(row[1].digit) }
+	{ row.beginsWith("k") and: { self.shiftOn } } { self.shiftName(c, row[1].digit) }
 	{ row.beginsWith("k") and: { c[\n] == 1 and: { self.instBankMode } } } {
 		self.bankSpecs[row[1].digit - 1][\label] }
 	{ row.beginsWith("k") and: { self.instEditColumn(c[\n]) } } { self.instEditName(c[\n], row[1].digit) }
@@ -573,6 +579,7 @@
 			leds[self.lpNote(8, n)] = [if(route.notNil) { if(route[\enabled]) { 21 } { 23 } } { 0 }, 0]
 		}
 	};
+	if(self.shiftOn) { leds[self.lpCC(\top, 6)] = [self.instColours[7][1], 0] };
 	if(self.stepOn) { leds[self.lpCC(\top, 7)] = [self.instColours[7][1], 0] };
 	t[\frame][\lpLeds8] !? { |f| leds.putAll(f.(t[\frame], t)) };
 	if(self.instSeqMode) {

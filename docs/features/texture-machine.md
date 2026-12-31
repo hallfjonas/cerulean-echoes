@@ -209,6 +209,7 @@ the kick or the hats. Stems, layout and knobs are the texture machine's.
 | Tap a button | that step on or off; top row = steps 1-8, bottom row = 9-16 |
 | Knobs of the voice's column | **Density**, **Variation**, **Length** |
 | Hold steps and turn these knobs | their **Volume**, **Chance** and **Roll** (1-4 hits) |
+| Hold Shift and turn these knobs | **Swing**, **Accent** and **Rotate** (the whole pattern 0-15 steps later) |
 
 - Changes play from the next bar. The other knobs, all faders, and held Solo/Arm or Mute/Select work as always. Pattern,
   button 2, Chapter and Break wait until you leave step mode.
@@ -217,11 +218,21 @@ the kick or the hats. Stems, layout and knobs are the texture machine's.
 - Length 15 or less runs on across the bar line, so the pattern moves against the others. Length 16 is back on the bar.
 - Lights: the column's colour, bright = plays, dim = silent, dark = beyond the length, white = the playhead.
 - On the screen, right-click a step to hold it, turn the knobs, and right-click again to let go.
-- Hats, congas, swung 16ths, ticks, metal and glitch are quieter than in `030-texture-machine`: about −23.7 LUFS-M at
-  fader 1, the target for hats and percussion (docs/features/stems.md, "Loudness").
+- Levels: every sound was measured alone at fader 1, with its knobs at 0 and in the middle, and its `db` set so that the
+  louder of the two meets the target of its role (docs/features/stems.md, "Loudness"), with at most +6 dB. Below the
+  target by that limit: rumble, root / sparse / groove bass, pump pads, sea wind.
 - The hats' Pattern button still picks the groove; your own steps stay on top of it.
 - **kick** and **909 kick** share one set of steps: step mode shows the one you picked in the column.
 - Pause and Stop keep the steps. This track cannot be saved as a new track yet, as `030-texture-machine`.
 
 An instrument opts in with `"stepVoices": ["1:1", "1:6"]`: slots whose variant has a `seqProfile`. Code:
 `sc/lib/stepmode.scd`, `sc/lib/performseq.scd`; the stems are `sdSynthMod/steps-kick.scd` and `clap909/steps-tops.scd`.
+
+### Shift: a second layer of knobs
+
+In `030-drum-steps`, hold **Shift** on the LC: the three knobs of columns 1-7 are the second page of the column's active
+sound (**HPF**, **Pan**, **Delay** for most stems); let go and its own three are back. The 909 kick has **Decay**,
+**Attack**, **Drive** and with Shift **Tune**, **Sweep**, **Reverb**. The pad voices (drone, shimmer, ticks, metal, glitch,
+hiss, riser, birds, dove) have no second page yet (`-`). On the screen, the Launchpad's top 6 (`shift`) switches the
+layer. An instrument opts in with `"shiftLayer": true`. Code: `sc/lib/shiftlayer.scd`; the kick's sound is
+`sc/sounds/kick909Body.scd`.

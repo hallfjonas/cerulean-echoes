@@ -54,6 +54,18 @@
         { "name": "swing", "label": "Swing", "about": "straight ↔ late off-beats.", "engine": "swing", "range": [0, 0.5],
           "default": 0 }
       ]
+    },
+    "kick": {
+      "label": "Kick",
+      "about": "the second layer of the synthesized 909 kick: tune, pitch sweep, reverb.",
+      "hue": "drive",
+      "knobs": [
+        { "name": "tune", "label": "Tune", "about": "lower ↔ higher, 7 semitones each way.", "param": "tune", "op": "set",
+          "range": [-7, 7], "default": 0.5 },
+        { "name": "sweep", "label": "Sweep", "about": "flat ↔ deep fall of the pitch at the start.", "param": "sweep",
+          "op": "set", "range": [0, 48], "default": 0.5 },
+        { "name": "room", "label": "Reverb", "about": "dry ↔ reverb.", "strip": "room", "default": 0 }
+      ]
     }
   },
   "roles": {

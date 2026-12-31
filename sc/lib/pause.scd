@@ -27,7 +27,7 @@
 	var differs = { |v, start| (v - (start ? 0)).abs > 0.0005 };
 	(0..127).do { |c| if(self.ccAlias[c].isNil and: { self.isKnobCC(c) or: { self.isFaderCC(c) } }) {
 		var v = self.cc[c] ? 0;
-		if((t[\performanceLayout] == true or: { self.stepOn }) and: { c.inclusivelyBetween(13, 36) }) {
+		if((t[\performanceLayout] == true or: { self.stepOn } or: { self.shiftOn }) and: { c.inclusivelyBetween(13, 36) }) {
 			var n = ((c - 13) % 8) + 1, k = (c - 13) div: 8;
 			v = self.instPlayValues(t.inst.columns[n - 1])[k]
 		};

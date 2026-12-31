@@ -130,7 +130,7 @@
 	repeatRamp: 0.5, repeatPace: 0.5, timing: 0.5, pitch: 0.5);
 ~ce.performSeqEditKeys = [\activity, \pulses] ++ ~ce.performSeqEditDefaults.keys.asArray;
 // Step mode (stepmode.scd): the pattern's length in 16ths (0..1 = 1..16) and the variation of a stem without that knob
-~ce.performSeqStepDefaults = (loopLength: 1, humanize: 0);
+~ce.performSeqStepDefaults = (loopLength: 1, humanize: 0, loopRotate: 0);
 ~ce.performSeqAnchor = { |self, profile| self.performSeqProfiles[profile][\anchor] ? (degree: 0, vel: 0.64, hold: 0.8, at: 0) };
 // a stem's own knob k when it is this parameter, else a fixed value (the kick's knobs are sound knobs)
 ~ce.performSeqKnob = { |self, col, k, param, otherwise|
@@ -327,12 +327,14 @@
 // Length: the first len steps repeat on their own count, across bar lines. A new length starts at its bar.
 ~ce.performSeqLength = { |self, controls| 1 + ((controls[\loopLength] ? 1) * 15).round.asInteger };
 ~ce.performSeqLoopPhrase = { |self, col, phrase, bar, controls|
-	var state = self.performSeqState(col), len = self.performSeqLength(controls);
+	var state = self.performSeqState(col), len = self.performSeqLength(controls), rot = ((controls[\loopRotate] ? 0) * 15).round.asInteger;
+	state[\loopRot] = rot;   // the whole pattern that many 16ths later
 	if(state[\loopLen] != len) { state[\loopLen] = len; state[\loopFrom] = bar * 16 };
-	if(len == 16) { phrase } { Array.fill(16, { |i| phrase[((bar * 16) + i - state[\loopFrom]) % len] }) }
+	if(len == 16) { if(rot == 0) { phrase } { phrase.rotate(rot) } } {
+		Array.fill(16, { |i| phrase[((bar * 16) + i - state[\loopFrom] - rot) % len] }) }
 };
-~ce.performSeqPosition = { |self, col, k| var state = self.performSeqState(col), len = state[\loopLen] ? 16;
-	if(len == 16) { k % 16 } { (k - state[\loopFrom]) % len } };
+~ce.performSeqPosition = { |self, col, k| var state = self.performSeqState(col), len = state[\loopLen] ? 16, rot = state[\loopRot] ? 0;
+	if(len == 16) { (k - rot) % 16 } { (k - state[\loopFrom] - rot) % len } };
 // 16ths from k to the pattern's next hit in this bar or to the bar's end, at most max
 ~ce.performSeqGap = { |self, col, k, max| var phrase = self.performSeqState(col)[\clockPhrase], step = k % 16;
 	(1..max).detect { |i| (step + i) > 15 or: { phrase[step + i].notEmpty } } ? max };

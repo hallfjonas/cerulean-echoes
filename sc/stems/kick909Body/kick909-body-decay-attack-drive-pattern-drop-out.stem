@@ -1,11 +1,11 @@
 {
   "format": 2,
-  "name": "kick909-brightness-space-punch-pattern-drop-out-steps",
-  "parent": "kick909/kick909-brightness-space-punch-pattern-drop-out-2.stem",
-  "about": "Tight 909 kick, played by the step sequencer, body on A1.",
+  "name": "kick909-body-decay-attack-drive-pattern-drop-out",
+  "parent": null,
+  "about": "909 kick, synthesized body, played by the step sequencer.",
   "meta": {
     "displayName": "909 kick",
-    "displayVersion": "Steps",
+    "displayVersion": "Body",
     "role": "kick",
     "genres": [
       "house",
@@ -20,7 +20,7 @@
     "harmony": "none"
   },
   "sample": {
-    "name": "kick909",
+    "name": "kick909Body",
     "preset": {
       "body": 33
     }
@@ -46,27 +46,30 @@
   ],
   "controls": {
     "k1": {
-      "label": "Brightness",
-      "about": "dull ↔ bright.",
-      "param": "bright",
+      "label": "Decay",
+      "about": "short ↔ long.",
+      "param": "decay",
       "range": [
-        0,
-        1
-      ]
+        0.08,
+        1.4
+      ],
+      "curve": "exp",
+      "default": 0.5
     },
     "k2": {
-      "label": "Reverb",
-      "about": "dry ↔ reverb.",
-      "param": "space",
+      "label": "Attack",
+      "about": "soft ↔ clicky.",
+      "param": "attack",
       "range": [
         0,
         1
-      ]
+      ],
+      "default": 0.4
     },
     "k3": {
-      "label": "Punch",
-      "about": "tight ↔ hard.",
-      "param": "punch",
+      "label": "Drive",
+      "about": "clean ↔ distorted.",
+      "param": "drive",
       "range": [
         0,
         1
@@ -74,7 +77,7 @@
     },
     "fader": {
       "label": "Level",
-      "about": "four on the floor."
+      "about": "kick from the step sequencer."
     },
     "b1": {
       "label": "Pattern",
@@ -87,5 +90,8 @@
       "mode": "hold"
     }
   },
-  "code": "steps-kick909.scd"
+  "code": "steps-kick909.scd",
+  "pages": [
+    "kick"
+  ]
 }

@@ -165,6 +165,7 @@
 ~ce.instDisplayValues = { |self, c| var values = self.instPlayValues(c);
 	case
 	{ self.stepColumn(c) } { (1..3).collect { |k| self.stepValue(k) } ++ [values[3]] }
+	{ self.shiftOn and: { c[\n] <= 7 } } { (1..3).collect { |k| self.shiftValue(c, k) } ++ [values[3]] }
 	{ c[\n] == 1 and: { self.instBankMode } } {
 		self.bankKnobs.collect { |key| self.bankValue(self.lfoBank[\selected], key) } ++ [values[3]] }
 	{ self.instEditColumn(c[\n]) } { (1..3).collect { |k| self.instEditValue(c[\n], k) } ++ [values[3]] }

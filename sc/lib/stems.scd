@@ -241,6 +241,7 @@
 				(col[\colCode][\states] ? ()).keysValuesDo { |k, v| var n = col.stateName(k); out[n] = now[n] ? v } } {
 				p = col.knobValues(col.addonOn(nil));
 				(col[\busParams] ++ [\room, \echo]).do { |param| out[col.stateName(param)] = p[param] };
+				col[\ce].pageRoom(col) !? { |room| out[col.stateName(\room)] = room };
 				if(col[\boostOn]) { out[col.stateName(\boost)] = col.knob(\fader) * p[\boost] };
 				col[\layers].do { |l| l[\amount] !? { |a| a[\param] !? {
 					out[col.stateName(l[\live])] = col.amountOf(a, nil) } } } };
