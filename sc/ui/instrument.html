@@ -736,7 +736,7 @@ requestAnimationFrame(loop)
 
 // ---- the history: the set's last 60 minutes as a waterfall (sethistory / setsample: one sample every 10 s, s = 64
 // bands, sc/lib/ui.scd uiSetFrame); now at the top, frequency across as the live spectrum. Each band scaled to its own
-// maximum, curve ^1.4, ±3 samples (~30 s) smoothing, as the set view's spectrogram in index.html; no sample = background
+// maximum, curve ^1.4, ±3 samples (~30 s) smoothing, as the set view's spectrogram in index.html; no sample for 25 s = background
 const ROWS = 360, BANDS = 64
 const drawHist = () => {
   const cv = $('hist'); if (!cv) return
@@ -751,10 +751,14 @@ const drawHist = () => {
       const raw = vis.map(s => s.s?.[b] ?? 0)
       const sm = raw.map((_, i) => { let sum = 0, n = 0; for (let j = Math.max(0, i - 3); j <= Math.min(raw.length - 1, i + 3); j++) { sum += raw[j]; n++ } return sum / n })
       const mx = Math.max(0, ...sm) || 1
-      sm.forEach((v, i) => { const y = rowOf[i]; if (y >= ROWS) return
+      const put = (y, v) => { if (y >= ROWS) return
         const a = .85 * Math.min(1, v / mx) ** 1.4, p = (y * BANDS + b) * 4
         for (let q = 0; q < 3; q++) img.data[p + q] = K.bg[q] + (K.fg[q] - K.bg[q]) * a
-        img.data[p + 3] = 255 })
+        img.data[p + 3] = 255 }
+      sm.forEach((v, i) => { const y = rowOf[i]; put(y, v)
+        // samples come a little more than 10 s apart, so now and then a row gets none: it takes the values around it
+        if (i + 1 < vis.length && vis[i + 1].t - vis[i].t < 25000) for (let e = rowOf[i + 1] + 1; e < y; e++)
+          put(e, v + (sm[i + 1] - v) * (y - e) / (y - rowOf[i + 1])) })
     }
     const off = document.createElement('canvas'); off.width = BANDS; off.height = ROWS; off.getContext('2d').putImageData(img, 0, 0)
     c.imageSmoothingEnabled = true; c.drawImage(off, 0, 0, GW, h)
