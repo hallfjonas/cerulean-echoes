@@ -5,7 +5,7 @@
 //   a variant with a seqProfile, the same within a voice
 // Page ▲ or ▼ turns the mode on and off again (Launchpad top 7 toggles it, top 8 = next voice). Tap a step: on / off, from the
 // next bar. The three knobs of the voice's column are Density, Variation and Length; while steps are held they are those
-// steps' Volume, Chance and Roll; with Shift (shiftlayer.scd) Swing, Accent and Rotate. Every other knob and all faders stay as they are. Held Solo/Arm and Mute/Select
+// steps' Volume, Chance and Roll; with the second layer (shiftlayer.scd) Swing, Accent and Rotate. Every other knob and all faders stay as they are. Held Solo/Arm and Mute/Select
 // keep their column buttons. The steps are the ones of the Launchpad's Seq grid (performseq.scd).
 // Button LEDs: the column's colour, bright = plays, dim = silent, dark = beyond the length, white = the playhead.
 (

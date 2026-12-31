@@ -209,7 +209,7 @@ the kick or the hats. Stems, layout and knobs are the texture machine's.
 | Tap a button | that step on or off; top row = steps 1-8, bottom row = 9-16 |
 | Knobs of the voice's column | **Density**, **Variation**, **Length** |
 | Hold steps and turn these knobs | their **Volume**, **Chance** and **Roll** (1-4 hits) |
-| Hold Shift and turn these knobs | **Swing**, **Accent** and **Rotate** (the whole pattern 0-15 steps later) |
+| Second layer (Novation button, below) and turn these knobs | **Swing**, **Accent** and **Rotate** (the whole pattern 0-15 steps later) |
 
 - Changes play from the next bar. The other knobs, all faders, and held Solo/Arm or Mute/Select work as always. Pattern,
   button 2, Chapter and Break wait until you leave step mode.
@@ -228,11 +228,14 @@ the kick or the hats. Stems, layout and knobs are the texture machine's.
 An instrument opts in with `"stepVoices": ["1:1", "1:6"]`: slots whose variant has a `seqProfile`. Code:
 `sc/lib/stepmode.scd`, `sc/lib/performseq.scd`; the stems are `sdSynthMod/steps-kick.scd` and `clap909/steps-tops.scd`.
 
-### Shift: a second layer of knobs
+### Second layer of knobs
 
-In `030-drum-steps`, hold **Shift** on the LC: the three knobs of columns 1-7 are the second page of the column's active
-sound (**HPF**, **Pan**, **Delay** for most stems); let go and its own three are back. The 909 kick has **Decay**,
-**Attack**, **Drive** and with Shift **Tune**, **Sweep**, **Reverb**. The pad voices (drone, shimmer, ticks, metal, glitch,
-hiss, riser, birds, dove) have no second page yet (`-`). On the screen, the Launchpad's top 6 (`shift`) switches the
+In `030-drum-steps`, the **Novation button** of the LC (the small one next to Solo/Arm) gives the three knobs of columns
+1-7 a second job: the second page of the column's active sound (**HPF**, **Pan**, **Delay** for most stems). Hold it while
+you turn, or tap it and it stays on until the next tap; the LC's screen says `layer 2`. The 909 kick has **Decay**,
+**Attack**, **Drive** and on the second layer **Tune**, **Sweep**, **Reverb**. Shift cannot do this: while it is held, the LC
+only shows a knob's value and sends nothing.
+The pad voices (drone, shimmer, ticks, metal, glitch,
+hiss, riser, birds, dove) have no second page yet (`-`). On the screen, the Launchpad's top 6 (`layer 2`) switches the
 layer. An instrument opts in with `"shiftLayer": true`. Code: `sc/lib/shiftlayer.scd`; the kick's sound is
 `sc/sounds/kick909Body.scd`.

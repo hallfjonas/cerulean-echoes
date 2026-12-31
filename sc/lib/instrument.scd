@@ -193,7 +193,7 @@
 			["impulse", "dice", "", "", "", "", "", ""] };
 		if(t[\performanceLayout]) { top[3] = "seq"; top[4] = "shift" };
 		if(ce.instSeqMode) { top[5] = "capture" };
-		if(t.inst[\shiftLayer].notNil) { top[5] = "shift" };
+		if(t.inst[\shiftLayer].notNil) { top[5] = "layer 2" };
 		if(t.inst[\step].notNil) { top[6] = "steps"; top[7] = "voice" };
 		(name: t.name, columns: cols.collect { |c, ci| (name: c[\name], variants: if(ci == 7 and: { lb[\pads].notNil }) { lb[\pads] } {
 			c[\variants].collect { |v| v[\name] } }, editable: c[\variants].collect { |v| ce.instEditable(t, v) }) },
@@ -319,8 +319,8 @@
 // The LC's controls of column c reach its active sound (not while the LC only shows a new sound's values: instQuiet)
 ~ce.instKnob = { |self, c, k, x, send| if(self.instQuiet != true) {
 	case
-	{ self.stepColumn(c) } { self.stepTurn(k, x, send) }
-	{ self.shiftOn } { self.shiftTurn(c, k, x, send) }
+	{ self.stepColumn(c) } { if(self.shiftOn) { self.shiftUsed }; self.stepTurn(k, x, send) }
+	{ self.shiftOn } { self.shiftUsed; self.shiftTurn(c, k, x, send) }
 	{ c[\n] == 1 and: { self.instBankMode } } {
 		self.setPatchParam(self.bankParam(self.lfoBank[\selected], self.bankKnobs[k - 1]), x, send) }
 	{ self.instEditColumn(c[\n]) } { self.instEditTurn(c[\n], k, x, send) }

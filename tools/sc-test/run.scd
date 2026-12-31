@@ -515,7 +515,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ok = ok and: { st.mode == 1 };
 			ce.kbdKey(\solo, 1); ce.kbdButton(37, 127, 1); ce.kbdButton(37, 0, 1); ce.kbdKey(\solo, 0);
 			ok = ok and: { ce.mixState('1:1')[\pendSolo] } and: { st.surf.held.isNil };
-			ce.kbdKey(\shift, 1); ce.kbdButton(45, 127, 1); ce.kbdButton(45, 0, 1); ce.kbdKey(\shift, 0);
+			ce.kbdKey('small', 1); ce.kbdButton(45, 127, 1); ce.kbdButton(45, 0, 1); ce.kbdKey('small', 0);
 			ok and: { st.surf.context == \edit } and: { st.surf.target == '1:1' } and: { ce.lcDaw[1].mode == 1 } });
 		check.("control: a plugged-in LC drives and the keys do nothing; Keyboard hands the mode over and the LC is ignored; LC hands it back; an unplug changes nothing", {
 			var x = ~surf.value, ce = x[0], lc = ce.lcDaw[1], kb, ok;
@@ -1417,20 +1417,20 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 					out.asArray };
 				var a = sig.(file), b = sig.(root +/+ "sc/tracks/030-texture-machine/030-texture-machine.instrument");
 				(a == b) and: { a.any { |x| x[1].notEmpty } } });
-			check.("% held Shift gives every column its second knobs and lets the first ones be".format(name), {
+			check.("% the held Novation button gives every column its second knobs and lets the first ones be".format(name), {
 				var run = rig.value, ce = run[0], track = run[1], r = List[], was, note, names = { [13, 21, 29].collect { |cc| ce.instUi[\names][cc] } };
 				var bass = track.inst.bySlot['b:5'];
 				ce.instTap(track.inst.bySlot['1:7']); ce.setCC(5, 0, {}); ce.setCC(5, 1, {}); ce.instSelect(bass);
 				r.add(names.value == ["Decay", "Attack", "Drive"]); r.add([ce.val(13), ce.val(21)].round(0.01) == [0.5, 0.4]);
 				was = [13, 21, 29, 15, 23, 31].collect { |cc| ce.val(cc) };
-				ce.kbdLc; ce.control = \keyboard; ce.kbdKey(\shift, 1);
+				ce.kbdLc; ce.control = \keyboard; ce.kbdKey('small', 1);
 				r.add(names.value == ["Tune", "Sweep", "Reverb"]);
 				r.add([15, 23, 31].collect { |cc| ce.instUi[\names][cc] } == ["HPF", "Pan", "Delay"]);
 				r.add([13, 21, 29, 23].collect { |cc| ce.val(cc) } == [0.5, 0.5, 0, 0.5]);
 				ce.setCC(13, 1, {}); ce.setCC(29, 0.5, {}); ce.setCC(23, 0.2, {});
 				r.add(ce.pageVal["1:7 p2 k1"] == 1 and: { ce.pageVal["b:5 p2 k2"] == 0.2 });
 				r.add((ce.stateVal[track.columns['1:7'].stateName(\room)] - 0.45).abs < 1e-6 and: { ce.stateVal[track.backing['b:5'].stateName(\sPan)] == 0.2 });
-				ce.kbdKey(\shift, 0);
+				ce.kbdKey('small', 0);
 				r.add([13, 21, 29, 15, 23, 31].collect { |cc| ce.val(cc) } == was);
 				ce.setCC(13, 0.7, {});
 				r.add((ce.stateVal[track.columns['1:7'].stateName(\room)] - 0.45).abs < 1e-6);
@@ -1438,14 +1438,14 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				r.add(note[\tune] == 7 and: { note[\sweep] == 24 });
 				r.add(ce.snapshot[\start][\page]['1:7 p2 k1'] == 1);
 				r.every(_.value) or: { [r, names.value].postln; false } });
-			check.("% Shift in step mode: Swing, Accent, Rotate".format(name), {
+			check.("% second layer in step mode: Swing, Accent, Rotate".format(name), {
 				var run = rig.value, ce = run[0], track = run[1], r = List[];
-				page.(ce, 'page-up'); tap.(ce, 4); ce.kbdKey(\shift, 1);
+				page.(ce, 'page-up'); tap.(ce, 4); ce.kbdKey('small', 1);
 				r.add([13, 21, 29].collect { |cc| ce.instUi[\names][cc] } == ["Swing", "Accent", "Rotate"]);
 				ce.setCC(13, 1, {}); r.add(at.(bar.(ce, track, '1:1', 0)) == [0, 3.25, 4, 8, 12]);
 				ce.setCC(13, 0, {}); ce.setCC(29, 2 / 15, {}); r.add(at.(bar.(ce, track, '1:1', 1)) == [2, 5, 6, 10, 14]);
 				r.add(ce.performSeqPosition(track.columns['1:1'], 18) == 0);
-				ce.kbdKey(\shift, 0); r.add(ce.instUi[\names][29] == "Length" and: { ce.val(29) == 1 });
+				ce.kbdKey('small', 0); r.add(ce.instUi[\names][29] == "Length" and: { ce.val(29) == 1 });
 				r.every(_.value) or: { r.postln; false } });
 			check.("% the 909 kick plays the kick's steps, and step mode shows the kick that is picked".format(name), {
 				var run = rig.value, ce = run[0], track = run[1], r = List[], v = track.inst.bySlot['1:7'];
@@ -1526,6 +1526,22 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				saved = ce.jsonEvent(ce.toJSON(ce.snapshot[\start]).parseJSON);
 				fresh[0].applyStart(saved, {});
 				played.size > 12 and: { bar.(fresh[0], fresh[1], '1:1', 0) == played } });
+			check.("% the Novation button on an LC: held with a knob turned it ends with the release, tapped it stays; Shift does nothing".format(name), {
+				var run = rig.value, ce = run[0], track = run[1], uid = 991, r = List[];
+				var out = (noteOn: { }, control: { }, sysex: { }), turn = { |v| ce.midiCC(v, 13, uid, 15) };
+				ce.dawThrottle = 0; ce.dawSysexGap = 0; ce.control = \lc;
+				ce.midiPorts[uid] = (name: "LCXL3 Main / DAW Out", kind: \lc, driver: 'lcxl3-daw');
+				ce.dawStart(uid, "LCXL3 Main / DAW Out", out); ce.midiCC(1, 30, uid, 6);
+				ce.instTap(track.inst.bySlot['1:7']);
+				ce.midiCC(127, 63, uid, 6); r.add(ce.shiftOn.not); ce.midiCC(0, 63, uid, 6);
+				ce.midiCC(127, 104, uid, 0); r.add(ce.shiftOn and: { ce.lcDaw[uid][\screen][1] == "layer 2" });
+				turn.(64); turn.(100);
+				r.add(ce.pageVal["1:7 p2 k1"] > 0.7);
+				ce.midiCC(0, 104, uid, 0); r.add(ce.shiftOn.not and: { (ce.val(13) - 0.5).abs < 0.01 });
+				ce.midiCC(127, 104, uid, 0); ce.midiCC(0, 104, uid, 0); r.add(ce.shiftOn);
+				turn.(110); r.add(ce.shiftOn);
+				ce.midiCC(127, 104, uid, 0); ce.midiCC(0, 104, uid, 0); r.add(ce.shiftOn.not);
+				r.every(_.value) or: { [r, ce.pageVal["1:7 p2 k1"], ce.val(13)].postln; false } });
 			check.("% the LC's button LEDs show the steps and go back afterwards".format(name), {
 				var run = rig.value, ce = run[0], uid = 991, sent = List[], r = List[], leds;
 				var out = (noteOn: { }, control: { |o, chan, num, val| sent.add([chan, num, val]) }, sysex: { });
