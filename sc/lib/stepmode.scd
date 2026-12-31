@@ -59,10 +59,20 @@
 		self.status("Steps", self.stepVariant[\name]);
 		self.stepRefresh([was, self.stepVariant[\ci] + 1].asSet.asArray) } };
 
+// a voice's pattern n (0-3, wrapping), from the next bar
+~ce.stepPick = { |self, stem, n| var l = stem[\patLatch];
+	l.pending = n % 4;
+	self.status("Pattern (next)", stem[\pats][l.pending][\label]);
+	self.uiPush };
+
 // A column button (CC 37-52, from a device or the Live page). True: it was a step.
 ~ce.stepTakes = { |self, cc, v| var s = self.stepState, step = cc - 37, press;
 	case
 	{ s.isNil or: { cc < 37 } or: { cc > 52 } } { false }
+	// second layer: steps 1-4 pick the voice's pattern, the others do nothing
+	{ v > 0.5 and: { s[\on] } and: { self.shiftOn } } { self.shiftUsed; s[\swallow] = (s[\swallow] ? Set[]).add(step);
+		if(step < 4) { self.stepPick(self.stepStem, step); self.stepSoon }; true }
+	{ v <= 0.5 and: { s[\swallow].notNil } and: { s[\swallow].includes(step) } } { s[\swallow].remove(step); true }
 	{ v > 0.5 } { if(s[\on]) {
 		if(s[\held][step].isNil) { s[\held][step] = (at: Main.elapsedTime, used: false); self.stepRefresh([self.stepVariant[\ci] + 1]) };
 		true } { false } }
@@ -74,10 +84,10 @@
 
 // The 16 steps as they will play from the next bar, and the length
 ~ce.stepView = { |self| var stem = self.stepStem, draft = self.performSeqDraft(stem);
-	(steps: self.performSeqPreview(stem, self.stepVariant[\seqProfile]).collect(_.notEmpty),
-		length: self.performSeqLength(draft[\controls])) };
+	if(self.shiftOn) { (steps: 16.collect { |i| i == stem[\patLatch].pending }, length: 4, patterns: true) } { (steps: self.performSeqPreview(stem, self.stepVariant[\seqProfile]).collect(_.notEmpty),
+		length: self.performSeqLength(draft[\controls])) } };
 ~ce.stepUi = { |self| if(self.stepOn) { var view = self.stepView;
-	(name: self.stepVariant[\name], column: self.stepVariant[\ci] + 1, steps: view[\steps], length: view[\length],
+	(name: self.stepVariant[\name], pattern: self.stepStem[\pats][self.stepStem[\patLatch].pending][\label], patterns: view[\patterns] == true, column: self.stepVariant[\ci] + 1, steps: view[\steps], length: view[\length],
 		held: self.stepHeld) } };
 
 // LEDs and screen of every Launch Control but the Drums one
@@ -88,7 +98,7 @@
 		self.stepLeds(st, view); self.surfScreen(st) } } } };
 ~ce.stepLeds = { |self, st, view| var head = self.stepState[\head], colour = self.instColours[self.stepVariant[\ci]];
 	st.stepLed = st.stepLed ?? { nil ! 16 };
-	16.do { |i| var c = case { i == head } { 3 } { i >= view[\length] } { 0 } { colour[view[\steps][i].binaryValue] };
+	16.do { |i| var c = case { i == head and: { view[\patterns] != true } } { 3 } { i >= view[\length] } { 0 } { colour[view[\steps][i].binaryValue] };
 		if(st.stepLed[i] != c) { st.stepLed[i] = c; self.dawSend(st, { st.out.control(0, 37 + i, c) }) } } };
 // the playhead, when the 16th sounds (called for every 16th of every sequenced stem, performseq.scd)
 ~ce.stepHead = { |self, col, k|
@@ -101,10 +111,12 @@
 // The voices' steps in a pause, a stop and a start state (pause.scd)
 ~ce.stepSnapshot = { |self| var all = ();
 	self.stepState[\voices].do { |sounds| var v = sounds[0], stem = self.instStem(v), state = self.performSeqState(stem);
-		all[v[\slot]] = (selected: state[\wantedVariant] ? state[\variant] ? 0, variants: self.performSeqVariants(stem)) };
+		all[v[\slot]] = (selected: stem[\patLatch].pending, variants: self.performSeqVariants(stem)) };
 	all };
 ~ce.stepRestore = { |self, saved| self.stepState !? { |s| s[\voices].do { |all| var v = all[0];
-	saved[v[\slot]] !? { |x| self.performSeqRestore(self.instStem(v), x) } } } };
+	saved[v[\slot]] !? { |x| var l = self.instStem(v)[\patLatch];
+		self.performSeqRestore(self.instStem(v), x);
+		l.pending = (x[\selected] ? 0).asInteger.clip(0, 3); l.now = l.pending } } } };
 
 // At load (instrument.scd): the hooks of a track with stepVoices
 ~ce.stepInit = { |self, track, slots|
@@ -116,7 +128,17 @@
 	if(track.inst[\step][\voices].isEmpty) { track.inst.removeAt(\step) } { var build = track[\build];
 		// the sounds of a voice share its steps
 		track[\build] = { |t, ce2| build.(t, ce2); t.inst[\step][\voices].do { |all| var state = self.performSeqState(self.instStem(all[0]));
-			all.drop(1).do { |v| self.instStem(v)[\st][\performSeq] = state } } };
+			var first = self.instStem(all[0]);
+			// button 1's pattern is one of the voice's four sets of steps, the same one for all its sounds
+			state[\byButton] = true; state[\variants] = nil;
+			all.drop(1).do { |v| var col = self.instStem(v); col[\st][\performSeq] = state; col[\patLatch] = first[\patLatch] };
+			// a kick: a short press is the next pattern, a held button double time
+			if(all[0][\seqProfile] == \kick) { all.do { |v| var col = self.instStem(v);
+				col[\b1Code] = { };
+				self.onCC(self.slotCCs(v[\slot])[\b1], { |x|
+					if(x > 0.5) { if(state[\pressAt].isNil) { state[\pressAt] = Main.elapsedTime } } {
+						state[\pressAt] !? { |at| state[\pressAt] = nil;
+							if((Main.elapsedTime - at) < self.performSeqDoubleAfter) { self.stepPick(first, first[\patLatch].pending + 1) } } } }) } } } };
 		self.setCC = { |s, cc, v, send, force = false|
 			if(s.track === track and: { s.stepTakes(cc, v) }) { } { setCC.value(s, cc, v, send, force) } };
 		self.dawButton = { |s, uid, num, val| var name = s.dawButtons[num];
@@ -138,7 +160,7 @@
 		// the top buttons show steps, not their faders
 		self.dawTopLed = { |s, st, k| if(mine.(s, st[\uid]).not) { topLed.value(s, st, k) } };
 		self.surfScreen = { |s, st| if(mine.(s, st[\uid]).not or: { s.controlNow == \keyboard }) { screen.value(s, st) } {
-			var view = s.stepView, lines = [s.stepVariant[\name], "steps", "length " ++ view[\length]];
+			var view = s.stepView, lines = [s.stepVariant[\name], "pattern " ++ s.stepStem[\pats][s.stepStem[\patLatch].pending][\label], "length " ++ view[\length]];
 			if(st.screen != lines and: { st.state == \on }) {
 				s.dawSysex(st, [4, 0x35, 0x62]);
 				lines.do { |l, i| s.dawText(st, 0x35, i, l.asString.keep(18)) };

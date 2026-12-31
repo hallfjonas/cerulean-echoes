@@ -1,6 +1,7 @@
 // The bass-synth kick (bass-kick.scd) with its hits from the step sequencer (performseq.scd, profile kick) instead of a
 // fixed four on the floor. Sound and knobs are the same. A quieter hit is also shorter. A kick stops where the next one
-// starts, so close hits do not pile up in the low end. Button 1 held: double time; button 2 held: drop out.
+// starts, so close hits do not pile up in the low end. Button 1: the next of its four patterns; held: the pattern
+// at double speed; button 2 held: drop out.
 (
 states: (room: 0),
 strip: (roomR: \room),
@@ -8,16 +9,15 @@ start: { |col, ce| ce.bassStart(col) },
 update: { |col, send| col.setState(\room, 0.9 * 0.5 * col[\ce].bassSynth(col[\track])[\space], send) },
 notes: { |col, k|
 	var ce = col[\ce], kit = ce.kitOf(col), tr = col[\track], b = (k / 16).floor, hits, gap;
-	var j, p, w, lp, tn, dec, sweep, br, adsr = kit[\adsr];
+	var j, p, w, lp, tn, dec, sweep, br, adsr = kit[\adsr], double = ce.performSeqDoubleOn(col);
 	var punch2 = { |p, soft, round| soft + ((round - soft) * p) };
 	// always asked, so the pattern moves on through a break or a drop out
-	hits = ce.performSeqHits(col, k, \kick);
-	if(col.held(\b1) and: { k % 2 == 0 } and: { hits.isEmpty }) { hits = [ce.performSeqAnchor(\kick)] };
+	hits = ce.performSeqHits(col, k, \kick, double);
 	if(tr.breakAt(b) or: { col.held(\b2) } or: { hits.isEmpty }) { [] } {
 		j = ce.bassSynth(tr); p = j[\punch]; tn = ce.bassTune(tr);
 		dec = 2 ** ((j[\decay] - 0.5) * 2); sweep = 2 * j[\sweep]; br = 2 ** ((j[\brightness] - 0.5) * 2);
 		w = ce.wumms(tr);
-		gap = if(col.held(\b1)) { 2 } { ce.performSeqGap(col, k, 4) };
+		gap = if(double) { 2 } { ce.performSeqGap(col, k, 4) };
 		lp = (lpOn: 1, bright: 0, lo: 600, hi: 600, tone: kit[\tone],
 			cutMul: (2 ** ((j[\filter] - 0.5) * 6)) * (1 - (0.6 * j[\motion] * ce.sine(b / 2))) * br.sqrt,
 			shape: ((0.25 * w) + (0.7 * j[\drive])).min(0.95));

@@ -647,7 +647,7 @@ const update = () => {
     if (steps) {   // step mode: the 16 buttons are the voice's steps; beyond the length: empty
       const used = step <= steps.length
       text = used ? String(step) : ''; on = used && steps.steps[step - 1]
-      title = used ? `${steps.name} step ${step} · right-click holds it for its volume, chance and roll` : ''
+      title = used && steps.patterns ? `${steps.name} pattern ${step}` : used ? `${steps.name} step ${step} · right-click holds it for its volume, chance and roll` : ''
     } else if (n === 8) {
       const g = st.global?.[top ? 'b1' : 'b2'] ?? [], full = g[0] || tagName(top ? 'g.b1' : 'g.b2')
       text = full; next = !!g[1] && g[1] !== g[0]; on = !top && !!st.global?.b2on
@@ -692,7 +692,7 @@ const showWhat = () => {
   const focused = edit && (edit.page
     ? [edit.page, edit.name, selected && selected + (seq.pending != null ? ' queued' : '')].filter(Boolean).join(' · ')
     : `editing ${edit.name} · ${groups}`)
-  setText(node, [steps && `steps · ${steps.name} · length ${steps.length}`, focused, bpm && bpm + ' bpm', mood, S.beat?.chord].filter(Boolean).join(' · '))
+  setText(node, [steps && `steps · ${steps.name} · ${steps.patterns ? 'pick a pattern' : `pattern ${steps.pattern} · length ${steps.length}`}`, focused, bpm && bpm + ' bpm', mood, S.beat?.chord].filter(Boolean).join(' · '))
 }
 const showBeat = () => {
   const b = S.beat

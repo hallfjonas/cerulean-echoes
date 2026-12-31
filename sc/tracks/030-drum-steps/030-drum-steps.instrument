@@ -29,7 +29,7 @@
     "2:4": "sdSynthMod/sd-synth-mod-decay-resonance-drive-pattern-echo-throw.stem",
     "2:5": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-9.stem",
     "2:6": "sdSynthMod/sd-synth-mod-fm-decay-complexity-pattern-answer.stem",
-    "1:7": "kick909Body/kick909-body-decay-attack-drive-pattern-drop-out.stem",
+    "1:7": "kick909Body/kick909-body-tune-decay-attack-pattern-drop-out.stem",
     "2:7": "sdSynthMod/sd-synth-mod-brightness-space-length-pattern-octave-4.stem"
   },
   "backing": {

@@ -138,11 +138,11 @@
 ~ce.performSeqVariation = { |self, col, recipe|
 	recipe[\variation] ?? { self.performSeqKnob(col, \k2, \variation, recipe[\controls][\humanize] ? 0) } };
 ~ce.performSeqVariants = { |self, col| var state = self.performSeqState(col);
-	if(state[\variants].isNil) { state[\variants] = Array.fill(4, { |i| (preset: i, controls: (), steps: ()) }) };
+	if(state[\variants].isNil) { state[\variants] = Array.fill(4, { |i| (preset: if(state[\byButton] == true) { 0 } { i }, controls: (), steps: ()) }) };
 	state[\variants]
 };
 ~ce.performSeqDraft = { |self, col| var state = self.performSeqState(col);
-	self.performSeqVariants(col)[state[\wantedVariant] ? state[\variant] ? 0]
+	self.performSeqVariants(col)[if(state[\byButton] == true) { col[\patLatch].pending } { state[\wantedVariant] ? state[\variant] ? 0 }]
 };
 ~ce.performSeqActivity = { |self, col, recipe|
 	recipe[\controls][\activity] ?? { (self.performSeqKnob(col, \k1, \density, 0.5) + [0, -0.3, 0.25, 0.4][recipe[\preset]]).clip(0, 1) }
@@ -338,12 +338,18 @@
 // 16ths from k to the pattern's next hit in this bar or to the bar's end, at most max
 ~ce.performSeqGap = { |self, col, k, max| var phrase = self.performSeqState(col)[\clockPhrase], step = k % 16;
 	(1..max).detect { |i| (step + i) > 15 or: { phrase[step + i].notEmpty } } ? max };
-~ce.performSeqHits = { |self, col, k, profile|
+// Double time (a kick's button 1 held): the pattern of the bar at twice the speed, so it plays twice
+~ce.performSeqDoubleAfter = 0.25;   // seconds: a shorter press picks the next pattern
+~ce.performSeqDoubleOn = { |self, col| var state = self.performSeqState(col);
+	state[\pressAt].notNil and: { (Main.elapsedTime - state[\pressAt]) >= self.performSeqDoubleAfter } };
+~ce.performSeqDouble = { |self, phrase, step| var a = (step * 2) % 16;
+	[0, 1].collect { |i| phrase[a + i].collect { |hit| hit.copy.put(\at, (i + hit[\at]) / 2) } }.flatten(1) };
+~ce.performSeqHits = { |self, col, k, profile, double = false|
 	var state = self.performSeqState(col), bar = (k / 16).floor.asInteger;
 	if(state[\bar] != bar) {
 		var action = state.removeAt(\pending), shapeWanted = state.removeAt(\shapeWanted), shapeEdit = state.removeAt(\shapeEdit);
 		var edited = self.track[\performanceLayout] == true or: { self.stepState.notNil }, variation = state.removeAt(\wantedVariant);
-		if(variation.notNil) { state[\variant] = variation };
+		if(state[\byButton] == true) { state[\variant] = col[\patLatch].now } { if(variation.notNil) { state[\variant] = variation } };
 		if(shapeWanted.notNil) { state[\shapeFrom] = if(shapeWanted) { bar * 16 } { nil } };
 		if(shapeEdit.notNil) { state[\shape] = shapeEdit };
 		// Keep the cached phrase on a freeze, and read the queued knob edits when released.
@@ -389,6 +395,6 @@
 		action !? { self[\performSeqChanged] !? { |changed| changed.(self, col, action) } }
 	};
 	self.stepHead(col, k);
-	state[\clockPhrase][k % 16]
+	if(double) { self.performSeqDouble(state[\clockPhrase], k % 16) } { state[\clockPhrase][k % 16] }
 };
 )

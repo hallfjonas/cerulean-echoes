@@ -17,6 +17,7 @@
 		protect { columns.do { |c| self.instDisplayValues(c).keep(3).do { |v, i| self.setCC(self.instKnobCC(c[\n], i + 1), v, send) } }
 		} { self.instQuiet = false };
 		columns.do { |c| self.instLcNames(c[\n]) };
+		if(self.stepOn) { self.stepShow };
 		self.lcDaw.do { |st| if(st.state == \on and: { self.drumRole(st[\uid]).not }) { self.surfScreen(st) } };
 		self.lpRepaint; self.uiPush } };
 ~ce.shiftSlot = { |self, c| self.instLast(c) !? { |v| v[\slot] } };
@@ -36,7 +37,7 @@
 			s.uiPress('small', (val > 0).binaryValue); s.shiftButton(val > 0) } { dawButton.value(s, uid, num, val) } };
 	self.surfScreen = { |s, st|
 		if(s.track !== track or: { s.shiftOn.not } or: { s.drumRole(st[\uid]) } or: { s.controlNow == \keyboard }) { screen.value(s, st) } {
-			var lines = [if(s.stepOn) { s.stepVariant[\name] } { track.name }, "layer 2", if(s.stepOn) { "steps" } { "" }];
+			var lines = [if(s.stepOn) { s.stepVariant[\name] } { track.name }, "layer 2", if(s.stepOn) { "1-4: pattern" } { "" }];
 			if(st.screen != lines and: { st.state == \on }) {
 				s.dawSysex(st, [4, 0x35, 0x62]);
 				lines.do { |l, i| s.dawText(st, 0x35, i, l.asString.keep(18)) };

@@ -34,7 +34,16 @@
   },
   "patterns": [
     {
-      "label": "4/4"
+      "label": "1"
+    },
+    {
+      "label": "2"
+    },
+    {
+      "label": "3"
+    },
+    {
+      "label": "4"
     }
   ],
   "controls": {
@@ -59,7 +68,7 @@
     },
     "b1": {
       "label": "Pattern",
-      "about": "double time: 8 kicks per bar while held."
+      "about": "pattern 1 to 4; held: double time."
     },
     "b2": {
       "label": "Drop out",

@@ -57,13 +57,13 @@
     },
     "kick": {
       "label": "Kick",
-      "about": "the second layer of the synthesized 909 kick: tune, pitch sweep, reverb.",
+      "about": "the second layer of the synthesized 909 kick: pitch, drive, reverb.",
       "hue": "drive",
       "knobs": [
-        { "name": "tune", "label": "Tune", "about": "lower ↔ higher, 7 semitones each way.", "param": "tune", "op": "set",
+        { "name": "pitch", "label": "Pitch", "about": "lower ↔ higher, 7 semitones each way.", "param": "pitch", "op": "set",
           "range": [-7, 7], "default": 0.5 },
-        { "name": "sweep", "label": "Sweep", "about": "flat ↔ deep fall of the pitch at the start.", "param": "sweep",
-          "op": "set", "range": [0, 48], "default": 0.5 },
+        { "name": "drive", "label": "Drive", "about": "clean ↔ distorted.", "param": "drive", "op": "set",
+          "range": [0, 1], "default": 0 },
         { "name": "room", "label": "Reverb", "about": "dry ↔ reverb.", "strip": "room", "default": 0 }
       ]
     }

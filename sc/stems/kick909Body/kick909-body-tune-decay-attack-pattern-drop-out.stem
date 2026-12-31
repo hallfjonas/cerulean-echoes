@@ -1,6 +1,6 @@
 {
   "format": 2,
-  "name": "kick909-body-decay-attack-drive-pattern-drop-out",
+  "name": "kick909-body-tune-decay-attack-pattern-drop-out",
   "parent": null,
   "about": "909 kick, synthesized body, played by the step sequencer.",
   "meta": {
@@ -32,20 +32,34 @@
   },
   "patterns": [
     {
-      "label": "4/4",
+      "label": "1",
       "rhythm": "x x x x"
     },
     {
-      "label": "gap 4",
-      "rhythm": "<[x x x x]!3 [x x x ~]>"
+      "label": "2",
+      "rhythm": "x x x x"
     },
     {
-      "label": "gap 8",
-      "rhythm": "<[x x x x]!7 [x x ~ ~]>"
+      "label": "3",
+      "rhythm": "x x x x"
+    },
+    {
+      "label": "4",
+      "rhythm": "x x x x"
     }
   ],
   "controls": {
     "k1": {
+      "label": "Tune",
+      "about": "flat ↔ deep fall of the pitch at the start.",
+      "param": "tune",
+      "range": [
+        0,
+        48
+      ],
+      "default": 0.5
+    },
+    "k2": {
       "label": "Decay",
       "about": "short ↔ long.",
       "param": "decay",
@@ -56,7 +70,7 @@
       "curve": "exp",
       "default": 0.5
     },
-    "k2": {
+    "k3": {
       "label": "Attack",
       "about": "soft ↔ clicky.",
       "param": "attack",
@@ -66,22 +80,13 @@
       ],
       "default": 0.4
     },
-    "k3": {
-      "label": "Drive",
-      "about": "clean ↔ distorted.",
-      "param": "drive",
-      "range": [
-        0,
-        1
-      ]
-    },
     "fader": {
       "label": "Level",
       "about": "kick from the step sequencer."
     },
     "b1": {
       "label": "Pattern",
-      "about": "4/4 → gap every 4th bar → every 8th bar."
+      "about": "pattern 1 to 4; held: double time."
     },
     "b2": {
       "label": "Drop out",
