@@ -168,7 +168,7 @@
 	switch(target !? { target[0] }, \step, { self.dmStepsHeld("step ", " steps held") }, \track, { "this track only" },
 		\seq, { "steps" }, \group, { if(c[\n] == 8) { "all drums" } { "both tracks" } },
 		{ if(self.stepOn and: { self.stepHeld.notEmpty }) { "use col % knobs".format(self.stepVariant[\ci] + 1) } { "" } }) };
-~ce.dmStepsHeld = { |self, one, many| var held = self.stepHeld; if(held.size > 3) { held.size.asString ++ many } { one ++ held.collect(_ + 1).join(" ") } };
+~ce.dmStepsHeld = { |self, one, many| var held = self.stepHeld; if(held.size > 3 or: { held.size == 3 and: { held[1] > 8 } }) { held.size.asString ++ many } { one ++ held.collect(_ + 1).join(" ") } };
 ~ce.dmTitle = { |self, c, k| var target = self.dmTarget(c, k);
 	switch(target !? { target[0] }, \step, { self.stepVariant[\name] }, \track, { self.dmHeld(c)[\variant][\name] },
 		\seq, { self.instLast(c)[\name] }, { c[\name] }) };
@@ -200,7 +200,7 @@
 	if(i < 0 or: { i > 15 }) { false } { case
 		{ x <= 0.5 } { press = s[\held].removeAt(i);
 			case
-			{ d[\swallow].includes(i) } { d[\swallow].remove(i); true }
+			{ d[\swallow].includes(i) } { d[\swallow].remove(i); press !? { self.dmRefresh }; true }
 			// pressed in Play: a track's, Fill's or Break's own release
 			{ press.isNil } { false }
 			{ if(press[\used].not and: { (Main.elapsedTime - press[\at]) < self.dmLongPress }) {
@@ -220,9 +220,9 @@
 	if(hits.isEmpty or: { voice[\low] == true and: { self.held(52) } }) { [] } {
 		s = self.dmSound(v);
 		// the off 16ths later, by up to half a 16th
-		at = if(k.asInteger.odd) { 0.5 * d[\groups][7][\swing] } { 0 };
-		hits.collect { |hit, i| var start = hit[\at] + at;
-			var next = hits[i + 1] !? { |h| h[\at] + at - start };
+		at = { |x| if(k.asInteger.odd) { 0.5 * d[\groups][7][\swing] * (1 - x) } { 0 } };
+		hits.collect { |hit, i| var start = hit[\at] + at.(hit[\at]);
+			var next = hits[i + 1] !? { |h| h[\at] + at.(h[\at]) - start };
 			switch(voice[\kind],
 				\kick, { self.note(\kick909Body, (at: start, hold: next ?? { self.dmAhead(col, k, 32) - start }, amp: hit[\vel],
 					body: voice[\body], tune: voice[\sweep], pitch: s[\tune], decay: map.(voice[\decay], s[\length]),
@@ -236,7 +236,7 @@
 ~ce.dmAhead = { |self, col, k, max| var state = self.performSeqState(col), phrase = state[\clockPhrase], len = state[\loopLen] ? 16, step = k.asInteger % 16;
 	var hits = { |i| var n = step + i; while { n > 15 } { n = n - len }; phrase[n] };
 	if(phrase.isNil) { max } { (1..max).detect { |i| hits.(i).notEmpty } !? { |i|
-		i + hits.(i)[0][\at] + if((k.asInteger + i).odd) { 0.5 * self.dmOf[\groups][7][\swing] } { 0 } } ? max } };
+		var at = hits.(i)[0][\at]; i + at + if((k.asInteger + i).odd) { 0.5 * self.dmOf[\groups][7][\swing] * (1 - at) } { 0 } } ? max } };
 // 16ths until the closed hat of the same column cuts the open one (only while the closed hat plays), else 32
 ~ce.dmChoke = { |self, col, voice, k| var closed = if(voice[\chokedBy] == true) { self.track.inst.bySlot[("1:" ++ col[\slot].asString[2]).asSymbol] };
 	if(closed.notNil and: { self.instOn(closed) }) { self.dmAhead(self.instStem(closed), k, 32) } { 32 } };
@@ -317,7 +317,7 @@
 ~ce.dmInit = { |self, track| var cols = track.inst.columns, build = track[\build], applyStart = self[\applyStart];
 	var snapshot = self[\snapshot], instUi = self[\instUi], lpView = track[\lpView], setup, mine = { |s, uid| s.track === track and: { s.drumRole(uid).not } };
 	var dawButton = self[\dawButton], surfLeds = self[\surfLeds], surfScreen = self[\surfScreen], topLed = self[\dawTopLed], transport = self[\dawTransportLeds];
-	var columnButton = self[\surfColumnButton], taken = Set[], mixChanged = self[\mixChanged], midiGone = self[\midiGone], kbdKey = self[\kbdKey], kbdButton = self[\kbdButton], setCC = self[\setCC];
+	var columnButton = self[\surfColumnButton], taken = Set[], mixChanged = self[\mixChanged], midiGone = self[\midiGone], kbdKey = self[\kbdKey], kbdButton = self[\kbdButton], setCC = self[\setCC], controlSet = self[\controlSet], letGo;
 	var knobLook = self[\knobLook], dawValue = self[\dawValue], nameKnob = self[\dawNameKnob], rowName = self[\ctlRowName], json = track[\dmFile];
 	track.inst[\dm] = (groups: 8.collect { |i| self.dmFresh(self.numOf((json[\columns][i] ? ())[\reverb] ? 0)) }, held: nil ! 16, pick: false, swallow: Set[], tracks: ());
 	track.inst[\dm][\groups][7][\swing] = 0;
@@ -335,7 +335,7 @@
 		// column 8's buttons are held, not stepped
 		[44, 52].do { |cc| self.pressFns[cc] = [];
 			self.onCC(cc, { |x| self.status(if(cc == 44) { "Fill" } { "Break" }, if(x > 0.5) { "on" } { "off" });
-				self.lcDaw.keysValuesDo { |uid, st| if(st.state == \on and: { mine.(self, uid) }) { self.surfLeds(uid) } }; self.uiPush }) } };
+				self.lcDaw.keysValuesDo { |uid, st| if(st.state == \on and: { mine.(self, uid) }) { self.surfLeds(uid); self.surfScreen(st) } }; self.uiPush }) } };
 	// the start values of the buses (prepare sends the track's states)
 	cols.keep(7).do { |c| c[\variants].do { |v| var g = track.inst[\dm][\groups][v[\ci]], col = track.columns[v[\slot]];
 		track.states[col.stateName(\room)] = 0.9 * g[\reverb].squared } };
@@ -406,7 +406,7 @@
 			s.dawSend(st, { st.out.control(0, 66, s.surfColours[\mute]); st.out.control(0, 65, s.surfColours[\arm]);
 				[102, 103].do { |b| st.out.control(0, b, 0) };
 				st.out.control(0, 106, if(s.stepOn) { 1 } { 3 }); st.out.control(0, 107, if(s.stepOn) { 3 } { 1 }) });
-			if(s.stepOn) { s.stepState[\view] = s.stepState[\view] ?? { s.stepView }; s.stepLeds(st, s.stepView) } { s.dmLeds(st) } } } } };
+			if(s.stepOn) { s.stepState[\view] = s.stepView; s.stepLeds(st, s.stepState[\view]) } { s.dmLeds(st) } } } } };
 	self.dawTopLed = { |s, st, k| if(mine.(s, st[\uid]).not) { topLed.value(s, st, k) } };
 	self.dawTransportLeds = { |s| transport.value(s); if(s.track === track) { s.lcDaw.keysValuesDo { |uid, st|
 		if(st.state == \on and: { mine.(s, uid) }) { s.dawSend(st, {
@@ -432,12 +432,13 @@
 
 	[\instSolo, \instMute].do { |key| var was = self[key]; self[key] = { |s, c| was.value(s, c); s.dmShow } };
 	self.mixChanged = { |s| mixChanged.value(s); if(s.track === track) { s.dmShow } };
-	// an LC unplugged while something was held: let go of it all
-	self.midiGone = { |s, uid| var mineGone = mine.(s, uid) and: { s.lcDaw[uid].notNil };
-		midiGone.value(s, uid);
-		if(mineGone and: { s.lcDaw.keys.any { |u| u != s.kbdUid }.not }) { track.inst[\dm][\held] = nil ! 16; track.inst[\dm][\swallow] = Set[];
-			s.stepState[\held] = (); taken.clear; [44, 52].do { |cc| setCC.value(s, cc, 0, s.instSend) };
-			s.dmPickMode(false); s.shiftSet(false) } };
+	// an LC unplugged, or the control handed to the keys, while something was held: let go of it all
+	letGo = { |s| s.lcDaw.keys.asArray.do { |uid| if(mine.(s, uid)) { [65, 66].do { |b| s.dawButton(uid, b, 0) } } };
+		track.inst[\dm][\held] = nil ! 16; track.inst[\dm][\swallow] = Set[]; s.stepState[\held] = (); taken.clear;
+		(37..52).do { |cc| setCC.value(s, cc, 0, s.instSend) };
+		s.dmPickMode(false); s.shiftSet(false); s.dmRefresh };
+	self.midiGone = { |s, uid| if(mine.(s, uid) and: { s.lcDaw[uid].notNil }) { letGo.(s) }; midiGone.value(s, uid) };
+	self.controlSet = { |s, which| if(s.track === track and: { which.asSymbol != s.controlNow }) { letGo.(s) }; controlSet.value(s, which) };
 	// the view's mouse is a Launch Control of its own, next to a real one (elsewhere the keys wait for control)
 	self.kbdKey = { |s, name, down| if(s.track !== track) { kbdKey.value(s, name, down) } { var num = s.dawButtons.findKeyForValue(name);
 		s.kbdLc;

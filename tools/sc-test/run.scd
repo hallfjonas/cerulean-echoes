@@ -1060,7 +1060,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				r.add(near.(y.ce.val(17), 0.8));
 				all.(r) });
 			check.("% what is held survives nothing: Fill and Break across the steps, Mode 2, two buttons of a column, an unplugged LC".format(name), {
-				var x = rig.value, ce = x.ce, r = List[], kicks = { |n| x.times(n, '1:1').size }, n;
+				var x = rig.value, ce = x.ce, r = List[], kicks = { |n| x.times(n, '1:1').size }, was;
 				[44, 52].do { |b| x.down(b); x.click(107); x.letGo(b); x.click(106); r.add(ce.held(b).not) }; r.add(kicks.(0) == 4);
 				x.down(37); x.down(45); x.letGo(37); x.letGo(45); r.add(x.plays('1:1').not and: { x.plays('2:1') });
 				x.click(107); r.add(ce.stepVariant[\name] == "808 kick"); x.click(106); x.click(37); x.click(45);
@@ -1073,12 +1073,18 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				// the mouse's Launch Control beside the real one
 				ce.kbdKey(\small, 1); r.add(ce.instUi[\names][13] == "Tune"); ce.kbdKey(\small, 0); ce.kbdKey('page-down', 1); ce.kbdButton(39, 127, 1); ce.kbdButton(39, 0, 1); ce.kbdKey('page-down', 0);
 				r.add(ce.stepVariant[\name] == "Congas" and: { ce.instUi[\inst][\drums][\screen][0] == "Congas 1-16" }); ce.kbdKey('page-up', 1); ce.kbdKey('page-up', 0);
+				// a tapped step stays lit over the next playhead, another track's steps do not come back
+				x.click(106); x.click(39); x.click(39); x.click(107); was = x.leds[1]; x.click(38); ce.stepShow; r.add(x.leds[1] != was); ce.surfLeds(uid); r.add(x.leds[1] != was); x.click(106);
+				x.down(44); r.add(x.screen[0] == "FILL"); x.letGo(44); r.add(x.screen[0] == "play  128 bpm");
 				x.down(52); x.down(104); x.down(38); ce.midiGone(uid); r.add(ce.held(52).not and: { ce.shiftOn.not } and: { ce.dmOf[\held].every(_.isNil) });
 				all.(r) });
 			check.("% the 808 rings over the bar line, a swung closed hat cuts the open one when it sounds".format(name), {
 				var x = rig.value, ce = x.ce, r = List[], hold = { |n, slot, step| x.notesIn(n).detect { |h| h[0] == slot and: { h[1].floor == step } }[3][\hold] };
 				x.click(45); x.click(107); [37, 41, 45].do { |b| x.click(b) }; x.click(106); r.add(near.(hold.(0, '2:1', 12), 16));
 				r.add(near.(hold.(1, '2:6', 2), 1)); x.down(104); x.turn(20, 1); x.letGo(104); r.add(near.(hold.(2, '2:6', 2), 1.5));
+				// a roll on a swung step stays inside it
+				x.click(37); x.click(37); x.click(107); x.down(40); x.turn(29, 1); x.letGo(40); x.click(106);
+				r.add(x.notesIn(4).every { |h| (h[3][\hold] ? 1) > 0 }); r.add(x.times(4, '1:1').select { |t| t >= 3.5 and: { t < 4 } }.size == 4);
 				all.(r) });
 			check.("% the screen and the knob texts fit the Launch Control, a change of state sends few messages".format(name), {
 				var x = rig.value, ce = x.ce, r = List[], n, names = x.track.inst.columns.collect { |c| c[\variants].collect(_[\name]) ++ [c[\name]] }.flatten;
