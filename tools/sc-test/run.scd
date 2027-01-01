@@ -1098,9 +1098,12 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				x.down(44); r.add(x.screen[0] == "FILL"); x.letGo(44); r.add(x.screen[0] == "play  128 bpm");
 				x.down(52); x.down(104); x.down(38); ce.midiGone(uid); r.add(ce.held(52).not and: { ce.shiftOn.not } and: { ce.dmOf[\held].every(_.isNil) });
 				all.(r) });
-			check.("% the 808 rings over the bar line, a swung closed hat cuts the open one when it sounds".format(name), {
+			check.("% the 808 is struck and never cut, a swung closed hat cuts the open one when it sounds".format(name), {
 				var x = rig.value, ce = x.ce, r = List[], hold = { |n, slot, step| x.notesIn(n).detect { |h| h[0] == slot and: { h[1].floor == step } }[3][\hold] };
-				x.click(45); x.click(107); [37, 41, 45].do { |b| x.click(b) }; x.click(106); r.add(near.(hold.(0, '2:1', 12), 16));
+				x.click(45); x.click(107); [37, 41, 45].do { |b| x.click(b) }; x.click(106);
+				// with the plugin a hit only strikes the drum; without it the older kick rings until the next hit, over the bar line
+				r.add(x.notesIn(0).select { |h| h[0] == '2:1' }.every { |h| if(ce.kick808Plugin) { h[3][\bus] == ce.dmOf[\kick808Bus] and: { h[3][\accent] > 0 } } {
+					h[1].floor != 12 or: { near.(h[3][\hold], 16) } } });
 				r.add(near.(hold.(1, '2:6', 2), 1)); x.down(104); x.turn(20, 1); x.letGo(104); r.add(near.(hold.(2, '2:6', 2), 1.5));
 				// a roll on a swung step stays inside it
 				x.click(37); x.click(37); x.click(107); x.down(40); x.turn(29, 1); x.letGo(40); x.click(106);

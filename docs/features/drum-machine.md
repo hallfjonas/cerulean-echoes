@@ -55,8 +55,12 @@ another pattern and back loses nothing. Mute and Solo held work as in Play.
 
 ## The sounds
 
-Kicks, sub, snare and clap are synthesized: the 909 kick with the attack of a 909 sample, the 808 kick (`sc/sounds/kick808.scd`)
-after measurements of nine recordings of the real one. Every clipper (Drive) runs at four times the sample rate (`~ce.softClip`);
+Kicks, sub, snare and clap are synthesized: the 909 kick with the attack of a 909 sample, the 808 kick as a model of the real
+one's circuit. It is one drum that rings on and is struck, so a hit meets what is still ringing and every hit of a roll differs a
+little. It runs as a small plugin (`sc/plugins/`, nothing to install; model by ChatGPT Codex, fitted to 17 recordings and checked on 7
+others; about 0.3 % of a core). Colour is its Tone knob, Length its Decay. If the plugin does not load, the older kick
+(`sc/sounds/kick808.scd`) plays and the log says so. How loud hits get on top of each other is an assumption: no recording of a
+real roll was found. Every clipper (Drive) runs at four times the sample rate (`~ce.softClip`);
 the 909 kick's is the plain one it shares with 030. The rumble is the one of 008 and 030: the
 kick again, low-passed, in a dark room of its own (`sc/sounds/drumRumble.scd`, orbit 3). Rim, hats and ride are
 909 samples (the real one plays samples for hats and ride), congas, bongos, agogo and shaker 727 samples. Every knob was measured at

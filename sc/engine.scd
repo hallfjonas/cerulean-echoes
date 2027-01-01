@@ -94,6 +94,7 @@ useInput.(thisProcess.argv[3] !? { |device|
 	{ inputs.value.includesEqual(device) } { device }
 	{ "audience mic '%' not found: no mic".format(device).warn; nil }
 });
+(here +/+ "plugins/path.scd").load;   // our own plugins, before the boot
 s.options.hardwareBufferSize = 128;
 s.options.memSize = 65536;
 s.options.numWireBufs = 256;

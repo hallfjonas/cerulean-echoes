@@ -302,11 +302,15 @@
 					// dark: the low-pass closes to 130 Hz; bright: more click, some overtones
 					hi: 14000 * ((130 / 14000) ** dark), attack: (voice[\click] * 0.7 * (1 - dark)) + ((1.15 - (voice[\click] * 0.7)) * light),
 					drive: s[\drive].max(0.5 * light), tone: kit[\tone])) },
-				\kick808, { self.note(\kick808, (at: start, hold: next ?? { self.dmAhead(col, k, 32) - start },
-					amp: hit[\vel] * ((2 * (s[\length] - 0.5).max(0) * 2) + (7.5 * s[\drive].max(0.45 * light))).neg.dbamp, pitch: s[\tune], decay: map.(voice[\decay], s[\length]),
-					// dark: no click, then the low-pass; bright: more and brighter click, some overtones
-					hi: 14000 * ((110 / 14000) ** dark), attack: (voice[\click] * (1 - dark)) + ((0.75 - voice[\click]) * light), click: 2500 * (3 ** light),
-					drive: s[\drive].max(0.45 * light), tone: kit[\tone])) },
+				// one drum that rings on (kick808ring.scd): a hit strikes it, nothing cuts it. Colour is the 808's Tone knob; dark closes a
+				// low-pass too, bright adds some overtones. Without the plugin: the older kick, each hit cuts the one before
+				\kick808, { var old = d[\kick808Bus].isNil or: { self.kick808Plugin.not }, drive = s[\drive].max(0.45 * light);
+					var args = (at: start, amp: ((2 * (s[\length] - 0.5).max(0) * 2) + (7.5 * drive)).neg.dbamp, pitch: s[\tune],
+						decay: map.(voice[\decay], s[\length]), drive: drive, tone: kit[\tone]);
+					if(old) { self.note(\kick808, args.putAll((hold: next ?? { self.dmAhead(col, k, 32) - start }, amp: args[\amp] * hit[\vel],
+						hi: 14000 * ((110 / 14000) ** dark), attack: (voice[\click] * (1 - dark)) + ((0.75 - voice[\click]) * light), click: 2500 * (3 ** light)))) } {
+						self.note(\kick808Hit, args.putAll((bus: d[\kick808Bus], set: d[\kick808Set], accent: hit[\vel], bright: s[\colour],
+							hi: 14000 * ((110 / 14000) ** dark.squared)))) } },
 				\low, { self.note(\drumLow, (at: start, hold: next ? 16, amp: hit[\vel], note: voice[\note] + s[\tune], colour: s[\colour],
 					decay: map.(voice[\decay], s[\length]), attack: voice[\attack], noise: voice[\noise], drive: s[\drive],
 					duck: d[\groups][v[\ci]][\duck], duckBus: self.ccIndex(406), tone: kit[\tone])) },
@@ -425,7 +429,15 @@
 	cols[7][\level] = 1;
 	cols.do { |c| c[\variants].do { |v| track.inst[\dm][\tracks][v[\slot]] = (colour: 0.5, length: 0.5, level: 0.75) } };
 	self.stepInit(track, cols.collect { |c| c[\variants] }.flatten.collect { |v| v[\slot].asString });
-	track[\insert] = { |ce2, node| [[\s_new, \ce_drumBus, node.(), 0, self.groups.master, \bus, self.masterIn, \cut, self.ccMap(403), \comp, self.ccMap(404), \drive, self.ccMap(405)]] };
+	// the 808 kick is one drum that rings on, after its hits in the same group (they strike it)
+	if(self.sounds[\kick808Hit].isNil) { self.loadSound(\kick808Hit) };
+	track[\insert] = { |ce2, node| var dm = track.inst[\dm], kick = cols.collect { |c| c[\variants] }.flatten.collect(_[\slot]).detect { |slot| track.columns[slot][\stem][\voice] == \kick808 };
+		dm[\kick808Bus] = nil;
+		[[\s_new, \ce_drumBus, node.(), 0, self.groups.master, \bus, self.masterIn, \cut, self.ccMap(403), \comp, self.ccMap(404), \drive, self.ccMap(405)]]
+			++ if(kick.notNil and: { self.kick808Plugin }) {
+				dm[\kick808Bus] = self.server.audioBusAllocator.alloc(1); dm[\kick808Set] = self.server.controlBusAllocator.alloc(6);
+				[[\c_setn, dm[\kick808Set], 6, 0.5, 1, 0.9, 0, 14000, 0],
+					[\s_new, \ce_kick808Ring, node.(), 1, self.groups.src, \in, dm[\kick808Bus], \set, dm[\kick808Set], \out, self.stemBus[("s" ++ kick.asString.replace(":", "_")).asSymbol][\main]]] } { [] } };
 	build = track[\build];
 	track[\build] = { |t, ce2| build.(t, ce2);
 		(1..3).do { |k| self.onCC(self.instKnobCC(8, k), { |x, send| self.instKnob(cols[7], k, x, send) }) };
