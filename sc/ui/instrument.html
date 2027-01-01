@@ -243,7 +243,8 @@ const named = name => {
   if (!job) return b
   // Play and Record are the player's: straight to it, SuperCollider does not answer while stopped
   const key = down => parent !== window && (name === 'play' || name === 'record') ? parent.postMessage({ press: [name, down] }, location.origin) : postAct('key', [name, down])
-  b.addEventListener('pointerdown', e => { if (e.button !== 0) return; b.setPointerCapture(e.pointerId); b.classList.add('down'); key(1) })
+  // Ctrl + click is a right-click on a Mac
+  b.addEventListener('pointerdown', e => { if (e.button !== 0 || e.ctrlKey) return; b.setPointerCapture(e.pointerId); b.classList.add('down'); key(1) })
   const up = () => { if (b.classList.contains('down')) { b.classList.remove('down'); key(0) } }
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up)
   b.addEventListener('contextmenu', e => { e.preventDefault(); if (['small', 'solo', 'mute', 'page-down', 'page-up'].includes(name)) key(S.pressed[name] ? 0 : 1) })
