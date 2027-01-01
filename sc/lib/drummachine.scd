@@ -20,7 +20,7 @@
 ~ce.dmVoices = (
 	kick909: (kind: \kick, run: 2, short: "K", low: true, body: 33, sweep: 24, decay: [0.1, 1.1], click: 0.7),
 	kick808: (kind: \kick, run: 2, short: "B", low: true, body: 31, sweep: 9, decay: [0.2, 2], click: 0.35),
-	rumble: (kind: \low, short: "R", low: true, note: 33, decay: [0.05, 0.8], attack: 0.02, noise: 0.35),
+	rumble: (kind: \rumble, code: "drumrumble.scd", room: 0.35, short: "R", low: true, note: 33, decay: [0.12, 0.75]),
 	sub: (kind: \low, short: "S", low: true, note: 33, decay: [0.08, 1.1], attack: 0.008, noise: 0),
 	// drums of a sample: [file, semitones, pan, seconds of silence it starts with] per degree; the rest are drumSample's
 	congas: (kind: \sample, short: "C", set: (level: 1.0, centre: 250, peak: 0.012, low: 90, ring: 213, ringAmp: 0.3, ext: 1), drums: [["tr727/perc-04.wav", -2.8, -0.15, 0.019], ["tr727/perc-04.wav", 0, -0.05, 0.019], ["tr727/perc-04.wav", 4.5, 0.1, 0.019]]),
@@ -101,9 +101,9 @@
 		v[\slot] = slot; v[\seqProfile] = voice.asString; v[\on] = v[\on].asString == "true";
 		json[\slots][slot.asSymbol] = "draft:" ++ id;
 		self.stemDrafts[id] = (format: 2, name: id.asString, parent: "../lib/drumvoice.scd", about: v[\name], voice: voice,
-			meta: (displayName: v[\name], displayVersion: "", role: if([\kick, \low].includes(kind)) { "kick" } { "perc" }, genres: [], energy: 2, tags: [], harmony: "none"),
-			sample: (name: (kick: "kick909Body", low: "drumLow", sample: "drumSample", clap: "drumClap", snare: "drumSnare")[kind]), gain: 1, pitch: "none",
-			code: "drumvoice.scd", frame: (swing: "false", tension: "false"), patterns: self.dmPatterns.collect { |p| (label: p) },
+			meta: (displayName: v[\name], displayVersion: "", role: if([\kick, \low, \rumble].includes(kind)) { "kick" } { "perc" }, genres: [], energy: 2, tags: [], harmony: "none"),
+			sample: (name: (kick: "kick909Body", low: "drumLow", sample: "drumSample", clap: "drumClap", snare: "drumSnare", rumble: "drumRumble")[kind]), gain: 1, pitch: "none",
+			code: self.dmVoices[voice][\code] ? "drumvoice.scd", frame: (swing: "false", tension: "false"), patterns: self.dmPatterns.collect { |p| (label: p) },
 			controls: (k1: (label: "Colour", about: "dark ↔ bright."), k2: (label: "Length", about: "short ↔ long."),
 				k3: (label: "Level", about: "this track's level."), fader: (label: "Level", about: "this track's level."),
 				b1: (label: "On", about: "on or off."), b2: (label: "On", about: "on or off.", mode: "hold")))
@@ -120,7 +120,7 @@
 ~ce.dmLayer = [\tune, \delay, \drive];
 ~ce.dmTrackKeys = [\colour, \length, \level];
 ~ce.dmSeqKeys = [\activity, \humanize, \loopLength];
-~ce.dmFresh = { |self, reverb = 0| (colour: 0.5, length: 0.5, reverb: reverb, tune: 0.5, delay: 0, drive: 0, comp: 0, duck: 0.4) };
+~ce.dmFresh = { |self, reverb = 0| (colour: 0.5, length: 0.5, reverb: reverb, tune: 0.5, delay: 0, drive: 0, comp: 0, duck: 0.2) };
 // a track's level knob: 0.75 = 0 dB, up to +5 dB
 // heard: on, and no other track solo
 ~ce.dmHeard = { |self, v| var solo = self.dmOf[\solo]; self.instOn(v) and: { solo.isEmpty or: { solo.includes(v[\slot]) } } };
@@ -138,7 +138,8 @@
 // the values that live on buses: room, echo, the filter of everything; the levels are instLevels
 ~ce.dmApply = { |self, columns, send| var a = self.dmOf[\groups][7];
 	columns.do { |c| c[\variants].do { |v| var s = self.dmSound(v), col = self.instStem(v);
-		self.setState(col.stateName(\room), 0.9 * s[\reverb].squared, send);
+		// the rumble lives from its own room
+		self.setState(col.stateName(\room), 0.9 * (self.dmVoices[col[\stem][\voice]][\room] ? 0).max(s[\reverb].squared), send);
 		self.setState(col.stateName(\echo), 0.8 * s[\delay].squared, send) } };
 	[[403, \colour], [404, \comp], [405, \drive]].do { |p| self.setCC(p[0], a[p[1]], send) } };
 
@@ -304,6 +305,8 @@
 				\low, { self.note(\drumLow, (at: start, hold: next ? 16, amp: hit[\vel], note: voice[\note] + s[\tune], colour: s[\colour],
 					decay: map.(voice[\decay], s[\length]), attack: voice[\attack], noise: voice[\noise], drive: s[\drive],
 					duck: d[\groups][v[\ci]][\duck], duckBus: self.ccIndex(406), tone: kit[\tone])) },
+				\rumble, { self.note(\drumRumble, (at: start, hold: next ? 16, amp: hit[\vel], note: voice[\note] + s[\tune], colour: s[\colour],
+					decay: map.(voice[\decay], s[\length]), drive: s[\drive], duck: d[\groups][v[\ci]][\duck], duckBus: self.ccIndex(406), tone: kit[\tone])) },
 				\sample, { var drum = voice[\drums].clipAt(hit[\degree]), args = (at: start, hold: next ?? { self.dmChoke(col, voice, k) - start }, amp: hit[\vel],
 						buf: self.sampleBuffers[drum[0]], tail: self.sampleBuffers[voice[\tail] ? drum[0]], skip: drum[3], tune: drum[1] + s[\tune], pan: drum[2],
 						colour: s[\colour], length: s[\length], drive: s[\drive], tone: kit[\fog]).putAll(voice[\set]);
@@ -428,7 +431,7 @@
 				self.lcDaw.keysValuesDo { |uid, st| if(st.state == \on and: { mine.(self, uid) }) { self.surfLeds(uid); self.surfScreen(st) } }; self.uiPush }) } };
 	// the start values of the buses (prepare sends the track's states)
 	cols.keep(7).do { |c| c[\variants].do { |v| var g = track.inst[\dm][\groups][v[\ci]], col = track.columns[v[\slot]];
-		track.states[col.stateName(\room)] = 0.9 * g[\reverb].squared } };
+		track.states[col.stateName(\room)] = 0.9 * (self.dmVoices[col[\stem][\voice]][\room] ? 0).max(g[\reverb].squared) } };
 
 	// instrument.scd's questions, answered for groups of tracks
 	self.instKnob = { |s, c, k, x, send| if(s.instQuiet != true) { s.dmTurn(c, k, x, send) } };

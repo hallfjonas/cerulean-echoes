@@ -13,7 +13,7 @@
       { "name": "909 kick", "voice": "kick909", "db": 1.2, "on": true },
       { "name": "808 kick", "voice": "kick808", "db": 1.2 } ] },
     { "name": "Low", "variants": [
-      { "name": "Rumble", "voice": "rumble", "db": -1, "on": true },
+      { "name": "Rumble", "voice": "rumble", "db": -3, "on": true },
       { "name": "Sub", "voice": "sub", "db": 1 } ] },
     { "name": "Perc 1", "reverb": 0.1, "variants": [
       { "name": "Congas", "voice": "congas", "db": -7.5, "on": true },
