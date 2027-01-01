@@ -19,7 +19,7 @@
 // the Break), fill (rolls in the Fill); drums: [[file, semitones, pan] per degree of its hits]
 ~ce.dmVoices = (
 	kick909: (kind: \kick, run: 2, short: "K", low: true, body: 33, sweep: 24, decay: [0.1, 1.1], click: 0.7),
-	kick808: (kind: \kick808, run: 2, short: "B", low: true, decay: [0.13, 3], click: 0.3),
+	kick808: (kind: \kick808, run: 2, short: "B", low: true, decay: [0.1, 1.2, 3.7], click: 0.3),   // the real one's Decay knob: its ends and its middle
 	rumble: (kind: \rumble, code: "drumrumble.scd", room: 0.35, short: "R", low: true, note: 33, decay: [0.12, 0.75]),
 	sub: (kind: \low, short: "S", low: true, note: 33, decay: [0.08, 1.1], attack: 0.008, noise: 0),
 	// drums of a sample: [file, semitones, pan, seconds of silence it starts with] per degree; the rest are drumSample's
@@ -283,7 +283,7 @@
 // --- notes ---
 ~ce.dmNotes = { |self, col, k| var d = self.dmOf, voice = self.dmVoices[col[\stem][\voice]], v = self.track.inst.bySlot[col[\slot]];
 	var hits = self.performSeqHits(col, k, v[\seqProfile]), s, kit = self.kitOf(col), at, dark, light, out;
-	var run = self.dmRunning(v, k), fill = voice[\fill] == true and: { self.held(44) }, map = { |range, x| range[0] * ((range[1] / range[0]) ** x) };
+	var run = self.dmRunning(v, k), fill = voice[\fill] == true and: { self.held(44) }, map = { |range, x| if(range.size == 3) { if(x < 0.5) { range[0] * ((range[1] / range[0]) ** (x * 2)) } { range[1] * ((range[2] / range[1]) ** (x * 2 - 1)) } } { range[0] * ((range[1] / range[0]) ** x) } };
 	if(fill) { d[\fillFrom] = d[\fillFrom] ? k;
 		if(hits.isEmpty) { hits = [(at: 0, hold: 1, degree: 0, vel: 0.3 + (0.5 * ((k - d[\fillFrom]) / 15).clip(0, 1)))] } } {
 		if(voice[\fill] == true and: { self.held(44).not }) { d[\fillFrom] = nil } };
