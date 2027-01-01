@@ -233,23 +233,28 @@ const sendButtonCc = (cc, v, button) => sendCc(cc, v, button)
 const postAct = (kind, args) => { sendPendingCc(); return ordered(() => fetch('act', { method: 'POST', body: JSON.stringify([{ kind, args }]), keepalive: true })) }
 const pressLc = (cc, v) => postAct('keybtn', [cc, v ? 127 : 0, 1])
 // the LC's named buttons: a click presses, a right-click holds until the next one (one mouse, two hands on the LC)
-const NAMED = { 'page-up': ['▲', 'play'], 'page-down': ['▼', 'steps · held + a track button: that track\'s steps'], 'track-left': ['◀'], 'track-right': ['▶'],
+const NAMED = { 'page-up': ['▲', 'play ↔ steps · held + a track button: that track\'s steps'], 'page-down': ['▼', 'play ↔ steps · held + a track button: that track\'s steps'],
+  'track-left': ['◀', 'steps: the track before'], 'track-right': ['▶', 'steps: the next track'],
   shift: ['shift'], mode: ['mode'], record: ['●', 'record'], play: ['▶', 'start / stop'], small: ['nov', 'Novation button · held: tune, delay, drive'],
-  solo: ['solo', 'held + top button: solo the column'], mute: ['mute', 'held + bottom button: mute the column'] }
+  solo: ['solo', 'held + a track button: solo it'], mute: ['mute', 'held + a track button: on / off · knobs 1 and 2: the levels of the top and bottom track'] }
 const named = name => {
   const [text, job] = NAMED[name], b = el('button', 'bt' + (job ? '' : ' free')); b.dataset.name = name
-  b.append(el('span', 'tx', text)); b.title = job ? job + (['small', 'solo', 'mute', 'page-down'].includes(name) ? ' · right-click holds it' : '') : 'no job here'
+  b.append(el('span', 'tx', text)); b.title = job ? job + (['small', 'solo', 'mute', 'page-down', 'page-up'].includes(name) ? ' · right-click holds it' : '') : 'no job here'
   if (!job) return b
-  const key = down => postAct('key', [name, down])
+  // Play and Record are the player's: straight to it, SuperCollider does not answer while stopped
+  const key = down => parent !== window && (name === 'play' || name === 'record') ? parent.postMessage({ press: [name, down] }, location.origin) : postAct('key', [name, down])
   b.addEventListener('pointerdown', e => { if (e.button !== 0) return; b.setPointerCapture(e.pointerId); b.classList.add('down'); key(1) })
   const up = () => { if (b.classList.contains('down')) { b.classList.remove('down'); key(0) } }
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up)
-  b.addEventListener('contextmenu', e => { e.preventDefault(); if (['small', 'solo', 'mute', 'page-down'].includes(name)) key(S.pressed[name] ? 0 : 1) })
+  b.addEventListener('contextmenu', e => { e.preventDefault(); if (['small', 'solo', 'mute', 'page-down', 'page-up'].includes(name)) key(S.pressed[name] ? 0 : 1) })
   return b
 }
+// stopped: no beat for a while (SuperCollider sends no state then)
+const playing = () => performance.now() - (S.beatsAt.at(-1) ?? -1e9) < 2500
+setInterval(() => { if (S.lp?.lcOnly && S.playing !== playing()) { S.playing = playing(); update() } }, 500)
 const paintNamed = () => document.querySelectorAll('.bt[data-name]').forEach(b => { const d = S.state?.inst?.drums, name = b.dataset.name
   b.classList.toggle('held', !!S.pressed[name])
-  b.classList.toggle('on', !!d && (name === 'page-up' ? !d.steps : name === 'page-down' ? d.steps : name === 'small' && d.tune)) })
+  b.classList.toggle('on', !!d && (name.startsWith('page') ? d.steps : name === 'play' ? playing() : name === 'small' && d.tune)) })
 const sendPendingCc = () => {
   if (!outbox.length) return
   const batch = outbox; outbox = []
@@ -734,7 +739,7 @@ const update = () => {
     const col = +p.dataset.col
     p.classList.toggle('cur', !S.lp?.seq && col <= 7 && (last[col - 1] || 1) === +p.dataset.row && !!S.lp?.columns?.[col - 1]?.variants?.[+p.dataset.row - 1])
   })
-  document.querySelectorAll('.lcscreen span').forEach((line, i) => { line.textContent = st.inst?.drums?.screen?.[i] || ' ' })
+  document.querySelectorAll('.lcscreen span').forEach((line, i) => { line.textContent = (i === 0 && !playing() ? 'stopped' : st.inst?.drums?.screen?.[i]) || ' ' })
   paintNamed()
   showWhat()
 }
@@ -752,7 +757,7 @@ const showWhat = () => {
   const focused = edit && (edit.page
     ? [edit.page, edit.name, selected && selected + (seq.pending != null ? ' queued' : '')].filter(Boolean).join(' · ')
     : `editing ${edit.name} · ${groups}`)
-  setText(node, [steps && `steps · ${steps.name} · ${steps.patterns ? 'pick a pattern' : `${steps.pattern ? `pattern ${steps.pattern} · ` : ''}length ${steps.length}`}`, focused, bpm && bpm + ' bpm', mood, S.beat?.chord].filter(Boolean).join(' · '))
+  setText(node, [steps && !S.lp?.lcOnly && `steps · ${steps.name} · ${steps.patterns ? 'pick a pattern' : `${steps.pattern ? `pattern ${steps.pattern} · ` : ''}length ${steps.length}`}`, focused, bpm && bpm + ' bpm', mood, S.beat?.chord].filter(Boolean).join(' · '))
 }
 const showBeat = () => {
   const b = S.beat
@@ -852,7 +857,9 @@ const connect = () => {
       })
       S.state = data; update()
     }
-    else if (type === 'press' && Array.isArray(data)) { S.pressed[data[0]] = data[1] > 0; paintNamed() }
+    else if (type === 'press' && Array.isArray(data)) { S.pressed[data[0]] = data[1] > 0; paintNamed()
+      // Play and Record are the player's (the frame around this view): the LC's buttons go on to it
+      if (parent !== window) parent.postMessage({ press: data }, location.origin) }
     else if (type === 'midi' && Array.isArray(data) && parent !== window) parent.postMessage({ midiPorts: data }, location.origin)
     else if (type === 'params') { S.params = data ?? {}; paramMine.clear(); updateModPanel() }
     else if (type === 'param') {

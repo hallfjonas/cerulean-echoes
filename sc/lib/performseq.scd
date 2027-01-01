@@ -274,7 +274,7 @@
 };
 ~ce.performSeqRestore = { |self, col, saved|
 	var variants = self.performSeqVariants(col), state = self.performSeqState(col);
-	(saved[\variants] ? []).keep(4).do { |recipe, i|
+	(saved[\variants] ? []).keep(variants.size).do { |recipe, i|
 		var v = variants[i];
 		v[\preset] = (recipe[\preset] ? i).asInteger.clip(0, 3);
 		(recipe[\controls] ? ()).keysValuesDo { |key, value|

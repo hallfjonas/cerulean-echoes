@@ -1,6 +1,6 @@
 // Frame of the 031 drum machine (031-drum-machine.instrument, sc/lib/drummachine.scd): only what a track needs besides
 // the drums: one room and one echo for all of them, and the CCs the drum machine drives (no controller sends them):
-// 400 Fog and 401 Thin from column 8's Filter, 402 Tension (unused, 0).
+// 400 Fog, 401 Thin and 402 Tension (unused, 0), 403 Filter, 404 Comp, 405 Drive of the drum bus, 406 the kick's duck envelope.
 // @mode 16 Drums
 // @col 16:1 1 Kick
 // @col 16:2 2 Low
@@ -11,7 +11,7 @@
 // @col 16:7 7 Top
 // @col 16:8 8 All
 // @ctl g.k1 Filter | dark ↔ thin, middle = open.
-// @ctl g.k2 Length | every drum: short ↔ long.
+// @ctl g.k2 Comp | the drum bus: clean ↔ squeezed.
 // @ctl g.k3 Reverb | every drum: dry ↔ reverb.
 // @ctl g.fader Level | every drum.
 // @ctl g.b1 Fill | held: clap and snare roll.
@@ -22,7 +22,7 @@ var beat = 60 / 128, chord = ~ce.chordOf("A", "a1", "a3 c4 e4 a4", "a b c d e f 
 masterless: true,
 surface: false,
 global: (fog: 400, thin: 401, tension: 402),
-ccStart: ().put(12, 1).put(400, 0).put(401, 0).put(402, 0),
+ccStart: ().put(12, 1).put(400, 0).put(401, 0).put(402, 0).put(403, 0.5).put(404, 0).put(405, 0).put(406, 0),
 aliases: ().putPairs((53..100).collect { |c| [c, c - 48] }.flatten),
 orbits: (1: (ir: "ir/orbit-1.6.wav", delay: [0.75 * beat, 0.35])),
 chordAt: { |frame, track, bar| chord },

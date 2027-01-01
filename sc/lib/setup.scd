@@ -174,6 +174,8 @@
 	};
 	msgs.add([\s_new, \ce_master, node.(), 0, self.groups.master, \in, self.masterIn, \out, self.mainOut ? 0, \trimDb, self.trimDb, \limit, self.limit,
 		\safety, self.safety ? 1]);
+	// a track's own insert before the master (the drum machine's bus)
+	track[\insert] !? { |f| msgs.addAll(f.(self, node)) };
 	msgs.asArray
 };
 
