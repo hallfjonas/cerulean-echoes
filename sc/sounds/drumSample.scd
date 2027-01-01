@@ -53,7 +53,7 @@ def: SynthDef(\ce_drumSample, { |out = 0, post = 1, amp = 1, hold = 4, buf = 0, 
 	sig = ~ce.hpf(sig, low, 1);
 	sig = BHiShelf.ar(BLowShelf.ar(sig, centre * 0.8, 1, -7 * light), (centre * 1.6).min(9000), 1, 8 * light);
 	// a quiet file meets the clipper as loud as a full one
-	sig = (sig * pre / level).tanh / (1 + (3.8 * drive.squared) + (1.5 * light)) * level;
+	sig = ~ce.softClip(sig * pre / level) / (1 + (3.8 * drive.squared) + (1.5 * light)) * level;
 	// louder in the middle of drive, quieter at its end: evened out
 	sig = sig * SelectX.kr(drive * 4, [0, -1.8, -2.2, -0.4, 1.5]).dbamp;
 	cut = (top * ((centre * 0.9 / top) ** dark) * Lag.kr(tone, 0.02)).clip(60, 18000);

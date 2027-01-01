@@ -55,7 +55,9 @@ another pattern and back loses nothing. Mute and Solo held work as in Play.
 
 ## The sounds
 
-Kicks, sub, snare and clap are synthesized (the kicks with the attack of a 909 sample). The rumble is the one of 008 and 030: the
+Kicks, sub, snare and clap are synthesized: the 909 kick with the attack of a 909 sample, the 808 kick (`sc/sounds/kick808.scd`)
+after measurements of nine recordings of the real one. Every clipper (Drive) runs at four times the sample rate (`~ce.softClip`);
+the 909 kick's is the plain one it shares with 030. The rumble is the one of 008 and 030: the
 kick again, low-passed, in a dark room of its own (`sc/sounds/drumRumble.scd`, orbit 3). Rim, hats and ride are
 909 samples (the real one plays samples for hats and ride), congas, bongos, agogo and shaker 727 samples. Every knob was measured at
 five positions on every track (2027-01-01): it changes the sound all the way, at about the same loudness.

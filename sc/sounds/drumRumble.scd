@@ -24,7 +24,7 @@ def: SynthDef(\ce_drumRumble, { |out = 0, post = 1, amp = 1, hold = 1, note = 33
 	var sine = SinOsc.ar((note + fall).midicps) * env * 0.5;
 	var kick = PlayBuf.ar(2, bd, BufRateScale.ir(bd) * (note - 33).midiratio).sum * 0.5 * EnvGen.ar(Env([1, 1, 0], [decay * 0.5, decay])) * 0.35;
 	var pre = 1 + (9 * drive.squared), sig;
-	sig = ((sine + kick) * pre).tanh / (1 + (2.2 * drive));
+	sig = ~ce.softClip((sine + kick) * pre) / (1 + (2.2 * drive));
 	sig = ~ce.lpf(sig, (100 * (if(colour < 0.5, 6, 64) ** (colour - 0.5)) * Lag.kr(tone, 0.02)).clip(30, 8000), ~ce.rq(1));
 	sig = sig * amp * (1 - (duck.clip(0, 1) * Lag.kr(In.kr(duckBus), 0.002)));
 	sig = sig * EnvGen.kr(Env([1, 1, 0], [hold.max(0.02), 0.03]), doneAction: 2);

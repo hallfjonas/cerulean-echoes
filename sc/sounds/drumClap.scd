@@ -23,7 +23,7 @@ def: SynthDef(\ce_drumClap, { |out = 0, post = 1, amp = 1, hold = 4, colour = 0.
 	sig = (filt.(noise, 0.75) * hands * 1.5) + (filt.((noise * 0.6) + (wide * 0.6), 0.55) * room * 1.5);
 	sig = ~ce.hpf(sig, (band * 0.45).clip(150, 4000), 1);
 	sig = sig * ((-6 * (colour - 0.5)) - (5 * (length - 0.5))).dbamp;
-	sig = (sig * pre * 1.2).tanh / (1 + (2.6 * drive));
+	sig = ~ce.softClip(sig * pre * 1.2) / (1 + (2.6 * drive));
 	sig = ~ce.lpf(sig, (16000 * Lag.kr(tone, 0.02)).clip(200, 17000), 1) * EnvGen.kr(Env([1, 1, 0], [hold.max(0.01), 0.012]), doneAction: 2) * amp;
 	Line.kr(0, 0, dec + 0.08, doneAction: 2);
 	OffsetOut.ar(out, sig * post);

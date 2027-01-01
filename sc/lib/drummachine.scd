@@ -19,7 +19,7 @@
 // the Break), fill (rolls in the Fill); drums: [[file, semitones, pan] per degree of its hits]
 ~ce.dmVoices = (
 	kick909: (kind: \kick, run: 2, short: "K", low: true, body: 33, sweep: 24, decay: [0.1, 1.1], click: 0.7),
-	kick808: (kind: \kick, run: 2, short: "B", low: true, body: 31, sweep: 9, decay: [0.2, 2], click: 0.35),
+	kick808: (kind: \kick808, run: 2, short: "B", low: true, decay: [0.13, 3], click: 0.3),
 	rumble: (kind: \rumble, code: "drumrumble.scd", room: 0.35, short: "R", low: true, note: 33, decay: [0.12, 0.75]),
 	sub: (kind: \low, short: "S", low: true, note: 33, decay: [0.08, 1.1], attack: 0.008, noise: 0),
 	// drums of a sample: [file, semitones, pan, seconds of silence it starts with] per degree; the rest are drumSample's
@@ -101,8 +101,8 @@
 		v[\slot] = slot; v[\seqProfile] = voice.asString; v[\on] = v[\on].asString == "true";
 		json[\slots][slot.asSymbol] = "draft:" ++ id;
 		self.stemDrafts[id] = (format: 2, name: id.asString, parent: "../lib/drumvoice.scd", about: v[\name], voice: voice,
-			meta: (displayName: v[\name], displayVersion: "", role: if([\kick, \low, \rumble].includes(kind)) { "kick" } { "perc" }, genres: [], energy: 2, tags: [], harmony: "none"),
-			sample: (name: (kick: "kick909Body", low: "drumLow", sample: "drumSample", clap: "drumClap", snare: "drumSnare", rumble: "drumRumble")[kind]), gain: 1, pitch: "none",
+			meta: (displayName: v[\name], displayVersion: "", role: if([\kick, \kick808, \low, \rumble].includes(kind)) { "kick" } { "perc" }, genres: [], energy: 2, tags: [], harmony: "none"),
+			sample: (name: (kick: "kick909Body", kick808: "kick808", low: "drumLow", sample: "drumSample", clap: "drumClap", snare: "drumSnare", rumble: "drumRumble")[kind]), gain: 1, pitch: "none",
 			code: self.dmVoices[voice][\code] ? "drumvoice.scd", frame: (swing: "false", tension: "false"), patterns: self.dmPatterns.collect { |p| (label: p) },
 			controls: (k1: (label: "Colour", about: "dark ↔ bright."), k2: (label: "Length", about: "short ↔ long."),
 				k3: (label: "Level", about: "this track's level."), fader: (label: "Level", about: "this track's level."),
@@ -302,6 +302,11 @@
 					// dark: the low-pass closes to 130 Hz; bright: more click, some overtones
 					hi: 14000 * ((130 / 14000) ** dark), attack: (voice[\click] * 0.7 * (1 - dark)) + ((1.15 - (voice[\click] * 0.7)) * light),
 					drive: s[\drive].max(0.5 * light), tone: kit[\tone])) },
+				\kick808, { self.note(\kick808, (at: start, hold: next ?? { self.dmAhead(col, k, 32) - start },
+					amp: hit[\vel] * ((2 * (s[\length] - 0.5).max(0) * 2) + (7.5 * s[\drive].max(0.45 * light))).neg.dbamp, pitch: s[\tune], decay: map.(voice[\decay], s[\length]),
+					// dark: no click, then the low-pass; bright: more and brighter click, some overtones
+					hi: 14000 * ((110 / 14000) ** dark), attack: (voice[\click] * (1 - dark)) + ((0.75 - voice[\click]) * light), click: 2500 * (3 ** light),
+					drive: s[\drive].max(0.45 * light), tone: kit[\tone])) },
 				\low, { self.note(\drumLow, (at: start, hold: next ? 16, amp: hit[\vel], note: voice[\note] + s[\tune], colour: s[\colour],
 					decay: map.(voice[\decay], s[\length]), attack: voice[\attack], noise: voice[\noise], drive: s[\drive],
 					duck: d[\groups][v[\ci]][\duck], duckBus: self.ccIndex(406), tone: kit[\tone])) },
@@ -315,7 +320,7 @@
 				{ self.note(if(voice[\kind] == \clap) { \drumClap } { \drumSnare }, (at: start, hold: next ? 32, amp: hit[\vel],
 					colour: s[\colour], length: s[\length], tune: s[\tune], drive: s[\drive], tone: kit[\fog])) }) };
 		// a kick that is heard pushes the low end down (drumDuck)
-		if(voice[\kind] == \kick and: { self.val(self.slotCCs(v[\slot])[\fader]) > 0.001 } and: { self.dmHeard(v) }) {
+		if([\kick, \kick808].includes(voice[\kind]) and: { self.val(self.slotCCs(v[\slot])[\fader]) > 0.001 } and: { self.dmHeard(v) }) {
 			out = out ++ hits.collect { |hit| self.note(\drumDuck, (at: hit[\at] + at.(hit[\at]), hold: 1, amp: 1, bus: self.ccIndex(406))) } };
 		out } };
 

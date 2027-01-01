@@ -26,7 +26,7 @@ def: SynthDef(\ce_drumSnare, { |out = 0, post = 1, amp = 1, hold = 4, colour = 0
 	var cut = (7800 * (0.2 ** dark) * (2 ** light) * (ratio ** 0.5) * Lag.kr(tone, 0.02)).clip(200, 17000), sig, pre = 1 + (9 * drive.squared);
 	noise = ~ce.lpf(~ce.hpf(noise, 900 * (2.4 ** light) * (ratio ** 0.5), 1), cut, 1) * snap;
 	sig = (body * (0.5 - (0.2 * light)) ! 2) + (noise * (0.95 + (0.1 * light) - (0.6 * dark)));
-	sig = (sig * pre * 1.3).tanh / (1 + (2.6 * drive));
+	sig = ~ce.softClip(sig * pre * 1.3) / (1 + (2.6 * drive));
 	sig = sig * EnvGen.kr(Env([1, 1, 0], [hold.max(0.01), 0.012]), doneAction: 2) * amp;
 	Line.kr(0, 0, dec.max(bodyDec) + 0.06, doneAction: 2);
 	OffsetOut.ar(out, sig * post);

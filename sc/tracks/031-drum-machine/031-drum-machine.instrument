@@ -11,7 +11,7 @@
   "columns": [
     { "name": "Kick", "variants": [
       { "name": "909 kick", "voice": "kick909", "db": 1.2, "on": true },
-      { "name": "808 kick", "voice": "kick808", "db": 1.2 } ] },
+      { "name": "808 kick", "voice": "kick808", "db": 5.3 } ] },
     { "name": "Low", "variants": [
       { "name": "Rumble", "voice": "rumble", "db": -3, "on": true },
       { "name": "Sub", "voice": "sub", "db": 1 } ] },

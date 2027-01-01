@@ -24,7 +24,7 @@ def: SynthDef(\ce_drumLow, { |out = 0, post = 1, amp = 1, hold = 1, note = 33, c
 	var osc = SinOsc.ar(freq), pre = 1 + (5 * colour.squared * (1 - noise)) + (10 * drive.squared), sig;
 	var low = LPF.ar(BrownNoise.ar * 3, 70 * (8 ** colour));
 	sig = (osc * (1 - (0.45 * noise))) + (low * noise);
-	sig = (sig * pre).tanh / pre.tanh;
+	sig = ~ce.softClip(sig * pre) / pre.tanh;
 	sig = LPF.ar(sig, (freq * 3 * (6 ** colour) * Lag.kr(tone, 0.02)).clip(40, 8000)) * env * 0.55 * amp * (1 - (duck.clip(0, 1) * Lag.kr(In.kr(duckBus), 0.002)));
 	sig = sig * EnvGen.kr(Env([1, 1, 0], [hold.max(0.02), 0.03]), doneAction: 2);
 	Line.kr(0, 0, attack + decay + 0.02, doneAction: 2);

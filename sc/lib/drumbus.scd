@@ -11,9 +11,10 @@
 	var down = ((x.neg - 0.02) / 0.48).clip(0, 1), up = ((x - 0.02) / 0.48).clip(0, 1), pre, wet, det, over, gain, lo, hi, res;
 	// drive: the quiet part of the knob fades it in
 	pre = 0.7 * (1 + (9 * d.squared));
-	wet = ((sig * pre) + (0.06 * d)).tanh - (0.06 * d).tanh;
+	wet = ~ce.softClip((sig * pre) + (0.06 * d)) - (0.06 * d).tanh;
 	wet = LeakDC.ar(wet) / pre.tanh * 0.75 * (2.6 - (4 * d)).dbamp * (1 - (0.35 * d));
-	sig = XFade2.ar(sig, wet, (d * 5).clip(0, 1) * 2 - 1);
+	// the clipper is a third of a millisecond late: the clean sound waits for it
+	sig = XFade2.ar(DelayN.ar(sig, 0.002, ~ce.softClipDelay), wet, (d * 5).clip(0, 1) * 2 - 1);
 	// compressor: both sides together, a hard one (1.5 ms in, 90 ms out, 8:1) mixed under the sound itself, so the strokes
 	// stay and everything between them comes up
 	det = sig.sum * 0.5; det = (HPF.ar(det, 110) + (0.4 * LPF.ar(det, 110))).abs;
