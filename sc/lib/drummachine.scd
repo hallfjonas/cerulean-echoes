@@ -54,7 +54,7 @@
 		kick909: make.(11, [0, 4, 8, 12].collect { |s| row.(s, 1) }, ghosts.([7, 15, 10], 0.45), 1),
 		kick808: make.(12, [0, 4, 8, 12].collect { |s| row.(s, 1) }, ghosts.([14, 6, 11], 0.5), 1),
 		rumble: make.(13, [0, 4, 8, 12].collect { |s| [row.(s + 1, 0.55, 0, 0.3), row.(s + 2, 0.9), row.(s + 3, 0.7)] }.flatten(1), nil, 0.9),
-		sub: make.(14, [2, 6, 10, 14].collect { |s| row.(s, 0.9) }, ghosts.([3, 7, 11, 15], 0.6), 0.9),
+		sub: make.(14, [0, 4, 8, 12].collect { |s| row.(s, 0.9) }, ghosts.([14, 6, 10, 2], 0.6), 0.9),   // with the kick: softer and fuller
 		congas: make.(15, [[2, 2, 0.75], [3, 1, 0.55], [6, 0, 0.75], [9, 1, 0.55], [11, 2, 0.6], [14, 0, 0.75]].collect { |x|
 			row.(x[0], x[2], x[1], if([3, 9].includes(x[0])) { 0.35 } { 0 }) }, ghosts.([5, 13, 7, 1, 15], 0.28, 1), 0.7, 1),
 		bongos: make.(16, [row.(3, 0.85, 1), row.(11, 0.75, 0)], ghosts.([6, 14, 7, 10], 0.5, 1), 0.8, 1),
