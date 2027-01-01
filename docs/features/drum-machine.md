@@ -22,7 +22,8 @@ right-click holds a button until the next one, so the mouse can turn a knob mean
 | **Solo held** + a track button | that track alone; again: all back |
 | Track button held + its column's knobs | that track's knobs, whichever one they had before (the run ends) |
 | Novation button held | knobs are **Tune** (an octave both ways, kick and low 5 semitones), **Delay**, **Drive**; kick: **Colour** instead of Delay; column 8: **Tune** (6 semitones both ways, in semitones), **BPM** (20 both ways), **Comp**, of everything |
-| Page ▲ or ▼ | play → steps → play |
+| Page ▲ | the patterns; again: back to play |
+| Page ▼ | the steps; again: back to play |
 | Record, Play | as in every track |
 
 Every track has its own values. The knobs are those of the track that is on; with both on, of the one pressed last: its button is
@@ -30,7 +31,17 @@ lighter. The fader is common. Colour, Decay, Tune, Punch and Body are neutral in
 are one bus for all drums (`sc/lib/drumbus.scd`), neutral at 0. Shift held and a knob or fader moved: the Launch Control shows its
 name and value and changes nothing.
 
-## Steps
+## Patterns (Page ▲)
+
+| Control | What it does |
+| --- | --- |
+| First six top buttons | House, Tech, 2step, Break, Elec, Latin: that pattern for every track, from the next bar. Lit = all tracks have it |
+| Knobs 1, 2 of a column | the pattern of its top and bottom track alone |
+| Faders, Fill, Break, Mute, Solo and Novation held | as in play |
+
+The screen shows each track's pattern as a number (1 = House) where its button lies, and `mixed` when they differ.
+
+## Steps (Page ▼)
 
 | Control | What it does |
 | --- | --- |
@@ -39,9 +50,9 @@ name and value and changes nothing.
 | Page held + a track button | straight to that track |
 | A step held + knobs 1-3 of any column | its **Volume**, **Chance**, **Roll** |
 | Knobs 1-3 of a column | **Density**, **Variation**, **Steps** (length) of the track pressed last in that column |
-| Column 8 | **Swing**; **Pattern** of this track; **Groove**: the same pattern number on every track |
+| Column 8 | knob 1: **Swing** |
 
-Patterns: House, Tech, 2step, Break, Elec, Latin. Each track keeps its changes in the pattern they were made in, so
+Each track keeps its changes in the pattern they were made in, so
 another pattern and back loses nothing. Mute and Solo held work as in Play.
 
 ## What the Launch Control shows
@@ -50,7 +61,7 @@ another pattern and back loses nothing. Mute and Solo held work as in Play.
   colour, white = the playhead.
 - Knobs: a colour per row while playing, blue while Novation is held, violet in the steps, orange for patterns, white for one
   track or one step.
-- Page lit bright = you are in the steps, Track ◀ ▶ lit = they work.
+- Page ▲ lit bright = you are in the patterns, ▼ = in the steps, Track ◀ ▶ lit = they work.
 - Screen while playing: the two button rows. A capital = heard, a small letter = on but silent, a dash = off. In the steps:
   the track, its pattern, the two rows of steps (`x...x...`). While a knob turns: whose sound, which value, how far it
   reaches. A fader that does nothing yet says where it has to go (`raise to 40%`).

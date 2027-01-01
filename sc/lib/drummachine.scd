@@ -1,14 +1,16 @@
 // The drum machine (sc/tracks/031-drum-machine, docs/features/drum-machine.md): an instrument (instrument.scd) with
 // "drumMachine": true. Columns 1-7 of the Launch Control are groups of two tracks; every track has its own steps
-// (performseq.scd), level and on / off. Column 8 is all drums. One rule: what is short is held, only the sequencer latches.
+// (performseq.scd), level and on / off. Column 8 is all drums. One rule: what is short is held, only the two pages latch.
 //   Play       knobs 1-3 = Colour, Decay, Reverb of one track of the column: the one that is on; both on: the one pressed last
 //              (its button is lighter); fader = the level of both; a track button = a run while held
 //   Mute held   track buttons = on / off, knobs 1 and 2 = the two tracks' levels;   Solo held: a track alone
 //   a track button held and a knob turned     that track, also one that is off (its run ends)
 //   Novation button held                      knobs = Tune, Delay, Drive of that track; column 8: Tune, BPM, Comp
-//   Page ▲ or ▼                               play → steps → play; held + a track button: the steps of that track
+//   Page ▲                                    the patterns, again: Play. The first six buttons = a pattern for every track, knobs 1
+//                                             and 2 = the pattern of the column's top and bottom track
+//   Page ▼                                    the steps, again: Play; held + a track button: the steps of that track
 //   the steps                                 16 buttons = steps of one track, Track ◀ ▶ = another track; knobs: Density,
-//                                             Variation, Steps; column 8: Swing, Pattern, Groove (the pattern of all)
+//                                             Variation, Steps; column 8: Swing
 //   a step held and a column's knobs          Volume, Chance, Roll of that step
 //   column 8   Reverb, Delay, LPF, the fader HPF, of everything (both filters open at their bottom); buttons held: Fill (clap and snare roll), Break (kick and
 //              low out)
@@ -165,14 +167,15 @@
 	{ d[\mod] == \mute } { if(all.not and: { k <= 2 } and: { c[\variants][k - 1].notNil }) { [\mix, k - 1] } }
 	{ self.stepOn and: { d[\pick].not } and: { self.stepHeld.notEmpty } } { if(all.not) { [\step, self.performSeqLockKeys[k - 1]] } }
 	{ self.shiftOn } { [if(all) { \group } { \track }, self.dmLayerKey(c, k)] }
-	{ self.stepOn } { if(all) { [[\group, \swing], [\pattern, \pattern], [\pattern, \groove]][k - 1] } { [\seq, self.dmSeqKeys[k - 1]] } }
+	{ d[\pats] } { if(all.not and: { k <= 2 } and: { c[\variants][k - 1].notNil }) { [\pattern, k - 1] } }
+	{ self.stepOn } { if(all) { if(k == 1) { [\group, \swing] } } { [\seq, self.dmSeqKeys[k - 1]] } }
 	{ [if(all) { \group } { \track }, self.dmPageKey(c, k)] } };
 ~ce.dmValue = { |self, c, k| var target = self.dmTarget(c, k), d = self.dmOf;
 	switch(target !? { target[0] },
 		\step, { self.performSeqLockValue(self.stepStem, self.stepVariant[\seqProfile], self.stepHeld[0], target[1]) },
 		\track, { d[\tracks][self.dmFocus(c)[\slot]][target[1]] },
 		\mix, { d[\tracks][c[\variants][target[1]][\slot]][\level] },
-		\pattern, { (if(target[1] == \pattern) { self.stepStem[\patLatch].pending } { d[\groove] }) / (self.dmPatterns.size - 1) },
+		\pattern, { self.instStem(c[\variants][target[1]])[\patLatch].pending / (self.dmPatterns.size - 1) },
 		\seq, { self.performSeqEditValue(self.instStem(self.instLast(c)), target[1]) },
 		\group, { d[\groups][7][target[1]] },
 		{ 0 }) };
@@ -181,28 +184,32 @@
 		\step, { self.stepHeld.do { |step| self.stepState[\held][step][\used] = true;
 			self.performSeqLock(self.stepStem, self.stepVariant[\seqProfile], step, target[1], x) } },
 		\mix, { d[\tracks][c[\variants][target[1]][\slot]][\level] = x; self.instLevels(c, send) },
-		\pattern, { self.dmPattern(if(target[1] == \pattern) { [self.stepStem] }, (x * (self.dmPatterns.size - 1)).round.asInteger) },
+		\pattern, { self.dmPattern([self.instStem(c[\variants][target[1]])], (x * (self.dmPatterns.size - 1)).round.asInteger) },
 		\track, { var h = self.dmHeld(c), v = self.dmFocus(c);
 			if(h.notNil) { h[\used] = true; self.dmRunLet(h[\variant], true) };
 			d[\tracks][v[\slot]][target[1]] = x; self.dmApply([c], send) },
 		\seq, { self.performSeqEdit(self.instStem(self.instLast(c)), target[1], x) },
 		\group, { d[\groups][7][target[1]] = x; self.dmApply(self.dmColumns.keep(7), send) });
-	if([\step, \seq, \pattern].includes(target !? { target[0] })) { self.stepSoon };
+	if([\step, \seq].includes(target !? { target[0] })) { self.stepSoon };
 	if([\step, \track, \mix].includes(target !? { target[0] })) { self.dmScreensSoon } };
 
 // the pattern of these stems (nil: of every track), from the next bar
 ~ce.dmPattern = { |self, stems, n| var all = stems ?? { self.stepState[\voices].collect { |v| self.instStem(v[0]) } }, new = all.any { |stem| stem[\patLatch].pending != n };
-	if(stems.isNil) { self.dmOf[\groove] = n };
 	all.do { |stem| stem[\patLatch].pending = n };
-	// the other knobs show the new pattern's values; column 8's keep turning
-	if(new) { if(stems.isNil) { self.instQuiet = true; protect { self.setCC(28, n / (self.dmPatterns.size - 1), self.instSend) } { self.instQuiet = false } };
-		self.dmRefresh(self.dmColumns.keep(7)) } };
+	// a button sets the knobs too; a knob that turns is left alone
+	if(new) { self.dmRefresh(if(stems.isNil) { self.dmColumns.keep(7) } { [] }) } };
+// the pattern that every track has (nil: they differ)
+~ce.dmGroove = { |self| var all = self.stepState[\voices].collect { |v| self.instStem(v[0])[\patLatch].pending }; if(all.every { |n| n == all[0] }) { all[0] } };
+// the page of the patterns on or off; nothing held survives the change
+~ce.dmPats = { |self, on| var d = self.dmOf;
+	if(d[\pats] != on) { if(on) { self.dmPickMode(false); self.dmSeq(false) };
+		d[\pats] = on; d[\held] = nil ! 16; self.dmRunsLet; self.status(if(on) { "Patterns" } { "Play" }, ""); self.dmRefresh } };
 // names and values as the player reads them
 ~ce.dmNames = (colour: "Colour", length: "Decay", reverb: "Reverb", tune: "Tune", delay: "Delay", drive: "Drive",
 	level: "Level", comp: "Comp", lpf: "LPF", bpm: "BPM", duck: "Duck", swing: "Swing", activity: "Density", humanize: "Variation", loopLength: "Steps", vel: "Volume",
-	chance: "Chance", repeats: "Roll", punch: "Punch", weight: "Body", pattern: "Pattern", groove: "Groove");
+	chance: "Chance", repeats: "Roll", punch: "Punch", weight: "Body");
 ~ce.dmKnobName = { |self, c, k| var target = self.dmTarget(c, k);
-	case { target.isNil } { "-" } { target[0] == \mix } { "Level" ++ [" top", " low"][target[1]] } { self.dmNames[target[1]] } };
+	case { target.isNil } { "-" } { target[0] == \mix } { "Level" ++ [" top", " low"][target[1]] } { target[0] == \pattern } { "Pattern" } { self.dmNames[target[1]] } };
 ~ce.dmText = { |self, key, x, all = false, ci = 7| var signed = { |n| if(n > 0) { "+" ++ n } { n.asString } };
 	switch(key,
 		\lpf, { if(x <= 0.02) { "open" } { (x * 100).round.asInteger.asString ++ "%" } },
@@ -215,32 +222,32 @@
 		\level, { if(x <= 0.001) { "off" } { signed.(self.dmGain(x).ampdb.round(0.5)) ++ " dB" } },
 		\loopLength, { (1 + (x * 15).round.asInteger).asString },
 		\pattern, { self.dmPatterns[(x * (self.dmPatterns.size - 1)).round.asInteger] },
-		\groove, { self.dmPatterns[(x * (self.dmPatterns.size - 1)).round.asInteger] },
 		\repeats, { (1 + (x * 3).round.asInteger).asString ++ "x" },
 		{ (x * 100).round.asInteger.asString ++ "%" }) };
 ~ce.dmKnobText = { |self, c, k| var target = self.dmTarget(c, k);
-	if(target.isNil) { "" } { self.dmText(if(target[0] == \mix) { \level } { target[1] }, self.dmValue(c, k), c[\n] == 8, c[\n] - 1) } };
+	if(target.isNil) { "" } { self.dmText(switch(target[0], \mix, { \level }, \pattern, { \pattern }, { target[1] }), self.dmValue(c, k), c[\n] == 8, c[\n] - 1) } };
 // whose sound a knob changes
 ~ce.dmScope = { |self, c, k| var target = self.dmTarget(c, k);
 	switch(target !? { target[0] }, \step, { self.dmStepsHeld("step ", " steps held") }, \track, { if(c[\variants].every { |v| self.instOn(v) }) { "press: the other" } { c[\name] } },
-		\seq, { "steps" }, \mix, { "this track only" }, \pattern, { if(target[1] == \pattern) { "from next bar" } { "all tracks" } }, \group, { "all drums" },
+		\seq, { "steps" }, \mix, { "this track only" }, \pattern, { "from next bar" }, \group, { "all drums" },
 		{ if(self.stepOn and: { self.stepHeld.notEmpty }) { "" } { "" } }) };
 ~ce.dmStepsHeld = { |self, one, many| var held = self.stepHeld; if(held.size > 3 or: { held.size == 3 and: { held[1] > 8 } }) { held.size.asString ++ many } { one ++ held.collect(_ + 1).join(" ") } };
 ~ce.dmTitle = { |self, c, k| var target = self.dmTarget(c, k);
 	switch(target !? { target[0] }, \step, { self.stepVariant[\name] }, \track, { self.dmFocus(c)[\name] },
-		\seq, { self.instLast(c)[\name] }, \mix, { c[\variants][target[1]][\name] }, \pattern, { if(target[1] == \pattern) { self.stepVariant[\name] } { "All tracks" } }, { c[\name] }) };
+		\seq, { self.instLast(c)[\name] }, \mix, { c[\variants][target[1]][\name] }, \pattern, { c[\variants][target[1]][\name] }, { c[\name] }) };
 
 // --- buttons ---
 // a track button in Play: a run, for as long as it is held (at least to the next beat); a track that is off comes in for
 // it and leaves again. Turned a knob meanwhile: that is this track's own sound, and the run ends
 ~ce.dmLongPress = 1;
 ~ce.dmTrackButton = { |self, c, ri, down| var v = c[\variants][ri], d = self.dmOf, i = c[\n] - 1 + (8 * ri);
-	if(v.notNil) { if(down) {
+	// the page of the patterns: one for every track
+	if(d[\pats]) { if(down and: { i < self.dmPatterns.size }) { self.dmPattern(nil, i); self.status(self.dmPatterns[i], "all tracks") } } { if(v.notNil) { if(down) {
 		// it is also the track that Page opens
 		c[\last] = v; self.stepState[\voice] = self.stepState[\voices].detectIndex { |x| x[0] === v };
 		if(d[\held][i].isNil) { d[\held][i] = (variant: v, used: false, at: Main.elapsedTime); self.dmRun(v) } } {
 		d[\held][i] = nil; self.dmRunLet(v) };
-		self.dmRefresh([c]) } };
+		self.dmRefresh([c]) } } };
 ~ce.dmRun = { |self, v| var runs = self.dmOf[\runs], r = runs[v[\slot]], off = self.instOn(v).not;
 	// pressed again while the last one still ends: it goes on
 	if(r.notNil) { r[\let] = false; r[\now] = false } { if(self.transport.playing) {
@@ -270,6 +277,7 @@
 		self.dmRefresh } };
 // the sequencer on or off; nothing held survives the change
 ~ce.dmSeq = { |self, on| var s = self.stepState, d = self.dmOf;
+	if(on) { d[\pats] = false };
 	if(s[\on] != on) { s[\held] = (); s[\head] = nil; s[\on] = on; d[\held] = nil ! 16; self.dmRunsLet;
 		self.status(if(on) { "Steps" } { "Play" }, if(on) { self.stepVariant[\name] } { "" }); self.dmRefresh } };
 ~ce.dmPick = { |self, c, ri| var v = c[\variants][ri], s = self.stepState;
@@ -362,6 +370,7 @@
 	16.collect { |i| var c = self.dmColumns[i % 8], v = c[\variants][i div: 8];
 		case
 		{ i % 8 == 7 } { if(d[\pick] or: { d[\mod].notNil }) { 0 } { if(self.held(44 + (i - 7))) { 3 } { 1 } } }
+		{ d[\pats] and: { d[\mod].isNil } } { if(i >= self.dmPatterns.size) { 0 } { if(self.dmGroove == i) { 9 } { 11 } } }
 		{ v.isNil } { 0 }
 		{ d[\pick] } { if(self.stepVariant === v) { 3 } { self.instColours[i % 8][self.instOn(v).binaryValue] } }
 		{ d[\held][i].notNil } { 3 }
@@ -395,6 +404,8 @@
 	{ self.stepOn and: { self.stepHeld.notEmpty } } { var on = self.stepHeld, plays = self.stepView[\steps][on[0]];
 		var value = { |i| var key = self.performSeqLockKeys[i]; self.dmText(key, self.performSeqLockValue(self.stepStem, self.stepVariant[\seqProfile], on[0], key)) };
 		[self.stepVariant[\name] ++ " " ++ self.dmStepsHeld("", "x"), if(plays) { "on  vol " } { "off  vol " } ++ value.(0), "ch % roll %".format(value.(1), value.(2))] }
+	{ d[\pats] and: { self.shiftOn.not } } { var n = self.dmGroove, row = { |ri| self.dmColumns.keep(7).collect { |c| c[\variants][ri] !? { |v| self.instStem(v)[\patLatch].pending + 1 } ? " " }.join(" ") };
+		["all: " ++ if(n.isNil) { "mixed" } { self.dmPatterns[n] }, row.(0), row.(1)] }
 	{ held.notNil } { var t = d[\tracks][held[\variant][\slot]];
 		[held[\variant][\name] ++ if(self.instOn(held[\variant])) { "  on" } { "  off" }, "level " ++ self.dmText(\level, t[\level]), "knobs: only this"] }
 	{ self.shiftOn } { ["Tune Delay Drive", "Kick: Colour", "All: Tune BPM Comp"] }
@@ -425,8 +436,8 @@
 ~ce.dmScreensSoon = { |self| var d = self.dmOf, draw = { self.dmStepSync; self.dmScreens; self.uiPush };
 	if(self.dawThrottle <= 0 or: { self.server.isKindOf(Server).not }) { draw.value } { if(d[\soon] != true) { d[\soon] = true;
 		SystemClock.sched(0.1, { d[\soon] = false; if(self.dmOf === d) { draw.value }; nil }) } } };
-// Page: both lit, bright in the steps; Track: lit where it works
-~ce.dmPageLeds = { |self, st| [102, 103].do { |b| st.out.control(0, b, if(self.stepOn) { 3 } { 0 }) }; [106, 107].do { |b| st.out.control(0, b, if(self.stepOn) { 3 } { 1 }) } };
+// Page: both lit, ▲ bright in the patterns, ▼ in the steps; Track: lit where it works
+~ce.dmPageLeds = { |self, st| [102, 103].do { |b| st.out.control(0, b, if(self.stepOn) { 3 } { 0 }) }; [[106, self.dmOf[\pats]], [107, self.stepOn]].do { |b| st.out.control(0, b[0], if(b[1]) { 3 } { 1 }) } };
 ~ce.dmScreens = { |self| self.lcDaw.do { |st| if(st.state == \on and: { self.drumRole(st[\uid]).not }) { self.surfScreen(st) } } };
 // after a change of state: the knobs' values and colours, buttons, screen, view. columns: only these knobs
 ~ce.dmRefresh = { |self, columns| var send = self.instSend;
@@ -444,7 +455,7 @@
 	var dawButton = self[\dawButton], surfLeds = self[\surfLeds], surfScreen = self[\surfScreen], topLed = self[\dawTopLed], transport = self[\dawTransportLeds];
 	var columnButton = self[\surfColumnButton], taken = Set[], mixChanged = self[\mixChanged], midiGone = self[\midiGone], kbdKey = self[\kbdKey], kbdButton = self[\kbdButton], setCC = self[\setCC], controlSet = self[\controlSet], letGo, stepRestore = self[\stepRestore];
 	var surfShift = self[\surfShift], knobLook = self[\knobLook], dawValue = self[\dawValue], nameKnob = self[\dawNameKnob], rowName = self[\ctlRowName], json = track[\dmFile];
-	track.inst[\dm] = (groups: { self.dmFresh } ! 8, held: nil ! 16, pick: false, swallow: Set[], tracks: (), runs: (), solo: Set[], mod: nil, groove: 0);
+	track.inst[\dm] = (groups: { self.dmFresh } ! 8, held: nil ! 16, pick: false, swallow: Set[], tracks: (), runs: (), solo: Set[], mod: nil, pats: false);
 	track.inst[\dm][\groups][7][\swing] = 0;
 	track.inst[\shiftLayer] = (on: false);
 	cols[7][\level] = 0;   // the HPF: open
@@ -492,10 +503,16 @@
 		cols.keep(7).do { |c| var n = c[\n], name = { |ri| c[\variants][ri] !? { |v| v[\name] } ? "" };
 			ui[\rows][("foundation:" ++ n).asSymbol] = [name.(0), name.(0)]; ui[\labels][44 + n] = name.(1);
 			2.do { |ri| ui[\on][36 + n + (8 * ri)] = c[\variants][ri] !? { |v| s.instOn(v) } ? false } };
+		if(d[\pats] and: { d[\mod].isNil }) { var groove = s.dmGroove;
+			cols.keep(7).do { |c| var n = c[\n], name = s.dmPatterns[n - 1] ? "";
+				ui[\rows][("foundation:" ++ n).asSymbol] = [name, name]; ui[\labels][44 + n] = "";
+				ui[\on][36 + n] = groove == (n - 1); ui[\on][44 + n] = false;
+				// whose pattern a knob is
+				if(s.shiftOn.not) { 2.do { |ri| c[\variants][ri] !? { |v| ui[\names][s.instKnobCC(n, ri + 1)] = v[\name] } } } } };
 		ui[\inst][\held] = (0..15).select { |i| if(i % 8 == 7) { s.held(37 + i) } { d[\held][i].notNil } };
 		// both on: the track the knobs belong to
-		ui[\inst][\focus] = cols.keep(7).select { |c| c[\variants].every { |v| s.instOn(v) } }.collect { |c| c[\n] - 1 + (8 * c[\variants].indexOf(s.dmFocus(c))) };
-		ui[\inst][\drums] = (screen: s.dmScreen, steps: s.stepOn, pick: d[\pick], tune: s.shiftOn, mod: d[\mod], playing: s.transport.playing);
+		ui[\inst][\focus] = if(d[\pats]) { [] } { cols.keep(7).select { |c| c[\variants].every { |v| s.instOn(v) } }.collect { |c| c[\n] - 1 + (8 * c[\variants].indexOf(s.dmFocus(c))) } };
+		ui[\inst][\drums] = (screen: s.dmScreen, steps: s.stepOn, patterns: d[\pats], pick: d[\pick], tune: s.shiftOn, mod: d[\mod], playing: s.transport.playing);
 		if(d[\pick] or: { d[\mod].notNil }) { ui[\inst][\step] = nil };
 		ui[\inst][\step] !? { |step| step[\pattern] = nil };
 		ui };
@@ -524,13 +541,14 @@
 		(steps: s.performSeqPreview(stem, s.stepVariant[\seqProfile]).collect(_.notEmpty), length: s.performSeqLength(s.performSeqDraft(stem)[\controls])) };
 	self.shiftSet = { |s, on| if(s.shiftOn != on) { track.inst[\shiftLayer][\on] = on; s.dmRefresh } };
 
-	// the Launch Control: Novation, Mute, Solo held; Page ▼ and ▲ alike: Play → steps → Play, held + a track button: that
-	// track's steps; Track ◀ ▶ in the steps: the track before or after
+	// the Launch Control: Novation, Mute, Solo held; Page ▲ the patterns and back, Page ▼ the steps and back, held + a
+	// track button: that track's steps; Track ◀ ▶ in the steps: the track before or after
 	self.dawButton = { |s, uid, num, val| var name = s.dawButtons[num], down = val > 0;
 		case
 		{ mine.(s, uid).not } { dawButton.value(s, uid, num, val) }
 		{ name == 'small' } { s.uiPress(name, down.binaryValue); s.shiftSet(down) }
-		{ ['page-up', 'page-down'].includes(name) } { var d = track.inst[\dm]; s.uiPress(name, down.binaryValue);
+		{ name == 'page-up' } { s.uiPress(name, down.binaryValue); if(down) { s.dmPats(track.inst[\dm][\pats].not) } }
+		{ name == 'page-down' } { var d = track.inst[\dm]; s.uiPress(name, down.binaryValue);
 			if(down) { d[\cycle] = s.stepOn; d[\picked] = false; s.dmSeq(true); s.dmPickMode(true); s.dmScreens } {
 				if(d[\pick]) { s.dmPickMode(false); if(d[\cycle] and: { d[\picked].not }) { s.dmSeq(false) } } } }
 		{ ['track-left', 'track-right'].includes(name) } { s.uiPress(name, down.binaryValue);
@@ -598,13 +616,13 @@
 		if(s.track === track) { (13..36).do { |cc| out[\start][\cc].removeAt(cc.asSymbol) };
 			// a track that is only in for a run is off
 			d[\runs].keysValuesDo { |slot, run| if(run[\off]) { out[\start][\mute] = (out[\start][\mute] ? []).asArray ++ [slot.asString] } };
-			out[\start][\drums] = (groups: d[\groups], tracks: d[\tracks], solo: d[\solo].asArray.collect(_.asString), groove: d[\groove]) };
+			out[\start][\drums] = (groups: d[\groups], tracks: d[\tracks], solo: d[\solo].asArray.collect(_.asString)) };
 		out };
 	self.applyStart = { |s, start, send| applyStart.value(s, start ? (), send);
 		if(s.track === track) { var d = track.inst[\dm], saved = (start ? ())[\drums];
 			var take = { |to, from| (from ? ()).keysValuesDo { |key, x| if(to[key].notNil) { to[key] = x.asFloat.clip(0, 1) } } };
 			saved !? { (saved[\groups] ? []).do { |g, i| take.(d[\groups][i], g) };
 				(saved[\tracks] ? ()).keysValuesDo { |slot, t| d[\tracks][slot] !? { |to| take.(to, t) } } };
-			saved !? { d[\solo] = (saved[\solo] ? []).collect(_.asSymbol).asSet; d[\groove] = (saved[\groove] ? 0).asInteger };
+			saved !? { d[\solo] = (saved[\solo] ? []).collect(_.asSymbol).asSet };
 			s.dmApply(cols.keep(7), send); cols.keep(7).do { |c| s.instLevels(c, send) }; s.dmRefresh } } };
 )
