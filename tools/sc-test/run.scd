@@ -1024,16 +1024,18 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			check.("% group knobs reach both tracks, column 8 every drum; Novation held gives Tune, Delay, Drive".format(name), {
 				var x = rig.value, ce = x.ce, r = List[], v = { |slot| ce.dmSound(x.track.inst.bySlot[slot]) }, was;
 				x.turn(13, 0.9); r.add(v.('1:1')[\colour] > 0.85 and: { v.('2:1')[\colour] > 0.85 } and: { v.('1:2')[\colour] == 0.5 });
-				x.turn(28, 0.2); r.add(near.(ce.val(404), 0.2)); r.add(ce.instUi[\names][28] == "Comp" and: { ce.instUi[\names][30] == "Duck" }); x.turn(28, 0);
+				x.turn(36, 0.2); r.add(near.(ce.val(403), 0.2)); r.add([20, 28, 36, 30].collect { |k| ce.instUi[\names][k] } == ["Reverb", "Delay", "LPF", "Duck"]); x.turn(36, 0);
+				x.turn(12, 0); x.turn(12, 0.5); r.add(near.(ce.val(405), 0.5) and: { x.plays('1:1') }); x.turn(12, 0); r.add(near.(ce.val(405), 0));
 				was = (13..36).collect { |k| ce.val(k) };
 				x.down(104); r.add((13..36).clump(8).collect { |ks| ce.instUi[\names][ks[0]] } == ["Tune", "Delay", "Drive"]);
-				r.add([20, 28, 36].collect { |k| ce.instUi[\names][k] } == ["Swing", "Delay", "Drive"]);
-				x.turn(17, 1); x.turn(25, 0.5); x.turn(20, 1);
+				r.add([20, 28, 36].collect { |k| ce.instUi[\names][k] } == ["Tune", "BPM", "Comp"]);
+				x.turn(17, 1); x.turn(25, 0.5);
 				r.add(v.('2:5')[\tune] == 12 and: { v.('2:5')[\delay] > 0.45 }); r.add(x.shown(17) == ["Clap", "Tune +12 st", "both tracks"]);
 				x.letGo(104); r.add((13..36).collect { |k| ce.val(k) } == was);
 				r.add(ce.stateVal[x.track.columns['1:5'].stateName(\echo)] > 0.1);
-				r.add(x.times(0, '1:7').every { |t| (t % 2 == 0) or: { near.(t % 2, 1.5) } });
-				x.turn(20, 0.1); r.add(near.(ce.val(403), 0.1)); x.down(104); x.turn(36, 0.4); x.letGo(104); r.add(near.(ce.val(405), 0.4 * ce.dmDrive));
+				x.click(107); x.turn(20, 1); x.click(107); r.add(x.times(0, '1:7').every { |t| (t % 2 == 0) or: { near.(t % 2, 1.5) } });
+				x.down(104); x.turn(36, 0.4); r.add(near.(ce.val(404), 0.4)); x.turn(20, 0); r.add(v.('2:5')[\tune] == 6 and: { v.('1:1')[\tune] == -6 });
+				x.turn(28, 1); r.add(x.track.bpm == 148); x.turn(28, 0.5); r.add((x.track.bpm - 128).abs <= 1); x.letGo(104);
 				r.add(x.notesIn(3).count { |h| h[3][\instrument] == \ce_drumDuck } == 4);
 				all.(r) });
 			check.("% Page down opens the steps, held with a track button those of that track; both Page buttons go back and forth".format(name), {
@@ -1104,7 +1106,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				// with the plugin a hit only strikes the drum; without it the older kick rings until the next hit, over the bar line
 				r.add(x.notesIn(0).select { |h| h[0] == '2:1' }.every { |h| if(ce.kick808Plugin) { h[3][\bus] == ce.dmOf[\kick808Bus] and: { h[3][\accent] > 0 } } {
 					h[1].floor != 12 or: { near.(h[3][\hold], 16) } } });
-				r.add(near.(hold.(1, '2:6', 2), 1)); x.down(104); x.turn(20, 1); x.letGo(104); r.add(near.(hold.(2, '2:6', 2), 1.5));
+				r.add(near.(hold.(1, '2:6', 2), 1)); x.click(107); x.turn(20, 1); x.click(106); r.add(near.(hold.(2, '2:6', 2), 1.5));
 				// a roll on a swung step stays inside it
 				x.click(37); x.click(37); x.click(107); x.down(40); x.turn(29, 1); x.letGo(40); x.click(106);
 				r.add(x.notesIn(4).every { |h| (h[3][\hold] ? 1) > 0 }); r.add(x.times(4, '1:1').select { |t| t >= 3.5 and: { t < 4 } }.size == 4);
@@ -1115,6 +1117,9 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				r.add(names.every { |t| t.size <= 11 });
 				n = x.sysex.size; x.down(104); x.letGo(104); r.add(x.sysex.size - n < 70);
 				r.add(x.sysex.every { |b| b.size <= 30 });
+				// Shift + turn only shows: the press brings the names of the state that is on, faders too
+				x.down(104); ce.midiCC(127, 63, uid, 6); r.add([13, 28, 5, 12].collect { |k| x.shown(k)[1] } == ["Tune 0 st", "BPM 128", "Level 100%", "HPF open"]); ce.midiCC(0, 63, uid, 6); x.letGo(104);
+				ce.midiCC(127, 63, uid, 6); r.add([13, 20, 36].collect { |k| x.shown(k)[1].split($ )[0] } == ["Colour", "Reverb", "LPF"]); ce.midiCC(0, 63, uid, 6);
 				all.(r) or: { x.screen.postln; (x.sysex.size - n).postln; false } });
 		};
 		if(sequenced.not and: { name != "031-drum-machine" }) { check.("% LC: a column plays its active sound's own controls; level with pickup, mute, solo, impulse".format(name), {

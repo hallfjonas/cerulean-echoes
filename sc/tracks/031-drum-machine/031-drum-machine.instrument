@@ -16,20 +16,20 @@
       { "name": "Rumble", "voice": "rumble", "db": -3, "on": true },
       { "name": "Sub", "voice": "sub", "db": 1 } ] },
     { "name": "Perc 1", "reverb": 0.1, "variants": [
-      { "name": "Congas", "voice": "congas", "db": -7.5, "on": true },
-      { "name": "Bongos", "voice": "bongos", "db": -1 } ] },
+      { "name": "Congas", "voice": "congas", "db": -6.4, "on": true },
+      { "name": "Bongos", "voice": "bongos", "db": -8.6 } ] },
     { "name": "Perc 2", "reverb": 0.15, "variants": [
-      { "name": "Agogo", "voice": "agogo", "db": -4.7 },
-      { "name": "Rim", "voice": "rim", "db": -4 } ] },
+      { "name": "Agogo", "voice": "agogo", "db": -10.2 },
+      { "name": "Rim", "voice": "rim", "db": -9.4 } ] },
     { "name": "Clap", "reverb": 0.15, "variants": [
-      { "name": "Clap", "voice": "clap", "db": 4, "on": true },
-      { "name": "Snare", "voice": "snare", "db": -3.5 } ] },
+      { "name": "Clap", "voice": "clap", "db": -2.8, "on": true },
+      { "name": "Snare", "voice": "snare", "db": -12.8 } ] },
     { "name": "Hats", "variants": [
-      { "name": "Closed hat", "voice": "hatClosed", "db": 1, "on": true },
-      { "name": "Open hat", "voice": "hatOpen", "db": -5.5, "on": true } ] },
+      { "name": "Closed hat", "voice": "hatClosed", "db": -6.7, "on": true },
+      { "name": "Open hat", "voice": "hatOpen", "db": -13.4, "on": true } ] },
     { "name": "Top", "variants": [
-      { "name": "Shaker", "voice": "shaker", "db": -5 },
-      { "name": "Ride", "voice": "ride", "db": -8.1 } ] },
+      { "name": "Shaker", "voice": "shaker", "db": -9.2 },
+      { "name": "Ride", "voice": "ride", "db": -14.3 } ] },
     { "name": "All", "variants": [] }
   ]
 }

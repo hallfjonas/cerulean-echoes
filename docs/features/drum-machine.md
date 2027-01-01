@@ -14,19 +14,20 @@ right-click holds a button until the next one, so the mouse can turn a knob mean
 
 | Control | What it does |
 | --- | --- |
-| Knobs 1-3 | **Colour** (dark, bright), **Decay**, **Reverb** of both tracks of the column (Low: **Duck**, how far the kick pushes it down, instead of Reverb); column 8: **Filter**, **Comp**, Reverb of everything |
-| Fader | level of the column; column 8: of everything. All columns start at 0, so raise a fader to hear something |
+| Knobs 1-3 | **Colour** (dark, bright), **Decay**, **Reverb** of both tracks of the column (Low: **Duck**, how far the kick pushes it down, instead of Reverb); column 8, every drum: **Reverb**, **Delay**, **LPF** |
+| Fader | level of the column; column 8: **HPF** of everything, open at the bottom: pull it down for the drop. All columns start at 0, so raise a fader to hear something |
 | Track button | a **run** of that track (every 16th, kicks and open hat every 8th): a tap to the next beat, held for as long as you hold; a track that is off comes in for it |
 | **Mute held** + a track button | that track on / off, at once |
 | **Mute held** + knobs 1, 2 | the **level** of the column's top and bottom track |
 | **Solo held** + a track button | that track alone; again: all back |
 | Track button held + its column's knobs | only that track: Colour, Decay, Level (the run ends) |
-| Novation button held | knobs are **Tune**, **Delay**, **Drive**; column 8: **Swing**, Delay, Drive |
+| Novation button held | knobs are **Tune**, **Delay**, **Drive**; column 8: **Tune** (6 semitones both ways, in semitones), **BPM** (20 both ways), **Comp**, of everything |
 | Page ▲ or ▼ | play → steps → play |
 | Record, Play | as in every track |
 
-Colour, Decay, Tune and Filter are neutral in the middle. Group and track add up. Filter (24 dB, a little resonance: dark to the
-left, thin to the right), Comp and Drive of column 8 are one bus for all drums (`sc/lib/drumbus.scd`).
+Colour, Decay and Tune are neutral in the middle. Group and track add up. LPF, HPF (24 dB, a little resonance) and Comp of column 8
+are one bus for all drums (`sc/lib/drumbus.scd`), neutral at 0. Shift held and a knob or fader moved: the Launch Control shows its
+name and value and changes nothing.
 
 ## Steps
 
@@ -71,5 +72,7 @@ five positions on every track (2027-01-01): it changes the sound all the way, at
 `sc/tracks/031-drum-machine/031-drum-machine.instrument`: `"drumMachine": true`, per column a name, an optional start `reverb` and two
 `variants` with `voice` (a key of `~ce.dmVoices`), `db` and `on`. To change a column, change its two voices. Code:
 `sc/lib/drummachine.scd` (layout, sounds, start patterns), `sc/sounds/drum*.scd`, `sc/sounds/kick909Body.scd`;
-the steps are `sc/lib/performseq.scd`. Levels: each track alone at fader 1 meets its role's target (stems.md, "Loudness").
+the steps are `sc/lib/performseq.scd`. Levels are not LUFS here: that averages over 0.4 s, so short, sparse
+or high strokes come out too loud, and it overrates 50 Hz. Each track's strokes (98th percentile of Zwicker's time-varying loudness,
+ISO 532-1, full scale = 100 dB SPL) are set to: kicks 87-88 phon, clap and snare 87, hats, ride and bongos 82, other percussion 81.
 Tests: `tools/sc-test/run.scd`, the block `031-drum-machine`.
