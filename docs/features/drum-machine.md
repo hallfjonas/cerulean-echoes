@@ -14,19 +14,19 @@ right-click holds a button until the next one, so the mouse can turn a knob mean
 
 | Control | What it does |
 | --- | --- |
-| Knobs 1-3 | **Colour** (dark, bright), **Decay**, **Reverb** (Low: **Duck**, how far the kick pushes it down, instead of Reverb); kick: **Tune**, **Decay**, **Tone** (dark, bright); column 8, every drum: **Reverb**, **Delay**, **LPF** |
+| Knobs 1-3 | **Colour** (dark, bright), **Decay**, **Reverb** (Low: **Duck**, how far the kick pushes it down, instead of Reverb); kick: **Punch** (the first 12 ms), **Decay**, **Body** (the 50-250 ms after it); column 8, every drum: **Reverb**, **Delay**, **LPF** |
 | Fader | level of the column; column 8: **HPF** of everything, open at the bottom: pull it down for the drop. All columns start at 0, so raise a fader to hear something |
 | Track button | a **run** of that track (every 16th, kicks and open hat every 8th): a tap to the next beat, held for as long as you hold; a track that is off comes in for it |
 | **Mute held** + a track button | that track on / off, at once. With the mouse: right-click the button (with Shift it is held instead) |
 | **Mute held** + knobs 1, 2 | the **level** of the column's top and bottom track |
 | **Solo held** + a track button | that track alone; again: all back |
 | Track button held + its column's knobs | that track's knobs, whichever one they had before (the run ends) |
-| Novation button held | knobs are **Tune**, **Delay**, **Drive**; kick: **Punch** (the first 12 ms), **Body** (the 50-250 ms after it), **Drive**; column 8: **Tune** (6 semitones both ways, in semitones), **BPM** (20 both ways), **Comp**, of everything |
+| Novation button held | knobs are **Tune** (an octave both ways, kick and low 5 semitones), **Delay**, **Drive**; kick: **Colour** instead of Delay; column 8: **Tune** (6 semitones both ways, in semitones), **BPM** (20 both ways), **Comp**, of everything |
 | Page ▲ or ▼ | play → steps → play |
 | Record, Play | as in every track |
 
 Every track has its own values. The knobs are those of the track that is on; with both on, of the one pressed last: its button is
-lighter. The fader is common. Colour, Tone, Decay, Tune, Punch and Body are neutral in the middle. Track and column 8 add up. LPF, HPF (24 dB, a little resonance) and Comp of column 8
+lighter. The fader is common. Colour, Decay, Tune, Punch and Body are neutral in the middle. Track and column 8 add up. LPF, HPF (24 dB, a little resonance) and Comp of column 8
 are one bus for all drums (`sc/lib/drumbus.scd`), neutral at 0. Shift held and a knob or fader moved: the Launch Control shows its
 name and value and changes nothing.
 
@@ -60,7 +60,7 @@ another pattern and back loses nothing. Mute and Solo held work as in Play.
 Kicks, sub, snare and clap are synthesized: the 909 kick with the attack of a 909 sample, the 808 kick as a model of the real
 one's circuit. It is one drum that rings on and is struck, so a hit meets what is still ringing and every hit of a roll differs a
 little. It runs as a small plugin (`sc/plugins/`, nothing to install; model by ChatGPT Codex, fitted to 17 recordings and checked on 7
-others; about 0.3 % of a core). Tone is its Tone knob, Decay its knob of the same name. If the plugin does not load, the older kick
+others; about 0.3 % of a core). Colour is its Tone knob, Decay its knob of the same name. If the plugin does not load, the older kick
 (`sc/sounds/kick808.scd`) plays and the log says so. How loud hits get on top of each other is an assumption: no recording of a
 real roll was found. Every clipper (Drive) runs at four times the sample rate (`~ce.softClip`);
 the 909 kick's is the plain one it shares with 030. The rumble is the one of 008 and 030: the

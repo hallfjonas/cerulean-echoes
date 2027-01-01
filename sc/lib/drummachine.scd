@@ -15,7 +15,7 @@
 // A column of the file: (name, reverb: start value, variants: [(name, voice: a key of dmVoices, db, on) top, … bottom]).
 // Each track is a stem of its own on one of the 14 slots, made here (dmStems), so it has a strip, a mute, room and echo.
 // Every track has all its values for itself; those of column 8 add to them. 0.5 is neutral for Colour, Decay, Tune, Punch and Body.
-// The kick's knobs: Tune, Decay, Tone; with Novation Punch (the first 20 ms), Body (the 200 ms after them), Drive.
+// The kick's knobs: Punch (the first 20 ms), Decay, Body (the 200 ms after them); with Novation Tune, Colour, Drive.
 (
 // a track's sound: sound (sc/sounds), kind (how dmNotes plays it), short (one letter for the LC's screen), low (out in
 // the Break), fill (rolls in the Fill); drums: [[file, semitones, pan] per degree of its hits]
@@ -118,10 +118,10 @@
 // keys of a column's values: the page, the layer under the held Novation button; of a track's: its button held
 // column 8 is the bus (drumbus.scd): Filter, Comp, and Drive under Novation; the Low column has Duck for the Reverb
 ~ce.dmPage = [\colour, \length, \reverb];
-~ce.dmPageKey = { |self, c, k| case { c[\n] == 8 } { [\reverb, \delay, \lpf][k - 1] } { c[\n] == 1 } { [\tune, \length, \colour][k - 1] }
+~ce.dmPageKey = { |self, c, k| case { c[\n] == 8 } { [\reverb, \delay, \lpf][k - 1] } { c[\n] == 1 } { [\punch, \length, \weight][k - 1] }
 	{ c[\n] == 2 and: { k == 3 } } { \duck } { self.dmPage[k - 1] } };
 ~ce.dmLayer = [\tune, \delay, \drive];
-~ce.dmLayerKey = { |self, c, k| case { c[\n] == 8 } { [\tune, \bpm, \comp][k - 1] } { c[\n] == 1 } { [\punch, \weight, \drive][k - 1] } { self.dmLayer[k - 1] } };
+~ce.dmLayerKey = { |self, c, k| case { c[\n] == 8 } { [\tune, \bpm, \comp][k - 1] } { c[\n] == 1 } { [\tune, \colour, \drive][k - 1] } { self.dmLayer[k - 1] } };
 ~ce.dmSeqKeys = [\activity, \humanize, \loopLength];
 ~ce.dmFresh = { |self, reverb = 0| (colour: 0.5, length: 0.5, reverb: reverb, tune: 0.5, delay: 0, drive: 0, comp: 0, duck: 0.2, lpf: 0, bpm: 0.5, punch: 0.5, weight: 0.5, level: 0.75) };
 // a track's level knob: 0.75 = 0 dB, up to +5 dB
@@ -130,9 +130,10 @@
 ~ce.dmGain = { |self, x| (x / 0.75).squared };
 
 // --- values ---
-// semitones of a Tune knob: an octave up; down an octave too, but for kick and low only a fourth (below that no speaker follows)
+// semitones of a Tune knob: an octave both ways; kick and low a fourth both ways (41 to 73 Hz from their A: below it no
+// speaker follows, above it it is no bass any more)
 // (the Tune of all drums: half an octave both ways, every key is in reach)
-~ce.dmTune = { |self, ci, x| (((x - 0.5) * 2) * if(ci == 7) { 6 } { if(x < 0.5 and: { ci <= 1 }) { 5 } { 12 } }).round };
+~ce.dmTune = { |self, ci, x| (((x - 0.5) * 2) * if(ci == 7) { 6 } { if(ci <= 1) { 5 } { 12 } }).round };
 // Drive knobs go this far into the clippers (1 = about 20 dB, which was too much; 0.6 = about 12)
 ~ce.dmDrive = 0.6;
 // what a track sounds like now: itself and all drums
@@ -201,7 +202,7 @@
 	level: "Level", comp: "Comp", lpf: "LPF", bpm: "BPM", duck: "Duck", swing: "Swing", activity: "Density", humanize: "Variation", loopLength: "Steps", vel: "Volume",
 	chance: "Chance", repeats: "Roll", punch: "Punch", weight: "Body", pattern: "Pattern", groove: "Groove");
 ~ce.dmKnobName = { |self, c, k| var target = self.dmTarget(c, k);
-	case { target.isNil } { "-" } { target[0] == \mix } { "Level" ++ [" top", " low"][target[1]] } { c[\n] == 1 and: { target[1] == \colour } } { "Tone" } { self.dmNames[target[1]] } };
+	case { target.isNil } { "-" } { target[0] == \mix } { "Level" ++ [" top", " low"][target[1]] } { self.dmNames[target[1]] } };
 ~ce.dmText = { |self, key, x, all = false, ci = 7| var signed = { |n| if(n > 0) { "+" ++ n } { n.asString } };
 	switch(key,
 		\lpf, { if(x <= 0.02) { "open" } { (x * 100).round.asInteger.asString ++ "%" } },
@@ -317,7 +318,7 @@
 					// long and driven would be louder: taken back
 					amp: hit[\vel] * ((2 * (s[\length] - 0.5).max(0) * 2) + (2.5 * s[\drive]) + self.dmShapeLoud(s, 0.3)).neg.dbamp,
 					body: voice[\body], tune: voice[\sweep] * (1 + (0.04 * s[\tune])), pitch: s[\tune], decay: map.(voice[\decay], s[\length]),
-					// Tone dark: the low-pass closes to 130 Hz; bright: more of the sample's click
+					// Colour dark: the low-pass closes to 130 Hz; bright: more of the sample's click
 					hi: 14000 * ((130 / 14000) ** dark), attack: (voice[\click] * 0.7 * (1 - dark)) + ((1.15 - (voice[\click] * 0.7)) * light),
 					punch: self.dmPunch(s), weight: self.dmWeight(s), drive: s[\drive], tone: kit[\tone])) },
 				// one drum that rings on (kick808ring.scd): a hit strikes it, nothing cuts it. Colour is the 808's Tone knob; dark closes a
@@ -396,7 +397,7 @@
 		[self.stepVariant[\name] ++ " " ++ self.dmStepsHeld("", "x"), if(plays) { "on  vol " } { "off  vol " } ++ value.(0), "ch % roll %".format(value.(1), value.(2))] }
 	{ held.notNil } { var t = d[\tracks][held[\variant][\slot]];
 		[held[\variant][\name] ++ if(self.instOn(held[\variant])) { "  on" } { "  off" }, "level " ++ self.dmText(\level, t[\level]), "knobs: only this"] }
-	{ self.shiftOn } { ["Tune Delay Drive", "Kick: Punch Body", "All: Tune BPM Comp"] }
+	{ self.shiftOn } { ["Tune Delay Drive", "Kick: Colour", "All: Tune BPM Comp"] }
 	{ self.stepOn } { var view = self.stepView, steps = String.newFrom(16.collect { |i|
 			case { i >= view[\length] } { $  } { view[\steps][i] } { $x } { $. } });
 		[self.stepVariant[\name] ++ " " ++ if(view[\length] == 16) { self.dmPatterns[self.stepStem[\patLatch].pending] } { "/" ++ view[\length] }, steps.keep(8), steps.drop(8)] }
