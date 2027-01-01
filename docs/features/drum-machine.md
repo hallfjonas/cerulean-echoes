@@ -14,18 +14,18 @@ right-click holds a button until the next one, so the mouse can turn a knob mean
 
 | Control | What it does |
 | --- | --- |
-| Knobs 1-3 | **Colour** (dark, bright), **Length**, **Reverb** of both tracks of the column (Low: **Duck**, how far the kick pushes it down, instead of Reverb); column 8: **Filter**, **Comp**, Reverb of everything |
+| Knobs 1-3 | **Colour** (dark, bright), **Decay**, **Reverb** of both tracks of the column (Low: **Duck**, how far the kick pushes it down, instead of Reverb); column 8: **Filter**, **Comp**, Reverb of everything |
 | Fader | level of the column; column 8: of everything. All columns start at 0, so raise a fader to hear something |
 | Track button | a **run** of that track (every 16th, kicks and open hat every 8th): a tap to the next beat, held for as long as you hold; a track that is off comes in for it |
 | **Mute held** + a track button | that track on / off, at once |
 | **Mute held** + knobs 1, 2 | the **level** of the column's top and bottom track |
 | **Solo held** + a track button | that track alone; again: all back |
-| Track button held + its column's knobs | only that track: Colour, Length, Level (the run ends) |
+| Track button held + its column's knobs | only that track: Colour, Decay, Level (the run ends) |
 | Novation button held | knobs are **Tune**, **Delay**, **Drive**; column 8: **Swing**, Delay, Drive |
 | Page ▲ or ▼ | play → steps → play |
 | Record, Play | as in every track |
 
-Colour, Length, Tune and Filter are neutral in the middle. Group and track add up. Filter (24 dB, a little resonance: dark to the
+Colour, Decay, Tune and Filter are neutral in the middle. Group and track add up. Filter (24 dB, a little resonance: dark to the
 left, thin to the right), Comp and Drive of column 8 are one bus for all drums (`sc/lib/drumbus.scd`).
 
 ## Steps
@@ -58,7 +58,7 @@ another pattern and back loses nothing. Mute and Solo held work as in Play.
 Kicks, sub, snare and clap are synthesized: the 909 kick with the attack of a 909 sample, the 808 kick as a model of the real
 one's circuit. It is one drum that rings on and is struck, so a hit meets what is still ringing and every hit of a roll differs a
 little. It runs as a small plugin (`sc/plugins/`, nothing to install; model by ChatGPT Codex, fitted to 17 recordings and checked on 7
-others; about 0.3 % of a core). Colour is its Tone knob, Length its Decay. If the plugin does not load, the older kick
+others; about 0.3 % of a core). Colour is its Tone knob, Decay its knob of the same name. If the plugin does not load, the older kick
 (`sc/sounds/kick808.scd`) plays and the log says so. How loud hits get on top of each other is an assumption: no recording of a
 real roll was found. Every clipper (Drive) runs at four times the sample rate (`~ce.softClip`);
 the 909 kick's is the plain one it shares with 030. The rumble is the one of 008 and 030: the

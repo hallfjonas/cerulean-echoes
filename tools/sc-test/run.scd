@@ -996,7 +996,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				// Mute while it runs: it stays
 				x.down(45); x.flip(45); x.letGo(45); x.notesIn(6); r.add(x.plays('2:1')); x.flip(45); r.add(x.plays('2:1').not);
 				level = x.lev('1:3'); other = x.lev('1:5');
-				x.down(39); r.add([15, 23, 31].collect { |k| ce.instUi[\names][k] } == ["Colour", "Length", "Level"]); x.turn(31, 0.3); x.turn(23, 0.1);
+				x.down(39); r.add([15, 23, 31].collect { |k| ce.instUi[\names][k] } == ["Colour", "Decay", "Level"]); x.turn(31, 0.3); x.turn(23, 0.1);
 				r.add(x.screen == ["Congas  on", "level -16.0 dB", "col0 len-80"]); r.add(x.times(7, '1:3').size < 16); x.letGo(39);
 				r.add(x.plays('1:3') and: { x.lev('1:3') < (level / 2) } and: { x.lev('1:5') == other });
 				r.add(near.(ce.val(31), 0.1) and: { near.(ce.val(23), 0.5) });
@@ -1033,7 +1033,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				x.letGo(104); r.add((13..36).collect { |k| ce.val(k) } == was);
 				r.add(ce.stateVal[x.track.columns['1:5'].stateName(\echo)] > 0.1);
 				r.add(x.times(0, '1:7').every { |t| (t % 2 == 0) or: { near.(t % 2, 1.5) } });
-				x.turn(20, 0.1); r.add(near.(ce.val(403), 0.1)); x.down(104); x.turn(36, 0.4); x.letGo(104); r.add(near.(ce.val(405), 0.4));
+				x.turn(20, 0.1); r.add(near.(ce.val(403), 0.1)); x.down(104); x.turn(36, 0.4); x.letGo(104); r.add(near.(ce.val(405), 0.4 * ce.dmDrive));
 				r.add(x.notesIn(3).count { |h| h[3][\instrument] == \ce_drumDuck } == 4);
 				all.(r) });
 			check.("% Page down opens the steps, held with a track button those of that track; both Page buttons go back and forth".format(name), {

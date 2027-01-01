@@ -1,9 +1,9 @@
 // The drum machine (sc/tracks/031-drum-machine, docs/features/drum-machine.md): an instrument (instrument.scd) with
 // "drumMachine": true. Columns 1-7 of the Launch Control are groups of two tracks; every track has its own steps
 // (performseq.scd), level and on / off. Column 8 is all drums. One rule: what is short is held, only the sequencer latches.
-//   Play       knobs 1-3 = Colour, Length, Reverb of the group; fader = its level; a track button = a run while held
+//   Play       knobs 1-3 = Colour, Decay, Reverb of the group; fader = its level; a track button = a run while held
 //   Mute held   track buttons = on / off, knobs 1 and 2 = the two tracks' levels;   Solo held: a track alone
-//   a track button held and a knob turned     only that track: Colour, Length, Level (its run ends)
+//   a track button held and a knob turned     only that track: Colour, Decay, Level (its run ends)
 //   Novation button held                      knobs = Tune, Delay, Drive of the group; column 8: Swing, Delay, Drive
 //   Page ▲ or ▼                               play → steps → play; held + a track button: the steps of that track
 //   the steps                                 16 buttons = steps of one track, Track ◀ ▶ = another track; knobs: Density,
@@ -13,7 +13,7 @@
 //              low out)
 // A column of the file: (name, reverb: start value, variants: [(name, voice: a key of dmVoices, db, on) top, … bottom]).
 // Each track is a stem of its own on one of the 14 slots, made here (dmStems), so it has a strip, a mute, room and echo.
-// Group and track values add: 0.5 is neutral for Colour, Length and Tune.
+// Group and track values add: 0.5 is neutral for Colour, Decay and Tune.
 (
 // a track's sound: sound (sc/sounds), kind (how dmNotes plays it), short (one letter for the LC's screen), low (out in
 // the Break), fill (rolls in the Fill); drums: [[file, semitones, pan] per degree of its hits]
@@ -104,7 +104,7 @@
 			meta: (displayName: v[\name], displayVersion: "", role: if([\kick, \kick808, \low, \rumble].includes(kind)) { "kick" } { "perc" }, genres: [], energy: 2, tags: [], harmony: "none"),
 			sample: (name: (kick: "kick909Body", kick808: "kick808", low: "drumLow", sample: "drumSample", clap: "drumClap", snare: "drumSnare", rumble: "drumRumble")[kind]), gain: 1, pitch: "none",
 			code: self.dmVoices[voice][\code] ? "drumvoice.scd", frame: (swing: "false", tension: "false"), patterns: self.dmPatterns.collect { |p| (label: p) },
-			controls: (k1: (label: "Colour", about: "dark ↔ bright."), k2: (label: "Length", about: "short ↔ long."),
+			controls: (k1: (label: "Colour", about: "dark ↔ bright."), k2: (label: "Decay", about: "short ↔ long."),
 				k3: (label: "Level", about: "this track's level."), fader: (label: "Level", about: "this track's level."),
 				b1: (label: "On", about: "on or off."), b2: (label: "On", about: "on or off.", mode: "hold")))
 	} };
@@ -129,11 +129,13 @@
 // --- values ---
 // semitones of a Tune knob: an octave up; down an octave too, but for kick and low only a fourth (below that no speaker follows)
 ~ce.dmTune = { |self, ci, x| (((x - 0.5) * 2) * if(x < 0.5 and: { ci <= 1 }) { 5 } { 12 }).round };
+// Drive knobs, a track's and the one of all drums, go this far into the clippers (1 = about 20 dB, which was too much; 0.6 = about 12)
+~ce.dmDrive = 0.6;
 // what a track sounds like now: its group, itself and all drums
 ~ce.dmSound = { |self, v| var d = self.dmOf, g = d[\groups][v[\ci]], a = d[\groups][7], t = d[\tracks][v[\slot]];
 	(colour: self.dmCentre((g[\colour] + t[\colour] - 0.5).clip(0, 1)),
 		length: self.dmCentre((g[\length] + t[\length] - 0.5).clip(0, 1)),
-		tune: self.dmTune(v[\ci], g[\tune]), drive: g[\drive],
+		tune: self.dmTune(v[\ci], g[\tune]), drive: g[\drive] * self.dmDrive,
 		reverb: (g[\reverb] + a[\reverb]).clip(0, 1), delay: (g[\delay] + a[\delay]).clip(0, 1)) };
 // the values that live on buses: room, echo, the filter of everything; the levels are instLevels
 ~ce.dmApply = { |self, columns, send| var a = self.dmOf[\groups][7];
@@ -141,7 +143,7 @@
 		// the rumble lives from its own room
 		self.setState(col.stateName(\room), 0.9 * (self.dmVoices[col[\stem][\voice]][\room] ? 0).max(s[\reverb].squared), send);
 		self.setState(col.stateName(\echo), 0.8 * s[\delay].squared, send) } };
-	[[403, \colour], [404, \comp], [405, \drive]].do { |p| self.setCC(p[0], a[p[1]], send) } };
+	[[403, \colour], [404, \comp], [405, \drive]].do { |p| self.setCC(p[0], a[p[1]] * if(p[1] == \drive) { self.dmDrive } { 1 }, send) } };
 
 // the track that column c's knobs reach: one whose button is held
 ~ce.dmHeld = { |self, c| var held = self.dmOf[\held], i = c[\n] - 1;
@@ -188,7 +190,7 @@
 	if(new) { if(stems.isNil) { self.instQuiet = true; protect { self.setCC(28, n / (self.dmPatterns.size - 1), self.instSend) } { self.instQuiet = false } };
 		self.dmRefresh(self.dmColumns.keep(7)) } };
 // names and values as the player reads them
-~ce.dmNames = (colour: "Colour", length: "Length", reverb: "Reverb", tune: "Tune", delay: "Delay", drive: "Drive",
+~ce.dmNames = (colour: "Colour", length: "Decay", reverb: "Reverb", tune: "Tune", delay: "Delay", drive: "Drive",
 	level: "Level", comp: "Comp", duck: "Duck", swing: "Swing", activity: "Density", humanize: "Variation", loopLength: "Steps", vel: "Volume",
 	chance: "Chance", repeats: "Roll", pattern: "Pattern", groove: "Groove");
 ~ce.dmKnobName = { |self, c, k| var target = self.dmTarget(c, k);
