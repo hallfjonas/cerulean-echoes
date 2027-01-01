@@ -110,6 +110,11 @@
 ~ce.wavetableIndex = { |self, freq| (freq > 100) + (freq > 200) + (freq > 400) };   // works on UGens
 );
 
+// The shape of a kick's stroke, as a gain over the seconds t since the hit. punch, dB: the first 20 ms; weight, dB: the body after
+// them, strongest at 50-150 ms, gone after half a second. Both 0: 1, the sound untouched.
+~ce.kickShape = { |self, t, punch, weight|
+	((punch * (t / -0.012).exp) + (weight * (1 - (t / -0.025).exp) * (t / 0.28).squared.neg.exp)).dbamp };
+
 // ---------------------------------------------------------------------------------------------------------------
 // superdough building blocks (Strudel's audio engine), used by the sd* voices in sounds/
 (

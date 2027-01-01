@@ -17,17 +17,19 @@ params: (
 	tune:   (default: 24, spec: [0, 48], label: "Tune", about: "depth of the pitch envelope: semitones it falls at the start"),
 	body:   (default: 33, spec: [24, 48, \lin, 1], label: "Body note", about: "MIDI note of the body (A1 = 33)"),
 	hi:     (default: 14000, spec: [80, 18000, \exp], label: "Low-pass", about: "cutoff"),
+	punch:  (default: 0, spec: [-12, 12], label: "Punch", about: "dB of the first 20 ms"),
+	weight: (default: 0, spec: [-12, 12], label: "Weight", about: "dB of the body after them"),
 	tone:   (default: 1, spec: [0.05, 2.5, \exp], label: "Tone", about: "global factor (Fog, Tension)"),
 ),
 def: SynthDef(\ce_kick909Body, { |out = 0, post = 1, amp = 1, hold = 0.48, decay = 0.35, attack = 0.4, drive = 0, pitch = 0,
-	tune = 24, body = 33, hi = 14000, tone = 1, bd = 0|
+	tune = 24, body = 33, hi = 14000, tone = 1, bd = 0, punch = 0, weight = 0|
 	// the note's values: a turning knob shapes the next hit, not the one that sounds
 	var dec = Latch.kr(decay, Impulse.kr(0)).clip(0.03, 3), depth = Latch.kr(tune, Impulse.kr(0));
 	var fall = EnvGen.ar(Env([1, 0.35, 0], [0.022, 0.09], [-3, -3])) * depth;
 	var env = EnvGen.ar(Env([0, 1, 1, 0], [0.0008, 0.012, dec], [0, 0, -4.5]));
 	var osc = SinOsc.ar((body + Lag.kr(pitch, 0.02) + fall).midicps) * env * 0.62;
 	var click = HPF.ar(PlayBuf.ar(2, bd, BufRateScale.ir(bd)).sum * 0.5, 300) * EnvGen.ar(Env([1, 1, 0], [0.01, 0.05], -3)) * 4 * attack.squared;
-	var pre = 1 + (14 * drive.squared), sig = osc + click;
+	var pre = 1 + (14 * drive.squared), sig = (osc + click) * ~ce.kickShape(Line.ar(0, 8, 8), punch, weight);
 	sig = (sig * pre).tanh / (0.62 * pre).tanh * 0.62 / (1 + (0.6 * drive));
 	sig = ~ce.lpf(sig, ~ce.cutoff(0, hi, hi, tone), ~ce.rq(1)) * amp;
 	// the next kick (hold) ends this one softly

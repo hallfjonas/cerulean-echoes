@@ -122,6 +122,8 @@ body.lconly{--u:min(calc(95vw / 17.6), calc(95vh / 9.9));--W:calc(10.3 * var(--u
   grid-template-rows:calc(var(--u) * .36) repeat(3, calc(var(--u) * 1.24)) calc(var(--u) * 3.5) calc(var(--u) * .78) calc(var(--u) * .78)}
 /* one line from the names to the last buttons sets column 8 apart */
 .lconly .lc>.c8:not(.bt){box-shadow:none}
+/* both tracks of a column on: the knobs belong to the marked one */
+.lconly .lc>.bt.focus{border-color:var(--text)}
 .lconly .lc>.rule8{grid-row:1/-1;grid-column:10;justify-self:start;width:1px;background:var(--track);pointer-events:none}
 .lconly .beside{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));row-gap:calc(var(--u) * .28);min-width:0}
 .lconly .beside>*{min-height:0;min-width:0;margin:0}
@@ -737,6 +739,7 @@ const update = () => {
     if (lower(text) === 'adjust') { text = ''; title = '' }   // the old adjust label: no such button any more
     text = lower(text); title = lower(title)
     setText(b.querySelector('.tx'), text); b.title = title
+    b.classList.toggle('focus', !!S.state?.inst?.focus?.includes(b.dataset.cc - 37))
     b.classList.toggle('free', !text); b.classList.toggle('on', on); b.classList.toggle('next', next)
   })
   // column titles: muted = dim, soloed = accent, a press waiting for the bar = dashed
