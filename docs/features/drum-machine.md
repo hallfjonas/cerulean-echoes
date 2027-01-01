@@ -17,7 +17,7 @@ right-click holds a button until the next one, so the mouse can turn a knob mean
 | Knobs 1-3 | **Colour** (dark, bright), **Decay**, **Reverb** of both tracks of the column (Low: **Duck**, how far the kick pushes it down, instead of Reverb); column 8, every drum: **Reverb**, **Delay**, **LPF** |
 | Fader | level of the column; column 8: **HPF** of everything, open at the bottom: pull it down for the drop. All columns start at 0, so raise a fader to hear something |
 | Track button | a **run** of that track (every 16th, kicks and open hat every 8th): a tap to the next beat, held for as long as you hold; a track that is off comes in for it |
-| **Mute held** + a track button | that track on / off, at once |
+| **Mute held** + a track button | that track on / off, at once. With the mouse: right-click the button (with Shift it is held instead) |
 | **Mute held** + knobs 1, 2 | the **level** of the column's top and bottom track |
 | **Solo held** + a track button | that track alone; again: all back |
 | Track button held + its column's knobs | only that track: Colour, Decay, Level (the run ends) |

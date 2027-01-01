@@ -295,13 +295,21 @@ const fader = cc => {
 const button = cc => {
   const b = el('button', 'bt'), sendCc = S.lp?.lcOnly ? pressLc : sendButtonCc; b.dataset.cc = cc
   b.append(el('span', 'tx'))
-  b.addEventListener('pointerdown', e => { if (e.button !== 0) return; b.setPointerCapture(e.pointerId); b.classList.add('down'); sendCc(cc, 1, true) })
+  b.addEventListener('pointerdown', e => { if (e.button !== 0 || (e.ctrlKey && S.lp?.lcOnly)) return; b.setPointerCapture(e.pointerId); b.classList.add('down'); sendCc(cc, 1, true) })
   const up = () => { if (!b.classList.contains('down')) return; b.classList.remove('down'); sendCc(cc, 0, true) }
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up)
-  // a right-click holds a step (step mode) or a track (drum machine), so the mouse is free for the knobs; another one lets go
-  b.addEventListener('contextmenu', e => { const held = S.state?.inst?.step?.held ?? S.state?.inst?.held
+  // a right-click: drum machine, a track = on / off (as with Mute held); a step, Fill, Break, and with Shift a track = held, so the
+  // mouse is free for the knobs; another one lets go
+  b.addEventListener('contextmenu', e => { const steps = S.state?.inst?.step, held = steps?.held ?? S.state?.inst?.held
     if (!held) return
-    e.preventDefault(); sendCc(cc, held.includes(cc - 37) ? 0 : 1, true) })
+    e.preventDefault()
+    if (S.lp?.lcOnly && !steps && (cc - 37) % 8 !== 7 && !e.shiftKey && !held.includes(cc - 37)) {
+      const mute = !S.pressed.mute
+      if (mute) postAct('key', ['mute', 1])
+      pressLc(cc, 1); pressLc(cc, 0)
+      if (mute) postAct('key', ['mute', 0])
+      return }
+    sendCc(cc, held.includes(cc - 37) ? 0 : 1, true) })
   return b
 }
 
