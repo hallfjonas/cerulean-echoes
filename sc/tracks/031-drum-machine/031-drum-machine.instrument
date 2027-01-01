@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "name": "031-drum-machine",
+  "about": "A drum machine on one Launch Control: 14 tracks in 7 columns, each with its own steps.",
+  "tempo": 128,
+  "swing": 0,
+  "genre": "house",
+  "drumMachine": true,
+  "frame": "031-drum-machine-frame.scd",
+  "chapters": ["Drums"],
+  "columns": [
+    { "name": "Kick", "variants": [
+      { "name": "909 kick", "voice": "kick909", "db": 1.5, "on": true },
+      { "name": "808 kick", "voice": "kick808", "db": 1 } ] },
+    { "name": "Low", "variants": [
+      { "name": "Rumble", "voice": "rumble", "db": -2.5, "on": true },
+      { "name": "Sub", "voice": "sub", "db": 1 } ] },
+    { "name": "Perc 1", "reverb": 0.1, "variants": [
+      { "name": "Congas", "voice": "congas", "db": -6.5, "on": true },
+      { "name": "Bongos", "voice": "bongos", "db": -0.5 } ] },
+    { "name": "Perc 2", "reverb": 0.15, "variants": [
+      { "name": "Agogo", "voice": "agogo", "db": -6 },
+      { "name": "Rim", "voice": "rim", "db": -4 } ] },
+    { "name": "Clap", "reverb": 0.15, "variants": [
+      { "name": "Clap", "voice": "clap", "db": 5, "on": true },
+      { "name": "Snare", "voice": "snare", "db": 2.5 } ] },
+    { "name": "Hats", "variants": [
+      { "name": "Closed hat", "voice": "hatClosed", "db": 0, "on": true },
+      { "name": "Open hat", "voice": "hatOpen", "db": -5.5, "on": true } ] },
+    { "name": "Top", "variants": [
+      { "name": "Shaker", "voice": "shaker", "db": -6 },
+      { "name": "Ride", "voice": "ride", "db": -9.5 } ] },
+    { "name": "All", "variants": [] }
+  ]
+}

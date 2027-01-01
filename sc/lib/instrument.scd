@@ -77,6 +77,7 @@
 		[420, 421, 422]
 	};
 	self.pagesAll = json[\shiftLayer].asString == "true";
+	if(json[\drumMachine].asString == "true") { self.dmStems(json) };
 	track = self.loadStemTrack(path, slots, json);
 	track[\texturePatch] = json[\texturePatch].asString == "true";
 	track[\columnMix] = json[\columnMix].asString == "true";
@@ -248,6 +249,7 @@
 	} { colName.value(s, tags, m, col) } };
 	json[\stepVoices] !? { |slots| self.stepInit(track, slots) };
 	if(json[\shiftLayer].asString == "true") { self.shiftInit(track) };
+	if(json[\drumMachine].asString == "true") { track[\dmFile] = json; self.dmInit(track) };
 	track
 };
 ~ce.instKnobCC = { |self, n, k| [12, 20, 28][k - 1] + n };

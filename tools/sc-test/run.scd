@@ -922,7 +922,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 		// column's active sound stays where it was (an active one that stops stays active); a press held past
 		// lpHoldSeconds switches nothing (it makes the variant its column's active sound); every variant is lit, rows 7-8
 		// of columns 1-7 and row 7 of column 8 are dark, except the rehearsal's Freeze and Shape pads
-		check.("% Launchpad: a tap toggles a variant at once, a long press does not, every variant is lit".format(name), {
+		if(name != "031-drum-machine") { check.("% Launchpad: a tap toggles a variant at once, a long press does not, every variant is lit".format(name), {
 			var ce = ~lastCe, t = ce.track, cols = t.inst.columns, at = { |test| var pos;
 				cols.do { |c, ci| c[\variants].do { |v, ri| if(pos.isNil and: { test.(v) }) { pos = [ri + 1, ci + 1] } } }; pos };
 			var slotPos = at.({ |v| v[\slot].notNil and: { t.columns[v[\slot]].notNil } }), padPos = at.({ |v| v[\pad].notNil });
@@ -953,14 +953,142 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 				var column = cols[padPos[1] - 1];
 				expectedFocus = if(t[\columnMix]) { ce.instLast(column) } { ce.instVariant(*padPos) };
 				flipped.(padPos, { tap.(padPos) }).not and: { ce.instLast(column) === expectedFocus } };
-			slotOk and: { padOk } and: { oneTap } and: { held } and: { lit } and: { dark } and: { slotPos.notNil or: { padPos.notNil } } });
+			slotOk and: { padOk } and: { oneTap } and: { held } and: { lit } and: { dark } and: { slotPos.notNil or: { padPos.notNil } } }) };
 		// the Launch Control plays the instrument: its stems sit off the LC's numbers; a column's knobs, fader and buttons
 		// reach its active sound (the variant pressed last, else the first) and nothing else; every sound starts at level
 		// 0; another active sound: the column's CCs show its values, the first keeps its own; the fader has pickup against
 		// the active sound's level; a pad voice: fader = its Level, knob 1 = its own first knob (its knob 2: Rate or Tone,
 		// named so on the view); held Mute/Select + button 2
 		// mutes the column, held Solo/Arm + button 1 solos it (at the next bar), nothing else; impulse toggles
-		if(sequenced.not) { check.("% LC: a column plays its active sound's own controls; level with pickup, mute, solo, impulse".format(name), {
+		// the drum machine (sc/lib/drummachine.scd) through a simulated Launch Control
+		if(name == "031-drum-machine") {
+			var uid = 993, rig = { |start| var ce = loadCe.value, track = ce.loadTrack(file), sent = List[], sysex = List[];
+				var out = (noteOn: { }, control: { |o, chan, num, val| sent.add([chan, num, val]) }, sysex: { |o, bytes| sysex.add(bytes) });
+				ce.prepare(ScoreStreamPlayer.new, track); ce.patterns; ce.applyStart(start ? track[\start], {});
+				ce.dawThrottle = 0; ce.dawSysexGap = 0; ce.control = \lc; ce.transport.playing = true;
+				ce.midiPorts[uid] = (name: "LCXL3 Main / DAW Out", kind: \lc, driver: 'lcxl3-daw');
+				ce.dawStart(uid, "LCXL3 Main / DAW Out", out); ce.midiCC(1, 30, uid, 6);
+				if(start.isNil) { (5..11).do { |k| ce.midiCC(0, k, uid, 15); ce.midiCC(127, k, uid, 15) } };
+				(ce: ce, track: track, sent: sent, sysex: sysex,
+					down: { |self, num| ce.midiCC(127, num, uid, 0) }, letGo: { |self, num| ce.midiCC(0, num, uid, 0) },
+					click: { |self, num| self.down(num); self.letGo(num) },
+					// a knob from where it stands to v
+					turn: { |self, k, v| var from = ce.lcRaw[uid][k]; ce.midiCC((v * 127).round.asInteger, k, uid, 15) },
+					// (slot, step in 16ths, amp, note) of every note of bar n
+					notesIn: { |self, n| var hits = List[]; 16.do { |i| ce.tickLatches(n); ce.stemSlots.do { |slot|
+						track.slotStep(slot, (n * 16) + i).do { |x| if(x[\instrument].notNil) { hits.add([slot, (i + x[\at]).round(0.01), x[\amp], x]) } } } }; hits },
+					times: { |self, n, slot| self.notesIn(n).select { |h| h[0] == slot }.collect(_[1]).asArray.sort },
+					plays: { |self, slot| ce.instOn(track.inst.bySlot[slot]) },
+					lev: { |self, slot| ce.val(ce.slotCCs(slot)[\fader]) },
+					leds: { |self| var l = nil ! 16; sent.do { |m| if(m[0] == 0 and: { m[1].inclusivelyBetween(37, 52) }) { l[m[1] - 37] = m[2] } }; l },
+					screen: { |self| ce.lcDaw[uid][\screen] },
+					shown: { |self, k| ce.lcDaw[uid][\shown][k] }) };
+			var near = { |a, b| (a - b).abs < 0.01 }, all = { |r| r.every(_.value) or: { r.asArray.postln; false } };
+			check.("% a track button switches its track when it is let go; held with a knob it changes only that track".format(name), {
+				var x = rig.value, ce = x.ce, r = List[], level, other;
+				r.add(x.plays('1:3') and: { x.plays('2:3').not });
+				x.down(47); r.add(x.plays('2:3').not); r.add(x.leds[10] == 3); x.letGo(47); r.add(x.plays('2:3')); r.add(x.leds[10] == 13);
+				x.click(39); r.add(x.plays('1:3').not and: { x.plays('2:3') }); r.add(x.leds[2] == 15); x.click(39);
+				level = x.lev('2:3'); other = x.lev('1:3');
+				x.down(47); r.add([15, 23, 31].collect { |k| ce.instUi[\names][k] } == ["Colour", "Length", "Level"]);
+				r.add(near.(ce.val(31), 0.75)); x.turn(31, 0.3); x.turn(23, 0.1);
+				r.add(x.screen == ["Bongos  on", "level -16.0 dB", "col0 len-80"]); x.letGo(47);
+				r.add(x.plays('2:3') and: { x.lev('2:3') < (level / 2) } and: { x.lev('1:3') == other });
+				r.add(near.(ce.val(31), 0.1) and: { near.(ce.val(23), 0.5) });
+				r.add(ce.dmSound(x.track.inst.bySlot['2:3'])[\length] < 0.2 and: { ce.dmSound(x.track.inst.bySlot['1:3'])[\length] == 0.5 });
+				// two columns at once
+				x.down(41); x.down(42); x.letGo(41); x.letGo(42); r.add(x.plays('1:5').not and: { x.plays('1:6').not });
+				all.(r) });
+			check.("% group knobs reach both tracks, column 8 every drum; Novation held gives Tune, Delay, Drive".format(name), {
+				var x = rig.value, ce = x.ce, r = List[], v = { |slot| ce.dmSound(x.track.inst.bySlot[slot]) }, was;
+				x.turn(13, 0.9); r.add(v.('1:1')[\colour] > 0.85 and: { v.('2:1')[\colour] > 0.85 } and: { v.('1:2')[\colour] == 0.5 });
+				x.turn(28, 0.2); r.add(ce.stemSlots.every { |slot| v.(slot)[\length] < 0.3 }); x.turn(28, 0.5);
+				was = (13..36).collect { |k| ce.val(k) };
+				x.down(104); r.add((13..36).clump(8).collect { |ks| ce.instUi[\names][ks[0]] } == ["Tune", "Delay", "Drive"]);
+				r.add([20, 28, 36].collect { |k| ce.instUi[\names][k] } == ["Swing", "Delay", "Drive"]);
+				x.turn(17, 1); x.turn(25, 0.5); x.turn(20, 1);
+				r.add(v.('2:5')[\tune] == 12 and: { v.('2:5')[\delay] > 0.45 }); r.add(x.shown(17) == ["Clap", "Tune +12 st", "both tracks"]);
+				x.letGo(104); r.add((13..36).collect { |k| ce.val(k) } == was);
+				r.add(ce.stateVal[x.track.columns['1:5'].stateName(\echo)] > 0.1);
+				r.add(x.times(0, '1:7').every { |t| (t % 2 == 0) or: { near.(t % 2, 1.5) } });
+				x.turn(20, 0.1); r.add(ce.val(400) > 0.7 and: { ce.val(401) == 0 }); x.turn(20, 0.9); r.add(ce.val(401) > 0.7 and: { ce.val(400) == 0 });
+				x.turn(20, 0.51); r.add(ce.val(400) == 0 and: { ce.val(401) == 0 });
+				all.(r) });
+			check.("% Page down opens the steps, held with a track button those of that track; Page up always plays".format(name), {
+				var x = rig.value, ce = x.ce, r = List[], on;
+				x.click(107); r.add(ce.stepOn and: { x.screen == ["909 kick 1-16", "x...x...", "x...x..."] });
+				r.add(x.leds == (0..15).collect { |i| if(i % 4 == 0) { 5 } { 7 } });
+				x.click(40); r.add(x.times(0, '1:1') == [0, 3, 4, 8, 12]); x.click(41); r.add(x.times(1, '1:1') == [0, 3, 8, 12]);
+				x.down(107); r.add(x.screen[0] == "pick a track"); r.add(x.leds[8] == 7 and: { x.leds[0] == 3 });
+				x.click(50); r.add(x.screen[1] == "now: Open hat"); x.letGo(107);
+				on = x.plays('2:6'); r.add(on and: { x.screen == ["Open hat 1-16", "..x...x.", "..x...x."] });
+				x.click(39); r.add(x.times(2, '2:6') == [6, 10, 14] and: { x.times(2, '1:1') == [0, 3, 8, 12] });
+				r.add((13..36).clump(8).collect { |ks| ce.instUi[\names][ks[0]] } == ["Density", "Variation", "Steps"]);
+				r.add([20, 28, 36].collect { |k| ce.instUi[\names][k] } == ["Swing", "-", "-"]);
+				x.turn(34, 2 / 15); r.add(ce.stepUi[\length] == 3 and: { x.shown(34) == ["Open hat", "Steps 3", "steps"] }); x.turn(34, 1);
+				// Density of another column: the track picked there last (its first one), steps elsewhere untouched
+				x.turn(13, 1); r.add(x.times(3, '1:1').size > 4 and: { x.times(3, '2:1') == [0, 4, 8, 12] });
+				x.down(43); x.turn(18, 0.2); r.add(x.screen == ["Open hat 7", "on  vol 19%", "ch 100% roll 1x"] and: { x.shown(18)[1] == "Volume 19%" }); x.letGo(43);
+				r.add(near.(x.notesIn(4).detect { |h| h[0] == '2:6' and: { h[1] == 6 } }[2], 0.2)); r.add(x.times(4, '2:6') == [6, 10, 14]);
+				x.click(106); r.add(ce.stepOn.not and: { ce.instUi[\names][13] == "Colour" }); x.click(106); r.add(ce.stepOn.not);
+				r.add(x.plays('2:6') == on and: { near.(ce.val(13), 0.5) });
+				x.down(102); x.letGo(102); x.down(103); x.letGo(103); r.add(ce.stepOn.not and: { ce.lcDaw[uid][\mode] == 1 });
+				all.(r) });
+			check.("% a button let go in another state does nothing: no step, no track switches by accident".format(name), {
+				var x = rig.value, ce = x.ce, r = List[], steps = { ce.performSeqPreview(x.track.columns['1:1'], \kick909).collect(_.notEmpty) }, was = steps.value;
+				x.down(38); x.down(107); x.letGo(107); x.letGo(38); r.add(x.plays('1:2') and: { steps.value == was });
+				x.down(39); x.down(106); x.letGo(39); x.letGo(106); r.add(x.plays('1:3') and: { steps.value == was });
+				x.down(107); x.down(38); x.letGo(107); x.letGo(38); r.add(ce.stepStem === x.track.columns['1:2'] and: { steps.value == was } and: { x.plays('1:2') });
+				r.add(ce.dmOf[\held].every(_.isNil) and: { ce.stepState[\held].isEmpty } and: { ce.dmOf[\pick].not });
+				all.(r) });
+			check.("% Break takes kick and low out while held, Fill rolls, the closed hat cuts the open one".format(name), {
+				var x = rig.value, r = List[], slots = { |n| x.notesIn(n).collect(_[0]).asSet };
+				x.down(52); r.add(slots.(0).includes('1:1').not and: { slots.(0).includes('1:2').not } and: { slots.(0).includes('1:5') }); x.letGo(52);
+				r.add(slots.(1).includes('1:1')); r.add(x.times(1, '1:5') == [4, 12]);
+				x.down(44); r.add(x.times(2, '1:5').size == 16); x.letGo(44); r.add(x.times(3, '1:5') == [4, 12]);
+				r.add(x.notesIn(4).detect { |h| h[0] == '2:6' }[3][\hold] == 1);
+				x.click(42); r.add(x.notesIn(5).detect { |h| h[0] == '2:6' }[3][\hold] > 16);
+				all.(r) });
+			check.("% a pause keeps every value, step and track".format(name), {
+				var x = rig.value, y, r = List[], saved, view = { |rig| rig.notesIn(0).collect { |h| [h[0], h[1], h[2].round(0.001)] }.asArray };
+				x.down(47); x.turn(31, 0.4); x.letGo(47); x.click(38); x.turn(17, 0.8); x.down(104); x.turn(14, 0.9); x.letGo(104);
+				x.click(107); x.click(40); x.turn(13, 0.9);
+				saved = x.ce.jsonEvent(x.ce.toJSON(x.ce.snapshot[\start]).parseJSON);
+				y = rig.value(saved);
+				r.add(view.(x) == view.(y)); r.add(x.ce.stemSlots.every { |slot| var a = x.ce.dmSound(x.track.inst.bySlot[slot]), b = y.ce.dmSound(y.track.inst.bySlot[slot]); a.keys.every { |key| (a[key] - b[key]).abs < 1e-4 } });
+				r.add(x.ce.stemSlots.every { |slot| x.plays(slot) == y.plays(slot) and: { near.(x.lev(slot), y.lev(slot)) } });
+				r.add(near.(y.ce.val(17), 0.8));
+				all.(r) });
+			check.("% what is held survives nothing: Fill and Break across the steps, Mode 2, two buttons of a column, an unplugged LC".format(name), {
+				var x = rig.value, ce = x.ce, r = List[], kicks = { |n| x.times(n, '1:1').size }, n;
+				[44, 52].do { |b| x.down(b); x.click(107); x.letGo(b); x.click(106); r.add(ce.held(b).not) }; r.add(kicks.(0) == 4);
+				x.down(37); x.down(45); x.letGo(37); x.letGo(45); r.add(x.plays('1:1').not and: { x.plays('2:1') });
+				x.click(107); r.add(ce.stepVariant[\name] == "808 kick"); x.click(106); x.click(37); x.click(45);
+				x.down(65); x.click(41); x.letGo(65); r.add(x.leds[4] == 13); ce.tickLatches(2); r.add(x.leds[4] == 37 and: { x.leds[0] == 0 } and: { x.screen[1] == "k r c - C h -" });
+				x.click(107); x.down(65); x.click(41); x.letGo(65); ce.tickLatches(3); r.add(x.leds[0] == 5); r.add(x.times(3, '2:1') == [0, 4, 8, 12]); x.click(106);
+				ce.midiCC(0, 5, uid, 15); r.add(x.screen[1] == "- R C - C H -" or: { x.screen[1] == "k R C - C H -" });
+				ce.pickRaw[uid][\c6] = 0.2; ce.caught[uid][\c6] = false; ce.midiCC(30, 6, uid, 15); r.add(x.shown(6)[2] == "raise to 100%"); ce.midiCC(127, 5, uid, 15);
+				ce.lcDaw[uid][\mode] = 2; x.click(107); x.click(40); r.add(ce.stepUi[\steps][3]); x.click(106); ce.lcDaw[uid][\mode] = 1;
+				ce.dawRepaint(uid); r.add(x.leds[0] == 5 and: { x.leds[3] == 23 });
+				// the mouse's Launch Control beside the real one
+				ce.kbdKey(\small, 1); r.add(ce.instUi[\names][13] == "Tune"); ce.kbdKey(\small, 0); ce.kbdKey('page-down', 1); ce.kbdButton(39, 127, 1); ce.kbdButton(39, 0, 1); ce.kbdKey('page-down', 0);
+				r.add(ce.stepVariant[\name] == "Congas" and: { ce.instUi[\inst][\drums][\screen][0] == "Congas 1-16" }); ce.kbdKey('page-up', 1); ce.kbdKey('page-up', 0);
+				x.down(52); x.down(104); x.down(38); ce.midiGone(uid); r.add(ce.held(52).not and: { ce.shiftOn.not } and: { ce.dmOf[\held].every(_.isNil) });
+				all.(r) });
+			check.("% the 808 rings over the bar line, a swung closed hat cuts the open one when it sounds".format(name), {
+				var x = rig.value, ce = x.ce, r = List[], hold = { |n, slot, step| x.notesIn(n).detect { |h| h[0] == slot and: { h[1].floor == step } }[3][\hold] };
+				x.click(45); x.click(107); [37, 41, 45].do { |b| x.click(b) }; x.click(106); r.add(near.(hold.(0, '2:1', 12), 16));
+				r.add(near.(hold.(1, '2:6', 2), 1)); x.down(104); x.turn(20, 1); x.letGo(104); r.add(near.(hold.(2, '2:6', 2), 1.5));
+				all.(r) });
+			check.("% the screen and the knob texts fit the Launch Control, a change of state sends few messages".format(name), {
+				var x = rig.value, ce = x.ce, r = List[], n, names = x.track.inst.columns.collect { |c| c[\variants].collect(_[\name]) ++ [c[\name]] }.flatten;
+				r.add(x.screen == ["play  128 bpm", "K R C - C H -", "- - - - - O -"]);
+				r.add(names.every { |t| t.size <= 11 });
+				n = x.sysex.size; x.down(104); x.letGo(104); r.add(x.sysex.size - n < 70);
+				r.add(x.sysex.every { |b| b.size <= 30 });
+				all.(r) or: { x.screen.postln; (x.sysex.size - n).postln; false } });
+		};
+		if(sequenced.not and: { name != "031-drum-machine" }) { check.("% LC: a column plays its active sound's own controls; level with pickup, mute, solo, impulse".format(name), {
 			var ce = loadCe.value, t = ce.loadTrack(file), send = { |m| }, c, v, w, p, n, pn, cc, ccw, col, other, pressed = 0, steps = List[];
 			var near = { |a, b| (a - b).abs < 1e-6 }, press = { |x| ce.setCC(x, 1, send); ce.setCC(x, 0, send) };
 			var focus = { |x| ce.lpIn(\focus, ce.lpNote(t.inst.columns[x[\ci]][\variants].indexOf(x) + 1, x[\ci] + 1), 127) };

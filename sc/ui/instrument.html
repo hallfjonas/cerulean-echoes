@@ -114,6 +114,24 @@ body{text-transform:lowercase;color:var(--text);font-family:var(--font);display:
 .line .beats i{width:calc(var(--u) * .2);height:calc(var(--u) * .2);border-radius:50%;background:var(--track)}
 .line i.done{background:var(--off)}.line i.now{background:var(--text)}
 .warn{color:var(--accent);font-weight:600}
+/* lcOnly (the drum machine): no Launchpad; the whole Launch Control in the real one's proportions (measured on Novation's
+   photo; --u = the distance of two columns), its screen and named buttons on the left; spectrum and history beside it */
+body.lconly{--u:min(calc(95vw / 17.6), calc(95vh / 9.9));--W:calc(10.3 * var(--u))}
+.lconly .stage{grid-template-columns:var(--W) calc(var(--u) * 6.9);grid-template-rows:auto;column-gap:calc(var(--u) * .35)}
+.lconly .lc{grid-template-columns:calc(var(--u) * 1) calc(var(--u) * .46) repeat(8, var(--u));column-gap:0;row-gap:0;padding:calc(var(--u) * .2) calc(var(--u) * .42) calc(var(--u) * .25);
+  grid-template-rows:calc(var(--u) * .36) repeat(3, calc(var(--u) * 1.24)) calc(var(--u) * 3.5) calc(var(--u) * .78) calc(var(--u) * .78)}
+.lconly .beside{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));row-gap:calc(var(--u) * .28);min-width:0}
+.lconly .beside>*{min-height:0;min-width:0;margin:0}
+.lconly .fd .slot{height:calc(var(--u) * 2.82)}
+.lconly .lc>.bt{height:calc(var(--u) * .52);width:calc(100% - var(--u) * .06);place-self:center;border:1px solid var(--edge)}
+.lcscreen{align-self:center;height:calc(var(--u) * .8);width:calc(var(--u) * 1.4);border:1px solid var(--off);border-radius:calc(var(--u) * .05);display:flex;flex-direction:column;justify-content:space-evenly;
+  padding:0 calc(var(--u) * .05);font-size:calc(var(--u) * .116);line-height:1.15;white-space:pre;text-transform:none;overflow:hidden}
+.nb{display:grid;grid-template-columns:1fr 1fr;place-self:center stretch;height:calc(var(--u) * .5);position:relative}
+.nb[data-cap]::before{content:attr(data-cap);position:absolute;bottom:calc(100% + var(--u) * .04);width:100%;text-align:center;color:var(--off);font-size:clamp(7px, calc(var(--u) * .12), 12px)}
+.nb.stack{grid-template-columns:1fr;grid-template-rows:1fr 1fr;height:calc(var(--u) * 1)}
+.nb.top{align-self:start;margin-top:calc(var(--u) * .2)}.nb.low{align-self:end;margin-bottom:calc(var(--u) * .2)}
+.nb.mod{grid-template-columns:calc(var(--u) * 1) 1fr;height:calc(var(--u) * .52)}
+.nb .bt{border:1px solid var(--edge);border-radius:calc(var(--u) * .05);font-size:clamp(7px, calc(var(--u) * .13), 13px)}
 </style>
 </head>
 <body data-theme="minimal">
@@ -125,7 +143,7 @@ const PALETTE = { 1: '#3a3a38', 3: '#ffffff', 5: '#ff4d4d', 7: '#7a2a2a', 9: '#f
   15: '#7a7a2a', 21: '#4dff4d', 23: '#2a7a2a', 37: '#4dffff', 39: '#2a7a7a', 45: '#4d4dff', 47: '#2a2a7a', 53: '#ff4dff',
   55: '#7a2a7a' }
 const BRIGHT = new Set([3, 5, 9, 13, 21, 37, 45, 53])
-const S = { lp: null, beat: null, layout: null, state: null, cc: [], params: {}, spec: new Float32Array(48), specAt: -1e9, hist: [], beatsAt: [] }
+const S = { lp: null, beat: null, layout: null, state: null, cc: [], params: {}, spec: new Float32Array(48), specAt: -1e9, pressed: {}, hist: [], beatsAt: [] }
 const $ = id => document.getElementById(id)
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
 const clamp = v => Math.min(1, Math.max(0, v))
@@ -206,6 +224,28 @@ const sendCc = (cc, v, button = false) => {
   update()
   if (!flushing) { flushing = true; requestAnimationFrame(flush) }
 }
+const sendButtonCc = (cc, v, button) => sendCc(cc, v, button)
+// lcOnly: a click is a press on a Launch Control of its own, so held Solo, Mute, Page and Novation count
+const postAct = (kind, args) => { sendPendingCc(); return ordered(() => fetch('act', { method: 'POST', body: JSON.stringify([{ kind, args }]), keepalive: true })) }
+const pressLc = (cc, v) => postAct('keybtn', [cc, v ? 127 : 0, 1])
+// the LC's named buttons: a click presses, a right-click holds until the next one (one mouse, two hands on the LC)
+const NAMED = { 'page-up': ['▲', 'play'], 'page-down': ['▼', 'steps · held + a track button: that track\'s steps'], 'track-left': ['◀'], 'track-right': ['▶'],
+  shift: ['shift'], mode: ['mode'], record: ['●', 'record'], play: ['▶', 'start / stop'], small: ['nov', 'Novation button · held: tune, delay, drive'],
+  solo: ['solo', 'held + top button: solo the column'], mute: ['mute', 'held + bottom button: mute the column'] }
+const named = name => {
+  const [text, job] = NAMED[name], b = el('button', 'bt' + (job ? '' : ' free')); b.dataset.name = name
+  b.append(el('span', 'tx', text)); b.title = job ? job + (['small', 'solo', 'mute', 'page-down'].includes(name) ? ' · right-click holds it' : '') : 'no job here'
+  if (!job) return b
+  const key = down => postAct('key', [name, down])
+  b.addEventListener('pointerdown', e => { if (e.button !== 0) return; b.setPointerCapture(e.pointerId); b.classList.add('down'); key(1) })
+  const up = () => { if (b.classList.contains('down')) { b.classList.remove('down'); key(0) } }
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up)
+  b.addEventListener('contextmenu', e => { e.preventDefault(); if (['small', 'solo', 'mute', 'page-down'].includes(name)) key(S.pressed[name] ? 0 : 1) })
+  return b
+}
+const paintNamed = () => document.querySelectorAll('.bt[data-name]').forEach(b => { const d = S.state?.inst?.drums, name = b.dataset.name
+  b.classList.toggle('held', !!S.pressed[name])
+  b.classList.toggle('on', !!d && (name === 'page-up' ? !d.steps : name === 'page-down' ? d.steps : name === 'small' && d.tune)) })
 const sendPendingCc = () => {
   if (!outbox.length) return
   const batch = outbox; outbox = []
@@ -240,15 +280,15 @@ const fader = cc => {
   return f
 }
 const button = cc => {
-  const b = el('button', 'bt'); b.dataset.cc = cc
+  const b = el('button', 'bt'), sendCc = S.lp?.lcOnly ? pressLc : sendButtonCc; b.dataset.cc = cc
   b.append(el('span', 'tx'))
   b.addEventListener('pointerdown', e => { if (e.button !== 0) return; b.setPointerCapture(e.pointerId); b.classList.add('down'); sendCc(cc, 1, true) })
   const up = () => { if (!b.classList.contains('down')) return; b.classList.remove('down'); sendCc(cc, 0, true) }
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up)
-  // step mode: a right-click holds a step, so the mouse is free for the knobs; another one lets go
-  b.addEventListener('contextmenu', e => { const steps = S.state?.inst?.step
-    if (!steps) return
-    e.preventDefault(); sendCc(cc, steps.held.includes(cc - 37) ? 0 : 1, true) })
+  // a right-click holds a step (step mode) or a track (drum machine), so the mouse is free for the knobs; another one lets go
+  b.addEventListener('contextmenu', e => { const held = S.state?.inst?.step?.held ?? S.state?.inst?.held
+    if (!held) return
+    e.preventDefault(); sendCc(cc, held.includes(cc - 37) ? 0 : 1, true) })
   return b
 }
 
@@ -460,7 +500,7 @@ const build = () => {
   const lp = S.lp
   if (!lp) return
   const hasShift = lp.top?.[4] === 'shift'
-  const key = JSON.stringify([lp.name, lp.columns, lp.rows, hasShift, lp.side, !!lp.texture, S.layout?.tags, S.layout?.patches, S.layout?.lfoBank])
+  const key = JSON.stringify([lp.name, lp.columns, lp.rows, hasShift, lp.side, !!lp.texture, !!lp.lcOnly, S.layout?.tags, S.layout?.patches, S.layout?.lfoBank])
   if (built === key) return
   built = key
   cancelGestures()
@@ -475,8 +515,21 @@ const build = () => {
     el('span', '', lp.rows?.[6] ?? ''), el('span', '', lp.rows?.[7] ?? ''))
   // the LC: column names, three knob rows, the faders (the whole mix), mute, page; column 8 = Chapter and Break
   const lc = el('div', 'box lc lcrows')
-  const row = make => { for (let n = 1; n <= 8; n++) { const x = make(n); if (n === 8) x.classList.add('c8'); lc.append(x) } lc.append(el('div')) }
-  row(n => { const name = n === 8 ? 'global' : lp.columns[n - 1]?.name ?? ''; const d = el('div', name && n < 8 ? 'colname' : 'colname free', name)
+  // lcOnly: left of the rows as on the device (docs/reference/lcxl3-daw-mode.md): [grid row, names, class, caption]
+  if (lp.lcOnly) {
+    const put = (node, row, col) => { node.style.gridRow = row; node.style.gridColumn = col; lc.append(node) }
+    const sc = el('div', 'lcscreen'); for (let i = 0; i < 3; i++) sc.append(el('span')); put(sc, 2, '1 / 3')
+    for (const [row, names, cls, cap] of [[3, ['page-up', 'page-down'], '', 'page'], [4, ['track-left', 'track-right'], '', 'track'],
+      [5, ['record', 'play'], 'stack top'], [5, ['shift', 'mode'], 'stack low'], [6, ['solo', 'small'], 'mod'], [7, ['mute'], 'mod']]) {
+      const box = el('div', 'nb ' + cls); if (cap) box.dataset.cap = cap
+      box.append(...names.map(named)); put(box, row, cls === 'mod' ? '1 / 3' : 1) }
+  }
+  let at = 0
+  const row = make => { at++
+    for (let n = 1; n <= 8; n++) { const x = make(n); if (n === 8) x.classList.add('c8')
+      if (lp.lcOnly) { x.style.gridRow = at; x.style.gridColumn = n + 2 }
+      lc.append(x) } if (!lp.lcOnly) lc.append(el('div')) }
+  row(n => { const name = n === 8 ? (lp.lcOnly ? 'all' : 'global') : lp.columns[n - 1]?.name ?? ''; const d = el('div', name && n < 8 ? 'colname' : 'colname free', name)
     d.dataset.col = n; return d })
   for (const k of [1, 2, 3]) row(n => knob(KCC[k - 1] + n))
   row(n => fader(4 + n))
@@ -535,7 +588,8 @@ const build = () => {
   count.append(bars, beats)
   line.append(Object.assign(el('span', 'what'), { id: 'what' }), count)
   info2.append(hist, line)
-  stage.append(rail1, lc, info1, rail2, grid, info2)
+  document.body.classList.toggle('lconly', !!lp.lcOnly)
+  if (lp.lcOnly) { const beside = el('div', 'beside'); beside.append(info1, info2); stage.append(lc, beside) } else stage.append(rail1, lc, info1, rail2, grid, info2)
   document.body.append(stage)
   new ResizeObserver(() => { fit(liveCv); fit(histCv); drawHist() }).observe(stage)
   update(); updateModPanel(); showBeat()
@@ -639,11 +693,11 @@ const update = () => {
     const name = lower(cc === 12 ? tagName('g.fader') : (st.names?.[cc] || 'level'))
     setText(f.querySelector('.lab'), name); f.classList.toggle('free', !name)
   })
-  document.querySelectorAll('.bt').forEach(b => {
+  document.querySelectorAll('.bt[data-cc]').forEach(b => {
     const cc = +b.dataset.cc, top = cc <= 44, n = cc - (top ? 36 : 44)
     let text = '', on = false, next = false, title = ''
     const steps = st.inst?.step, step = n + (top ? 0 : 8)
-    b.classList.toggle('held', !!steps?.held?.includes(step - 1))
+    b.classList.toggle('held', !!(steps?.held ?? st.inst?.held)?.includes(step - 1))
     if (steps) {   // step mode: the 16 buttons are the voice's steps; beyond the length: empty
       const used = step <= steps.length
       text = used ? String(step) : ''; on = used && steps.steps[step - 1]
@@ -654,7 +708,7 @@ const update = () => {
       title = next ? g[0] + ' → ' + g[1] : text
     } else if (top) {
       const [now, nxt] = st.rows?.['foundation:' + n] ?? []
-      next = !!nxt && nxt !== now; text = now ?? ''; title = next ? now + ' → ' + nxt : text
+      next = !!nxt && nxt !== now; text = now ?? ''; title = next ? now + ' → ' + nxt : text; on = !!st.on?.[cc]
     } else {
       text = st.labels?.[cc] ?? tagName(`16:${n}.b2`) ?? ''; on = !!st.on?.[cc]; title = text
     }
@@ -676,6 +730,8 @@ const update = () => {
     const col = +p.dataset.col
     p.classList.toggle('cur', !S.lp?.seq && col <= 7 && (last[col - 1] || 1) === +p.dataset.row && !!S.lp?.columns?.[col - 1]?.variants?.[+p.dataset.row - 1])
   })
+  document.querySelectorAll('.lcscreen span').forEach((line, i) => { line.textContent = st.inst?.drums?.screen?.[i] || ' ' })
+  paintNamed()
   showWhat()
 }
 
@@ -692,7 +748,7 @@ const showWhat = () => {
   const focused = edit && (edit.page
     ? [edit.page, edit.name, selected && selected + (seq.pending != null ? ' queued' : '')].filter(Boolean).join(' · ')
     : `editing ${edit.name} · ${groups}`)
-  setText(node, [steps && `steps · ${steps.name} · ${steps.patterns ? 'pick a pattern' : `pattern ${steps.pattern} · length ${steps.length}`}`, focused, bpm && bpm + ' bpm', mood, S.beat?.chord].filter(Boolean).join(' · '))
+  setText(node, [steps && `steps · ${steps.name} · ${steps.patterns ? 'pick a pattern' : `${steps.pattern ? `pattern ${steps.pattern} · ` : ''}length ${steps.length}`}`, focused, bpm && bpm + ' bpm', mood, S.beat?.chord].filter(Boolean).join(' · '))
 }
 const showBeat = () => {
   const b = S.beat
@@ -704,7 +760,7 @@ const showBeat = () => {
 
 // ---- the live spectrum: SC's master output (/ce/spectrum, 48 bands 0..1), dots as in index.html; peaks fall back ----
 // one pad's width (--u, measured: the variable itself is an expression), the time strip on the right, the label size
-const unit = () => document.querySelector('.pad')?.getBoundingClientRect().width || 40
+const unit = () => document.querySelector('.pad')?.getBoundingClientRect().width || document.querySelector('.kn')?.getBoundingClientRect().width || 40
 const N = 48, GUT = () => Math.max(14, Math.round(unit() * .4))
 const peaks = new Float32Array(N)
 const fit = cv => { if (!cv) return; const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1
@@ -792,6 +848,7 @@ const connect = () => {
       })
       S.state = data; update()
     }
+    else if (type === 'press' && Array.isArray(data)) { S.pressed[data[0]] = data[1] > 0; paintNamed() }
     else if (type === 'midi' && Array.isArray(data) && parent !== window) parent.postMessage({ midiPorts: data }, location.origin)
     else if (type === 'params') { S.params = data ?? {}; paramMine.clear(); updateModPanel() }
     else if (type === 'param') {

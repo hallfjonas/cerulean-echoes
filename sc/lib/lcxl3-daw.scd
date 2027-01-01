@@ -214,7 +214,7 @@
 		(37..52).do { |i| self.dawSend(st, { st.out.control(0, i,
 			if(i <= 44) { 25 } { if(self.drumRole(uid)) { 0 } { 37 } }) }) };
 		self.surfScreen(st);
-		st.led = (); st.ledMode = ();
+		st.led = (); st.ledMode = (); st.stepLed = nil;
 		self.dawNames(uid);
 		(5..12).do { |k| self.dawTopLed(st, k) };
 		self.dawTransportLeds;
