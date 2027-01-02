@@ -84,6 +84,7 @@ the SC IDE.
 - **D2 Strudel engine: kept only while it costs no maintenance.** No new features for it; the first time it needs
   real work (a Strudel update breaks it, a player feature would need a Strudel-side copy), it is removed instead.
 - **D3 Remote / phone access: not for now.** The player keeps answering only its own pages on this machine.
+  2026-12-26: opt-in trial for an iPad in the same network (`CE_LAN=1`, `tools/trajectory/README.md`); off by default.
 - **D4 Tools:** see "Tools after the switch" below.
 
 Retired on 2026-11-20 (git history keeps them): the rock, EDM and classical tracks (012, 013, 015) and
