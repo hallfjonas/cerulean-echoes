@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "checked": "2026-12-19",
+  "license": "unknown",
+  "source": "tools/sc-port/reverb-ir.mjs (removed 2026-11-27, in git history)",
+  "author": "measured in this repository from the superdough reverb",
+  "attribution": "",
+  "verified": false,
+  "notes": "Impulse responses measured from the orbit reverb of Strudel superdough (noise generated at runtime). Status of such a measurement not established; the repository has no LICENSE file."
+}

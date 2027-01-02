@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "checked": "2026-12-19",
+  "license": "unknown",
+  "source": "https://github.com/felixroos/webaudiofontdata",
+  "author": "not recorded (WebAudioFont data by surikov, zones from the soundfonts JCLive and Aspirin)",
+  "attribution": "",
+  "verified": false,
+  "notes": "The MIT licence of felixroos/webaudiofontdata covers its code. The README links licences only for the soundfonts GeneralUserGS and FluidR3; for JCLive and Aspirin (the soundfonts used here) none was found (read 2026-12-19). Licence of these zones not established."
+}

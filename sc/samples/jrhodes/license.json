@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "checked": "2026-12-19",
+  "license": "CC-BY-4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://github.com/sfzinstruments/jlearman.jRhodes3d",
+  "author": "Jeffrey Learman",
+  "verified": true,
+  "attribution": "Samples are from jRhodes3d by Jeffrey Learman - https://github.com/sfzinstruments/jlearman.jRhodes3d - CC BY 4.0",
+  "notes": "LICENSE of the source repository read: samples CC BY 4.0 (control files CC0). The four file names exist in that repository (jRhodes3d-mono); sc/samples/CREDITS.md names only \"jRhodes3d\" without a URL, so the match is by file name."
+}
