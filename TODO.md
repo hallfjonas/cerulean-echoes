@@ -30,9 +30,9 @@ Next, in this order (texture-machine epic):
   listen (a BPM sweep in 019 and one steady track against main).
 - **B4 mastering:** pads too quiet, sparse / ticky stems too loud. Run `stem-loudness.mjs` on the track, gains from
   the table, new stem versions only; copy the levels to 030. Goal: semi-automated mastering for every stem track.
-- **B3 better reverb:** `\ce_reverb_jp` (JPverb) and `\ce_reverb_nh` (NHHall) beside the IR reverb, track option
-  `"reverb": "ir" | "jp" | "nh"`, fallback when the class is missing, CI installs sc3-plugins. Half built (branch
-  `feat/reverb-ab`). A/B by ear on test copies of 019.
+- **B3 better reverb:** decided by ear on 2027-01-02: JPverb. Built for 031 (`sc/lib/reverbjp.scd`, `jp` on an orbit; the plugin lies in
+  `sc/plugins/`, nothing to install). Next: Jonas listens, then the other tracks. The convolution they use leaves out its first 20 ms
+  (`PartConv Error: no spareblocks`). `feat/reverb-test-case` has the older test with NHHall and is no longer needed.
 
 Further concrete items from `sc/PLAN-SOUND-QUALITY.md` (not built):
 - 2.1 import step: convert new samples to 48 kHz in `/add-sample`.

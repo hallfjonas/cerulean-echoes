@@ -81,6 +81,9 @@ five positions on every track (2027-01-01): it changes the sound all the way, at
 
 ## For the file
 
+The reverb is JPverb (`sc/lib/reverbjp.scd`, a plugin in `sc/plugins/`), as long and as loud as the convolution it replaces; if the
+plugin does not load, the convolution plays. Only this track has it: an orbit asks for it with `jp` in the frame.
+
 `sc/tracks/031-drum-machine/031-drum-machine.instrument`: `"drumMachine": true`, per column a name, an optional start `reverb` and two
 `variants` with `voice` (a key of `~ce.dmVoices`), `db` and `on`. To change a column, change its two voices. Code:
 `sc/lib/drummachine.scd` (layout, sounds, start patterns), `sc/sounds/drum*.scd`, `sc/sounds/kick909Body.scd`;
