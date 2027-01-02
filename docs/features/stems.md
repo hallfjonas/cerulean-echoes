@@ -453,6 +453,11 @@ A stem track is `sc/tracks/<id>/<id>.track`, JSON, schema `sc/stems/track.schema
   soundscapes).
 - Fog, Thin, Tension, Master and Break are the same in every stem track (CC 20, 28, 36, 12, 52; Mode 2 + 48).
   `swing` is how far the off 16ths come late, as a fraction of a 16th.
+- `reverb` (optional): the orbits' reverb, `"ir"` (the IR convolution, the default and every live track's), `"jp"`
+  (JPverb) or `"nh"` (NHHall); `reverbGain` (dB) evens an algorithmic reverb's level out against the IR's (without
+  it: a measured trim per room size, `~ce.reverbTrim` in `sc/lib/mixer.scd`). Both
+  algorithmic reverbs need sc3-plugins; without them the track plays the IR convolution and says so in the post window
+  and the event log. Test copy: `sc/tracks/019-lsd-opus-reverb/`; renders and numbers: `tools/sc-port/reverb-ab.mjs`.
 - `start`: the state the track starts in, set before the first note (see "Start state" below).
 - A stem track is never overwritten by a swap or the designers: they write a new track file ("Save as").
 

@@ -72,7 +72,9 @@
 // Reverb return of one orbit: convolution with the impulse response Strudel's orbit reverb has for that room size
 // (measured from superdough, tools/sc-port/reverb-ir.mjs). irL / irR: PartConv spectral buffers.
 // PartConv answers fftSize / 2 − blockSize samples late (2048: 20 ms). So the IR is split: its head (those samples)
-// with fftSize = 2 × blockSize (no delay), the rest with 2048, whose delay is exactly the head's length: no pre-delay.
+// with fftSize = 2 × blockSize, the rest with 2048, whose delay is exactly the head's length. Meant as no pre-delay,
+// but the head never plays: PartConv needs fftSize ≥ 4 × blockSize ("PartConv Error: no spareblocks" on the server),
+// so the first ~20 ms of every room are silent and act as a 20 ms pre-delay (docs/research/robustness.md, risk 5).
 // lowCut: high-pass (Hz) on the input, 0 = none (club safety, see the top).
 ~ce.defs[\ce_reverb] = SynthDef(\ce_reverb, { |in, out, headL, headR, tailL, tailR, headSize = 128, tailSize = 2048,
 	lowCut = 0|
@@ -80,6 +82,72 @@
 	Out.ar(out, [PartConv.ar(sig[0], headSize, headL) + PartConv.ar(sig[0], tailSize, tailL),
 		PartConv.ar(sig[1], headSize, headR) + PartConv.ar(sig[1], tailSize, tailR)]);
 });
+
+// Algorithmic reverbs from sc3-plugins (A/B against the convolution above; a track picks one with reverb: "jp" /
+// "nh", ~ce.reverbKind). Same in / out / lowCut as ce_reverb. rt60: the decay time (s) of the orbit's IR (measured,
+// ~ce.reverbRt60); pre: pre-delay (s) on the input. Each is built only where its UGen is installed: the class is looked
+// up by name (a plain JPverb in the code would not compile without the plugins). They live in ~ce.reverbDefs, not in
+// ~ce.defs: prepare sends one only to a server whose track picks it (a server without the plugins gets no
+// "UGen not installed" error, and a track with the default sends what it always sent).
+~ce.reverbDefs = ();
+// JPverb (Julian Parker, DEIND, sc3-plugins): Lexicon / Alesis-like, rich chorused tails, good on synths. size scales
+// its delay lines (below 1 it sounds metallic, ~ce.reverbJpSize). Needs a bigger server memSize (engine.scd).
+if(\JPverb.asClass.notNil) {
+	~ce.reverbDefs[\ce_reverb_jp] = SynthDef(\ce_reverb_jp, { |in, out, rt60 = 1, size = 1, damp = 0.2, pre = 0.02, gain = 1,
+		lowCut = 0|
+		var sig = DelayN.ar(~ce.fxHp(In.ar(in, 2), lowCut), 0.1, pre.clip(0, 0.1));
+		Out.ar(out, \JPverb.asClass.ar(sig, rt60, damp, size, 0.707, 0.1, 2, 0.8, 1, 0.7, 500, 3000) * gain);
+	})
+};
+// NHHall (Nathan Ho, nh-ugens, MIT): a hall with RT60, stereo spread, low / high damping and slow modulation. No
+// pre-delay of its own: a DelayN in front.
+if(\NHHall.asClass.notNil) {
+	~ce.reverbDefs[\ce_reverb_nh] = SynthDef(\ce_reverb_nh, { |in, out, rt60 = 1, pre = 0.02, gain = 1, lowCut = 0|
+		var sig = DelayN.ar(~ce.fxHp(In.ar(in, 2), lowCut), 0.1, pre.clip(0, 0.1));
+		Out.ar(out, \NHHall.asClass.ar(sig, rt60, 0.5, 200, 0.6, 4000, 0.5, 0.5, 0.5, 0.2, 0.3) * gain);
+	})
+};
+// The reverb a track asks for (track.reverb: "ir" = the convolution, default; "jp"; "nh"), if its SynthDef was built;
+// else the convolution, said in the post window and the status, and kept in reverbNote: prepare runs before the UI
+// is up, so the engine sends the note to the player's event log after startUI (~ce.sendReverbNote).
+~ce.reverbKind = { |self, track|
+	var want = (track[\reverb] ? "ir").asString, def = (jp: \ce_reverb_jp, nh: \ce_reverb_nh)[want.asSymbol];
+	var fallBack = { |note| note.warn; self.status("Reverb", note); self.reverbNote = note; \ir };
+	self.reverbNote = nil;
+	case
+	{ want == "ir" } { \ir }
+	{ def.isNil } { fallBack.("reverb '%' unknown (ir, jp, nh): convolution".format(want)) }
+	{ self.reverbDefs[def].isNil } {
+		fallBack.("reverb '%' needs sc3-plugins (%), not installed: convolution instead (sc/README.md)".format(want,
+			(jp: "JPverb", nh: "NHHall")[want.asSymbol])) }
+	{ want.asSymbol }
+};
+// the fallback note of the last prepare to the player's event log (call after startUI: before it nothing is sent)
+~ce.sendReverbNote = { |self| self.reverbNote !? { |note| self.logEvent(\reverb, note) } };
+// The room size of an orbit, read from its IR's file name (ir/orbit-<size>.wav → "1.6"), nil if it has none.
+~ce.roomSize = { |self, o| var m = o[\ir].asString.findRegexp("orbit-([0-9.]+)\\.wav"); if(m.size > 1) { m[1][1] } };
+// Level trim (dB) of an algorithmic reverb per room size, so the same Reverb send gives as much room as the IR:
+// measured with pink noise through each return (tools/sc-port/reverb-ab.mjs, CI run 50495257299, 2026-12-19: the
+// algorithmic return's wet loudness above the IR's, negated); other sizes: the mean of the four. Used when a track gives no
+// reverbGain. The IR has no trim (its path is unchanged).
+~ce.reverbTrim = (
+	jp: Dictionary["1.6" -> -6.9, "4" -> -3.1, "2.6" -> -4.9, "6.5" -> -1.0, \mean -> -4.0],
+	nh: Dictionary["1.6" -> -8.1, "4" -> -9.0, "2.6" -> -8.7, "6.5" -> -9.1, \mean -> -8.7]);
+// The gain (dB) of orbit n's algorithmic return: track.reverbGain, a number (every orbit) or a dictionary by orbit
+// number (a render scenario's per-room match); else the trim of its room size.
+~ce.reverbGainDb = { |self, track, n, o|
+	var g = track[\reverbGain], t = self.reverbTrim[self.reverb], size = self.roomSize(o);
+	var trim = t !? { (size !? { t[size] }) ?? { t[\mean] } } ? 0;
+	case
+	{ g.isNil } { trim }
+	{ g.isKindOf(Dictionary) } { (g[n] ?? { g[n.asString] } ?? { g[n.asString.asSymbol] }) !? (_.asFloat) ? trim }
+	{ g.asFloat } };
+// Decay time (s, RT60) of an orbit's IR from its room size: Strudel's IRs decay in 0.92 s per unit of size (Schroeder
+// T20 × 3, measured from sc/samples/ir/orbit-*.wav: 0.6 → 0.55 s, 1.6 → 1.47 s, 4 → 3.69 s, 6.5 → 6.03 s).
+// The size is read from the IR's file name (ir/orbit-<size>.wav); an orbit may give rt60 itself.
+~ce.reverbRt60 = { |self, o| o[\rt60] ?? { self.roomSize(o) !? { |size| 0.92 * size.asFloat } ? 1.5 } };
+// JPverb's size from the decay: 1 (no smaller, metallic) for short rooms, up to 3 for the 6 s hall.
+~ce.reverbJpSize = { |self, rt60| rt60.linlin(1, 6, 1, 3) };
 
 // Master: club safety (safety > 0), trim, limiter (ceiling -1 dBFS, should hardly work), hardware out 1/2.
 // Safety, in this order: Sanitize first (an exploding filter's NaN / inf becomes silence before it reaches, and

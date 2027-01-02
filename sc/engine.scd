@@ -237,6 +237,7 @@ loadTrack = { |path, slots, init|
 	ce.repaint;     // LEDs, screen (this track's name and control names) and knobs of every LC in DAW mode
 	ce.player = pattern.play(~ceClock, quant: 1);
 	ce.startUI;
+	ce.sendReverbNote;   // a reverb the track asked for that is not installed (mixer.scd): into the event log
 	~ce = ce;
 	baselineJSON = ce.toJSON(ce.snapshot);
 	toPlayer.sendMsg('/ce/loaded', track.name.asString);
