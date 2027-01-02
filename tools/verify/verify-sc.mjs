@@ -8,6 +8,9 @@
 // stem library is checked (stems/check-stems.mjs). Sample Designer projects: when a .sample.json is named or anything
 // under sc/lab/samples changed, every project is checked (sound-lab/sample-project.mjs).
 // usage (in tools/): npm run verify-sc -- [<track.scd | track.track | track.instrument | file.stem | file.sample.json> …]
+//   sounds   when anything under sc/sounds or sc/lib/sounds.scd changed (or a sound file is named): every sound loads and passes
+//            ~ce.checkSound (sc-test/check-sounds.scd); a sound whose UGen is not installed is skipped with a message,
+//            stereo below ~120 Hz in a bass / sub / kick is a warning; skipped without sclang
 //   no files: every SC track whose folder (sc/tracks/<id>/) changed vs HEAD (git status), and the SC track of every
 //   changed auto-perform script
 // No sound: sclang plays into a score in the language, no server starts. Exit 1 if a step fails.
@@ -20,6 +23,7 @@ import { checkTrack, tagSource } from '../trajectory/check-perform.mjs'
 import { findSclang } from '../trajectory/sc-link.mjs'
 import { checkFiles, libraryFiles } from '../stems/check-stems.mjs'
 import { checkAll } from '../sound-lab/sample-project.mjs'
+import { soundsLine } from './sounds-report.mjs'
 
 const tools = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const root = path.resolve(tools, '..')
@@ -55,6 +59,20 @@ if (stemsChanged) {
     ? broken.map(r => `${path.basename(r.file)}: ${r.errors.join('; ')}`).join(' | ') : `${results.length} stem and track files`)
 }
 
+const inSounds = a => /\/sc\/sounds\/[^/]+\.scd$/.test(path.resolve(cwd, a))
+const soundsChanged = named.length ? named.some(inSounds) : changed().some(f => /^sc\/(sounds\/|lib\/sounds\.scd)/.test(f))
+if (soundsChanged) {
+  const sc = findSclang()
+  if (!sc) line('sound library', 'sounds', 'skip', 'sclang not installed')
+  else {
+    const t0 = performance.now()
+    const run = spawnSync(sc, [path.join(tools, 'sc-test', 'check-sounds.scd')], { encoding: 'utf8', timeout: 300e3 })
+    const [status, detail] = soundsLine(`${run.stdout}\n${run.stderr}`, run.status)
+    failed ||= status === 'FAIL'
+    line('sound library', 'sounds', status, detail, ((performance.now() - t0) / 1000).toFixed(1) + 's')
+  }
+}
+
 const samplesNamed = args.filter(a => a.endsWith('.sample.json'))
 if (samplesNamed.length || (!named.length && changed().some(f => f.startsWith('sc/lab/samples/')))) {
   const results = checkAll()
@@ -66,14 +84,14 @@ if (samplesNamed.length || (!named.length && changed().some(f => f.startsWith('s
 
 // a named .scd that is not a track itself (a frame, a stem's code) stands for the track(s) of its folder
 const files = named.length
-  ? [...new Set(named.filter(a => !a.endsWith('.stem') && !inStems(a)).map(a => path.resolve(cwd, a)).flatMap(file => {
+  ? [...new Set(named.filter(a => !a.endsWith('.stem') && !inStems(a) && !inSounds(a)).map(a => path.resolve(cwd, a)).flatMap(file => {
     const id = path.basename(path.dirname(file))
     return path.dirname(path.dirname(file)) === scTracks && path.basename(file, path.extname(file)) !== id
       ? tracksOf(id) : [file]
   }))]
   : args.length ? [] : changedTracks()
 if (!files.length) {
-  if (!stemsChanged && !samplesNamed.length) console.log('no changed SuperCollider tracks')
+  if (!stemsChanged && !samplesNamed.length && !soundsChanged) console.log('no changed SuperCollider tracks')
   process.exit(failed ? 1 : 0)
 }
 

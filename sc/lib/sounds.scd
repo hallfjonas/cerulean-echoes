@@ -3,12 +3,40 @@
 (
 ~ce.loadSound = { |self, name|
 	var path = self.root +/+ "sounds" +/+ name.asString ++ ".scd";
-	var snd = path.load;
-	var problems = self.checkSound(snd, name);
+	var missing = self.missingUGens(name), snd, problems;
+	// a UGen class this machine lacks (e.g. from sc3-plugins): the file cannot compile; say which one
+	if(missing.notEmpty) { Error("sound % needs UGen % which is not installed".format(name, missing.join(", "))).throw };
+	snd = path.load;
+	problems = self.checkSound(snd, name);
 	if(problems.notEmpty) { Error("sound % is not in the library format: %".format(name, problems.join("; "))).throw };
 	self.sounds[name.asSymbol] = snd;
 	self.defs[snd.def.name.asSymbol] = snd.def;
 	snd
+};
+
+// UGen classes a sound file uses (Name.ar / .kr / .ir in the code, comments left out) that are not installed.
+// Plain text scan: the file itself cannot compile without them. Empty = nothing missing.
+~ce.missingUGens = { |self, name|
+	var lines = File.readAllString(self.root +/+ "sounds" +/+ name.asString ++ ".scd").split($\n);
+	var text = lines.collect { |l| var at = l.find("//"); if(at.isNil) { l } { l.keep(at) } }.join("\n");
+	var found = text.findRegexp("\\b([A-Z][A-Za-z0-9]*)\\.(ar|kr|ir)\\b").clump(3).collect { |m| m[1][1] };
+	found.asSet.asArray.sort.reject { |c| c.asSymbol.asClass.notNil }
+};
+
+// Warnings about a finished sound (never a problem, no change to the sound): a bass, sub or kick (or a sound marked
+// mono) should be mono below ~120 Hz, so its SynthDef must not write different signals to left and right. Static
+// check on the def: the output UGen's channels must be one signal (`sig ! 2` is; a Pan2, a detuned pair is not).
+~ce.soundWarnings = { |self, snd|
+	var w = List[], low = snd[\mono] == true or: { [\bass, \sub, \kick].includes(snd[\role]) };
+	if(low and: { snd[\def].isKindOf(SynthDef) }) {
+		snd[\def].children.select { |u| u.isKindOf(AbstractOut) }.do { |u|
+			var ch = u.inputs.drop(u.class.numFixedArgs);
+			if(ch.size > 1 and: { ch.every { |c| c === ch[0] }.not }) {
+				w.add("stereo low end: % writes different signals to left and right; below ~120 Hz a bass / sub / kick should be mono".format(u.class.name))
+			}
+		}
+	};
+	w
 };
 
 // A sound is "finished" (may go into the library) when this finds nothing.
@@ -27,6 +55,9 @@
 				[\default, \spec, \label].do { |f| if(spec[f].isNil) { p.add("param % lacks %".format(k, f)) } };
 			};
 		};
+	};
+	if(p.isEmpty and: { name.notNil }) {
+		self.soundWarnings(snd).do { |m| if(self.quiet != true) { "WARNING sound %: %".format(name, m).postln } }
 	};
 	p
 };

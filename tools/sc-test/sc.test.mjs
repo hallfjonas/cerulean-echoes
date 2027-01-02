@@ -34,6 +34,16 @@ test('SuperCollider: building blocks and every live track', { skip: sclang ? fal
     [summary, ...failed, '--- sclang errors ---', ...errors, '--- sclang output, last lines ---', ...tail].join('\n'))
 })
 
+// Every sound in sc/sounds passes ~ce.checkSound; a sound whose UGen is missing is skipped, stereo low end only warns
+// (check-sounds.scd). In this file: one sclang at a time.
+test('SuperCollider: every library sound loads and passes the sound check (missing UGens skip, stereo low end warns)',
+  { skip: sclang ? false : 'sclang not installed' }, () => {
+    const run = spawnSync(sclang, [path.join(here, 'check-sounds.scd')], { encoding: 'utf8', timeout: 280e3 })
+    const lines = `${run.stdout}\n${run.stderr}`.split('\n')
+    assert.equal(run.status, 0, lines.filter(line => /^FAIL/.test(line)).join('\n') || lines.slice(-20).join('\n'))
+    assert.ok(lines.some(line => /^OK /.test(line)), 'at least one sound checked')
+  })
+
 // Sample Designer (sample-designer.scd), after an export of the drum project: the export renders a WAV with
 // sc/tools/render.scd, and the exported sound must load (~ce.checkSound) and play the project. In this file, so it
 // runs after the test above (one sclang at a time); the exported files are removed afterwards.
