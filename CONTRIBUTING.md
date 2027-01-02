@@ -20,6 +20,22 @@ tracks safe. For what the project does, start at [docs/README.md](docs/README.md
 - Before you edit several files, run `git status` and `gh pr list`. Someone may already work on the same track.
 - Keep a PR small enough to review in one sitting. Say in the description what you checked.
 
+## Versions and the changelog
+
+- One version per sprint. A sprint is two weeks, Monday to Sunday, counted from Monday 2026-12-07 in steps of 14 days
+  (so 2026-12-21 starts one). The version is `0.<n>.0`; each sprint with at least one commit adds one to the middle
+  number, a sprint without commits gets no version. The version lives in `tools/package.json` (the player shows it, `curl -s localhost:8766/identity`).
+- One entry per version in `CHANGELOG.md`, newest first, written once, right after the sprint ends. Don't add to
+  `CHANGELOG.md` in feature PRs; the PR descriptions are the raw material.
+- At the end of a sprint, in one PR (branch `release/<version>`):
+  1. List the PRs merged in the sprint: `git log origin/main --first-parent --since=<Monday> --until=<the Monday after>`.
+  2. Write the entry: heading `## <version> — Sprint <first day> to <last day>`, a one-line theme, then short groups
+     (new tracks and instruments, playing live, sound, recording, renamed, tools and CI; leave out empty ones). One line
+     per change, in plain words, with its PR numbers. Name renames and anything that changes how a track sounds.
+  3. Bump `version` in `tools/package.json`.
+  4. After the PR merges, tag the sprint's last commit on `main`: `git tag v<version> <commit>`, then push the tag.
+- A fix that must go out mid-sprint goes into the next entry; there are no patch versions.
+
 ## Rules for tracks
 
 - **Do not overwrite a track.** A new version goes into a new file. Replace an old one only when asked to.
