@@ -1,0 +1,69 @@
+# Stem loudness table (research, no level change): runs tools/stems/stem-loudness.mjs on every stem track, one job per
+# track, and prints the table into the job log and the job summary. Manual (workflow_dispatch) or on a PR that touches
+# this file.
+name: stem-loudness
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/stem-loudness.yml'
+jobs:
+  loudness:
+    name: ${{ matrix.track }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        track:
+          - 001-groove/001-groove
+          - 002-groove/002-groove
+          - 007-ambient/007-ambient
+          - 008-groove-techno/008-groove-techno
+          - 009-house/009-house
+          - 009-house-2/009-house-2
+          - 009-house-3/009-house-3
+          - 009-house-lp/009-house-lp
+          - 010-ambient-house/010-ambient-house
+          - 016-grroove-opus/016-grroove-opus
+          - 017-groove-lsd/017-groove-lsd
+          - 017-lsd-fx/017-lsd-fx
+          - 017-lsd-fx-2/017-lsd-fx-2
+          - 018-acid-tech-house/018-acid-tech-house
+          - 019-lsd-opus/019-lsd-opus
+          - 019-lsd-opus-lp/019-lsd-opus-lp
+          - 090-stem-demo/090-stem-demo
+          - 091-soft-tom-demo/091-soft-tom-demo
+    env:
+      QT_QPA_PLATFORM: offscreen
+      SCLANG: /usr/bin/sclang
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends supercollider-language supercollider-server jackd2 xvfb ffmpeg
+      - name: Measure every stem (default state, and the track's start values)
+        working-directory: tools
+        run: |
+          export JACK_NO_AUDIO_RESERVATION=1
+          jackd -r -d dummy -r 48000 -p 1024 &
+          sleep 3
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/w" "$RUNNER_TEMP/w2"
+          t="../sc/tracks/${{ matrix.track }}.track"
+          {
+            echo "### ${{ matrix.track }}"
+            echo '```'
+            xvfb-run -a node stems/stem-loudness.mjs "$t" --work "$RUNNER_TEMP/w"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          if grep -q '"start"' "$t"; then
+            {
+              echo "### ${{ matrix.track }} (--start)"
+              echo '```'
+              xvfb-run -a node stems/stem-loudness.mjs "$t" --start --work "$RUNNER_TEMP/w2"
+              echo '```'
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
