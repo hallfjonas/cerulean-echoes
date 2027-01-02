@@ -127,6 +127,41 @@ What the sources say; nothing tested here yet. "Not confirmed" = the search foun
   [zita-rev1](https://dsprelated.com/freebooks/pasp/Zita_Rev1.html)).
 - Candidates for the ear test: NHHall, JPverb, Greyhole; zita-rev1 (via Faust) only if none of them passes.
 
+**Reverbs, second search (2026-12-19): what SC users write.** Still no head-to-head comparison and no CPU numbers
+anywhere; the ear test decides.
+
+| Reverb | Comes with | What the docs and forums say |
+|---|---|---|
+| IR convolution (ours) | built in (`PartConv`) | a fixed noise tail from Strudel; Reverb can only blend it, not move the room |
+| `JPverb` | sc3-plugins | "lush chorused sound of certain vintage Lexicon and Alesis" units, "designed to sound great with synthetic sound sources, rather than sound like a realistic space"; `size` below 1 "can sound metallic"; `earlyDiff` ≥ 0.707 gives a smooth decay; needs a bigger `memSize`; always stereo ([docs](https://doc.sccode.org/Classes/JPverb.html)). Docs give `modDepth` 0..1, the help examples use up to ~18: check by ear. Chosen by a forum user for "a shimmery ambient-y reverb" no other free plugin gave ([scsynth](https://scsynth.org/t/plugincollider-tutorial-jpverb/12114)) |
+| `NHHall` | sc3-plugins | "general-purpose stereo-to-stereo reverb", random modulation for "lush chorus", wet only; freezes stably with `rt60 = inf`; diffusion above ~0.9 adds metallic colour (normal 0.5–0.9); do not sum to mono (Haas taps), so keep it above the mono low cut; denormal CPU spikes on ARM noted for Raspberry Pi, check on Apple Silicon ([docs](https://doc.sccode.org/Classes/NHHall.html)). Used for long drone tails ([scsynth](https://scsynth.org/t/modulatable-wet-reverberation-beginner/6430)) |
+| `Greyhole` | sc3-plugins | a small diffuser in feedback with a long modulated delay: washes rather than rooms ([docs](http://doc.sccode.org/Classes/Greyhole.html)) |
+| `GVerb`, `FreeVerb` | built in | installed everywhere, no plugin; GVerb with a long decay after a spectral effect is "magic" for shimmer ([scsynth](https://scsynth.org/t/share-your-delay-reverb-designs/2206)); usually rated plainer |
+| `MiVerb` | mi-UGens | Tidal users: "a lot softer and more controllable than the default", "really happy with" it; "a bit tricky to install"; the Clouds reverb is "really CPU expensive" ([Tidal forum](https://uzu.lurk.org/t/reverbs-and-delays/3503)) |
+| hand-built (Dattorro plate, FDN) | own code | a Dattorro in SC exists in the thread above ("NOT true to the paper"); an order-8 FDN on [sccode](https://sccode.org/1-5bL) (needs the MathLib quark) |
+| `VSTPlugin` (e.g. Valhalla) | VSTPlugin extension | loads commercial reverbs; fixed CPU overhead, one more install per machine ([docs](https://depts.washington.edu/dxscdoc/Help/Classes/VSTPlugin.html)) |
+
+Hint from the forum for the test: reverb is hard to judge on an unchanging sound ("changes in the source is swallowed
+in the soup"), so judge on moving material (drums, stabs, texture). Not read: the Bela forum thread on SC reverbs
+(page did not load) and the lines thread on Greyhole (403).
+
+Installed on Johannes's Mac (2026-12-19): only the built-in reverbs (no sc3-plugins, no mi-UGens in
+`Platform.userExtensionDir`).
+
+**Test proposal (B3 of the texture-machine epic, not built).** Partial work: branch `feat/reverb-ab` (uncommitted in
+worktree `agent-ad4e0722f16ef80e8`) adds `\ce_reverb_jp` / `\ce_reverb_nh` and a track option
+`reverb: "ir" | "jp" | "nh"` read at load. A load-time option gives no instant A/B, so:
+1. A copy of 019 (`019-lsd-opus-lp-reverb`, non-destructive) runs every candidate side by side on each orbit; one
+   live control picks the one that reaches the master, at the next bar. Same music, no reload.
+2. Candidates: IR, JPverb, NHHall, Greyhole, GVerb, MiVerb if it installs.
+3. Loudness-matched: a fixed gain per reverb so the wet level is the same (measure with
+   `tools/stems/stem-loudness.mjs` or the render tool), else the loudest wins.
+4. Blind: the live view shows only A / B / C …; the mapping is revealed afterwards.
+5. Repeatable: a short auto-perform script (drums, stab, texture, a Reverb knob sweep); optionally one render per
+   reverb for back-to-back listening.
+6. The winner replaces `ce_reverb` in `sc/lib/mixer.scd` (changes every track): ask the maintainers, Jonas listens too.
+Open: which control picks the reverb (a Launchkey knob, or column 8 button stepping A → B → C).
+
 **Anti-aliasing (for 2.2).**
 - SC core has no oversampling, and many core oscillators are not band-limited
   ([Tour of UGens](https://depts.washington.edu/dxscdoc/Help/Guides/Tour_of_UGens.html)).
