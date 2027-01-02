@@ -26,6 +26,7 @@
 // Format: sc/lib/stemtrack.scd.
 // Chapter = the mood, all on F: Dark (minor), Tight (phrygian), Warm (dorian), Eastern (phrygian dominant), Bare (minor
 // pentatonic: 5 steps, so a degree counts in steps of the scale), Edge (locrian); it switches at the next bar.
+// offers: fr.degMidi/3 fr.holdApply/3 fr.instChord/2 fr.instHold/3 fr.instMood/2 fr.instStep/2 fr.padColours fr.padFire/4 fr.padNotes/4 fr.padScape/7 fr.padShot/6 fr.rootAt/2 fr.stabGap/2 fr.stabHere/2 tr.chordL tr.colour tr.holds tr.lpLit tr.prog
 // @mode 16 Mode 1 — Layers
 // @col 16:1 1 low
 // @col 16:2 2 tops

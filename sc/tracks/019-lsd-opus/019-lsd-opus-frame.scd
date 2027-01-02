@@ -8,6 +8,7 @@
 // pump pad, one chord per 2 bars) in the mood's scale, moved by the bass synth's Tune: frame.degMidi, rootAt.
 // Format: sc/lib/stemtrack.scd.
 // Wumms (column 7's knob 1) is not a volume: kick, rumble, sub and bass read it per note; no master fader. Chapter = the mood, all on F: Dark (minor), Tight (phrygian), Warm (dorian); it switches at the next bar.
+// offers: fr.degMidi/3 fr.padColours fr.padNotes/4 fr.padScape/8 fr.padShot/6 fr.rootAt/2 fr.stabGap/2 fr.stabHere/2 tr.colour tr.prog
 // @col 16:7 7 Global
 // @col 2:7 7 Global
 // @col 16:8 8 Global

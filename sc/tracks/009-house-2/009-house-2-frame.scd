@@ -3,6 +3,7 @@
 // Vamp = Am9 throughout; Progression = the progression button 1 of the chords column picks (next of 10, at the next
 // 8 bars). A stem that brings its own chords (the keys' riffs, col.riffAt) sets them for the whole track while its
 // fader is up. Every chord carries the scale of its bar: A dorian (F♯) in Vamp and in Am9 D9, A aeolian (F) else.
+// offers: tr.prog
 // @col 16:8 8 Global
 // @col 2:8 8 Global
 // @ctl g.k1 Fog | clear ↔ muffled (all low-passes down).

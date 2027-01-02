@@ -23,6 +23,10 @@
   "pitch": "none",
   "orbit": 1,
   "code": "mood-bass.scd",
+  "needs": [
+    "fr.degMidi/3",
+    "fr.moodAt/2"
+  ],
   "frame": {
     "thin": false,
     "tensionEcho": false,

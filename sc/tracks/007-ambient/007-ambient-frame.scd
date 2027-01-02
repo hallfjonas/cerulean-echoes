@@ -2,6 +2,7 @@
 // lydian, dorian and whole tone at the next bar), the scale of the mood a column asks for, Tension's own tone map and
 // wobble, the strips' Tension is the Room knob (CC 28, there is no Thin), the orbits, the global column 8 texts and the
 // Launchkey, the same as sc/tracks/007-ambient/007-ambient.scd. Format: sc/lib/stemtrack.scd.
+// offers: fr.degMidi/3 fr.moodAt/2 fr.moods
 // @col 16:8 8 Global
 // @col 2:8 8 Global
 // @ctl g.k1 Fog | clear ↔ muffled (all low-passes down).

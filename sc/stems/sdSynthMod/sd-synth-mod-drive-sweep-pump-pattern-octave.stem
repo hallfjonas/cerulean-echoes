@@ -25,6 +25,10 @@
   "pitch": "none",
   "orbit": 1,
   "code": "bass-sub.scd",
+  "needs": [
+    "fr.degMidi/3",
+    "fr.rootAt/2"
+  ],
   "frame": {
     "thin": false
   },

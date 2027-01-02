@@ -25,6 +25,10 @@
   "pitch": "none",
   "orbit": 2,
   "code": "techno-stab.scd",
+  "needs": [
+    "fr.degMidi/3",
+    "fr.rootAt/2"
+  ],
   "frame": {
     "thin": false,
     "tensionEcho": false

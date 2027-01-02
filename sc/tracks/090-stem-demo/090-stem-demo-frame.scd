@@ -1,5 +1,6 @@
 // Frame of the stem demo track (090-stem-demo.track): the harmony and the column 8 texts. Vamp = Am9 throughout,
 // Progression = Am9 and D9, two bars each. Format: sc/lib/stemtrack.scd.
+// offers: none
 // @col 16:8 8 Global
 // @col 2:8 8 Global
 // @ctl g.k1 Fog | clear ↔ muffled (all low-passes down).

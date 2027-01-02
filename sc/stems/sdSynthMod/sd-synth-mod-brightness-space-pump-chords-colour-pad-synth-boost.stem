@@ -25,6 +25,12 @@
   "pitch": "none",
   "orbit": 2,
   "code": "opus-pads-synth.scd",
+  "needs": [
+    "fr.degMidi/3",
+    "fr.padColours",
+    "fr.rootAt/2",
+    "tr.colour"
+  ],
   "frame": {
     "thin": false
   },

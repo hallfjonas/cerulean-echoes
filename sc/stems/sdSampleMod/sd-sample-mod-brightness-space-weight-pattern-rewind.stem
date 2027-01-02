@@ -28,6 +28,9 @@
   "pitch": "none",
   "orbit": 2,
   "code": "lsd-metal-2.scd",
+  "needs": [
+    "fr.degMidi/3"
+  ],
   "frame": {
     "thin": false
   },

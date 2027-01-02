@@ -25,6 +25,10 @@
   "pitch": "none",
   "orbit": 1,
   "code": "groove-bass-2.scd",
+  "needs": [
+    "fr.degMidi/3",
+    "fr.rootAt/2"
+  ],
   "frame": {
     "thin": false
   },

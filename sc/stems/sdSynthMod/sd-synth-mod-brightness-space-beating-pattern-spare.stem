@@ -26,6 +26,10 @@
   "pitch": "none",
   "orbit": 1,
   "code": "mood-drone.scd",
+  "needs": [
+    "fr.moodAt/2",
+    "fr.moods"
+  ],
   "frame": {
     "thin": false,
     "tensionEcho": false

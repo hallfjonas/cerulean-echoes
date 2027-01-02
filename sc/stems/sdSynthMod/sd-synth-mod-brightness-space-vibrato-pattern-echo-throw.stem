@@ -24,6 +24,9 @@
   "pitch": "none",
   "orbit": 2,
   "code": "groove-hook.scd",
+  "needs": [
+    "fr.degMidi/3"
+  ],
   "frame": {
     "thin": false
   },

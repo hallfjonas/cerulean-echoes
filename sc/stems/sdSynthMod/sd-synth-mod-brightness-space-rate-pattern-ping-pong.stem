@@ -25,6 +25,9 @@
   "pitch": "none",
   "orbit": 3,
   "code": "lsd-zap.scd",
+  "needs": [
+    "fr.degMidi/3"
+  ],
   "frame": {
     "thin": false
   },

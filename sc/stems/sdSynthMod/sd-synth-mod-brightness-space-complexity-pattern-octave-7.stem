@@ -27,6 +27,10 @@
   "pitch": "none",
   "orbit": 1,
   "code": "acid-funk-bass.scd",
+  "needs": [
+    "fr.degMidi/3",
+    "fr.rootAt/2"
+  ],
   "frame": {
     "thin": false
   },
