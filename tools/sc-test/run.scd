@@ -515,7 +515,7 @@ missing = { |ce| ce.sampleBuffers.keys.asArray.reject { |rel|
 			ok = ok and: { st.mode == 1 };
 			ce.kbdKey(\solo, 1); ce.kbdButton(37, 127, 1); ce.kbdButton(37, 0, 1); ce.kbdKey(\solo, 0);
 			ok = ok and: { ce.mixState('1:1')[\pendSolo] } and: { st.surf.held.isNil };
-			ce.kbdKey('small', 1); ce.kbdButton(45, 127, 1); ce.kbdButton(45, 0, 1); ce.kbdKey('small', 0);
+			ce.kbdKey(\shift, 1); ce.kbdButton(45, 127, 1); ce.kbdButton(45, 0, 1); ce.kbdKey(\shift, 0);
 			ok and: { st.surf.context == \edit } and: { st.surf.target == '1:1' } and: { ce.lcDaw[1].mode == 1 } });
 		check.("control: a plugged-in LC drives and the keys do nothing; Keyboard hands the mode over and the LC is ignored; LC hands it back; an unplug changes nothing", {
 			var x = ~surf.value, ce = x[0], lc = ce.lcDaw[1], kb, ok;
