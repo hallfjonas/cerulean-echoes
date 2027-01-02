@@ -68,6 +68,22 @@
 };
 ~ce.lpf = { |self, in, freq, rq| self.biquad(in, freq, rq, \lp) };
 ~ce.hpf = { |self, in, freq, rq| self.biquad(in, freq, rq, \hp) };
+// tanh without the digital harshness: a clipper makes overtones above half the sample rate, which fold back as tones that
+// belong to nothing. So it runs at `over` times the sample rate: the values between the samples (a windowed sinc), the curve
+// on all of them, and the same low-pass before every over-th one is kept. Latency: `half` samples twice (16: 0.3 ms).
+// mix: where this signal is added to a dry one, delay the dry one by ~ce.softClipDelay.
+~ce.softClipHalf = 8;
+~ce.softClipDelay = { |self| (2 * self.softClipHalf) / SampleRate.ir };
+~ce.softClip = { |self, in, over = 4| var half = self.softClipHalf, size = 2 * half;
+	// the low-pass at the high rate, cut into `over` phases: phase p holds its taps p, p + over, …
+	var cut = 0.9, centre = half * over, taps = { |p| size.collect { |i| var n = (i * over) + p - centre, x = n / over * cut, w = n / centre;
+		(if(x == 0) { 1 } { sin(pi * x) / (pi * x) }) * cut * if(w.abs >= 1) { 0 } { 0.42 + (0.5 * cos(pi * w)) + (0.08 * cos(2pi * w)) } } };
+	var all = over.collect(taps), line = { |x| var d = x; [x] ++ (size - 1).collect { d = Delay1.ar(d); d } };
+	var fir = { |delays, h| var terms = List[]; h.do { |c, i| if(c.abs > 1e-7) { terms.add(delays[i] * c) } }; if(terms.isEmpty) { DC.ar(0) } { Mix(terms.asArray) } };
+	in.asArray.collect { |x| var delays = line.(x);
+		// phase p: the value p / over of a sample later; on the way back the phases run the other way
+		var high = all.collect { |h| fir.(delays, h).tanh };
+		Mix(high.collect { |y, p| fir.(line.(if(p == 0) { y } { Delay1.ar(y) }), all[(over - p) % over]) }) / over }.unbubble };
 );
 
 // A note of a library sound: its defaults, its sample buffers, then the given args (a preset, mapped buses, …)
@@ -93,6 +109,11 @@
 ~ce.wavetableHarmonics = [200, 100, 50, 25];   // for notes up to 100 Hz, 200 Hz, 400 Hz, above
 ~ce.wavetableIndex = { |self, freq| (freq > 100) + (freq > 200) + (freq > 400) };   // works on UGens
 );
+
+// The shape of a kick's stroke, as a gain over the seconds t since the hit. punch, dB: the first 20 ms; weight, dB: the body after
+// them, strongest at 50-150 ms, gone after half a second. Both 0: 1, the sound untouched.
+~ce.kickShape = { |self, t, punch, weight|
+	((punch * (t / -0.012).exp) + (weight * (1 - (t / -0.025).exp) * (t / 0.28).squared.neg.exp)).dbamp };
 
 // ---------------------------------------------------------------------------------------------------------------
 // superdough building blocks (Strudel's audio engine), used by the sd* voices in sounds/

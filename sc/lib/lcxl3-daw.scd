@@ -163,7 +163,7 @@
 		st.soon = st.soon ?? { List[] };
 		st.soonBytes = st.soonBytes ?? { () };
 		if(st.soonBytes[key].isNil) { st.soon.add(key) };
-		st.soonBytes[key] = bytes;
+		st.soonBytes[key] = bytes; st.latest = st.latest ? (); st.latest[key] = bytes;
 		if(st.soonAt.isNil) { st.soonAt = true; SystemClock.sched(self.dawThrottle, { self.dawFlush(st); nil }) } } };
 // a flush of many messages (every button's and knob's colour) goes out dawSysexGap seconds apart: sent in one burst the LC
 // drops some, and a button keeps its palette colour instead of the RGB one. dawSysexGap 0: all at once (tests).
@@ -171,7 +171,7 @@
 ~ce.dawFlush = { |self, st| var keys = st.soon ? [], sent = st.soonBytes;
 	st.soon = nil; st.soonBytes = nil; st.soonAt = nil;
 	keys.do { |k, i| if(i == 0 or: { self.dawSysexGap <= 0 }) { self.dawSysex(st, sent[k]) } {
-		SystemClock.sched(i * self.dawSysexGap, { self.dawSysex(st, sent[k]); nil }) } } };
+		SystemClock.sched(i * self.dawSysexGap, { self.dawSysex(st, st.latest[k] ? sent[k]); nil }) } } };
 // the @ctl name of a knob or fader in a mode (1 | 2), from the tags the UI reads (String keys: compared as text);
 // k = the device's number 5-36
 ~ce.ctlName = { |self, tags, m, k|
@@ -214,7 +214,7 @@
 		(37..52).do { |i| self.dawSend(st, { st.out.control(0, i,
 			if(i <= 44) { 25 } { if(self.drumRole(uid)) { 0 } { 37 } }) }) };
 		self.surfScreen(st);
-		st.led = (); st.ledMode = ();
+		st.led = (); st.ledMode = (); st.stepLed = nil;
 		self.dawNames(uid);
 		(5..12).do { |k| self.dawTopLed(st, k) };
 		self.dawTransportLeds;

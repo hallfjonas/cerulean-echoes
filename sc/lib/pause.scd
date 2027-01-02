@@ -6,6 +6,7 @@
 //              lkPads: { '40': { '6': v } },     Launchkey texture settings by pad note and knob
 //              parameters: { 'wind.pan': v },    named patch parameters
 //              press: { '37': n, … },            buttons with a function (patterns, Chapter): pressed n times
+//              steps: { '1:1': { selected, variants } }, the step mode's voices (stepmode.scd)
 //              page: { '1:3 p2 k1': v, … },      knobs of pages 2 and 3
 //              mute: ['1:3', …], solo: [ … ] } }
 (
@@ -26,7 +27,7 @@
 	var differs = { |v, start| (v - (start ? 0)).abs > 0.0005 };
 	(0..127).do { |c| if(self.ccAlias[c].isNil and: { self.isKnobCC(c) or: { self.isFaderCC(c) } }) {
 		var v = self.cc[c] ? 0;
-		if(t[\performanceLayout] == true and: { c.inclusivelyBetween(13, 36) }) {
+		if((t[\performanceLayout] == true or: { self.stepOn } or: { self.shiftOn }) and: { c.inclusivelyBetween(13, 36) }) {
 			var n = ((c - 13) % 8) + 1, k = (c - 13) div: 8;
 			v = self.instPlayValues(t.inst.columns[n - 1])[k]
 		};
@@ -45,6 +46,7 @@
 	start = (cc: cc, lk: lk, lkPads: lkPads, parameters: self.patchSnapshot, press: press, page: page,
 		mute: mix !? { effective.("mute", mix[\muted]) } ? [], solo: mix !? { effective.("solo", mix[\soloed]) } ? []);
 	if(t[\performanceLayout] == true) { start[\instrument] = self.instPerformanceSnapshot };
+	self.stepState !? { start[\steps] = self.stepSnapshot };
 	(slots: slots, start: start)
 };
 
@@ -63,6 +65,7 @@
 	start[\press] !? (_.keysValuesDo { |c, n| n.asInteger.do { self.setCC(c.asString.asInteger, 1, send); self.setCC(c.asString.asInteger, 0, send) } });
 	start[\page] !? (_.keysValuesDo { |id, v| self.setPage(id.asString, v.asFloat.clip(0, 1), send) });
 	[\mute, \solo].do { |kind| start[kind] !? (_.do { |slot| self.mixPress(kind, slot.asString.asSymbol) }) };
+	start[\steps] !? { |steps| self.stepRestore(steps) };
 	self.track !? { |t| self.mixApply(t) };
 };
 )

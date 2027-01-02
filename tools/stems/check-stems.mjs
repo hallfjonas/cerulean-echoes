@@ -147,7 +147,7 @@ function shownErrors(file, stem, context) {
 export const readGroups = (root = repoRoot) =>
   JSON.parse(fs.readFileSync(path.join(root, 'sc', 'stems', 'knob-groups.json'), 'utf8'))
 const KNOB_KINDS = ['param', 'strip', 'engine']
-const STRIP_KNOBS = ['thin', 'pan', 'echo']
+const STRIP_KNOBS = ['thin', 'pan', 'echo', 'room']
 const ENGINE_KNOBS = ['hits', 'swing']
 const OPS = ['scale', 'add', 'set']
 
@@ -168,7 +168,8 @@ export function groupLibraryErrors(library) {
       if (kinds.length !== 1) errors.push(`${where}: needs exactly one of ${KNOB_KINDS.join(', ')}`)
       if (!knob.name || !knob.label || !knob.about) errors.push(`${where}: needs a name, a label and an about`)
       if (knob.label && knob.label.length > 20) errors.push(`${where}: label over 20 characters`)
-      if (RESERVED.includes(knob.label)) errors.push(`${where}: label "${knob.label}" is reserved for another job`)
+      const isReverb = knob.label === 'Reverb' && knob.strip === 'room'   // the label's own job
+      if (RESERVED.includes(knob.label) && !isReverb) errors.push(`${where}: label "${knob.label}" is reserved for another job`)
       if (!(knob.default >= 0 && knob.default <= 1)) errors.push(`${where}: default must be 0..1`)
       if (knob.strip && !STRIP_KNOBS.includes(knob.strip)) errors.push(`${where}: strip must be ${STRIP_KNOBS.join(', ')}`)
       if (knob.engine && !ENGINE_KNOBS.includes(knob.engine)) {

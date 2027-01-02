@@ -1,6 +1,6 @@
 // Setting up a track on a server (live) or in a score (offline): buses, groups, buffers, mixer synths.
 // track (see tracks/*/): (name, bpm, global: (fog, thin, tension, master: CCs), stems: [(name, sounds, out bus,
-// level/space CCs, hpOwn, orbit)], orbits: (n: (ir: "…wav")), build: { |ce, track| … patterns … })
+// level/space CCs, hpOwn, orbit)], orbits: (n: (ir: "…wav", jp: (t60, db) = JPverb instead, reverbjp.scd)), build: { |ce, track| … patterns … })
 (
 ~ce.prepare = { |self, server, track|
 	var msgs = List[], defsSent = Set[], bufNum = { server.bufferAllocator.alloc(1) };
@@ -20,7 +20,8 @@
 	track.stems.do { |st| st.sounds.do { |snd| if(self.sounds[snd].isNil) { self.loadSound(snd) } } };
 	self.serverSounds = self.sounds.keys.copy;   // their SynthDefs go to the server below (a swap sends the ones it adds)
 	// SynthDefs (also into the SynthDescLib: events then send every control of a sound, not just freq/amp)
-	self.defs.do { |d| d.add; msgs.add([\d_recv, d.asBytes]) };
+	// (an Event instead of a SynthDef makes its own bytes: kick808ring.scd)
+	self.defs.do { |d| msgs.add([\d_recv, if(d.isKindOf(SynthDef)) { d.add; d.asBytes } { d[\bytes].(d) }]) };
 	// samples
 	// samples: every buffer has 2 channels (a mono file is read into both); sampleMono remembers mono files
 	self.sampleMono = Dictionary.new; self.sampleBuffers = Dictionary.new;
@@ -101,10 +102,15 @@
 			msgs.add([\s_new, \ce_delay, dnode, 1, self.groups.fx, \in, dbus, \out, self.masterIn,
 				\time, o[\delay][0], \feedback, o[\delay][1], \lowCut, self.fxCut]);
 		};
+		if(o[\jp].notNil and: { self.jpverbPlugin }) {
+			if(defsSent.includes(\ce_reverb_jp).not) { defsSent.add(\ce_reverb_jp); msgs.add([\d_recv, self.jpverbBytes]) };
+			msgs.add([\s_new, \ce_reverb_jp, node.(), 1, self.groups.fx, \in, bus, \out, self.masterIn,
+				\t60, o[\jp][\t60] ? 1.2, \gain, (o[\jp][\db] ? 0).dbamp, \lowCut, self.fxCut])
+		} {
 		// IR head (first `head` frames, small FFT) and tail (the rest, big FFT), per channel: see ce_reverb
 		h = prep.(path, 0, head, headSize); t = prep.(path, head, frames - head, tailSize);
 		msgs.add([\s_new, \ce_reverb, node.(), 1, self.groups.fx, \in, bus, \out, self.masterIn,
-			\headL, h[0], \headR, h[1], \tailL, t[0], \tailR, t[1], \headSize, headSize, \tailSize, tailSize, \lowCut, self.fxCut]);
+			\headL, h[0], \headR, h[1], \tailL, t[0], \tailR, t[1], \headSize, headSize, \tailSize, tailSize, \lowCut, self.fxCut]) };
 	};
 	// a stem with its own echo (ownDelay: [time, feedback]): its delay line instead of the orbit's, so columns with
 	// different echo times do not keep resetting one shared delay (notes set it with n_set on stemDelayNode)
@@ -174,6 +180,8 @@
 	};
 	msgs.add([\s_new, \ce_master, node.(), 0, self.groups.master, \in, self.masterIn, \out, self.mainOut ? 0, \trimDb, self.trimDb, \limit, self.limit,
 		\safety, self.safety ? 1]);
+	// a track's own insert before the master (the drum machine's bus)
+	track[\insert] !? { |f| msgs.addAll(f.(self, node)) };
 	msgs.asArray
 };
 

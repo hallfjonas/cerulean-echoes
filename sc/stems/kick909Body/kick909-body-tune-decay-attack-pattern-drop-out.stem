@@ -1,0 +1,102 @@
+{
+  "format": 2,
+  "name": "kick909-body-tune-decay-attack-pattern-drop-out",
+  "parent": null,
+  "about": "909 kick, synthesized body, played by the step sequencer.",
+  "meta": {
+    "displayName": "909 kick",
+    "displayVersion": "Body",
+    "role": "kick",
+    "genres": [
+      "house",
+      "ambient-house"
+    ],
+    "energy": 3,
+    "tags": [
+      "909",
+      "tight",
+      "sequencer"
+    ],
+    "harmony": "none"
+  },
+  "sample": {
+    "name": "kick909Body",
+    "preset": {
+      "body": 33
+    }
+  },
+  "gain": 1,
+  "pitch": "none",
+  "frame": {
+    "break": "out"
+  },
+  "patterns": [
+    {
+      "label": "1",
+      "rhythm": "x x x x"
+    },
+    {
+      "label": "2",
+      "rhythm": "x x x x"
+    },
+    {
+      "label": "3",
+      "rhythm": "x x x x"
+    },
+    {
+      "label": "4",
+      "rhythm": "x x x x"
+    }
+  ],
+  "controls": {
+    "k1": {
+      "label": "Tune",
+      "about": "flat ↔ deep fall of the pitch at the start.",
+      "param": "tune",
+      "range": [
+        0,
+        48
+      ],
+      "default": 0.5
+    },
+    "k2": {
+      "label": "Decay",
+      "about": "short ↔ long.",
+      "param": "decay",
+      "range": [
+        0.08,
+        1.4
+      ],
+      "curve": "exp",
+      "default": 0.5
+    },
+    "k3": {
+      "label": "Attack",
+      "about": "soft ↔ clicky.",
+      "param": "attack",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.4
+    },
+    "fader": {
+      "label": "Level",
+      "about": "kick from the step sequencer."
+    },
+    "b1": {
+      "label": "Pattern",
+      "about": "pattern 1 to 4; held: double time."
+    },
+    "b2": {
+      "label": "Drop out",
+      "about": "kick pauses while held.",
+      "addon": "dropOut",
+      "mode": "hold"
+    }
+  },
+  "code": "steps-kick909.scd",
+  "pages": [
+    "kick"
+  ]
+}

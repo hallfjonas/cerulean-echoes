@@ -108,13 +108,16 @@
   .script-mood { color: var(--dim); margin-top: 2px }
   .script-sections { margin: 8px 0 0; padding-left: 20px; color: var(--dim) }
   .script-sections li.now { color: var(--fg) }
-  #sideHandle { position: fixed; top: 60px; transform: translateY(-50%); left: calc(var(--side) - 1px); z-index: 3;
-    display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-left: 0;
-    border-radius: 0 6px 6px 0; overflow: hidden }
+  /* in the sidebar's bottom left corner, no box of its own: nothing sticks out over the stage. Hidden sidebar: one faint › in
+     the window's corner brings it back */
+  #sideHandle { position: fixed; bottom: 12px; left: 12px; z-index: 3; display: flex; flex-direction: row; gap: 4px }
+  body.side-closed #sideHandle { left: 4px; bottom: 4px }
+  body.side-closed #sideHandle > :not(#sideToggle) { display: none }
+  body.side-closed #sideToggle { opacity: .35; mix-blend-mode: difference; color: #fff }
+  body.side-closed #sideToggle:hover { opacity: 1; background: none }
   .handle-btn { flex: none; width: 28px; height: 28px; padding: 0; display: grid; place-items: center; background: none;
     color: var(--dim); border-radius: 0; font-size: 16px; line-height: 1 }
   .handle-btn:hover, .handle-btn.here, .handle-btn.on { color: var(--fg); background: var(--control) }
-  body.side-closed #sideHandle { left: 0 }
   #stage { position: fixed; top: 0; left: var(--side); right: 0; bottom: 0; background: var(--bg) }
   body.side-closed #stage { left: 0 }
   body.help-open #stage { right: 320px }
@@ -175,7 +178,7 @@
      Labs show the track's LC view (sc/ui/index.html in the iframe #scPanel) and the visuals (render.mjs on
      the canvas). The Settings view (the gear) lays over the current page.
      The sidebar (key S) holds the page links, the track, Play-Pause / Stop / Record and auto-perform.
-     The handle on the sidebar edge holds the sidebar toggle, the settings gear and the help button.
+     The row in the sidebar's bottom left corner holds the sidebar toggle, the settings gear and the help button.
      The gear opens the Settings view: Theme, then the settings generated from settings.mjs (kept in localStorage) in
      sections, then the keyboard shortcuts. Two homotopy controls among the settings:
      "Hard ↔ Soft" sets the character of the visuals (render.mjs setCharacter).

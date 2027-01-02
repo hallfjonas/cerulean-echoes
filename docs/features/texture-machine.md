@@ -196,3 +196,52 @@ row 7 to choose a source and row 8 to bypass its routes. Set the route destinati
 ## Related
 
 - [Live tracks](live-tracks.md), [Stems](stems.md), [Controllers](controllers.md)
+
+## Step mode on the Launch Control
+
+Track **030-drum-steps** is `030-texture-machine` with one addition: the LC's 16 column buttons can be the 16 steps of
+the kick or the hats. Stems, layout and knobs are the texture machine's.
+
+| Control | In step mode |
+| --- | --- |
+| Page ▲ or ▼ | step mode on and off (Launchpad: top 7, `steps`) |
+| Track ◀ ▶ | kick or hats (Launchpad: top 8, `voice`) |
+| Tap a button | that step on or off; top row = steps 1-8, bottom row = 9-16 |
+| Knobs of the voice's column | **Density**, **Variation**, **Length** |
+| Hold steps and turn these knobs | their **Volume**, **Chance** and **Roll** (1-4 hits) |
+| Second layer (Novation button, below) and tap buttons 1-4 | the voice's pattern 1-4, from the next bar |
+| Second layer and turn these knobs | **Swing**, **Accent** and **Rotate** (the whole pattern 0-15 steps later) |
+
+- Changes play from the next bar. The other knobs, all faders, and held Solo/Arm or Mute/Select work as always. Pattern,
+  button 2, Chapter and Break wait until you leave step mode.
+- A step you set yourself always plays, unless you give it a Chance. Density adds or removes only the groove's own extra
+  hits around it. The random choices are the same on every run.
+- Length 15 or less runs on across the bar line, so the pattern moves against the others. Length 16 is back on the bar.
+- Lights: the column's colour, bright = plays, dim = silent, dark = beyond the length, white = the playhead.
+- On the screen, right-click a step to hold it, turn the knobs, and right-click again to let go.
+- Levels: every sound was measured alone at fader 1, with its knobs at 0 and in the middle, and its `db` set so that the
+  louder of the two meets the target of its role (docs/features/stems.md, "Loudness"), with at most +6 dB. Below the
+  target by that limit: rumble, root / sparse / groove bass, pump pads, sea wind.
+- Each voice has four patterns of its own, with their own steps, density and length. Outside step mode the column's button 1
+  goes to the next one at the next bar. The hats start with their four grooves (straight, swung, 8ths, groove; the shaker and
+  clap go with them), the kick with 4/4 in all four.
+- Kick, button 1 held outside step mode: double time, the pattern at twice the speed until you let go. It does not change the
+  pattern; a press under 0.25 s does.
+- **kick** and **909 kick** share one set of steps: step mode shows the one you picked in the column.
+- Pause and Stop keep the steps. This track cannot be saved as a new track yet, as `030-texture-machine`.
+
+An instrument opts in with `"stepVoices": ["1:1", "1:6"]`: slots whose variant has a `seqProfile`. Code:
+`sc/lib/stepmode.scd`, `sc/lib/performseq.scd`; the stems are `sdSynthMod/steps-kick.scd` and `clap909/steps-tops.scd`.
+
+### Second layer of knobs
+
+In `030-drum-steps`, the **Novation button** of the LC (the small one next to Solo/Arm) gives the three knobs of columns
+1-7 a second job: the second page of the column's active sound (**HPF**, **Pan**, **Delay** for most stems). Hold it while
+you turn, or tap it and it stays on until the next tap; the LC's screen says `layer 2`. The 909 kick has the
+parameters of the TR-1000's analog 909 bass drum: **Tune** (depth of the pitch envelope), **Decay**, **Attack** and on the second
+layer **Pitch**, with **Drive** and **Reverb** beside it. Shift cannot do this: while it is held, the LC
+only shows a knob's value and sends nothing.
+The pad voices (drone, shimmer, ticks, metal, glitch,
+hiss, riser, birds, dove) have no second page yet (`-`). On the screen, the Launchpad's top 6 (`layer 2`) switches the
+layer. An instrument opts in with `"shiftLayer": true`. Code: `sc/lib/shiftlayer.scd`; the kick's sound is
+`sc/sounds/kick909Body.scd`.

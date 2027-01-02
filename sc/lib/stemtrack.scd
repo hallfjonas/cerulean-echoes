@@ -244,7 +244,7 @@
 		hpOwn: col[\hpOwn], master: self.masterCcOf(col), roomR: col.stateName(\room), echoSend: if(col[\echoOn]) { col.stateName(\echo) },
 		thin: col.thinOnStrip, trim: col[\gain], tension: col[\tension], tensionEcho: col[\tension] and: { col[\tensionEchoOn] },
 		notes: { |k| track.slotStep(slot, k) },
-		pageStrip: if(track[\columns][slot] === col) { (sThin: col.stateName(\sThin), sPan: col.stateName(\sPan),
+		pageStrip: if(track[\columns][slot] === col or: { self.pagesAll == true }) { (sThin: col.stateName(\sThin), sPan: col.stateName(\sPan),
 			sEcho: col.stateName(\sEcho)) });
 	if(col[\boostOn] == true) { entry[\level] = col.stateName(\boost) };
 	if(col[\maps].includesKey(col.mapName(\trim))) { entry[\trim] = col.mapName(\trim) };

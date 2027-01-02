@@ -190,3 +190,7 @@ CE_DAW_TEST_ONLY=touch,pulse,mode-leds,menu-text /Applications/SuperCollider.app
 | Small button (CC 104) | **has no LED**: a context on that button cannot show itself there; the screen has to say it |
 | Screen lines | three lines of the stationary display hold the menu (path, item, meta); 16 characters per line shown in full (`e3 F v2 18 chars`), the engine cuts at 18 |
 | 128 × 64 bitmap list | not tried: three text lines read well enough |
+
+Where the named buttons sit (Novation's hardware overview, checked 2027-01-01): left of the knobs, top to bottom: screen, Page ▲ ▼,
+Track ◀ ▶; left of the faders, one below the other: Record, Play, Shift, Mode; left of the top button row Solo/Arm and, right
+of it, the small Novation button (CC 104); left of the bottom row Mute/Select.

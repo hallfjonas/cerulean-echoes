@@ -10,7 +10,15 @@
 (
 ~ce.knobGroups = { |self| self[\knobGroupLib] ?? {
 	var lib = self.readJSON(self.root +/+ "stems" +/+ "knob-groups.json"); self[\knobGroupLib] = lib; lib } };
-~ce.stripState = (thin: \sThin, pan: \sPan, echo: \sEcho);
+~ce.stripState = (thin: \sThin, pan: \sPan, echo: \sEcho, room: \room);
+// a page's strip value as its state bus takes it (room: as a stem's own Reverb knob, stems.scd knobValues)
+~ce.stripValue = { |self, strip, v| if(strip == \room) { 0.9 * v } { v } };
+// the reverb of a stem whose page has it, nil without
+~ce.pageRoom = { |self, col| var at; (col[\pages] ? []).do { |g, i| g[\knobs].do { |k, j|
+	if(k[\strip] == \room) { at = self.stripValue(\room, (self[\pageVal] ? ())[self.pageId(col[\slot], i + 2, j + 1)] ? k[\default]) } } }; at };
+// The stem that has pages on a slot. pagesAll (an instrument with a Shift layer, shiftlayer.scd): backing and fx stems too
+~ce.pageCol = { |self, slot, track| var t = track ? self.track;
+	(t[\columns] ? ())[slot] ?? { if(self.pagesAll == true) { (t[\backing] ? ())[slot] } } };
 ~ce.stripNeutral = (sThin: 0, sPan: 0.5, sEcho: 0);
 ~ce.kebab = { |self, text| text.asString.toLower.collect { |c| if(c.isAlphaNum) { c } { $- } }
 	.split($-).reject(_.isEmpty).join("-") };
@@ -31,17 +39,18 @@
 ~ce.pageCount = { |self, col| 1 + (col !? { |c| c[\pages] } ? []).size };
 ~ce.pageKnob = { |self, col, page, n| col !? { |c| c[\pages] } !? { |ps| ps[page - 2] } !? { |g| g[\knobs][n - 1] } };
 ~ce.pageId = { |self, slot, page, n| "% p% k%".format(slot, page, n) };
-~ce.pageIdParse = { |self, id| var m = id.asString.findRegexp("^([12]:[1-7]) p([23]) k([1-3])$");
+~ce.pageIdParse = { |self, id| var m = id.asString.findRegexp(
+	if(self.pagesAll == true) { "^([12]:[1-7]|[bf]:[1-8]) p([23]) k([1-3])$" } { "^([12]:[1-7]) p([23]) k([1-3])$" });
 	if(m.notEmpty) { [m[1][1].asSymbol, m[2][1].asInteger, m[3][1].asInteger] } };
 ~ce.pageMap = { |self, k, v|
 	if(k[\exp] and: { k[\lo] > 0 }) { k[\lo] * ((k[\hi] / k[\lo]) ** v) } { k[\lo] + ((k[\hi] - k[\lo]) * v) } };
 ~ce.pageValue = { |self, slot, page, n|
 	var id = self.pageId(slot, page, n);
-	self.pageVal[id] ?? { self.pageKnob(self.track[\columns][slot], page, n) !? { |k| k[\default] } } ? 0 };
+	self.pageVal[id] ?? { self.pageKnob(self.pageCol(slot), page, n) !? { |k| k[\default] } } ? 0 };
 
 // Where a knob starts: (v, from: \track | \stem); page 1 knob n is the stem's control k<n>
 ~ce.knobStart = { |self, track, slot, page, n|
-	var col = track[\columns][slot], own = track[\defaults] !? { |d| d[slot] }, k;
+	var col = self.pageCol(slot, track), own = track[\defaults] !? { |d| d[slot] }, k;
 	if(col.notNil and: { col[\stem][\ref] != (track[\fileSlots] ? ())[slot] }) { own = nil };
 	own = own ? ();
 	if(page == 1) {
@@ -57,6 +66,8 @@
 ~ce.pagesLoad = { |self, track|
 	self.pageVal = self[\pageVal] ? Dictionary.new;
 	track.columns.keysValuesDo { |slot, col| self.pagesStart(track, slot, col, { |name, v| track.states[name] = v }) };
+	if(self.pagesAll == true) { track.backing.keysValuesDo { |slot, col|
+		self.pagesStart(track, slot, col, { |name, v| track.states[name] = v }) } };
 	self.stemSlots.do { |slot| track.columns[slot] !? { |col| (1..3).do { |n|
 		track.ccStart[col[\ccs][[\k1, \k2, \k3][n - 1]]] = self.knobStart(track, slot, 1, n)[\v] } } } };
 // the page 2-3 values and strip states of a column (at a load or a swap); state: { |name, v| } sets a state
@@ -65,19 +76,19 @@
 	(2..self.pageCount(col)).do { |page| (1..3).do { |n| self.pageKnob(col, page, n) !? { |k|
 		var v = self.knobStart(track, slot, page, n)[\v];
 		self.pageVal[self.pageId(slot, page, n)] = v;
-		k[\strip] !? { |s| state.(col.stateName(self.stripState[s]), v) } } } } };
+		k[\strip] !? { |s| state.(col.stateName(self.stripState[s]), self.stripValue(s, v)) } } } } };
 
 // A page knob to a value (0..1) from anywhere (an LC, the web view, a script, a reset): its strip state, the UI, every
 // LC that shows it. Returns false for an id the track does not have.
 ~ce.setPage = { |self, id, v, send|
-	var p = self.pageIdParse(id), col = p !? { self.track[\columns] !? { |c| c[p[0]] } }, k = p !? { self.pageKnob(col, p[1], p[2]) };
+	var p = self.pageIdParse(id), col = p !? { self.pageCol(p[0]) }, k = p !? { self.pageKnob(col, p[1], p[2]) };
 	if(k.isNil) { false } {
 		id = id.asString; v = v.clip(0, 1);
 		self.pageVal[id] = v;
-		k[\strip] !? { |s| self.setState(col.stateName(self.stripState[s]), v, send) };
+		k[\strip] !? { |s| self.setState(col.stateName(self.stripState[s]), self.stripValue(s, v), send) };
 		self.uiSend('/ce/page', id, v);
 		self.uiSend('/ce/act', 'knob', id, v);
-		self[\surfPageOut] !? { self.surfPageOut(p[0], p[1], p[2], v) };
+		self[\surfPageOut] !? { if(self.track[\columns][p[0]].notNil) { self.surfPageOut(p[0], p[1], p[2], v) } };
 		true }
 };
 // Back to default: every knob of a slot's page at its start value at once (page 1: its CCs)

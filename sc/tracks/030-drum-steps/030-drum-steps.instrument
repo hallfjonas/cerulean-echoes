@@ -1,0 +1,114 @@
+{
+  "format": 1,
+  "name": "030-drum-steps",
+  "about": "The texture machine 030 with a step mode on the Launch Control for the kick and the hats.",
+  "tempo": 134,
+  "swing": 0,
+  "genre": "groove-techno",
+  "shiftLayer": true,
+  "stepVoices": [["1:1", "1:7"], "1:6"],
+  "frame": "../030-texture-machine/030-texture-machine-frame.scd",
+  "chapters": [
+    "Dark",
+    "Tight",
+    "Warm",
+    "Eastern",
+    "Bare",
+    "Edge"
+  ],
+  "slots": {
+    "1:1": "sdSynthMod/sd-synth-mod-brightness-space-punch-pattern-drop-out-steps.stem",
+    "1:2": "sdSynthMod/sd-synth-mod-filter-decay-motion-pattern-riser.stem",
+    "1:3": "sdSynthMod/sd-synth-mod-drive-sweep-pump-pattern-octave.stem",
+    "1:4": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-grooves-bow.stem",
+    "1:5": "congas727/congas727-congas-space-bongos-agogo-pattern-fill.stem",
+    "1:6": "clap909/clap909-hat-shaker-clap-pattern-roll-steps.stem",
+    "2:1": "sdSynthMod/sd-synth-mod-brightness-space-pump-chords-colour-pad-synth-louder.stem",
+    "2:2": "sdSupersawWide/sd-supersaw-wide-swell-width-release-pattern-echo-throw-2.stem",
+    "2:3": "sdSynthMod/sd-synth-mod-brightness-space-vanish-pattern-echo-throw-stab-synth.stem",
+    "2:4": "sdSynthMod/sd-synth-mod-decay-resonance-drive-pattern-echo-throw.stem",
+    "2:5": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-9.stem",
+    "2:6": "sdSynthMod/sd-synth-mod-fm-decay-complexity-pattern-answer.stem",
+    "1:7": "kick909Body/kick909-body-tune-decay-attack-pattern-drop-out.stem",
+    "2:7": "sdSynthMod/sd-synth-mod-brightness-space-length-pattern-octave-4.stem"
+  },
+  "backing": {
+    "b:1": "sdNoise/sd-noise-brightness-space-sea-wind-pattern-riser.stem",
+    "b:2": "sdNoise/sd-noise-brightness-space-length-pattern-swirl.stem",
+    "b:3": "clap909/clap909-brightness-space-complexity-pattern-roll.stem",
+    "b:4": "sdSampleMod/sd-sample-mod-brightness-space-complexity-pattern-echo-throw-4.stem",
+    "b:5": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave.stem",
+    "b:6": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-3.stem",
+    "b:7": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-grooves.stem",
+    "b:8": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-7.stem"
+  },
+  "fx": {
+    "f:1": "sdSampleMod/sd-sample-mod-brightness-space-weight-pattern-rewind-2.stem",
+    "f:2": "sdSynthMod/sd-synth-mod-brightness-space-static-pattern-tune-3.stem",
+    "f:3": "sdSynthMod/sd-synth-mod-brightness-space-rate-pattern-burst-5.stem",
+    "f:4": "bassFM/bass-fm-brightness-space-sound-pattern-octave.stem",
+    "f:5": "sdSynthMod/sd-synth-mod-brightness-space-complexity-pattern-octave-2.stem",
+    "f:6": "sdSynthMod/sd-synth-mod-fm-decay-drive-pattern-octave.stem",
+    "f:7": "sdSynthMod/sd-synth-mod-brightness-space-squelch-pattern-open.stem",
+    "f:8": "sdSynthMod/sd-synth-mod-brightness-space-length-pattern-octave-2.stem"
+  },
+  "start": {
+    "unmute": ["1:1", "1:6"],
+    "cc": {
+      "401": 0.5,
+      "402": 0.5
+    },
+    "press": {
+      "44": 1
+    }
+  },
+  "columns": [
+    { "name": "low", "variants": [
+      { "name": "kick", "slot": "1:1", "db": 4, "seqProfile": "kick", "on": true },
+      { "name": "909 kick", "slot": "1:7", "db": 0.5, "seqProfile": "kick" },
+      { "name": "rumble", "slot": "1:2", "db": 6 },
+      { "name": "sub", "slot": "1:3", "db": 1 },
+      { "name": "pump sub", "slot": "2:7", "db": 3 } ] },
+    { "name": "tops", "variants": [
+      { "name": "hats", "slot": "1:6", "db": -3, "seqProfile": "tops", "on": true },
+      { "name": "909 clap", "slot": "b:3", "db": -0.5 },
+      { "name": "congas", "slot": "1:5", "db": -3 },
+      { "name": "swung 16ths", "slot": "b:4", "db": -25 } ] },
+    { "name": "bass", "variants": [
+      { "name": "root bass", "slot": "1:4", "db": 6, "on": true },
+      { "name": "rolling bass", "slot": "b:5", "db": 6 },
+      { "name": "sparse bass", "slot": "b:6", "db": 6 },
+      { "name": "groove bass", "slot": "b:7", "db": 6 },
+      { "name": "funk bass", "slot": "b:8", "db": 4 },
+      { "name": "fm bass", "slot": "f:4", "db": -0.5 } ] },
+    { "name": "melody", "variants": [
+      { "name": "fm loop", "slot": "2:5", "db": -1.5 },
+      { "name": "blips", "slot": "2:6", "db": 4.5 },
+      { "name": "fm mallets", "slot": "f:5", "db": -0.5 },
+      { "name": "lead blips", "slot": "f:6", "db": 3 },
+      { "name": "acid 303", "slot": "f:7", "db": -1.5 },
+      { "name": "italo arp", "slot": "f:8", "db": -2 } ] },
+    { "name": "harmony", "variants": [
+      { "name": "pump pads", "slot": "2:1", "db": 6, "on": true },
+      { "name": "strings", "slot": "2:2" },
+      { "name": "saw stab", "slot": "2:3", "db": 4.5 },
+      { "name": "acid stab", "slot": "2:4", "db": -3.5 },
+      { "name": "drone", "pad": 45, "db": 0.5 },
+      { "name": "shimmer", "pad": 46, "db": -1.5 } ] },
+    { "name": "events", "variants": [
+      { "name": "metal hits", "slot": "f:1", "db": 1.5 },
+      { "name": "radio", "slot": "f:2", "db": 5 },
+      { "name": "accents", "slot": "f:3", "db": 6 },
+      { "name": "ticks", "pad": 40, "db": -11.5 },
+      { "name": "metal", "pad": 41, "db": -8.5 },
+      { "name": "glitch", "pad": 36, "db": -12.5 } ] },
+    { "name": "atmosphere", "variants": [
+      { "name": "hiss", "pad": 37, "db": -12.5 },
+      { "name": "sea wind", "slot": "b:1", "db": 6 },
+      { "name": "swirl", "slot": "b:2", "db": -6.5 },
+      { "name": "riser", "pad": 42, "db": -12.5 },
+      { "name": "birds", "pad": 51, "db": -9 },
+      { "name": "dove", "pad": 49, "db": -9 } ] },
+    { "name": "Global", "variants": [] }
+  ]
+}

@@ -76,6 +76,8 @@
 	self[\instGlobalCCs] = if((json[\performanceLayout].asString == "true") and: { json[\columnMix].asString == "true" }) {
 		[420, 421, 422]
 	};
+	self.pagesAll = json[\shiftLayer].asString == "true";
+	if(json[\drumMachine].asString == "true") { self.dmStems(json) };
 	track = self.loadStemTrack(path, slots, json);
 	track[\texturePatch] = json[\texturePatch].asString == "true";
 	track[\columnMix] = json[\columnMix].asString == "true";
@@ -160,6 +162,10 @@
 			t.inst[\shift] = down;
 			t.inst[\editing] !? { |p| ce.instEditRefresh(p[\columns]) }
 		}
+		{ n == 6 and: { down and: { t.inst[\shiftLayer].notNil } } } { ce.shiftSet(ce.shiftOn.not) }
+		{ [7, 8].includes(n) and: { down and: { t.inst[\step].notNil } } } {
+			if(n == 7) { ce.stepSet(ce.stepOn.not) } { ce.stepVoice(1) }
+		}
 		{ n == 6 and: { down and: { ce.instSeqMode } } } {
 			ce.instSeqCapture
 		}
@@ -188,6 +194,8 @@
 			["impulse", "dice", "", "", "", "", "", ""] };
 		if(t[\performanceLayout]) { top[3] = "seq"; top[4] = "shift" };
 		if(ce.instSeqMode) { top[5] = "capture" };
+		if(t.inst[\shiftLayer].notNil) { top[5] = "layer 2" };
+		if(t.inst[\step].notNil) { top[6] = "steps"; top[7] = "voice" };
 		(name: t.name, columns: cols.collect { |c, ci| (name: c[\name], variants: if(ci == 7 and: { lb[\pads].notNil }) { lb[\pads] } {
 			c[\variants].collect { |v| v[\name] } }, editable: c[\variants].collect { |v| ce.instEditable(t, v) }) },
 			rows: "" ! 8, top: top, side: side, bank: ce.bankView, mod: if(t.livePatches.notEmpty) { t.inst.top[2] },
@@ -239,6 +247,9 @@
 		if(s.instEditColumn(col)) { s.instEditGroup(col) } {
 			if(track[\columnMix]) { cols[col - 1][\name] } { s.instLast(cols[col - 1]) !? { |v| v[\name] } ? "" } }
 	} { colName.value(s, tags, m, col) } };
+	json[\stepVoices] !? { |slots| self.stepInit(track, slots) };
+	if(json[\shiftLayer].asString == "true") { self.shiftInit(track) };
+	if(json[\drumMachine].asString == "true") { track[\dmFile] = json; self.dmInit(track) };
 	track
 };
 ~ce.instKnobCC = { |self, n, k| [12, 20, 28][k - 1] + n };
@@ -310,6 +321,8 @@
 // The LC's controls of column c reach its active sound (not while the LC only shows a new sound's values: instQuiet)
 ~ce.instKnob = { |self, c, k, x, send| if(self.instQuiet != true) {
 	case
+	{ self.stepColumn(c) } { if(self.shiftOn) { self.shiftUsed }; self.stepTurn(k, x, send) }
+	{ self.shiftOn } { self.shiftUsed; self.shiftTurn(c, k, x, send) }
 	{ c[\n] == 1 and: { self.instBankMode } } {
 		self.setPatchParam(self.bankParam(self.lfoBank[\selected], self.bankKnobs[k - 1]), x, send) }
 	{ self.instEditColumn(c[\n]) } { self.instEditTurn(c[\n], k, x, send) }
@@ -349,6 +362,8 @@
 // the name of a control of column c's active sound (row: k1 k2 k3 fader b1 b2), nil = none
 ~ce.instRowName = { |self, c, row| var v = self.instLast(c), col = self.instStem(v);
 	case
+	{ row.beginsWith("k") and: { self.stepColumn(c) } } { self.stepKnobName(row[1].digit) }
+	{ row.beginsWith("k") and: { self.shiftOn } } { self.shiftName(c, row[1].digit) }
 	{ row.beginsWith("k") and: { c[\n] == 1 and: { self.instBankMode } } } {
 		self.bankSpecs[row[1].digit - 1][\label] }
 	{ row.beginsWith("k") and: { self.instEditColumn(c[\n]) } } { self.instEditName(c[\n], row[1].digit) }
@@ -392,6 +407,7 @@
 ~ce.instSelect = { |self, v| var c = self.track.inst.columns[v[\ci]];
 	self.track.inst[\focused] = v;
 	if(self.instLast(c) !== v) { c[\last] = v; self.instShow(c, false); self.instLcNames(c[\n]); self.status(c[\name], v[\name]) };
+	if(self.stepOn) { self.stepSoon };
 	self.lpRepaint; self.uiPush };
 // a tap toggles: off → on and active; on → off, active or not (the column's active sound stays where it is, so an active
 // one that stops keeps the LC's controls)
@@ -565,6 +581,8 @@
 			leds[self.lpNote(8, n)] = [if(route.notNil) { if(route[\enabled]) { 21 } { 23 } } { 0 }, 0]
 		}
 	};
+	if(self.shiftOn) { leds[self.lpCC(\top, 6)] = [self.instColours[7][1], 0] };
+	if(self.stepOn) { leds[self.lpCC(\top, 7)] = [self.instColours[7][1], 0] };
 	t[\frame][\lpLeds8] !? { |f| leds.putAll(f.(t[\frame], t)) };
 	if(self.instSeqMode) {
 		var view = self.instSeqView;
@@ -599,6 +617,7 @@
 		inst: (last: t.inst.columns.collect { |c| self.instLast(c) !? { |v| c[\variants].indexOf(v) + 1 } ? 0 },
 			shape: t.inst.columns.collect { |c|
 				self.instColumnShape(c) !? { |stem| self.performSeqShapeValues(stem) } ? [] },
+			step: self.stepUi,
 			edit: t.inst[\editing] !? { |p| (note: p[\note], name: p[\variant][\name], columns: p[\columns],
 				page: if(t[\performanceLayout]) { "Stem" },
 				groups: if(t[\performanceLayout].not) { self.instEditGroups }) })) };
