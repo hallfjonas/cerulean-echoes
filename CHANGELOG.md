@@ -4,6 +4,52 @@ One version per sprint (two weeks, Monday to Sunday), one entry per version, new
 commit get no version, so the dates jump where the project paused.
 How to write an entry and bump the version: `CONTRIBUTING.md`, "Versions and the changelog".
 
+## 0.8.0 — Sprint 2026-12-21 to 2027-01-03 (draft)
+
+> Draft, written on 2026-12-21 as if every open PR were merged that day. Trim it to what really merged when the
+> sprint ends.
+
+**Theme:** The live instrument grows up: one shared live view drawn from device files, 030 as a sequencer, and safety
+nets for the stage.
+
+### New tracks and instruments
+- 020-divine-twnty-nine: one LC moves the energy, the 16 Launchkey pads play the colours, six perc voices (#204)
+- 030: Seq puts 16 step pads on the Launchpad's bottom rows while the top six rows keep playing stems (#243); a second
+  Launch Control as an eight-stem drum bank (#241); a four-source LFO bank, Freeze and Mod in the pilot of the live
+  instrument redesign, also in 019 (#239)
+- 019: Groove Bass can play a USB MIDI synth, such as a Donner B-1 (#242)
+- 017-lsd-fx-2: short-tail kick in every track with the opus kick, new bass grooves, open 8th hats, clap to shaker
+  (#179); its automations: macros, bindings and rules (#200)
+
+### Playing live
+- Live view: one set of shared parts (`sc/ui/parts.js`), with the LC, Launchpad and Launchkey drawn from one JSON file
+  per device (#225, #228); the LC + LP + LK mockup and its details (#208)
+- Live view details: round faders, square Launchpad, labels that shrink to fit (#235); the page highlight follows the
+  LC at once (#210); column heads show the stem's name (#233), and every stem name is at most 7 characters (#238)
+- The player names the Launch Control that sent the last move (#240)
+- Tides: a live dashboard of tension, energy, drive, groove and funk, drawn as water (#188)
+
+### Sound
+- No crackle when the BPM knob moves the delay time (#212), with a click counter and a CI render to prove it (#223)
+- Reverb choice per track (IR, JPverb or NHHall) with a 019 test copy for A/B listening (#237, #221)
+- Stem loudness table for every stem track, as prep for mastering (#227)
+- Sound check: a clear error for a missing UGen, a warning for stereo low end (#236)
+
+### Stems
+- Stems declare what they need of a frame, frames what they offer (#224); stems on generic voices move to named
+  folders (#229)
+
+### Robustness
+- The 2026-12-18 crash found (Float.odd in a stem); check-stems now refuses it (#226)
+- Crash and glitch risks ranked, plus a soak test as a CI job (#232)
+
+### Tools, CI and plans
+- CI screenshots of the live view (#222)
+- Licence inventory: a `license.json` per sample folder and `check-licenses` (#231); the sample licensing PRD (#166)
+- Housekeeping: sc-migration epic checked, stale plans removed, CLAUDE.md trimmed (#230)
+- Plans and drafts: the texture-machine epic (#213), the coupled-instrument PRD (#205), energy diagram and spectrum
+  (#161), an external monitor view (#160), human takes in the Tracks lab (#143)
+
 ## 0.7.0 — Sprint 2026-12-07 to 2026-12-20
 
 **Theme:** 019-lsd-opus and the texture machine. The LC, Launchpad and Launchkey now play together as one setup.
