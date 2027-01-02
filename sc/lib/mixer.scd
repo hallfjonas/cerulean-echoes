@@ -60,13 +60,23 @@
 // Delay return of one orbit (superdough's feedback delay: y = x(t − T) + feedback × y(t − T)), into the master
 // lowCut: high-pass (Hz) on the input, 0 = none (club safety, see the top).
 ~ce.defs[\ce_delay] = SynthDef(\ce_delay, { |in, out, time = 0.36, feedback = 0.2, lowCut = 0|
-	// A new echo time does not jump (that clicks and smears the tail): two delay lines, both always fed; the
-	// silent one takes the new time and is faded in over 60 ms while the other fades out (equal power).
-	var x = ~ce.fxHp(In.ar(in, 2), lowCut), ch = Changed.kr(time) + Impulse.kr(0), sel = PulseCount.kr(ch) % 2;
-	var tA = Latch.kr(time, ch * sel), tB = Latch.kr(time, (ch * (1 - sel)) + Impulse.kr(0));
+	// A new echo time does not jump (that clicks and smears the tail): two delay taps on one feedback loop, both
+	// always fed; the silent one takes the new time and is faded in over 60 ms while the other fades out (equal
+	// power). Without crackle on a sweep (a BPM knob sends a new time many times a second):
+	// - the time is read 10 times a second, so a tap only jumps once the last fade is over (silent);
+	// - the fade starts two control blocks after the jump, so the jump itself is never heard;
+	// - the feedback is taken after the fade (LocalIn), so the silent tap's jump never enters the echo tail.
+	// LocalIn answers one block late: the input waits one block too and the taps read T − block, so
+	// y = x(t − T) + feedback × y(t − T) exactly as before at a steady time.
+	var x = ~ce.fxHp(In.ar(in, 2), lowCut), blk = ControlDur.ir, tk = Latch.kr(time, Impulse.kr(10));
+	var ch = Changed.kr(tk) + Impulse.kr(0), sel = PulseCount.kr(ch) % 2;
+	var tA = Latch.kr(tk, ch * sel), tB = Latch.kr(tk, (ch * (1 - sel)) + Impulse.kr(0));
 	var fb = Lag.kr(feedback.clip(0.001, 0.98), 0.05);
-	var line = { |t| CombL.ar(x, 2, t, t * log(0.001) / log(fb)) };
-	Out.ar(out, XFade2.ar(line.(tB), line.(tA), Lag.kr(sel, 0.06) * 2 - 1));
+	var w = DelayL.ar(x, 0.01, blk) + (LocalIn.ar(2) * fb);
+	var tap = { |t| DelayL.ar(w, 2, (t - blk).max(0)) };
+	var y = XFade2.ar(tap.(tB), tap.(tA), Lag.kr(Delay2.kr(sel), 0.06) * 2 - 1);
+	LocalOut.ar(y);
+	Out.ar(out, y);
 });
 
 // Reverb return of one orbit: convolution with the impulse response Strudel's orbit reverb has for that room size
