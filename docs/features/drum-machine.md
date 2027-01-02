@@ -81,6 +81,8 @@ five positions on every track (2027-01-01): it changes the sound all the way, at
 
 ## For the file
 
+LPF and HPF are state-variable filters (`sc/plugins/src/CeSvf.cpp`); they do not jump when they are moved fast.
+
 The reverb is JPverb (`sc/lib/reverbjp.scd`, a plugin in `sc/plugins/`), as long and as loud as the convolution it replaces; if the
 plugin does not load, the convolution plays. The rumble keeps its own room, the convolution. Only this track has JPverb: an orbit asks for it with `jp` in the frame.
 

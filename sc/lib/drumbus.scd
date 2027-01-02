@@ -5,7 +5,8 @@
 //   comp   a hard compressor mixed in under the sound: room, tails and quiet strokes come up, the loud ones stay; it listens
 //          above 110 Hz more than below, so the kick does not pump the hats away
 (
-~ce.defs[\ce_drumBus] = SynthDef(\ce_drumBus, { |bus, lpf = 0, hpf = 0, comp = 0|
+// The filters are the plugin CeSvf (../plugins/); without it they are two biquads each, which jump when they are moved fast.
+~ce.drumBusDef = { |self, svf| SynthDef(\ce_drumBus, { |bus, lpf = 0, hpf = 0, comp = 0|
 	var dry = In.ar(bus, 2), sig = dry, c = Lag.kr(comp, 0.05), wet, det, over, gain, lo, hi, res;
 	// the first 2 % do nothing: open is open
 	var down = ((Lag2.kr(lpf, 0.03) - 0.02) / 0.98).clip(0, 1), up = ((Lag2.kr(hpf, 0.03) - 0.02) / 0.98).clip(0, 1);
@@ -19,10 +20,18 @@
 	// filter
 	lo = 18000 * ((90 / 18000) ** down); hi = 25 * ((3000 / 25) ** up);
 	res = { |x| 1 - (0.45 * (x * 2).clip(0, 1)) };
-	wet = ~ce.lpf(~ce.lpf(sig, lo, 1.85), lo, 0.765 * res.(down));
-	sig = XFade2.ar(sig, wet, (down * 40).clip(0, 1) * 2 - 1);
-	wet = ~ce.hpf(~ce.hpf(sig, hi, 1.85), hi, 0.765 * res.(up));
-	sig = XFade2.ar(sig, wet, (up * 40).clip(0, 1) * 2 - 1);
+	if(svf) {
+		// one of them at 0 while the other moves: out of hearing, not at the end of its range
+		lo = lo + (5500 * (1 - (down * 40).clip(0, 1))); hi = hi * (up * 40).clip(0, 1);
+		wet = ~ce.pluginUGen(2, [sig[0], sig[1], lo, 0.765 * res.(down), hi, 0.765 * res.(up), 0.3]);
+		sig = XFade2.ar(sig, wet, (down.max(up) * 40).clip(0, 1) * 2 - 1)
+	} {
+		wet = ~ce.lpf(~ce.lpf(sig, lo, 1.85), lo, 0.765 * res.(down));
+		sig = XFade2.ar(sig, wet, (down * 40).clip(0, 1) * 2 - 1);
+		wet = ~ce.hpf(~ce.hpf(sig, hi, 1.85), hi, 0.765 * res.(up));
+		sig = XFade2.ar(sig, wet, (up * 40).clip(0, 1) * 2 - 1)
+	};
 	ReplaceOut.ar(bus, sig);
-});
+}) };
+~ce.defs[\ce_drumBus] = (bytes: { |self| if(~ce.hasPlugin("CeSvf")) { ~ce.pluginBytes(~ce.drumBusDef(true), "CeSvf") } { ~ce.drumBusDef(false).asBytes } });
 )
