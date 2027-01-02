@@ -1,0 +1,8 @@
+{
+  "title": "Example: plain SC voices against the TR-909 samples",
+  "pairs": [
+    { "label": "Kick, short", "reference": "sc/samples/tr909/bd-01.wav", "candidate": "renders/kick-short.wav" },
+    { "label": "Kick, long", "reference": "sc/samples/tr909/bd-01.wav", "candidate": "renders/kick-long.wav" },
+    { "label": "Closed hat", "reference": "sc/samples/tr909/hh-00.wav", "candidate": "renders/hat-closed.wav" }
+  ]
+}

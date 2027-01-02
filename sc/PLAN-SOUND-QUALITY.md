@@ -41,6 +41,9 @@ The orchestral (VSCO 2, SSO), Rhodes, vibraphone and Strat sets are fine as a ba
    - `.tanh` / `.fold2` in the `drive` block and in `bassPluck`, `softTom`, …: oversample the shaper (candidates
      in 4.3) or at least low-pass before and after it;
    - `LFTri.ar` as an audio oscillator → `VarSaw.ar(freq, 0, 0.5)` or a band-limited triangle.
+   - `LeakDC.ar(x)` with its default coefficient (0.995) is a high-pass at about 38 Hz at 48 kHz: it takes weight
+     off a bass fundamental. `bassPluck` and `softTom` use it after their drive (`modalPerc` on its output).
+     `LeakDC.ar(x, 0.999)` moves it to about 8 Hz. One line per sound, but it changes their sound: agree first.
 3. **Better reverb:** the noise IRs stay for now. Direction: high-quality algorithmic SC reverbs (e.g. `Greyhole` /
    `JPverb`, 4.1), so Space can move the room live (size, decay, damping), not only blend a fixed tail. Needs
    sc3-plugins (6.3); candidates researched with sources first, then compared by ear against the current IRs on one
@@ -159,10 +162,148 @@ What the sources say; nothing tested here yet. "Not confirmed" = the search foun
   - hard nonlinearities (saturation, folding) alias, and SC core has no oversampling (portedplugins above first).
   Slow modulation (LFOs, envelopes, the 018-alt pin matrix) is not affected by either.
 
+### 4.4 Researched 2026-12-28: the TR-1000 sound set (voices, samples, effects)
+Target: the drum voices and effects of a Roland TR-1000 (overview: `docs/reference/tr-1000/tr-1000-verstehen.pdf`,
+German). Direction: synthesis where a good SC voice exists, samples as placeholders for the rest, each judged with
+`tools/sound-compare/` (section 5). Nothing below is tested here yet.
+
+**Voices already synthesized in SC**
+
+| Voice | In SC | Note |
+|---|---|---|
+| 808, all ten | SC-808 (Yoshinosuke Horiuchi): synthesized after the original circuit, free, code meant to be edited; an Advanced version costs $29 ([Gearnews](https://www.gearnews.com/sc-808-a-free-tr-808-drum-machine-built-on-code-and-running-on-supercollider/), [rekkerd](https://rekkerd.org/?p=160805)) | no license stated in these articles: check before it goes into a public repo; we would take only its voices, not its GUI or MIDI set-up |
+| 808-style kick, snare, hat | `MiPlaits` engines 13-15: analog bass drum, analog snare, analog hi-hat ([Tidal docs](https://tidalcycles.org/docs/reference/mi-ugens-plaits)); Mutable's code calls them "808 bass drum model, revisited" (MIT) | mi-UGens are planned anyway (4.2) |
+| simple kick, snare, hat, clap | SuperDirt synths (`superkick` …, [walkthrough](https://bzoennchen.github.io/supercollider-book/chapters/sounddesign/cookbook/superdirt.html)), sccode kits | learning material, not emulations |
+| 909 kick, snare, toms, rim, clap | no SC emulation found; a 909 kick rebuilt from the schematics in Reaktor serves as a blueprint ([NI user library](https://www.native-instruments.com/reaktor-community/reaktor-user-library/entry/show/9877/)) | build ourselves |
+| 606, CR-78 | nothing found | build ourselves or samples |
+| 707, 727, 909 hats and cymbals | sample-based in the original machines | samples |
+
+Circuit models for deeper work: 808 bass drum ([Werner et al., DAFx-14](https://dafx14.fau.de/papers/dafx14_kurt_james_werner_a_physically_informed,_ci.pdf)),
+808 cymbal ([ICMC 2014](https://speech.di.uoa.gr/ICMC-SMC-2014/images/VOL_2/1453.pdf)).
+
+**Drum-machine samples** (rule from section 3: free, documented license; only redistributable files go into git)
+- Now: `tidal-drum-machines` one-shots, one file per hit (`sc/samples/CREDITS.md`).
+- Redistributable candidates: `oramics/sampled` (CR-78, TR-505, TR-909 "Detroit", LinnDrum; a license per instrument
+  in its SOURCES.md, to check) ([repo](https://github.com/oramics/sampled)); WaivOps EDM-TR9 / EDM-TR8, CC BY 4.0,
+  but loops, so rather reference recordings than one-shots ([Gearspace](https://gearspace.com/board/electronic-music-instruments-and-electronic-music-production/1433181-free-open-source-tr-909-tr-808-audio-datasets.html)).
+- Free, but "use in music, do not redistribute": keep outside git, as local references for the ear test and sound
+  matching. E.g. Echo Sound Works TR-909 (60 samples) ([page](https://www.echosoundworks.com/free909samples)),
+  BVKER 909 (110 hits) ([page](https://bvker.com/free-909-samples/)), sampletopia Analog Drums Vol. 1 (multisampled
+  808) ([page](https://www.sampletopia.org/2021/08/analog-drums-vol-1.html?m=1)), MusicRadar SampleRadar packs (no
+  redistribution, [example](https://www.musicradar.com/music-tech/samples/sampleradar-503-free-obscure-drum-machine-samples)).
+
+**Effects of the TR-1000 and SC candidates.** The TR-1000 has a compressor and filter per instrument, reverb (6
+types), delay (4), master effects (crusher, filter, isolator, saturator, pitch delay, flanger, vinyl sim, …) and an
+analog state-variable filter with drive ([Roland](https://www.roland.com/global/products/tr-1000/)).
+
+| Effect | Ours now | Candidates |
+|---|---|---|
+| Reverb | measured superdough noise IRs (`ce_reverb`) | NHHall, JPverb, Greyhole (4.3), `MiVerb` (4.2), zita-rev1 via Faust |
+| Delay | `CombL` feedback delay (`ce_delay`), nothing in the loop | dub/tape delay: `DelayC` in a `LocalIn` loop with high- and low-pass and soft saturation in the loop, slow time wobble (wow); `AnalogTape` / `AnalogChew` (portedplugins) for tape colour; the Feedback quark; sccode ["Dub Echo"](https://sccode.org/1-h) as a start |
+| Filter (analog FX) | `LPF` / `HPF` | `VALadder`, `VADiodeFilter`, `VAKorg35` (portedplugins), `DFM1`, `MoogLadder` (sc3-plugins); no ready OTA state-variable filter found as a UGen (Faust `vaeffects` if needed) |
+| Drive, saturator | `.tanh` / `.distort`, no oversampling | `AnalogVintageDistortion` (oversampling), DADAA (2.2, 4.3) |
+| Compressor, sidechain | `Limiter` on the master | `Compander` (core; its control input does sidechain) |
+| Crusher | `Latch` | `Decimator` (sc3-plugins) |
+| Isolator | none | three bands from core filters (`BLowShelf` / `BPeakEQ` / `BHiShelf`, or an LPF/HPF split) |
+| Flanger, pitch delay | modulated `DelayC` / `CombC` (`sc/lab/samples/machine.scd`) | core is enough; `PitchShift` for pitch delay |
+| Vinyl sim | none | no ready UGen found: `AnalogLoss` / `AnalogChew` (portedplugins) plus `Dust` crackle and a band limit |
+
+"Best" is not decided anywhere: the sources give no head-to-head comparisons, so the ear test with the tool in
+section 5 decides.
+
+### 4.5 Filters, reverb and delay as built today (read from the code 2026-12-28)
+Ground truth for any change here; the candidates are in 4.3 and 4.4. Changing any of these changes every track:
+agree first (CLAUDE.md rules), build it as an A/B switch like `~ce.safety`, decide by ear.
+
+**Filters.** Almost every filter is one function, `~ce.biquad` (`sc/lib/sounds.scd`): an RBJ cookbook biquad
+(12 dB/octave) on `SOS`, rebuilt from WebAudio so SC sounds like Strudel (Q in dB for low- and high-pass).
+
+| Where | What it does | Built with |
+|---|---|---|
+| Fog (global column) | no filter of its own: `ce_global` (`sc/lib/mixer.scd`) writes a factor (1 down to 0.06, Tension opens it again) to a bus that multiplies every reading sound's low-pass cutoff (`~ce.cutoff`) | the sounds' own low-pass |
+| Thin (global column), a stem's own Thin | high-pass on every channel strip: the sound's own high-pass, or 30 Hz, times up to 16.7, at most 5 kHz | `ce_strip`, `~ce.hpf` |
+| A superdough voice (`~ce.sdFx`) | low-pass (Brightness row, Fog) → high-pass (Thin) → band-pass → pan, superdough's order | `~ce.lpf`, `~ce.thinHpf`, `~ce.bpf` (WebAudio band-pass, linear Q) |
+| `sdSamplePh` | a notch after the panner | its own `SOS` |
+| Effect inputs, master | high-pass before reverb and delay (`fxLowCut`), 25 Hz high-pass and mono bass in the master | `~ce.hpf` |
+| Single sounds (`bassPluck`, `softTom`, `modalPerc`) | their own colour | core `LPF`, `BPF`, `CombC`, `LeakDC` |
+| Not sound | mic input (`sc/engine.scd`), the loudness meter of the UI (`sc/lib/ui.scd`) | core `HPF`, `BHiShelf`, `BPF` |
+
+Weak points: a direct-form biquad does not like fast cutoff moves (zipper noise, instability at high resonance), and
+Fog and Brightness are exactly such moves live; neutral and digital, no saturation or analog resonance; 12 dB/octave
+is gentle for a DJ-style sweep. Candidates: `VALadder`, `VADiodeFilter`, `VAKorg35`, `VAOnePoleFilter`
+(portedplugins, zero-delay feedback after Zavalishin: stable under fast modulation, analog behaviour), `DFM1`
+(overdrive, self-oscillation), `MoogLadder` (sc3-plugins), `MoogFF` (core, no plugin). A careful first step: only
+Fog's low-pass and Thin's high-pass on a zero-delay-feedback filter, as an A/B switch.
+
+**Filters to add (after the TR-1000 and the Elektron Analog Heat).** The Analog Heat has a multimode filter with 7
+types (low-pass 2 and 1 pole, band-pass, high-pass 1 and 2 pole, notch, peak), a filter drive (Dirt), a left/right
+cutoff offset (Frequency Pan), an envelope follower and an LFO on the cutoff, and a 2-band EQ whose settings follow
+the drive circuit. The TR-1000 has a multimode filter or a 4-band EQ per instrument, an analog state-variable filter
+with drive on the sum and an isolator (3-band kill EQ) among its master effects.
+
+| Filter | Use | In SC |
+|---|---|---|
+| Multimode state-variable filter (LP / BP / HP / notch / peak, morphable) | per stem and on the sum, like both machines | no ready UGen found; Faust `ve.svf` via faust2supercollider (Apple Silicon not confirmed, 4.3) or a ladder in another mode; check `VALadder`'s filter types first |
+| Filter drive | the Heat's Dirt: grit inside the filter | `DFM1` (input gain), `VALadder` with drive before it |
+| Stereo cutoff offset | the Heat's Frequency Pan: width from the filter | core: two filters, cutoff × 2^(±offset) |
+| Envelope follower and LFO on the cutoff | filter that breathes with the groove | core: `Amplitude.kr` / a tempo-synced LFO onto the cutoff bus |
+| Isolator (3-band kill EQ) | DJ-style: take the lows, mids or highs out of a group | core: Linkwitz-Riley crossover (two `LPF` / `HPF` in series per band, flat when summed) |
+| 2-band EQ (shelves) | the Heat's EQ, "warmth" on the sum | core `BLowShelf`, `BHiShelf` |
+| 4-band EQ per stem | the TR-1000's per-instrument EQ | core `BLowShelf`, `BPeakEQ` ×2, `BHiShelf` |
+
+Order: first the stable ladder for Fog / Brightness (above), then the isolator and the shelves (core, no plugin),
+then the multimode filter with drive and its modulation (env follower, LFO, stereo offset) as a block for the
+global controller.
+
+**Global "Heat" machine (proposal 2026-12-28).** An insert on the master sum, after reverb and delay, before the
+limiter, owned by the global controller. Chain, after the Elektron Analog Heat:
+
+1. Input gain.
+2. Drive with selectable circuit, oversampled: saturation, overdrive, fuzz, wavefolder, bitcrusher.
+3. Multimode filter (LP / BP / HP / notch / peak) with its own drive and a stereo cutoff offset.
+4. 2-band EQ (low and high shelf).
+5. Dry/wet and output level, loudness-compensated so more drive does not just mean louder.
+6. Modulation: envelope follower and tempo-synced LFO, each assignable to cutoff or drive.
+
+Controller sketch, 16 knobs, everything direct, no menus:
+
+| Row | Knobs |
+|---|---|
+| top | drive, circuit, cutoff, resonance, filter type, stereo offset, dry/wet, level |
+| bottom | low shelf, high shelf, env amount, env response, LFO amount, LFO rate, isolator low, isolator high |
+
+Buttons: bypass and quick circuit switching.
+
+**TR clone effects (proposal 2026-12-28).** Per voice, like the TR-1000: a multimode filter or a 4-band EQ, set via
+the Variation knob or a Shift layer (the LC rows already hold tune, decay, variation); light drive and bitcrush per
+voice, mostly for snare and hats. Drum bus: transient shaper (kick, snare) → glue compressor → group filter with
+drive (the one planned for the LC) → isolator → sends to reverb and delay. The kick also feeds sidechain ducking for
+bass and pads; that lives on the other stems' strips, not in the drum machine.
+
+Split of roles: the drum bus makes the drums cohere, the Heat shapes the whole sum, so no two filters do the same
+job. If only one bus filter should sit on the LC, the Heat filter can move entirely to the global controller.
+
+**Reverb (`ce_reverb`).** Partitioned convolution (`PartConv`, IR split into a small head and a big tail, so no
+pre-delay) with impulse responses measured from Strudel's reverb: generated noise with a decay, not a room; one
+file per room size (0.6 to 6.5), one per orbit. Live only the send moves (Space, Tension); size, decay and damping
+are baked into the file. Weak points: generic, no room character, cannot be shaped live. Candidates: `JPverb`
+(Lexicon/Alesis-style, chorused, size, decay and damping live), `Greyhole` (diffuse, delay-like, ambient), `NHHall`
+(stereo spread, infinite hold), `MiVerb`; or real room IRs (OpenAIR, Voxengo), which keep the convolution but stay
+fixed.
+
+**Delay (`ce_delay`).** One `CombL` (a delay with feedback, superdough's delay); a new time crossfades two lines
+over 60 ms, so nothing clicks. Live: time, feedback, send; a high-pass at the input. Weak points: every repeat sounds
+the same (nothing in the feedback loop: no filter, no saturation), no ping-pong, no tape character: clean but sterile,
+above all for dub techno. Candidates: a dub/tape delay built from `DelayC` in a feedback loop with high- and
+low-pass, soft saturation and a slow time wobble (no plugin; sccode "Dub Echo" as a start), `AnalogTape` /
+`AnalogChew` in the loop for tape colour, a cross-fed ping-pong, `Greyhole` for pads. Biggest gain for the least
+work: the dub delay.
+
 ## 5. How to compare
 
-- **Sample by sample:** old and new back to back, at the same loudness. No tool for this yet: it needs a small one
-  (e.g. a page in Labs with old / new per sample).
+- **Sample by sample:** old and new back to back, at the same loudness: `tools/sound-compare/` (built 2026-12-28,
+  README there). `render-oneshots.scd` renders SC voices offline, `compare.py` matches loudness and onset and writes a
+  page with both players, a blind mode, level and spectrum plots and distances. Later maybe a page in Labs.
 - **In the mix:** the Stem Designer, the new version against the current one, played against 009.
 
 ## 6. Order (proposal)
